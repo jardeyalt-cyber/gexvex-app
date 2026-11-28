@@ -154,6 +154,10 @@
     .setup .st.HIT { color: #4ade80; } .setup .st.INVALID { color: #fb7185; } .setup .st.OPEN { color: #fbbf24; }
     .setup .why { color: var(--muted); }
     table.score td, table.score th { font-size: 10px; padding: 3px 6px; }
+    .cl-check { padding: 6px 10px; border-bottom: 1px solid var(--border); }
+    .cl-check .ct { font-size: 11px; font-weight: 700; color: var(--yellow); }
+    .cl-check .cn { font-size: 10px; color: #cbd5e1; line-height: 1.5; margin: 3px 0 5px; white-space: pre-wrap; }
+    .setup .st.MISSED, .setup .st.EXPIRED, .setup .st.FLAT { color: #94a3b8; } .setup .st.WATCH { color: #60a5fa; }
     /* Heat-seeker style node tables */
     .hs-controls { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: #05070a; border-bottom: 1px solid var(--border); font-size: 10px; color: var(--muted); }
     .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
@@ -202,7 +206,7 @@
     nav {
       position: fixed; bottom: 0; left: 0; right: 0; height: 56px;
       background: var(--panel); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30;
+      display: grid; grid-template-columns: repeat(5, 1fr); z-index: 30;
     }
     nav button {
       background: none; border: none; color: var(--muted); font-size: 10px;
@@ -238,7 +242,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.5</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.6</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -259,6 +263,7 @@
     <button id="tab-7dte" onclick="setTab('7dte')">SCANNERS</button>
     <button id="tab-weekly" onclick="setTab('weekly')">WEEKLY OPEX</button>
     <button id="tab-flow" onclick="setTab('flow')">FLOW</button>
+    <button id="tab-claude" onclick="setTab('claude')">CLAUDE</button>
   </nav>
 
   <script>
@@ -390,7 +395,7 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = activeTab === "flow" && flowPreset !== "unusual";
+      const hide = (activeTab === "flow" && flowPreset !== "unusual") || activeTab === "claude";
       el.style.display = hide ? "none" : "flex";
       const list = activeTab === "0dte" ? ["TRINITY", ...ZERO_TICKERS]
         : activeTab === "weekly" ? weeklyTickers() : TICKERS;
@@ -403,7 +408,7 @@
 
     function setTab(tab) {
       activeTab = tab;
-      ["0dte", "7dte", "weekly", "flow"].forEach(t => {
+      ["0dte", "7dte", "weekly", "flow", "claude"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
       });
       renderPills();
@@ -747,6 +752,54 @@
           <div class="matrix-scroll"><table class="score"><thead><tr><th>Setup</th><th>Cards</th><th>Hit</th><th>Invalid</th><th>Target gone</th><th>Expired</th><th>Hit rate</th><th>Avg best</th><th>Avg worst</th></tr></thead><tbody>
           ${score.map(([k, s]) => `<tr><td>${SETUP_NAMES[k] || k}</td><td>${s.n}</td><td class="up">${s.HIT}</td><td class="down">${s.INVALID}</td><td>${s.GONE}</td><td>${s.EXPIRED}</td><td><b>${s.hit_rate === null ? '—' : Math.round(s.hit_rate * 100) + '%'}</b></td><td>${(s.avg_mfe_pct ?? 0).toFixed(2)}%</td><td>${(s.avg_mae_pct ?? 0).toFixed(2)}%</td></tr>`).join('')}
           </tbody></table></div>` : '');
+    }
+
+    // ---------- CLAUDE tab ----------
+    // Claude's map-read calls for the live test, written at each check-in and graded after the close.
+    // Claude pushes them to a JSON file in this repo; the app reads the raw file (public, no token).
+    const CLAUDE_CALLS_URL = "https://raw.githubusercontent.com/jardeyalt-cyber/gexvex-app/claude/project-thread-6tt7hm/claude-calls/calls.json";
+    let claudeCalls = null, claudeErr = "", claudeFetchedAt = 0;
+    async function fetchClaudeCalls(force) {
+      if (!force && Date.now() - claudeFetchedAt < 60000) return;
+      claudeFetchedAt = Date.now();
+      try {
+        const res = await fetch(`${CLAUDE_CALLS_URL}?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        claudeCalls = await res.json(); claudeErr = "";
+      } catch (e) { claudeErr = e.message || String(e); }
+      if (activeTab === "claude") document.getElementById("viewContainer").innerHTML = renderClaude();
+    }
+    function claudeCallCard(c) {
+      const dir = (c.dir || "").toUpperCase();
+      const col = dir === "LONG" ? "#4ade80" : dir === "SHORT" ? "#fb7185" : "#64748b";
+      const arrow = dir === "LONG" ? "▲" : dir === "SHORT" ? "▼" : "■";
+      const st = (c.status || (!dir || dir === "NONE" ? "STAND ASIDE" : "OPEN")).toUpperCase();
+      const f = v => v === null || v === undefined || v === "" ? "—" : v;
+      return `<div class="setup" style="border-left-color:${col}">
+        <div class="sh"><b style="color:${col}">${c.sym || ""} ${arrow}</b><span>${dir === "NONE" || !dir ? "No trade" : dir}</span><span class="st ${st}">${st}${c.conf ? " · " + c.conf : ""}</span></div>
+        ${dir && dir !== "NONE" ? `<div>Entry <b>${f(c.entry)}</b> · invalid <b>${f(c.invalid)}</b> · target <b>${f(c.target)}</b>${c.rr ? " · R:R " + c.rr : ""}</div>` : ""}
+        ${c.rule ? `<div class="why">${c.rule}</div>` : ""}
+        ${c.result ? `<div><b>Result:</b> ${c.result}</div>` : ""}
+      </div>`;
+    }
+    function renderClaude() {
+      fetchClaudeCalls(false);
+      const head = `<div class="section-head">CLAUDE MAP READS<span class="sub">live test · calls posted before the move, graded after the close</span></div>`;
+      if (!claudeCalls) return head + `<div class="empty-msg">${claudeErr ? "Could not load Claude's calls: " + claudeErr : "Loading Claude's calls..."}</div>`;
+      const days = (claudeCalls.days || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      const upd = claudeCalls.updated ? `<div class="empty-msg" style="padding:6px 10px;text-align:left">Last update: ${claudeCalls.updated}${claudeCalls.next ? " · next check-in: " + claudeCalls.next : ""}</div>` : "";
+      if (!days.length) return head + upd + `<div class="empty-msg">No calls yet.</div>`;
+      return head + upd + days.map(d => {
+        const sc = d.scorecard;
+        const score = sc ? `<div class="section-head">SCORECARD ${d.date}<span class="sub">${sc.note || ""}</span></div>
+          <div class="matrix-scroll"><table class="score"><thead><tr><th>Who</th><th>Calls</th><th>Hit</th><th>Invalid</th><th>Flat</th><th>Hit rate</th></tr></thead><tbody>
+          ${(sc.rows || []).map(r => `<tr><td>${r.who}</td><td>${r.n}</td><td class="up">${r.hit}</td><td class="down">${r.invalid}</td><td>${r.flat ?? 0}</td><td><b>${r.n ? Math.round(100 * r.hit / r.n) + "%" : "—"}</b></td></tr>`).join("")}
+          </tbody></table></div>` : "";
+        const checks = (d.checkins || []).slice().reverse().map(k => `<div class="cl-check">
+            <div class="ct">${k.time || ""}</div>${k.note ? `<div class="cn">${k.note}</div>` : ""}
+            <div class="setups" style="padding:0">${(k.calls || []).map(claudeCallCard).join("")}</div></div>`).join("");
+        return `<div class="section-head">${d.date}<span class="sub">${d.title || ""}</span></div>` + score + checks;
+      }).join("");
     }
 
     // Buttons follow the bot's list once it sends one; until then, the watchlist.
@@ -1438,6 +1491,8 @@
         box.innerHTML = renderSetups() + renderMagnetMap() + renderNodeGrowth() + renderScanner7dte();
       } else if (activeTab === "flow") {
         box.innerHTML = renderFlow();
+      } else if (activeTab === "claude") {
+        box.innerHTML = renderClaude();
       } else {
         const w = weeklyData(weeklyTicker) || {};
         const exps = Array.isArray(w.expiries) ? w.expiries : [];
