@@ -201,7 +201,9 @@
     .chart-tf .flow-chip { padding: 4px 9px; }
     .chart-note { margin-left: auto; font-size: 9px; color: var(--muted); }
     #chartBox { height: 46vh; min-height: 240px; }
-    #zeroWrap { border-top: 2px solid var(--border); }
+    .pane-head { display: flex; align-items: center; justify-content: space-between; padding: 5px 10px; font-size: 10px; font-weight: 700; color: var(--muted); background: #05070a; border-bottom: 1px solid var(--border); border-top: 2px solid var(--border); cursor: pointer; user-select: none; }
+    .map-hidden #chartBox { height: calc(100vh - 270px); }
+    .pane-head b { color: var(--yellow); font-size: 11px; }
     .empty-msg { padding: 18px 12px; color: var(--muted); font-size: 11px; border-bottom: 1px solid #111827; }
     nav {
       position: fixed; bottom: 0; left: 0; right: 0; height: 56px;
@@ -242,7 +244,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.6.1</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.6.2</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -1282,6 +1284,19 @@
     const CHART_LIB = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
     const CHART_KEEP_DAYS = 3;
     // The chart sits on top of the 0DTE map and follows its ticker (Trinity shows SPY; VIX has no chart).
+    // Either pane of the CHART + 0DTE tab can be collapsed; the choice is remembered on this phone.
+    const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", map: pref("gexvex_pane_map", "1") === "1" };
+    const paneHead = (k, label) => `<div class="pane-head" id="paneHead-${k}" onclick="togglePane('${k}')"><b>${label}</b><span>${paneOpen[k] ? "▾ hide" : "▸ show"}</span></div>`;
+    function togglePane(k) {
+      paneOpen[k] = !paneOpen[k];
+      savePref(`gexvex_pane_${k}`, paneOpen[k] ? "1" : "0");
+      const el = document.getElementById(k === "chart" ? "chartWrap" : "zeroWrap");
+      if (el) el.style.display = paneOpen[k] ? "" : "none";
+      document.getElementById("viewContainer").classList.toggle("map-hidden", !paneOpen.map);
+      const h = document.getElementById(`paneHead-${k}`);
+      if (h) h.outerHTML = paneHead(k, k === "chart" ? "CHART" : "0DTE MAP");
+      if (k === "chart" && paneOpen.chart && chartObj) { try { chartObj.chart.timeScale().fitContent(); } catch (e) {} }
+    }
     const chartSymFor = v => v === "TRINITY" ? "SPY" : CHART_TICKERS.includes(v) ? v : null;
     let chartTicker = chartSymFor(zeroView);
     let chartTf = Number(pref("gexvex_chart_tf", "300"));
@@ -1480,6 +1495,7 @@
 
       const killChart = () => { if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; } };
       if (activeTab !== "0dte" || !chartTicker) killChart();
+      box.classList.toggle("map-hidden", activeTab === "0dte" && !paneOpen.map);
       if (activeTab === "0dte") {
         const mapHtml = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
         if (!chartTicker) {
@@ -1493,7 +1509,8 @@
           drawChart();
         } else {
           killChart();
-          box.innerHTML = `<div id="chartWrap">${renderChartShell(chartTicker)}</div><div id="zeroWrap">${mapHtml}</div>`;
+          box.innerHTML = `${paneHead("chart", "CHART")}<div id="chartWrap" style="${paneOpen.chart ? "" : "display:none"}">${renderChartShell(chartTicker)}</div>` +
+            `${paneHead("map", "0DTE MAP")}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapHtml}</div>`;
           drawChart();
         }
       } else if (activeTab === "7dte") {
