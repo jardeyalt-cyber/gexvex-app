@@ -196,12 +196,13 @@
     .chart-tf { display: flex; gap: 6px; padding: 6px 10px; background: #05070a; border-bottom: 1px solid var(--border); align-items: center; }
     .chart-tf .flow-chip { padding: 4px 9px; }
     .chart-note { margin-left: auto; font-size: 9px; color: var(--muted); }
-    #chartBox { height: calc(100vh - 230px); min-height: 260px; }
+    #chartBox { height: 46vh; min-height: 240px; }
+    #zeroWrap { border-top: 2px solid var(--border); }
     .empty-msg { padding: 18px 12px; color: var(--muted); font-size: 11px; border-bottom: 1px solid #111827; }
     nav {
       position: fixed; bottom: 0; left: 0; right: 0; height: 56px;
       background: var(--panel); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(5, 1fr); z-index: 30;
+      display: grid; grid-template-columns: repeat(4, 1fr); z-index: 30;
     }
     nav button {
       background: none; border: none; color: var(--muted); font-size: 10px;
@@ -237,7 +238,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.4.1</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.5</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -254,8 +255,7 @@
   </div>
 
   <nav>
-    <button id="tab-chart" onclick="setTab('chart')">CHART</button>
-    <button id="tab-0dte" class="active" onclick="setTab('0dte')">0DTE MAP</button>
+    <button id="tab-0dte" class="active" onclick="setTab('0dte')">CHART + 0DTE</button>
     <button id="tab-7dte" onclick="setTab('7dte')">SCANNERS</button>
     <button id="tab-weekly" onclick="setTab('weekly')">WEEKLY OPEX</button>
     <button id="tab-flow" onclick="setTab('flow')">FLOW</button>
@@ -393,9 +393,9 @@
       const hide = activeTab === "flow" && flowPreset !== "unusual";
       el.style.display = hide ? "none" : "flex";
       const list = activeTab === "0dte" ? ["TRINITY", ...ZERO_TICKERS]
-        : activeTab === "weekly" ? weeklyTickers() : activeTab === "chart" ? CHART_TICKERS : TICKERS;
+        : activeTab === "weekly" ? weeklyTickers() : TICKERS;
       const cur = activeTab === "0dte" ? zeroView : activeTab === "weekly" ? weeklyTicker
-        : activeTab === "chart" ? chartTicker : activeTicker;
+        : activeTicker;
       el.innerHTML = list.map(t =>
         `<button class="pill ${t === cur ? 'active' : ''}" onclick="setTicker('${t}')">${t}</button>`
       ).join("");
@@ -403,7 +403,7 @@
 
     function setTab(tab) {
       activeTab = tab;
-      ["0dte", "7dte", "weekly", "flow", "chart"].forEach(t => {
+      ["0dte", "7dte", "weekly", "flow"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
       });
       renderPills();
@@ -415,12 +415,10 @@
         zeroView = t;
         savePref("gexvex_zero_view", t);
         if (TICKERS.includes(t)) activeTicker = t;
+        chartTicker = chartSymFor(t);
       } else if (activeTab === "weekly") {
         weeklyTicker = t;
         savePref("gexvex_weekly_ticker", t);
-      } else if (activeTab === "chart") {
-        chartTicker = t;
-        savePref("gexvex_chart_ticker", t);
       } else {
         activeTicker = t;
       }
@@ -1213,7 +1211,7 @@
     }
 
 
-    // ---------- CHART tab ----------
+    // ---------- Chart (top of the CHART + 0DTE tab) ----------
     // Candles + GEX levels for one ticker. Price and levels come from the snapshots this
     // phone has seen today (one every 30s while the app is open), kept in localStorage per
     // trading day. Lines: GEX king and flip over time (step lines), plus the current call
@@ -1221,7 +1219,9 @@
     const CHART_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "TSLA", "AAPL", "NVDA"];
     const CHART_LIB = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
     const CHART_KEEP_DAYS = 3;
-    let chartTicker = pref("gexvex_chart_ticker", "SPY");
+    // The chart sits on top of the 0DTE map and follows its ticker (Trinity shows SPY; VIX has no chart).
+    const chartSymFor = v => v === "TRINITY" ? "SPY" : CHART_TICKERS.includes(v) ? v : null;
+    let chartTicker = chartSymFor(zeroView);
     let chartTf = Number(pref("gexvex_chart_tf", "300"));
     let chartLibPromise = null;
     let chartObj = null;  // { key, chart, candles, king, flip, lines: [] }
@@ -1347,7 +1347,7 @@
       const box = document.getElementById("chartBox");
       if (!box) return;
       try { await loadChartLib(); } catch (e) { box.innerHTML = `<div class="empty-msg">${e.message}. Check your connection.</div>`; return; }
-      if (activeTab !== "chart" || sym !== chartTicker || !document.getElementById("chartBox")) return;
+      if (activeTab !== "0dte" || sym !== chartTicker || !document.getElementById("chartBox")) return;
       const LC = window.LightweightCharts;
       const key = `${sym}|${chartTf}`;
       if (!chartObj || chartObj.key !== key || !box.contains(chartObj.el)) {
@@ -1416,21 +1416,24 @@
         return;
       }
 
-      if (activeTab !== "chart" && chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; }
-      if (activeTab === "chart") {
-        // Keep the chart (and your zoom) across refreshes; only rebuild on ticker/timeframe change.
-        if (!(chartObj && chartObj.key === `${chartTicker}|${chartTf}` && document.getElementById("chartBox"))) {
-          if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; }
-          box.innerHTML = renderChartShell(chartTicker);
-        } else {
-          const legend = document.getElementById("chartLegend");
+      const killChart = () => { if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; } };
+      if (activeTab !== "0dte" || !chartTicker) killChart();
+      if (activeTab === "0dte") {
+        const mapHtml = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
+        if (!chartTicker) {
+          box.innerHTML = mapHtml;
+        } else if (chartObj && chartObj.key === `${chartTicker}|${chartTf}` && document.getElementById("chartBox") && document.getElementById("zeroWrap")) {
+          // Keep the chart (and your zoom) across refreshes; only redraw the legend and the map below.
           const fresh = document.createElement("div");
           fresh.innerHTML = renderChartShell(chartTicker);
-          legend.innerHTML = fresh.querySelector("#chartLegend").innerHTML;
+          document.getElementById("chartLegend").innerHTML = fresh.querySelector("#chartLegend").innerHTML;
+          document.getElementById("zeroWrap").innerHTML = mapHtml;
+          drawChart();
+        } else {
+          killChart();
+          box.innerHTML = `<div id="chartWrap">${renderChartShell(chartTicker)}</div><div id="zeroWrap">${mapHtml}</div>`;
+          drawChart();
         }
-        drawChart();
-      } else if (activeTab === "0dte") {
-        box.innerHTML = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
       } else if (activeTab === "7dte") {
         box.innerHTML = renderSetups() + renderMagnetMap() + renderNodeGrowth() + renderScanner7dte();
       } else if (activeTab === "flow") {
