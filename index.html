@@ -219,10 +219,18 @@
     }
     nav button.active { color: var(--yellow); background: #111827; }
     .flow-presets {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
-      padding: 8px 10px; background: #05070a; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; gap: 4px;
+      padding: 6px 10px; background: #05070a; border-bottom: 1px solid var(--border);
     }
-    .flow-presets .mode-btn { padding: 8px 4px; font-size: 10px; }
+    .flow-presets .mode-btn { flex: 0 0 auto; padding: 4px 7px; font-size: 9px; border-radius: 4px; }
+    .nf-box { background: #05070a; border-bottom: 1px solid var(--border); padding: 0 10px 8px; }
+    .nf-chips { display: flex; gap: 4px; padding: 6px 0; align-items: center; }
+    .nf-chips .flow-chip { padding: 3px 8px; font-size: 9px; }
+    .nf-chips .src { margin-left: auto; font-size: 8px; color: var(--muted); text-align: right; }
+    .nf-tot { display: flex; gap: 10px; font-size: 10px; font-weight: 700; padding: 2px 0 4px; flex-wrap: wrap; }
+    .nf-tot span { color: var(--muted); font-weight: 400; }
+    .nf-svg { width: 100%; height: auto; display: block; }
+    .nf-note { font-size: 8px; color: var(--muted); padding-top: 3px; }
     .flow-controls {
       display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end;
       padding: 8px 10px; background: var(--panel); border-bottom: 1px solid var(--border);
@@ -247,7 +255,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.6.3</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.7</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -400,7 +408,7 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = (activeTab === "flow" && flowPreset !== "unusual") || activeTab === "claude";
+      const hide = activeTab === "claude";
       el.style.display = hide ? "none" : "flex";
       const list = activeTab === "0dte" ? ["TRINITY", ...ZERO_TICKERS]
         : activeTab === "weekly" ? weeklyTickers() : TICKERS;
@@ -1267,14 +1275,96 @@
       const tabs = `<div class="flow-presets">${FLOW_PRESETS.map(([k, label]) =>
         `<button class="mode-btn ${flowPreset === k ? 'active' : ''}" onclick="setFlowPreset('${k}')">${label}</button>`).join("")}</div>`;
       if (!liveData.flow) {
-        return tabs + `<div class="empty-msg">No flow data in gexvex_live.json yet. It appears once the updated bot runs during market hours.</div>`;
+        return tabs + renderNetFlow() + `<div class="empty-msg">No flow data in gexvex_live.json yet. It appears once the updated bot runs during market hours.</div>`;
       }
       const body = flowPreset === "unusual" ? renderFlowUnusual(fl)
         : flowPreset === "cluster" ? renderFlowCluster(fl)
         : flowPreset === "whales" ? renderFlowWhales(fl)
         : flowPreset === "accum" ? renderFlowAccum(fl)
         : flowPreset === "ivx" ? renderFlowIvx(fl) : renderFlowBig(fl);
-      return tabs + body;
+      return tabs + renderNetFlow() + body;
+    }
+
+    // ---------- NET FLOW console (FLOW tab, follows the ticker pills) ----------
+    // Net premium = bought at the ask minus sold at the bid, single-leg only, calls and puts
+    // apart, against price. 0DTE and TODAY are 5-minute cumulative lines for today, WEEK is
+    // hourly and cumulative over 5 sessions, 30D is one bar per day.
+    const NF_VIEWS = [["zero", "0DTE"], ["today", "TODAY"], ["week", "WEEK"], ["month", "30D"]];
+    let nfView = pref("gexvex_nf_view", "zero");
+    let nfOpen = pref("gexvex_nf_open", "1") === "1";
+    function setNfView(v) { nfView = v; savePref("gexvex_nf_view", v); renderView(); }
+    function toggleNf() { nfOpen = !nfOpen; savePref("gexvex_nf_open", nfOpen ? "1" : "0"); renderView(); }
+    const nfColor = v => v > 0 ? "#22c55e" : v < 0 ? "#ef4444" : "var(--muted)";
+
+    function nfChart(s, bars) {
+      const W = 360, H = 170, L = 4, R = 40, T = 8, B = 18;
+      const n = (s.t || []).length;
+      if (!n) return "";
+      const iw = W - L - R, ih = H - T - B;
+      const vals = bars ? s.net : [...s.call, ...s.put];
+      let lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+      if (hi === lo) hi = lo + 1;
+      const x = i => L + (n === 1 ? iw / 2 : i * iw / (n - 1));
+      const y = v => T + (hi - v) * ih / (hi - lo);
+      const px = (s.price || []).filter(v => v != null);
+      const pLo = Math.min(...px), pHi = Math.max(...px);
+      const py = v => T + (pHi === pLo ? ih / 2 : (pHi - v) * ih / (pHi - pLo));
+      const path = (arr, f) => arr.map((v, i) => v == null ? null : `${x(i).toFixed(1)},${f(v).toFixed(1)}`)
+        .filter(Boolean).join(" ");
+      let g = `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="#334155" stroke-dasharray="3 3"/>`;
+      if (bars) {
+        const bw = Math.max(2, iw / n * 0.7);
+        s.net.forEach((v, i) => {
+          const x0 = (n === 1 ? L + iw / 2 : L + i * iw / n + iw / n / 2) - bw / 2;
+          g += `<rect x="${x0.toFixed(1)}" y="${Math.min(y(v), y(0)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y(v) - y(0))).toFixed(1)}" fill="${v >= 0 ? "#22c55e" : "#ef4444"}" opacity="0.8"/>`;
+        });
+      } else {
+        g += `<polyline points="${path(s.call, y)}" fill="none" stroke="#22c55e" stroke-width="1.6"/>`;
+        g += `<polyline points="${path(s.put, y)}" fill="none" stroke="#ef4444" stroke-width="1.6"/>`;
+      }
+      if (px.length) {
+        const bx = bars ? (i => n === 1 ? L + iw / 2 : L + i * iw / n + iw / n / 2) : x;
+        const pts = s.price.map((v, i) => v == null ? null : `${bx(i).toFixed(1)},${py(v).toFixed(1)}`).filter(Boolean).join(" ");
+        g += `<polyline points="${pts}" fill="none" stroke="#e2e8f0" stroke-width="1.1" opacity="0.85"/>`;
+        g += `<text x="${W - R + 3}" y="${T + 7}" fill="#e2e8f0" font-size="8">${pHi.toFixed(2)}</text>`;
+        g += `<text x="${W - R + 3}" y="${T + ih}" fill="#e2e8f0" font-size="8">${pLo.toFixed(2)}</text>`;
+      }
+      g += `<text x="${L + 2}" y="${T + 8}" fill="#94a3b8" font-size="8">${fmtUsdShort(hi)}</text>`;
+      g += `<text x="${L + 2}" y="${T + ih - 2}" fill="#94a3b8" font-size="8">${fmtUsdShort(lo)}</text>`;
+      const ticks = [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i);
+      ticks.forEach((i, k) => {
+        const anchor = k === 0 ? "start" : i === n - 1 ? "end" : "middle";
+        const tx = bars ? (n === 1 ? L + iw / 2 : L + i * iw / n + iw / n / 2) : x(i);
+        g += `<text x="${tx.toFixed(1)}" y="${H - 5}" fill="#94a3b8" font-size="8" text-anchor="${anchor}">${s.t[i]}</text>`;
+      });
+      return `<svg class="nf-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}</svg>`;
+    }
+
+    function renderNetFlow() {
+      const net = liveData.flow?.net;
+      const head = `<div class="pane-head" onclick="toggleNf()"><b>NET FLOW · ${activeTicker}</b><span>${nfOpen ? "▾ hide" : "▸ show"}</span></div>`;
+      if (!nfOpen) return head;
+      const chips = NF_VIEWS.map(([k, l]) => `<button class="flow-chip ${nfView === k ? "on" : ""}" onclick="setNfView('${k}')">${l}</button>`).join("");
+      if (!net || !net.tickers) {
+        return head + `<div class="nf-box"><div class="nf-chips">${chips}</div><div class="nf-note">No net flow yet. It appears once the updated bot runs during market hours.</div></div>`;
+      }
+      const s = net.tickers[activeTicker]?.[nfView];
+      const srcTxt = net.source === "summary" ? "Tradytics, all prints" : "bot's $25K+ prints";
+      const chipRow = `<div class="nf-chips">${chips}<div class="src">${String(net.updated_at || "").replace(/[<>&]/g, "")}<br>${srcTxt}</div></div>`;
+      if (!s || !s.t || !s.t.length) {
+        const why = nfView === "zero" ? `No 0DTE flow for ${activeTicker} today${activeTicker === "SPY" || activeTicker === "QQQ" ? " yet" : " (it may have no 0DTE expiry today)"}.` : `No ${nfView === "month" ? "30-day" : nfView} net flow for ${activeTicker} yet.`;
+        return head + `<div class="nf-box">${chipRow}<div class="nf-note">${why}</div></div>`;
+      }
+      const tot = s.total || {};
+      const bars = nfView === "month";
+      const totals = `<div class="nf-tot"><div><span>Net call </span><b style="color:${nfColor(tot.call)}">${fmtUsdShort(tot.call || 0)}</b></div>`
+        + `<div><span>Net put </span><b style="color:${nfColor(-(tot.put || 0))}">${fmtUsdShort(tot.put || 0)}</b></div>`
+        + `<div><span>Call − put </span><b style="color:${nfColor(tot.net)}">${fmtUsdShort(tot.net || 0)}</b></div></div>`;
+      const legend = bars
+        ? "Bars: net call minus net put premium per day (green bullish, red bearish). White line: close."
+        : "Green: net call premium. Red: net put premium (cumulative). White line: price. Green above red leans bullish.";
+      const mixNote = bars && net.source !== "summary" ? " Days before the bot started come from Tradytics (all prints), so they run larger than the bot's $25K+ days." : "";
+      return head + `<div class="nf-box">${chipRow}${totals}${nfChart(s, bars)}<div class="nf-note">${legend}${mixNote}</div></div>`;
     }
 
 
