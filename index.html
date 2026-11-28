@@ -255,7 +255,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.7.1</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.8</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -671,7 +671,7 @@
       const g = deltaTf === "10m" ? "g10" : "g1h", v = deltaTf === "10m" ? "v10" : "v1h";
       return `
         <div class="summary-bar">
-          <div class="stat"><span>SPOT (${d.label || "0DTE"}${d.source === "chain" ? " · OI" : ""})</span><strong>$${z.spotNum.toFixed(2)}</strong></div>
+          <div class="stat"><span>SPOT (${d.label || "0DTE"}${d.source === "chain" ? " · OI" : d.source === "uw" ? " · UW" : ""})</span><strong>$${z.spotNum.toFixed(2)}</strong></div>
           <div class="stat"><span>NET GEX</span><strong>${fmtUsd(d.total_gex)}</strong></div>
           <div class="stat"><span>NET VEX</span><strong>${fmtUsd(d.total_vex)}</strong></div>
         </div>
@@ -707,7 +707,7 @@
         const kChg = Number.isFinite(kd) ? `<span class="${kd >= 0 ? 'up' : 'down'}">${kd >= 0 ? '↑' : '↓'}${Math.abs(kd).toFixed(1)}%</span>` : '';
         const pad = '<tr class="pad"><td class="strike">&nbsp;</td><td></td></tr>'.repeat(Math.max(0, maxSpot - z.spotIdx));
         return `<div class="tri-col">
-          <div class="tri-head"><b>${sym}</b>${d.label && d.label !== "0DTE" ? ` <span class="muted">${d.label}</span>` : ''}${d.source === "chain" ? ' <span class="muted" title="Built from open interest: the Tradytics exposure feed is on a stale price">OI</span>' : ''}<br>
+          <div class="tri-head"><b>${sym}</b>${d.label && d.label !== "0DTE" ? ` <span class="muted">${d.label}</span>` : ''}${d.source === "chain" ? ' <span class="muted" title="Built from open interest: the Tradytics exposure feed is on a stale price">OI</span>' : d.source === "uw" ? ' <span class="muted" title="GEX/VEX from Unusual Whales">UW</span>' : ''}<br>
             $${z.spotNum.toFixed(2)}<br>
             <span class="kdot"></span>${king ? king.strike : '—'} ${kChg}${d.heat || z.sig?.tag || d.patterns ? `<br>${[heatTags(d.heat), sigmaTags(z, true), patternTags(d.patterns, true)].filter(Boolean).join(' ') || '&nbsp;'}` : ''}</div>
           <table class="hs tri"><tbody>${pad}
@@ -1350,7 +1350,8 @@
         return head + `<div class="nf-box"><div class="nf-chips">${chips}</div><div class="nf-note">No net flow yet. It appears once the updated bot runs during market hours.</div></div>`;
       }
       const s = net.tickers[activeTicker]?.[nfView];
-      const srcTxt = net.source === "summary" ? "Tradytics, all prints" : "bot's $25K+ prints";
+      const srcTxt = nfView === "zero" || net.source === "prints" ? "bot's $25K+ prints"
+        : net.source === "uw" ? "Unusual Whales, all prints" : "Tradytics, all prints";
       const chipRow = `<div class="nf-chips">${chips}<div class="src">${String(net.updated_at || "").replace(/[<>&]/g, "")}<br>${srcTxt}</div></div>`;
       if (!s || !s.t || !s.t.length) {
         const why = nfView === "zero" ? `No 0DTE flow for ${activeTicker} today${activeTicker === "SPY" || activeTicker === "QQQ" ? " yet" : " (it may have no 0DTE expiry today)"}.` : `No ${nfView === "month" ? "30-day" : nfView} net flow for ${activeTicker} yet.`;
@@ -1364,7 +1365,8 @@
       const legend = bars
         ? "Bars: net call minus net put premium per day (green bullish, red bearish). White line: close."
         : "Green: net call premium. Red: net put premium (cumulative). White line: price. Green above red leans bullish.";
-      const mixNote = bars && net.source !== "summary" ? " Days before the bot started come from Tradytics (all prints), so they run larger than the bot's $25K+ days." : "";
+      const mixNote = !bars ? "" : net.source === "prints" ? " Days before the bot started come from Tradytics (all prints), so they run larger than the bot's $25K+ days."
+        : net.source === "uw" ? " Older days come from Tradytics until the bot has stored them from Unusual Whales." : "";
       return head + `<div class="nf-box">${chipRow}${totals}${nfChart(s, bars)}<div class="nf-note">${legend}${mixNote}</div></div>`;
     }
 
