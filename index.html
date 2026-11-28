@@ -255,7 +255,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.7</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.7.1</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -1287,10 +1287,11 @@
 
     // ---------- NET FLOW console (FLOW tab, follows the ticker pills) ----------
     // Net premium = bought at the ask minus sold at the bid, single-leg only, calls and puts
-    // apart, against price. 0DTE and TODAY are 5-minute cumulative lines for today, WEEK is
+    // apart, against price. 0DTE is a 5-minute cumulative line for today, WEEK is
     // hourly and cumulative over 5 sessions, 30D is one bar per day.
-    const NF_VIEWS = [["zero", "0DTE"], ["today", "TODAY"], ["week", "WEEK"], ["month", "30D"]];
+    const NF_VIEWS = [["zero", "0DTE"], ["week", "WEEK"], ["month", "30D"]];
     let nfView = pref("gexvex_nf_view", "zero");
+    if (!NF_VIEWS.some(([k]) => k === nfView)) nfView = "zero";
     let nfOpen = pref("gexvex_nf_open", "1") === "1";
     function setNfView(v) { nfView = v; savePref("gexvex_nf_view", v); renderView(); }
     function toggleNf() { nfOpen = !nfOpen; savePref("gexvex_nf_open", nfOpen ? "1" : "0"); renderView(); }
