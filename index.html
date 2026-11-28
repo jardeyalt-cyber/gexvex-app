@@ -242,7 +242,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.6</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.6.1</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -759,6 +759,10 @@
     // Claude pushes them to a JSON file in this repo; the app reads the raw file (public, no token).
     const CLAUDE_CALLS_URL = "https://raw.githubusercontent.com/jardeyalt-cyber/gexvex-app/claude/project-thread-6tt7hm/claude-calls/calls.json";
     let claudeCalls = null, claudeErr = "", claudeFetchedAt = 0;
+    const CLAUDE_PLAYS = [["ALL", "All"], ["PREMARKET", "Pre-mkt break"], ["10AM", "10 AM trend"], ["EOD", "EOD rolldown"], ["2DAY", "2-day"], ["SWING", "1-2 wk swing"]];
+    let claudePlay = pref("gexvex_claude_play", "ALL");
+    function setClaudePlay(p) { claudePlay = p; savePref("gexvex_claude_play", p); document.getElementById("viewContainer").innerHTML = renderClaude(); }
+    const playName = p => (CLAUDE_PLAYS.find(x => x[0] === p) || [p, p])[1];
     async function fetchClaudeCalls(force) {
       if (!force && Date.now() - claudeFetchedAt < 60000) return;
       claudeFetchedAt = Date.now();
@@ -776,8 +780,10 @@
       const st = (c.status || (!dir || dir === "NONE" ? "STAND ASIDE" : "OPEN")).toUpperCase();
       const f = v => v === null || v === undefined || v === "" ? "—" : v;
       return `<div class="setup" style="border-left-color:${col}">
-        <div class="sh"><b style="color:${col}">${c.sym || ""} ${arrow}</b><span>${dir === "NONE" || !dir ? "No trade" : dir}</span><span class="st ${st}">${st}${c.conf ? " · " + c.conf : ""}</span></div>
-        ${dir && dir !== "NONE" ? `<div>Entry <b>${f(c.entry)}</b> · invalid <b>${f(c.invalid)}</b> · target <b>${f(c.target)}</b>${c.rr ? " · R:R " + c.rr : ""}</div>` : ""}
+        <div class="sh"><b style="color:${col}">${c.sym || ""} ${arrow}</b><span>${dir === "NONE" || !dir ? "No trade" : dir}</span>${c.play ? `<span class="heat-tag">${playName(c.play)}</span>` : ""}<span class="st ${st}">${st}${c.conf ? " · " + c.conf : ""}</span></div>
+        ${dir && dir !== "NONE" ? `<div>Entry <b>${f(c.entry)}</b> · invalid <b>${f(c.invalid)}</b> · target <b>${f(c.target)}</b>${c.rr ? " · R:R " + c.rr : ""}${c.expiry ? " · by " + c.expiry : ""}</div>` : ""}
+        ${c.contract ? `<div>Contract <b>${c.contract}</b>${c.mid ? " · mid $" + c.mid : ""}${c.opt_stop ? " · stop $" + c.opt_stop : ""}${c.opt_target ? " · target $" + c.opt_target : ""}${c.delta ? " · Δ" + c.delta : ""}</div>` : ""}
+        ${c.flow ? `<div class="why">Flow: ${c.flow}</div>` : ""}
         ${c.rule ? `<div class="why">${c.rule}</div>` : ""}
         ${c.result ? `<div><b>Result:</b> ${c.result}</div>` : ""}
       </div>`;
@@ -788,16 +794,19 @@
       if (!claudeCalls) return head + `<div class="empty-msg">${claudeErr ? "Could not load Claude's calls: " + claudeErr : "Loading Claude's calls..."}</div>`;
       const days = (claudeCalls.days || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""));
       const upd = claudeCalls.updated ? `<div class="empty-msg" style="padding:6px 10px;text-align:left">Last update: ${claudeCalls.updated}${claudeCalls.next ? " · next check-in: " + claudeCalls.next : ""}</div>` : "";
-      if (!days.length) return head + upd + `<div class="empty-msg">No calls yet.</div>`;
-      return head + upd + days.map(d => {
+      const chips = `<div class="chart-tf" style="flex-wrap:wrap">${CLAUDE_PLAYS.map(([k, l]) =>
+        `<button class="flow-chip ${claudePlay === k ? "on" : ""}" onclick="setClaudePlay('${k}')">${l}</button>`).join("")}</div>`;
+      const keep = c => claudePlay === "ALL" || c.play === claudePlay;
+      if (!days.length) return head + chips + upd + `<div class="empty-msg">No calls yet.</div>`;
+      return head + chips + upd + days.map(d => {
         const sc = d.scorecard;
         const score = sc ? `<div class="section-head">SCORECARD ${d.date}<span class="sub">${sc.note || ""}</span></div>
-          <div class="matrix-scroll"><table class="score"><thead><tr><th>Who</th><th>Calls</th><th>Hit</th><th>Invalid</th><th>Flat</th><th>Hit rate</th></tr></thead><tbody>
-          ${(sc.rows || []).map(r => `<tr><td>${r.who}</td><td>${r.n}</td><td class="up">${r.hit}</td><td class="down">${r.invalid}</td><td>${r.flat ?? 0}</td><td><b>${r.n ? Math.round(100 * r.hit / r.n) + "%" : "—"}</b></td></tr>`).join("")}
+          <div class="matrix-scroll"><table class="score"><thead><tr><th>Who</th><th>Play</th><th>Calls</th><th>Hit</th><th>Invalid</th><th>Flat</th><th>Hit rate</th></tr></thead><tbody>
+          ${(sc.rows || []).filter(r => claudePlay === "ALL" || !r.play || r.play === claudePlay || r.play === "ALL").map(r => `<tr><td>${r.who}</td><td>${r.play ? playName(r.play) : "All"}</td><td>${r.n}</td><td class="up">${r.hit}</td><td class="down">${r.invalid}</td><td>${r.flat ?? 0}</td><td><b>${r.n ? Math.round(100 * r.hit / r.n) + "%" : "—"}</b></td></tr>`).join("")}
           </tbody></table></div>` : "";
         const checks = (d.checkins || []).slice().reverse().map(k => `<div class="cl-check">
             <div class="ct">${k.time || ""}</div>${k.note ? `<div class="cn">${k.note}</div>` : ""}
-            <div class="setups" style="padding:0">${(k.calls || []).map(claudeCallCard).join("")}</div></div>`).join("");
+            <div class="setups" style="padding:0">${(k.calls || []).filter(keep).map(claudeCallCard).join("")}</div></div>`).join("");
         return `<div class="section-head">${d.date}<span class="sub">${d.title || ""}</span></div>` + score + checks;
       }).join("");
     }
