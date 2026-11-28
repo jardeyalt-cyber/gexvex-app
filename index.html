@@ -782,6 +782,8 @@
       return `<div class="setup" style="border-left-color:${col}">
         <div class="sh"><b style="color:${col}">${c.sym || ""} ${arrow}</b><span>${dir === "NONE" || !dir ? "No trade" : dir}</span>${c.play ? `<span class="heat-tag">${playName(c.play)}</span>` : ""}<span class="st ${st}">${st}${c.conf ? " · " + c.conf : ""}</span></div>
         ${dir && dir !== "NONE" ? `<div>Entry <b>${f(c.entry)}</b> · invalid <b>${f(c.invalid)}</b> · target <b>${f(c.target)}</b>${c.rr ? " · R:R " + c.rr : ""}${c.expiry ? " · by " + c.expiry : ""}</div>` : ""}
+        ${c.contract ? `<div>Contract <b>${c.contract}</b>${c.mid ? " · mid $" + c.mid : ""}${c.opt_stop ? " · stop $" + c.opt_stop : ""}${c.opt_target ? " · target $" + c.opt_target : ""}${c.delta ? " · Δ" + c.delta : ""}</div>` : ""}
+        ${c.flow ? `<div class="why">Flow: ${c.flow}</div>` : ""}
         ${c.rule ? `<div class="why">${c.rule}</div>` : ""}
         ${c.result ? `<div><b>Result:</b> ${c.result}</div>` : ""}
       </div>`;
