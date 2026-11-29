@@ -383,7 +383,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.18.2</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.18.3</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -1014,6 +1014,7 @@
       return sym === "SPY" ? w : null;  // older bot: top level is SPY only
     }
 
+    let wkLastKey = null;  // HEATMAP tab: ticker|mode last drawn (scroll restore vs center on spot)
     function setWeeklyMode(mode) {
       weeklyMode = mode;
       renderView();
@@ -2254,6 +2255,11 @@
           if (diff < minDiff) { minDiff = diff; spotIdx = idx; }
         });
 
+        // Keep the scroll position across refreshes; center on spot when the ticker or mode changes.
+        const wkKey = `${weeklyTicker}|${weeklyMode}`;
+        const oldBox = box.querySelector(".matrix-box");
+        const keep = oldBox && wkLastKey === wkKey ? { t: oldBox.scrollTop, l: oldBox.scrollLeft } : null;
+        wkLastKey = wkKey;
         box.innerHTML = `
           ${toggleHeader}
           <div class="summary-bar">
@@ -2284,6 +2290,14 @@
               </tbody>
             </table>
           </div>`;
+        const mb = box.querySelector(".matrix-box");
+        if (mb) {
+          if (keep) { mb.scrollTop = keep.t; mb.scrollLeft = keep.l; }
+          else {
+            const row = mb.querySelector("tr.spot-row");
+            if (row) mb.scrollTop = Math.max(0, row.offsetTop - (mb.clientHeight - row.offsetHeight) / 2);
+          }
+        }
       }
     }
 
