@@ -25,7 +25,7 @@
       --yellow: #facc15;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto Mono', monospace; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 46px; -webkit-font-smoothing: antialiased; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 52px; -webkit-font-smoothing: antialiased; }
     header {
       position: sticky; top: 0; z-index: 30; background: var(--panel);
       border-bottom: 1px solid var(--border); padding: 10px 12px; height: 42px;
@@ -207,8 +207,8 @@
     /* Ghost crown: drawn larger everywhere so it reads at a glance */
     table.hs .ghost-tag { font-size: 18px; line-height: 0.7; vertical-align: -2px; }
     .crown { font-size: 1.5em; line-height: 0.8; vertical-align: -0.12em; }
-    .st-track .mk .ghost-tag { font-size: 20px; }
-    .st-ctl .lg i.ghost-tag { font-size: 14px; }
+    .st-track .mk .ghost-tag { font-size: 13px; }
+    .st-ctl .lg i.ghost-tag { font-size: 12px; line-height: 1; }
     table.tri { font-size: 9.2px; }
     table.tri td { padding: 3px 2px; line-height: 1.2; }
     table.tri td.strike { font-size: 9.2px; }
@@ -246,7 +246,7 @@
     .man-key { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 10px; }
     .man-key li { padding: 3px 8px; background: #0a0e13; border: 1px solid #111827; border-radius: 4px; }
     /* Page scroll bar on the right edge (phones hide the native one). Drag the thumb or tap the track. */
-    #pageScroll { position: fixed; right: 0; top: 0; bottom: 36px; width: 16px; z-index: 40; touch-action: none; }
+    #pageScroll { position: fixed; right: 0; top: 0; bottom: 42px; width: 16px; z-index: 40; touch-action: none; }
     #pageScroll .thumb { position: absolute; right: 3px; width: 6px; min-height: 36px; border-radius: 3px; background: rgba(148,163,184,0.55); transition: background 0.15s; }
     #pageScroll.drag .thumb, #pageScroll:hover .thumb { background: #facc15; width: 8px; right: 2px; }
     #pageScroll.hidden { display: none; }
@@ -294,7 +294,7 @@
     .st-lvl { position: relative; margin: 22px 4px 4px; }
     .st-track { position: relative; height: 10px; border-radius: 5px; background: #12324f; }
     .st-track .pos { position: absolute; top: 0; bottom: 0; right: 0; background: #5b4a12; border-radius: 0 5px 5px 0; }
-    .st-track .mk { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 10px; line-height: 1; text-shadow: 0 0 3px #000; }
+    .st-track .mk { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 13px; line-height: 1; text-shadow: 0 0 3px #000; }
     .st-track .spot { width: 11px; height: 11px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 0 2px #0a0e13; z-index: 2; }
     .st-above, .st-below { position: relative; height: 12px; font-size: 9px; }
     .st-above { position: absolute; left: 0; right: 0; top: -16px; }
@@ -333,12 +333,12 @@
     .pane-head b { color: var(--yellow); font-size: 11px; }
     .empty-msg { padding: 18px 12px; color: var(--muted); font-size: 11px; border-bottom: 1px solid #111827; }
     nav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 36px;
+      position: fixed; bottom: 0; left: 0; right: 0; height: 42px;
       background: var(--panel); border-top: 1px solid var(--border);
       display: grid; grid-template-columns: repeat(5, 1fr); z-index: 30;
     }
     nav button {
-      background: none; border: none; color: var(--muted); font-size: 8px;
+      background: none; border: none; color: var(--muted); font-size: 11px; padding: 0 2px; white-space: nowrap; letter-spacing: -0.3px;
       font-weight: 700; cursor: pointer; border-right: 1px solid var(--border);
     }
     nav button.active { color: var(--yellow); background: #111827; }
@@ -379,7 +379,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.18</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.18.1</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -1837,7 +1837,7 @@
         .filter(n => Number.isFinite(n.c) && n.c >= 0.03)
         .sort((a, b) => b.c * Math.abs(b.g) - a.c * Math.abs(a.g)).slice(0, 3);
       const nodes = grow.length
-        ? `<div class="st-nodes">${grow.map(n => `<div title="${fmtUsd(n.g)}"><span><b style="color:${n.g >= 0 ? "#facc15" : "#60a5fa"}">${fmtK(n.k)}</b> <small style="color:var(--muted)">${fmtUsdShort(n.g)}</small></span><span class="pct">+${Math.round(n.c * 100)}%</span></div>`).join("")}</div>`
+        ? `<div class="st-nodes">${grow.map(n => `<div title="${fmtUsd(n.g)}"><span><b style="color:${n.g >= 0 ? "#facc15" : "#60a5fa"}">${fmtK(n.k)}</b> <small style="color:var(--muted)">${fmtUsdShort(n.g)}</small></span><span class="pct">${n.c >= 9.99 ? "NEW" : `+${Math.round(n.c * 100)}%`}</span></div>`).join("")}</div>`
         : `<div class="st-empty">None growing</div>`;
       const gd = z.ok(z.ghost) ? (z.ghost - spot) / spot * 100 : null;
       const tags = [];
@@ -1852,7 +1852,7 @@
         + track
         + `<div class="st-read"><em>MAP READ</em>${mapRead(z, king)}.</div>`
         + `<div class="st-grid"><div><div class="k">GROWING NODES · ${deltaTf.toUpperCase()}</div>${nodes}</div>`
-        + `<div><div class="k">GHOST <span class="crown ghost-tag">♔</span></div><div class="v">${z.ok(z.ghost) ? `${fmtK(z.ghost)} <small>${gd >= 0 ? "+" : ""}${gd.toFixed(1)}%</small>` : `<span class="st-empty">—</span>`}</div></div>`
+        + `<div><div class="k">GHOST <span class="crown ghost-tag">♔</span></div><div class="v">${z.ok(z.ghost) ? `${fmtK(z.ghost)} <small>${Math.abs(gd) < 0.05 ? "at spot" : `${gd >= 0 ? "+" : ""}${gd.toFixed(1)}%`}</small>` : `<span class="st-empty">—</span>`}</div></div>`
         + `<div><div class="k">NET FLOW · DAY</div><div class="v">${money(dayNet)}</div>`
         + `<div class="k" style="margin-top:7px">NET FLOW · WEEK</div><div class="v">${money(weekNet)}</div></div></div>`
         + otmTop(sym, spot) + `</div>`;
