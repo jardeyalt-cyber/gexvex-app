@@ -222,6 +222,26 @@
     .df-head .badge { padding: 0 6px; border-radius: 3px; background: #0b1220; }
     .df-head .note { color: var(--muted); font-size: 9px; }
     .df-box { height: 118px; }
+    /* STRUCTURE pane: one compact block per ticker */
+    .st-ctl { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 9px; color: var(--muted); background: #05070a; border-bottom: 1px solid var(--border); }
+    .st-row { padding: 4px 10px 5px; border-bottom: 1px solid #0f172a; font-size: 10px; cursor: pointer; }
+    .st-row.on { background: #070b12; }
+    .st-l1 { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; overflow: hidden; }
+    .st-l1 .sym { color: #e2e8f0; font-weight: 700; font-size: 11px; min-width: 34px; }
+    .st-l1 .px { color: #38bdf8; font-weight: 700; }
+    .st-l1 .tags { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+    .st-bar { position: relative; height: 8px; margin: 5px 0 1px; border-radius: 4px; background: #0e2236; overflow: visible; }
+    .st-bar .pos { position: absolute; top: 0; bottom: 0; right: 0; background: #4a3b10; border-radius: 0 4px 4px 0; }
+    .st-bar .mk { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 9px; line-height: 1; }
+    .st-bar .spot { width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 0 2px #000; }
+    .st-lab { position: relative; height: 11px; font-size: 8px; color: var(--muted); }
+    .st-lab span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+    .st-read { color: #cbd5e1; margin-top: 1px; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .st-row.open .st-read { white-space: normal; }
+    .st-l1 .nf { color: var(--muted); font-size: 9px; }
+    .st-l3 { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 1px; color: var(--muted); font-size: 9px; }
+    .st-l3 b { font-weight: 700; }
+    .st-grow { color: #4ade80; }
     .wl-bars { padding: 4px 10px 6px; font-size: 10px; }
     .wl-row { display: grid; grid-template-columns: 38px 1fr 1fr 62px; align-items: center; gap: 4px; height: 17px; }
     .wl-row .sym { color: #e2e8f0; font-weight: 700; }
@@ -283,7 +303,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.12</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.13</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -322,7 +342,7 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["setups", "magnets", "growth", "conf7", "top7"],
-      terminal: ["chart", "flow", "map"],
+      terminal: ["structure", "chart", "flow", "map"],
     };
     function secOrder(tab) {
       const known = SECTIONS[tab];
@@ -1463,9 +1483,10 @@
     const CHART_KEEP_DAYS = 3;
     // The chart sits on top of the 0DTE map and follows its ticker (Trinity shows SPY; VIX has no chart).
     // Either pane of the TERMINAL tab can be collapsed and moved; the choice is remembered on this phone.
-    const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", flow: pref("gexvex_pane_flow", "1") === "1", map: pref("gexvex_pane_map", "1") === "1" };
-    const PANE_EL = { chart: "chartWrap", flow: "flowWrap", map: "zeroWrap" };
-    const PANE_LABEL = { chart: "CHART", flow: "FLOW", map: "0DTE MAP" };
+    const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", flow: pref("gexvex_pane_flow", "1") === "1", map: pref("gexvex_pane_map", "1") === "1",
+                       structure: pref("gexvex_pane_structure", "1") === "1" };
+    const PANE_EL = { chart: "chartWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap" };
+    const PANE_LABEL = { chart: "CHART", flow: "FLOW", map: "0DTE MAP", structure: "STRUCTURE · ALL TICKERS" };
     const paneHead = (k, label) => {
       const o = secOrder("terminal"), i = o.indexOf(k);
       const b = (d, l, off) => `<button ${off ? "disabled" : ""} onclick="event.stopPropagation();secMove('terminal','${k}',${d})">${l}</button>`;
@@ -1649,6 +1670,87 @@
               + `<span class="bear"><i style="width:${w(r.bear)}"></i></span><span class="bull"><i style="width:${w(r.bull)}"></i></span>`
               + `<span class="net" style="color:${nfColor(r.net)}">${fmtUsdShort(r.net)}</span></div>`).join("");
       return `<div class="df-head"><div class="r1"><b>0DTE Premium · Watchlist</b><span class="sub">bullish vs bearish · $25K+ prints · ${String(net?.updated_at || "").replace(/[<>&]/g, "")}</span></div></div><div class="wl-bars">${body}</div>`;
+    }
+
+    // ---------- STRUCTURE pane (TERMINAL): every ticker's map at a glance ----------
+    // Per ticker: put wall / flip / call wall bar with spot and the ghost (all-expiry magnet),
+    // a one-line read of the map, the biggest nodes that are growing (% over the 10m/1h switch),
+    // and net premium for the day and the week.
+    function mapRead(z, king) {
+      const d = z.d, out = [];
+      const spot = z.spotNum, pct = k => ((k - spot) / spot * 100);
+      if (z.ok(z.flip)) out.push(spot >= z.flip ? `Above flip ${z.flip.toFixed(2)}: +γ, moves get faded`
+        : `Below flip ${z.flip.toFixed(2)}: −γ, moves can run`);
+      else if (d.regime) out.push(d.regime.startsWith("+") ? "+γ, moves get faded" : "−γ, moves can run");
+      if (king) {
+        const kp = pct(king.k);
+        out.push(Math.abs(kp) < 0.1 ? `pinned at king ${king.k}` : `king ${king.k} ${kp > 0 ? "above" : "below"} (${kp > 0 ? "+" : ""}${kp.toFixed(1)}%) pulls ${kp > 0 ? "up" : "down"}`);
+      }
+      const reg = d.patterns?.regime?.regime;
+      if (reg && reg !== "MIXED") out.push(REGIME_TIPS[reg].split(":")[0].replace(/\.$/, "").toLowerCase());
+      if (d.heat?.chop) out.push("king oversized, expect chop");
+      if (d.patterns?.rug) out.push(d.patterns.rug.type === "REV_RUG" ? `reverse rug → ${d.patterns.rug.dest}` : `rug → ${d.patterns.rug.dest}, no longs`);
+      return out.join(" · ");
+    }
+
+    function structRow(sym) {
+      const z = zeroData(sym);
+      const nf = liveData?.flow?.net?.tickers?.[sym];
+      const dayNet = nf?.today?.total?.net ?? nf?.zero?.total?.net;
+      const weekNet = nf?.week?.total?.net;
+      const flowTxt = `<span class="nf" title="Net premium (call minus put), all expiries">Day <b style="color:${nfColor(dayNet)}">${dayNet == null ? "—" : fmtUsdShort(dayNet)}</b>`
+        + ` · Wk <b style="color:${nfColor(weekNet)}">${weekNet == null ? "—" : fmtUsdShort(weekNet)}</b></span>`;
+      const on = sym === zeroView || (zeroView === "TRINITY" && sym === "SPY");
+      if (!z) return `<div class="st-row ${on ? "on" : ""}" onclick="setTicker('${sym}')"><div class="st-l1"><span class="sym">${sym}</span><span class="muted">no map${sym === "VIX" ? " (no VIX greeks)" : ""}</span><span class="tags">${flowTxt}</span></div></div>`;
+      const d = z.d, spot = z.spotNum;
+      let king = null;
+      d.rows.forEach(r => { const g = Number(r.gex); if (Number.isFinite(g) && (!king || Math.abs(g) > Math.abs(king.g))) king = { k: Number(r.strike), g }; });
+      // Bar range: put wall .. call wall, widened to spot, flip and ghost when they sit outside.
+      const lv = [z.pw, z.cw, spot, z.flip, z.ghost].filter(v => z.ok(v));
+      let lo = Math.min(...lv), hi = Math.max(...lv);
+      if (hi - lo < spot * 0.002) { lo -= spot * 0.002; hi += spot * 0.002; }
+      const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+      const x = v => ((v - lo) / (hi - lo) * 100).toFixed(1) + "%";
+      const posFrom = z.ok(z.flip) ? x(z.flip) : null;
+      const mk = (v, html, title) => z.ok(v) ? `<span class="mk" style="left:${x(v)}" title="${title}">${html}</span>` : "";
+      const labs = [];
+      const lab = (v, t) => { if (z.ok(v)) labs.push(`<span style="left:${x(v)}">${t}</span>`); };
+      lab(z.pw, `PW ${z.pw}`); lab(z.cw, `CW ${z.cw}`);
+      // Flip label only when it isn't sitting on top of a wall label.
+      const far = (a, b) => !z.ok(b) || Math.abs(a - b) / (hi - lo) > 0.14;
+      if (z.ok(z.flip) && far(z.flip, z.pw) && far(z.flip, z.cw)) lab(z.flip, `γ ${z.flip.toFixed(1)}`);
+      const bar = `<div class="st-bar">${posFrom ? `<span class="pos" style="left:${posFrom}"></span>` : ""}`
+        + mk(z.pw, '<span style="color:#f87171">◀</span>', `Put wall ${z.pw}`)
+        + mk(z.cw, '<span style="color:#4ade80">▶</span>', `Call wall ${z.cw}`)
+        + mk(z.flip, '<span style="color:#e5e7eb">◆</span>', `Flip ${z.ok(z.flip) ? z.flip.toFixed(2) : ""}`)
+        + mk(king?.k, '<span style="color:#facc15">★</span>', `0DTE king ${king?.k}`)
+        + mk(z.ghost, '<span class="ghost-tag">♔</span>', `Ghost: all-expiry magnet ${z.ghost}`)
+        + `<span class="mk spot" style="left:${x(spot)}" title="Spot ${spot.toFixed(2)}"></span></div>`
+        + `<div class="st-lab">${labs.join("")}</div>`;
+      // Growing major nodes: the 8 biggest |GEX| strikes whose size rose over the chosen window.
+      const gk = deltaTf === "10m" ? "g10" : "g1h";
+      const grow = [...d.rows].sort((a, b) => Math.abs(Number(b.gex) || 0) - Math.abs(Number(a.gex) || 0)).slice(0, 8)
+        .map(r => ({ k: Number(r.strike), g: Number(r.gex) || 0, c: Number(r[gk]) }))
+        .filter(n => Number.isFinite(n.c) && n.c >= 0.03)
+        .sort((a, b) => b.c * Math.abs(b.g) - a.c * Math.abs(a.g)).slice(0, 3);
+      const growTxt = grow.length
+        ? grow.map(n => `<span title="${fmtUsd(n.g)}"><b style="color:${n.g >= 0 ? "#facc15" : "#60a5fa"}">${n.k}</b> <span class="st-grow">+${Math.round(n.c * 100)}%</span></span>`).join(" ")
+        : `<span>no big node growing</span>`;
+      const ghostTxt = z.ok(z.ghost) ? `<span><span class="ghost-tag">♔</span> ${z.ghost} <span class="muted">(${((z.ghost - spot) / spot * 100 >= 0 ? "+" : "")}${((z.ghost - spot) / spot * 100).toFixed(1)}%)</span></span>` : "";
+      const tags = [heatTags(d.heat), patternTags(d.patterns, true)].filter(Boolean).join(" ");
+      const regCls = (d.regime || "").startsWith("+") ? "regime-pos" : "regime-neg";
+      const read = mapRead(z, king);
+      return `<div class="st-row ${on ? "on" : ""}" onclick="setTicker('${sym}')">`
+        + `<div class="st-l1"><span class="sym">${sym}</span><span class="px">${spot.toFixed(2)}</span>${d.regime ? `<span class="${regCls}">${d.regime}</span>` : ""}`
+        + `${d.label && d.label !== "0DTE" ? `<span class="muted" style="font-size:9px">${d.label}</span>` : ""}<span class="tags">${tags} ${flowTxt}</span></div>`
+        + bar
+        + `<div class="st-read" title="${read.replace(/"/g, "&quot;")}">${read}</div>`
+        + `<div class="st-l3"><span>Growing ${deltaTf}</span>${growTxt}${ghostTxt}</div></div>`;
+    }
+
+    function renderStructure() {
+      return `<div class="st-ctl"><span>◀ PW ◆ flip ▶ CW ★ king ♔ ghost ● spot · gold = +γ · tap a ticker to open it</span><span style="margin-left:auto">${tfSwitch()}</span></div>`
+        + ZERO_TICKERS.map(structRow).join("");
     }
 
     function renderFlowShell(sym) {
@@ -1864,11 +1966,14 @@
           fresh.innerHTML = renderChartShell(chartTicker);
           document.getElementById("chartLegend").innerHTML = fresh.querySelector("#chartLegend").innerHTML;
           document.getElementById("zeroWrap").innerHTML = mapHtml;
+          const sw = document.getElementById("structWrap");
+          if (sw) sw.innerHTML = renderStructure();
           drawChart(); drawFlow();
         } else {
           killChart();
           const panes = {
             chart: `${paneHead("chart", PANE_LABEL.chart)}<div id="chartWrap" style="${paneOpen.chart ? "" : "display:none"}">${renderChartShell(chartTicker)}</div>`,
+            structure: `${paneHead("structure", PANE_LABEL.structure)}<div id="structWrap" style="${paneOpen.structure ? "" : "display:none"}">${renderStructure()}</div>`,
             flow: `${paneHead("flow", PANE_LABEL.flow)}<div id="flowWrap" style="${paneOpen.flow ? "" : "display:none"}">${renderFlowShell(chartTicker)}</div>`,
             map: `${paneHead("map", PANE_LABEL.map)}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapHtml}</div>`,
           };
