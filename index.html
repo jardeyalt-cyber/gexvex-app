@@ -383,7 +383,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.18.3</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.18.4</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -2220,9 +2220,14 @@
         box.innerHTML = renderClaude();
       } else {
         const w = weeklyData(weeklyTicker) || {};
-        const exps = Array.isArray(w.expiries) ? w.expiries : [];
+        // Drop expiries that have already passed (New York date), e.g. Friday's column over the weekend.
+        const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+        const allExps = Array.isArray(w.expiries) ? w.expiries : [];
+        const keepIdx = allExps.map((e, i) => String(e).slice(0, 10) >= todayEt ? i : -1).filter(i => i >= 0);
+        const exps = keepIdx.map(i => allExps[i]);
         const strikes = Array.isArray(w.strikes) ? w.strikes : [];
-        const matrix = weeklyMode === "vex" ? w.vex : w.gex;
+        const rawMatrix = weeklyMode === "vex" ? w.vex : w.gex;
+        const matrix = Array.isArray(rawMatrix) ? rawMatrix.map(row => Array.isArray(row) ? keepIdx.map(i => row[i]) : row) : rawMatrix;
 
         const toggleHeader = `
           <div class="mode-switch">
