@@ -384,7 +384,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.19</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.19.1</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -1807,7 +1807,9 @@
           + `<span><b style="color:${Number(n.gex) >= 0 ? "#facc15" : "#60a5fa"}">${fmtK(n.strike)}</b>${n.is_magnet ? ' <span class="crown ghost-tag">♔</span>' : ""} <small style="color:var(--muted)">${n.pct_dist == null ? "" : `${n.pct_dist >= 0 ? "+" : ""}${(n.pct_dist * 100).toFixed(1)}%`}</small></span>`
           + `<span class="m">GEX <b style="color:#4ade80">${pc(gx(n))}</b></span><span class="m">VEX <b style="color:#4ade80">${pc(vx(n))}</b></span>`
           + `<span class="prem">${fmtUsdShort(n.gex)}</span></div>`).join("")
-        : `<div class="st-empty">No all-expiry node with GEX and VEX both rising</div>`;
+        : ch.every(n => n.gex_change_session == null || n.vex_change_session == null)
+          ? `<div class="st-empty">No prior-session baseline yet: fills in after the bot's next market-hours run</div>`
+          : `<div class="st-empty">No all-expiry node with GEX and VEX both rising</div>`;
       return `<div class="st-otm">${head}${body}</div>`;
     }
 
