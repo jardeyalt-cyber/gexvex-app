@@ -211,21 +211,63 @@
     .chart-tf .flow-chip { padding: 4px 9px; }
     .chart-note { margin-left: auto; font-size: 9px; color: var(--muted); }
     #chartBox { height: 46vh; min-height: 240px; position: relative; }
-    #chartBox.df-on { height: calc(46vh + 130px); min-height: 370px; }
-    .df-axis { position: absolute; right: 0; z-index: 3; background: #000; border-left: 1px solid #1d283b; pointer-events: none; }
-    .df-axis div { position: absolute; left: 4px; font-size: 10px; color: #94a3b8; transform: translateY(-50%); white-space: nowrap; }
-    .df-axis div.z { color: #e2e8f0; background: #1e293b; padding: 0 3px; border-radius: 2px; }
-    .df-head { position: absolute; left: 0; right: 0; z-index: 4; white-space: nowrap; overflow: hidden; pointer-events: none; padding: 3px 8px; font-size: 10px;
-               background: rgba(0,0,0,0.82); border-top: 1px solid #1d283b; border-bottom: 1px solid #0f172a; }
+    .df-sub { border-bottom: 1px solid var(--border); }
+    .df-sub + .df-sub { border-top: 1px solid #1d283b; }
+    .df-head { padding: 4px 10px; font-size: 10px; background: #05070a; white-space: nowrap; overflow: hidden; }
     .df-head .r1 { display: flex; align-items: center; gap: 6px; }
     .df-head .r1 b { color: #c4b5fd; font-size: 11px; }
     .df-head .r1 .sub { color: var(--muted); font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
-    .df-head .r1 .chips { margin-left: auto; display: flex; gap: 4px; pointer-events: auto; }
-    .df-head .r1 .flow-chip { padding: 1px 7px; font-size: 9px; }
     .df-head .r2 { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
     .df-head .r2 span { color: var(--muted); }
     .df-head .badge { padding: 0 6px; border-radius: 3px; background: #0b1220; }
     .df-head .note { color: var(--muted); font-size: 9px; }
+    .df-box { height: 118px; }
+    /* STRUCTURE pane: one card per ticker */
+    .st-wrap { padding: 8px; display: flex; flex-direction: column; gap: 8px; background: #000; }
+    .st-ctl { display: flex; align-items: center; gap: 10px; padding: 2px 2px 0; font-size: 9px; color: var(--muted); }
+    .st-ctl .lg { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+    .st-ctl .lg i { font-style: normal; margin-right: 3px; }
+    .st-card { background: #0a0e13; border: 1px solid #1d283b; border-radius: 8px; padding: 10px 12px 11px; cursor: pointer; }
+    .st-card.on { border-color: #a16207; box-shadow: inset 3px 0 0 #facc15; }
+    .st-top { display: flex; align-items: baseline; gap: 8px; }
+    .st-top .sym { color: #94a3b8; font-weight: 700; font-size: 12px; letter-spacing: 0.04em; }
+    .st-top .px { color: #38bdf8; font-weight: 700; font-size: 15px; }
+    .st-top .st-pills { margin-left: auto; display: flex; gap: 5px; align-items: center; }
+    .st-pill { font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #111827; border: 1px solid #1d283b; color: #cbd5e1; white-space: nowrap; }
+    .st-pill.pos { color: #4ade80; border-color: rgba(74,222,128,0.35); }
+    .st-pill.neg { color: #fb7185; border-color: rgba(251,113,133,0.35); }
+    .st-sub { color: var(--muted); font-size: 9px; margin-top: 1px; }
+    .st-lvl { position: relative; margin: 22px 4px 4px; }
+    .st-track { position: relative; height: 10px; border-radius: 5px; background: #12324f; }
+    .st-track .pos { position: absolute; top: 0; bottom: 0; right: 0; background: #5b4a12; border-radius: 0 5px 5px 0; }
+    .st-track .mk { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 10px; line-height: 1; text-shadow: 0 0 3px #000; }
+    .st-track .spot { width: 11px; height: 11px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 0 2px #0a0e13; z-index: 2; }
+    .st-above, .st-below { position: relative; height: 12px; font-size: 9px; }
+    .st-above { position: absolute; left: 0; right: 0; top: -16px; }
+    .st-below { margin-top: 4px; color: #cbd5e1; }
+    .st-above > span, .st-below > span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+    .st-below b { font-weight: 700; }
+    .st-above .spotlab { color: #38bdf8; font-weight: 700; }
+    .st-read { margin-top: 10px; padding: 7px 9px; border-radius: 6px; background: #05070a; border: 1px solid #111827; color: #e2e8f0; font-size: 10px; line-height: 1.45; }
+    .st-read em { font-style: normal; color: var(--muted); font-size: 8px; letter-spacing: 0.08em; display: block; margin-bottom: 2px; }
+    .st-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin-top: 9px; }
+    .st-grid .k { color: var(--muted); font-size: 8px; letter-spacing: 0.08em; margin-bottom: 3px; }
+    .st-grid .v { font-size: 11px; font-weight: 700; color: #e2e8f0; }
+    .st-grid .v small { font-size: 9px; font-weight: 400; color: var(--muted); }
+    .st-nodes { display: flex; flex-direction: column; gap: 2px; }
+    .st-nodes div { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; }
+    .st-nodes .pct { color: #4ade80; font-weight: 700; background: rgba(74,222,128,0.1); border-radius: 3px; padding: 0 4px; }
+    .st-empty { color: var(--muted); font-size: 10px; }
+    .wl-bars { padding: 4px 10px 6px; font-size: 10px; }
+    .wl-row { display: grid; grid-template-columns: 38px 1fr 1fr 62px; align-items: center; gap: 4px; height: 17px; }
+    .wl-row .sym { color: #e2e8f0; font-weight: 700; }
+    .wl-row .bear { display: flex; justify-content: flex-end; border-right: 1px solid #334155; height: 11px; }
+    .wl-row .bull { display: flex; justify-content: flex-start; height: 11px; }
+    .wl-row .bear i { background: #f87171; opacity: 0.85; height: 100%; border-radius: 2px 0 0 2px; }
+    .wl-row .bull i { background: #22c55e; opacity: 0.85; height: 100%; border-radius: 0 2px 2px 0; }
+    .wl-row .net { text-align: right; font-weight: 700; }
+    .wl-row.none .sym { color: var(--muted); }
+    .wl-axis { display: grid; grid-template-columns: 38px 1fr 1fr 62px; gap: 4px; color: var(--muted); font-size: 9px; margin-bottom: 2px; }
     .pane-head { display: flex; align-items: center; justify-content: space-between; padding: 5px 10px; font-size: 10px; font-weight: 700; color: var(--muted); background: #05070a; border-bottom: 1px solid var(--border); border-top: 2px solid var(--border); cursor: pointer; user-select: none; }
     .map-hidden #chartBox { height: calc(100vh - 270px); }
     .pane-head b { color: var(--yellow); font-size: 11px; }
@@ -277,7 +319,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.10</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.13</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -316,7 +358,7 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["setups", "magnets", "growth", "conf7", "top7"],
-      terminal: ["chart", "map"],
+      terminal: ["structure", "chart", "flow", "map"],
     };
     function secOrder(tab) {
       const known = SECTIONS[tab];
@@ -329,6 +371,7 @@
     const secOpen = (tab, key) => pref(`gexvex_sec_${tab}_${key}`, "1") === "1";
     function secAfterChange(tab) {
       if (tab === "terminal" && typeof chartObj !== "undefined" && chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; }
+      if (tab === "terminal" && typeof killFlow === "function") killFlow();
       renderView();
     }
     function secMove(tab, key, dir) {
@@ -1456,7 +1499,10 @@
     const CHART_KEEP_DAYS = 3;
     // The chart sits on top of the 0DTE map and follows its ticker (Trinity shows SPY; VIX has no chart).
     // Either pane of the TERMINAL tab can be collapsed and moved; the choice is remembered on this phone.
-    const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", map: pref("gexvex_pane_map", "1") === "1" };
+    const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", flow: pref("gexvex_pane_flow", "1") === "1", map: pref("gexvex_pane_map", "1") === "1",
+                       structure: pref("gexvex_pane_structure", "1") === "1" };
+    const PANE_EL = { chart: "chartWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap" };
+    const PANE_LABEL = { chart: "CHART", flow: "FLOW", map: "0DTE MAP", structure: "STRUCTURE · ALL TICKERS" };
     const paneHead = (k, label) => {
       const o = secOrder("terminal"), i = o.indexOf(k);
       const b = (d, l, off) => `<button ${off ? "disabled" : ""} onclick="event.stopPropagation();secMove('terminal','${k}',${d})">${l}</button>`;
@@ -1466,12 +1512,13 @@
     function togglePane(k) {
       paneOpen[k] = !paneOpen[k];
       savePref(`gexvex_pane_${k}`, paneOpen[k] ? "1" : "0");
-      const el = document.getElementById(k === "chart" ? "chartWrap" : "zeroWrap");
+      const el = document.getElementById(PANE_EL[k]);
       if (el) el.style.display = paneOpen[k] ? "" : "none";
       document.getElementById("viewContainer").classList.toggle("map-hidden", !paneOpen.map);
       const h = document.getElementById(`paneHead-${k}`);
-      if (h) h.outerHTML = paneHead(k, k === "chart" ? "CHART" : "0DTE MAP");
+      if (h) h.outerHTML = paneHead(k, PANE_LABEL[k]);
       if (k === "chart" && paneOpen.chart && chartObj) { try { chartObj.chart.timeScale().fitContent(); } catch (e) {} }
+      if (k === "flow" && paneOpen.flow && dfObj && chartObj) { try { dfSyncFrom(chartObj.chart); } catch (e) {} }
     }
     const chartSymFor = v => v === "TRINITY" ? "SPY" : CHART_TICKERS.includes(v) ? v : null;
     let chartTicker = chartSymFor(zeroView);
@@ -1552,15 +1599,15 @@
       };
     }
 
-    // ---------- Delta Flow panel (bottom of the chart, same time axis) ----------
-    // DELTA: 0DTE OTM dollar delta from the bot's $25K+ prints, cumulative since the open
-    // (calls bought and puts sold add, puts bought and calls sold subtract).
-    // NET: 0DTE net premium, call minus put (same line as the FLOW tab's 0DTE view).
-    let dfOn = pref("gexvex_df_on", "1") === "1";
-    let dfMode = pref("gexvex_df_mode", "delta") === "net" ? "net" : "delta";
-    const DF_HEAD_PX = 40, DF_FLOW_PX = 104, DF_AXIS_PX = 26;
-    function toggleDf() { dfOn = !dfOn; savePref("gexvex_df_on", dfOn ? "1" : "0"); chartObj = null; renderView(); }
-    function setDfMode(m) { dfMode = m; savePref("gexvex_df_mode", m); drawChart(); }
+    // ---------- FLOW pane (TERMINAL tab, its own pane between chart and map by default) ----------
+    // Two stacked mini charts on one synced time axis:
+    // DELTA FLOW: the ticker's 0DTE OTM dollar delta from the bot's $25K+ prints, cumulative since
+    //   the open (calls bought and puts sold add, puts bought and calls sold subtract).
+    // 0DTE NET FLOW: market-wide 0DTE net premium (call minus put) from Unusual Whales when the
+    //   bot sends flow.net.market_zero; until then the ticker's 0DTE net premium from prints.
+    const DF_KINDS = ["delta", "net"];
+    let dfObj = null;  // { key, parts: { delta: {chart, s}, net: {chart, s} } }
+    let dfSyncing = false;
 
     // "HH:MM" New York wall time on a "YYYY-MM-DD" day -> unix seconds.
     function etUnix(day, hhmm) {
@@ -1572,12 +1619,13 @@
       return Math.round((guess + (guess - asUtc)) / 1000);
     }
 
-    function dfData(sym) {
+    function dfData(sym, kind) {
       const net = liveData?.flow?.net;
       const tk = net?.tickers?.[sym];
-      const day = net?.session || etDay(Number(liveData?.server_ts) || Date.now() / 1000);
-      const src = dfMode === "delta" ? tk?.delta : tk?.zero;
-      const t = src?.t || [], v = dfMode === "delta" ? (src?.delta || []) : (src?.net || []);
+      const mz = kind === "net" ? net?.market_zero : null;
+      const day = mz?.date || net?.session || etDay(Number(liveData?.server_ts) || Date.now() / 1000);
+      const src = kind === "delta" ? tk?.delta : (mz || tk?.zero);
+      const t = src?.t || [], v = kind === "delta" ? (src?.delta || []) : (src?.net || []);
       const pts = [];
       t.forEach((hm, i) => {
         const ts = etUnix(day, hm), val = Number(v[i]);
@@ -1585,7 +1633,7 @@
         const b = ts - (ts % chartTf);
         if (pts.length && pts[pts.length - 1].time === b) pts[pts.length - 1].value = val; else pts.push({ time: b, value: val });
       });
-      // pts hold the cumulative value at each bucket start; the bucket's own flow ends 5 min later.
+      // Values are cumulative at each 5-minute bucket start; last 15 min = now minus 15 min earlier.
       let since = null, last15 = null;
       if (t.length) {
         since = Number(v[v.length - 1]);
@@ -1594,69 +1642,232 @@
         t.forEach((hm, i) => { if (etUnix(day, hm) <= lastTs - 900) before = Number(v[i]); });
         last15 = since - before;
       }
-      return { pts, since, last15, day, has: !!net, ticker: !!tk, delta: !!tk?.delta };
+      return { pts, since, last15, day, has: !!net, ticker: !!tk, delta: !!tk?.delta, market: !!mz };
     }
 
-    function dfHeadHtml(sym, D) {
-      const chip = (m, l) => `<button class="flow-chip ${dfMode === m ? "on" : ""}" onclick="event.stopPropagation();setDfMode('${m}')">${l}</button>`;
+    function dfHeadHtml(sym, kind, D) {
       const today = etDay(Date.now() / 1000);
       const when = D.day && D.day !== today ? `Session ${D.day}` : "Today";
-      const r1 = `<div class="r1"><b>${dfMode === "delta" ? "Delta Flow" : "Net Premium"}</b><span class="sub">0DTE${dfMode === "delta" ? " OTM" : ""} · ${when}</span>`
-        + `<div class="chips">${chip("delta", "Δ")}${chip("net", "NET")}</div></div>`;
-      let r2;
+      const title = kind === "delta" ? "Delta Flow" : "0DTE Net Flow";
+      const sub = kind === "delta" ? `${sym} 0DTE OTM · $25K+ prints · ${when}`
+        : D.market ? `Market-wide · Unusual Whales · ${when}` : `${sym} 0DTE net premium · $25K+ prints · ${when}`;
+      const r1 = `<div class="r1"><b>${title}</b><span class="sub">${sub}</span></div>`;
       if (D.since === null) {
         const why = !D.has ? "No flow data yet. It appears once the bot runs during market hours."
-          : !D.ticker ? `The bot's flow scanner doesn't cover ${sym}, so there is no 0DTE flow for it.`
-          : dfMode === "delta" && !D.delta ? "Delta flow starts once the bot update is live. NET works now."
+          : kind === "delta" && !D.ticker ? `The bot's flow scanner doesn't cover ${sym}, so there is no 0DTE delta flow for it.`
+          : kind === "delta" && !D.delta ? "Delta flow starts once the bot update is live."
+          : kind === "net" && !D.ticker ? `No 0DTE flow for ${sym}. The market-wide UW line appears once the bot update is live.`
           : `No 0DTE flow for ${sym} today yet.`;
-        r2 = `<div class="r2"><span class="note">${why}</span></div>`;
-      } else {
-        const up = D.last15 >= 0;
-        r2 = `<div class="r2"><span>Since open</span><b style="color:${nfColor(D.since)}">${fmtUsdShort(D.since)}</b>`
-          + `<span>Last 15 min</span><b class="badge" style="color:${nfColor(D.last15)}">${up ? "▲" : "▼"} ${fmtUsdShort(D.last15)}</b></div>`;
+        return r1 + `<div class="r2"><span class="note">${why}</span></div>`;
       }
-      return r1 + r2;
+      const up = D.last15 >= 0;
+      return r1 + `<div class="r2"><span>Since open</span><b style="color:${nfColor(D.since)}">${fmtUsdShort(D.since)}</b>`
+        + `<span>Last 15 min</span><b class="badge" style="color:${nfColor(D.last15)}">${up ? "▲" : "▼"} ${fmtUsdShort(D.last15)}</b></div>`;
     }
 
-    // Candles on top, flow panel at the bottom of the same chart (shared time axis).
-    function dfLayout(box) {
-      const paneH = Math.max(200, box.clientHeight - DF_AXIS_PX);
-      const flowTop = 1 - (DF_FLOW_PX + 4) / paneH;
-      const headTop = flowTop - DF_HEAD_PX / paneH;
-      chartObj.chart.priceScale("right").applyOptions({ scaleMargins: dfOn ? { top: 0.05, bottom: 1 - headTop + 0.03 } : { top: 0.08, bottom: 0.08 } });
-      chartObj.chart.priceScale("flow").applyOptions({ scaleMargins: { top: flowTop + 0.02, bottom: 0.03 } });
-      chartObj.flowS.applyOptions({ visible: dfOn });
-      let head = box.querySelector(".df-head"), axis = box.querySelector(".df-axis");
-      if (!dfOn) { head?.remove(); axis?.remove(); return; }
-      if (!axis) { axis = document.createElement("div"); axis.className = "df-axis"; box.appendChild(axis); }
-      if (!head) { head = document.createElement("div"); head.className = "df-head"; box.appendChild(head); }
-      head.style.top = `${Math.round(headTop * paneH)}px`;
-      head.style.height = `${DF_HEAD_PX}px`;
-      const D = dfData(chartTicker);
-      head.innerHTML = dfHeadHtml(chartTicker, D);
-      chartObj.flowS.setData(D.pts);
-      // Own labels for the flow panel, covering the candle axis below the header.
-      const top = Math.round(headTop * paneH) + DF_HEAD_PX;
-      axis.style.top = `${top}px`; axis.style.height = `${Math.max(0, paneH - top)}px`;
-      requestAnimationFrame(() => {
-        if (!chartObj) return;
-        const aw = Math.max(chartObj.chart.priceScale("right").width(), box.clientWidth - chartObj.chart.timeScale().width());
-        axis.style.width = `${Math.max(40, aw)}px`;
-        if (!D.pts.length) { axis.innerHTML = ""; return; }
-        const short = v => {
-          const a = Math.abs(v), sg = v < 0 ? "-" : v > 0 ? "+" : "";
-          return a >= 1e9 ? `${sg}$${(a / 1e9).toFixed(1)}B` : a >= 1e6 ? `${sg}$${Math.round(a / 1e6)}M`
-            : a >= 1e3 ? `${sg}$${Math.round(a / 1e3)}K` : `${sg}$${Math.round(a)}`;
-        };
-        const vals = D.pts.map(x => x.value), hi = Math.max(0, ...vals), lo = Math.min(0, ...vals);
-        const lab = (v, cls) => {
-          const y = chartObj.flowS.priceToCoordinate(v);
-          return y === null ? "" : `<div class="${cls || ""}" style="top:${(y - top).toFixed(0)}px">${short(v)}</div>`;
-        };
-        const zy = chartObj.flowS.priceToCoordinate(0);
-        const far = v => { const y = chartObj.flowS.priceToCoordinate(v); return y !== null && zy !== null && Math.abs(y - zy) > 14; };
-        axis.innerHTML = (hi > 0 && far(hi) ? lab(hi) : "") + lab(0, "z") + (lo < 0 && far(lo) ? lab(lo) : "");
+    // Bullish vs bearish 0DTE premium per watchlist ticker (bot's $25K+ prints, single-leg).
+    // Bullish = calls bought minus calls sold when positive, plus puts sold minus puts bought when
+    // positive; bearish is the mirror. Net = net call minus net put premium.
+    function renderWatchBars(sym) {
+      const net = liveData?.flow?.net;
+      const rows = TICKERS.filter(t => t !== "VIX").map(t => {
+        const tot = net?.tickers?.[t]?.zero?.total;
+        if (!tot || !(net.tickers[t].zero.t || []).length) return { t, none: true };
+        const c = Number(tot.call) || 0, p = Number(tot.put) || 0;
+        return { t, bull: Math.max(c, 0) + Math.max(-p, 0), bear: Math.max(p, 0) + Math.max(-c, 0), net: c - p };
       });
+      const max = Math.max(1, ...rows.filter(r => !r.none).map(r => Math.max(r.bull, r.bear)));
+      const w = v => `${Math.max(v > 0 ? 2 : 0, v / max * 100).toFixed(1)}%`;
+      const body = !net ? `<div class="note" style="color:var(--muted);font-size:9px">No flow data yet. It appears once the bot runs during market hours.</div>`
+        : `<div class="wl-axis"><span></span><span style="text-align:right">◀ bearish</span><span>bullish ▶</span><span style="text-align:right">net</span></div>`
+          + rows.map(r => r.none
+            ? `<div class="wl-row none"><span class="sym">${r.t}</span><span class="bear"></span><span class="bull"></span><span class="net" style="color:var(--muted);font-weight:400">no 0DTE</span></div>`
+            : `<div class="wl-row" title="Bullish ${fmtUsdShort(r.bull)} · Bearish ${fmtUsdShort(r.bear)}"><span class="sym" style="${r.t === sym ? "color:var(--yellow)" : ""}">${r.t}</span>`
+              + `<span class="bear"><i style="width:${w(r.bear)}"></i></span><span class="bull"><i style="width:${w(r.bull)}"></i></span>`
+              + `<span class="net" style="color:${nfColor(r.net)}">${fmtUsdShort(r.net)}</span></div>`).join("");
+      return `<div class="df-head"><div class="r1"><b>0DTE Premium · Watchlist</b><span class="sub">bullish vs bearish · $25K+ prints · ${String(net?.updated_at || "").replace(/[<>&]/g, "")}</span></div></div><div class="wl-bars">${body}</div>`;
+    }
+
+    // ---------- STRUCTURE pane (TERMINAL): every ticker's map at a glance ----------
+    // Per ticker: put wall / flip / call wall bar with spot and the ghost (all-expiry magnet),
+    // a one-line read of the map, the biggest nodes that are growing (% over the 10m/1h switch),
+    // and net premium for the day and the week.
+    function mapRead(z, king) {
+      const d = z.d, out = [];
+      const spot = z.spotNum, pct = k => ((k - spot) / spot * 100);
+      if (z.ok(z.flip)) out.push(spot >= z.flip ? `Above flip ${z.flip.toFixed(2)}: +γ, moves get faded`
+        : `Below flip ${z.flip.toFixed(2)}: −γ, moves can run`);
+      else if (d.regime) out.push(d.regime.startsWith("+") ? "+γ, moves get faded" : "−γ, moves can run");
+      if (king) {
+        const kp = pct(king.k);
+        out.push(Math.abs(kp) < 0.1 ? `pinned at king ${king.k}` : `king ${king.k} ${kp > 0 ? "above" : "below"} (${kp > 0 ? "+" : ""}${kp.toFixed(1)}%) pulls ${kp > 0 ? "up" : "down"}`);
+      }
+      const reg = d.patterns?.regime?.regime;
+      if (reg && reg !== "MIXED") out.push(REGIME_TIPS[reg].split(":")[0].replace(/\.$/, "").toLowerCase());
+      if (d.heat?.chop) out.push("king oversized, expect chop");
+      if (d.patterns?.rug) out.push(d.patterns.rug.type === "REV_RUG" ? `reverse rug → ${d.patterns.rug.dest}` : `rug → ${d.patterns.rug.dest}, no longs`);
+      return out.length ? out.map(t => t[0].toUpperCase() + t.slice(1)).join(". ") : "No read yet";
+    }
+
+    function structRow(sym) {
+      const z = zeroData(sym);
+      const nf = liveData?.flow?.net?.tickers?.[sym];
+      const dayNet = nf?.today?.total?.net ?? nf?.zero?.total?.net;
+      const weekNet = nf?.week?.total?.net;
+      const money = v => v == null ? `<span class="st-empty">—</span>` : `<span style="color:${nfColor(v)}">${fmtUsdShort(v)}</span>`;
+      const on = sym === zeroView || (zeroView === "TRINITY" && sym === "SPY");
+      const flowCells = `<div></div><div><div class="k">NET FLOW · DAY</div><div class="v">${money(dayNet)}</div>`
+        + `<div class="k" style="margin-top:7px">NET FLOW · WEEK</div><div class="v">${money(weekNet)}</div></div>`;
+      if (!z) {
+        return `<div class="st-card ${on ? "on" : ""}" onclick="setTicker('${sym}')"><div class="st-top"><span class="sym">${sym}</span>`
+          + `<span class="st-sub">${sym === "VIX" ? "No map: Tradytics sends no VIX greeks" : "No map yet"}</span></div>`
+          + `<div class="st-grid"><div></div>${flowCells}</div></div>`;
+      }
+      const d = z.d, spot = z.spotNum;
+      let king = null;
+      d.rows.forEach(r => { const g = Number(r.gex); if (Number.isFinite(g) && (!king || Math.abs(g) > Math.abs(king.g))) king = { k: Number(r.strike), g }; });
+      // Track range: put wall .. call wall, widened to spot, flip, king and ghost.
+      const lv = [z.pw, z.cw, spot, z.flip, z.ghost, king?.k].filter(v => z.ok(v));
+      let lo = Math.min(...lv), hi = Math.max(...lv);
+      if (hi - lo < spot * 0.002) { lo -= spot * 0.002; hi += spot * 0.002; }
+      const pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
+      const xp = v => (v - lo) / (hi - lo) * 100, x = v => xp(v).toFixed(1) + "%";
+      const mk = (v, html, title) => z.ok(v) ? `<span class="mk" style="left:${x(v)}" title="${title}">${html}</span>` : "";
+      // Labels: walls and flip under the track, spot (and ghost when far from spot) above it; skip any that would collide.
+      const place = (items) => {
+        const used = [];
+        return items.filter(([v]) => z.ok(v)).filter(([v]) => {
+          const p = xp(v);
+          if (used.some(u => Math.abs(u - p) < 16)) return false;
+          used.push(p); return true;
+        }).map(([v, t, st]) => `<span style="left:${x(v)};${st || ""}">${t}</span>`).join("");
+      };
+      const fmtK = v => Number.isInteger(v) ? String(v) : v.toFixed(2);
+      const below = place([[z.pw, `<b style="color:#f87171">PW</b> ${fmtK(z.pw)}`], [z.cw, `<b style="color:#4ade80">CW</b> ${fmtK(z.cw)}`],
+                           [z.flip, `<b style="color:#e5e7eb">FLIP</b> ${z.ok(z.flip) ? z.flip.toFixed(2) : ""}`]]);
+      const above = place([[spot, spot.toFixed(2), "color:#38bdf8;font-weight:700"], [z.ghost, `♔ ${fmtK(z.ghost)}`, "color:#fff"]]);
+      const track = `<div class="st-lvl"><div class="st-above">${above}</div><div class="st-track">`
+        + (z.ok(z.flip) ? `<span class="pos" style="left:${x(z.flip)}"></span>` : "")
+        + mk(z.pw, '<span style="color:#f87171">◀</span>', `Put wall ${z.pw}`)
+        + mk(z.cw, '<span style="color:#4ade80">▶</span>', `Call wall ${z.cw}`)
+        + mk(z.flip, '<span style="color:#f8fafc">◆</span>', `Flip ${z.ok(z.flip) ? z.flip.toFixed(2) : ""}`)
+        + mk(king?.k, '<span style="color:#facc15">★</span>', `0DTE king ${king?.k}`)
+        + mk(z.ghost, '<span class="ghost-tag">♔</span>', `Ghost: all-expiry magnet ${z.ghost}`)
+        + `<span class="mk spot" style="left:${x(spot)}" title="Spot ${spot.toFixed(2)}"></span></div><div class="st-below">${below}</div></div>`;
+      // Growing major nodes: the 8 biggest |GEX| strikes whose size rose 3%+ over the chosen window.
+      const gk = deltaTf === "10m" ? "g10" : "g1h";
+      const grow = [...d.rows].sort((a, b) => Math.abs(Number(b.gex) || 0) - Math.abs(Number(a.gex) || 0)).slice(0, 8)
+        .map(r => ({ k: Number(r.strike), g: Number(r.gex) || 0, c: Number(r[gk]) }))
+        .filter(n => Number.isFinite(n.c) && n.c >= 0.03)
+        .sort((a, b) => b.c * Math.abs(b.g) - a.c * Math.abs(a.g)).slice(0, 3);
+      const nodes = grow.length
+        ? `<div class="st-nodes">${grow.map(n => `<div title="${fmtUsd(n.g)}"><span><b style="color:${n.g >= 0 ? "#facc15" : "#60a5fa"}">${fmtK(n.k)}</b> <small style="color:var(--muted)">${fmtUsdShort(n.g)}</small></span><span class="pct">+${Math.round(n.c * 100)}%</span></div>`).join("")}</div>`
+        : `<div class="st-empty">None growing</div>`;
+      const gd = z.ok(z.ghost) ? (z.ghost - spot) / spot * 100 : null;
+      const tags = [];
+      if (d.regime) tags.push(`<span class="st-pill ${d.regime.startsWith("+") ? "pos" : "neg"}">${d.regime}</span>`);
+      const reg = d.patterns?.regime;
+      if (reg?.regime && reg.regime !== "MIXED") tags.push(`<span class="st-pill" title="${REGIME_TIPS[reg.regime]}">${reg.regime}${reg.regime === "TREND" && reg.direction ? (reg.direction === "up" ? " ▲" : " ▼") : ""}</span>`);
+      if (d.heat?.chop) tags.push(`<span class="st-pill" style="color:#fbbf24">CHOP</span>`);
+      if (d.patterns?.rug) tags.push(`<span class="st-pill" style="color:${d.patterns.rug.type === "REV_RUG" ? "#4ade80" : "#fb7185"}">${d.patterns.rug.type === "REV_RUG" ? "REV RUG" : "RUG"}</span>`);
+      return `<div class="st-card ${on ? "on" : ""}" onclick="setTicker('${sym}')">`
+        + `<div class="st-top"><span class="sym">${sym}</span><span class="px">${spot.toFixed(2)}</span><span class="st-pills">${tags.join("")}</span></div>`
+        + `<div class="st-sub">${d.label && d.label !== "0DTE" ? `Expiry ${d.label}` : "0DTE"}${king ? ` · king ${fmtK(king.k)}` : ""}</div>`
+        + track
+        + `<div class="st-read"><em>MAP READ</em>${mapRead(z, king)}.</div>`
+        + `<div class="st-grid"><div><div class="k">GROWING NODES · ${deltaTf.toUpperCase()}</div>${nodes}</div>`
+        + `<div><div class="k">GHOST ♔</div><div class="v">${z.ok(z.ghost) ? `${fmtK(z.ghost)} <small>${gd >= 0 ? "+" : ""}${gd.toFixed(1)}%</small>` : `<span class="st-empty">—</span>`}</div></div>`
+        + `<div><div class="k">NET FLOW · DAY</div><div class="v">${money(dayNet)}</div>`
+        + `<div class="k" style="margin-top:7px">NET FLOW · WEEK</div><div class="v">${money(weekNet)}</div></div></div></div>`;
+    }
+
+    function renderStructure() {
+      return `<div class="st-wrap"><div class="st-ctl"><span class="lg"><span><i style="color:#f87171">◀</i>put wall</span><span><i>◆</i>flip</span>`
+        + `<span><i style="color:#4ade80">▶</i>call wall</span><span><i style="color:#facc15">★</i>king</span><span><i class="ghost-tag">♔</i>ghost</span>`
+        + `<span><i style="color:#38bdf8">●</i>spot</span><span><i style="color:#a16207">▬</i>+γ side</span></span><span style="margin-left:auto">${tfSwitch()}</span></div>`
+        + ZERO_TICKERS.map(structRow).join("") + `</div>`;
+    }
+
+    function renderFlowShell(sym) {
+      return DF_KINDS.map(k => `<div class="df-sub"><div class="df-head" id="dfHead-${k}">${dfHeadHtml(sym, k, dfData(sym, k))}</div><div class="df-box" id="dfBox-${k}"></div></div>`).join("")
+        + `<div class="df-sub" id="dfWatch">${renderWatchBars(sym)}</div>`;
+    }
+
+    function killFlow() {
+      if (!dfObj) return;
+      Object.values(dfObj.parts).forEach(p => { try { p.chart.remove(); } catch (e) {} });
+      dfObj = null;
+    }
+
+    // Keep the flow charts and the candle chart on the same visible time window.
+    function dfSyncFrom(src) {
+      if (dfSyncing) return;
+      const r = src.timeScale().getVisibleRange();
+      if (!r) return;
+      dfSyncing = true;
+      const all = [chartObj?.chart, ...Object.values(dfObj?.parts || {}).map(p => p.chart)].filter(c => c && c !== src);
+      all.forEach(c => { try { c.timeScale().setVisibleRange(r); } catch (e) {} });
+      dfSyncing = false;
+    }
+
+    async function drawFlow() {
+      const sym = chartTicker;
+      if (!sym || !document.getElementById("dfBox-delta")) return;
+      try { await loadChartLib(); } catch (e) { return; }
+      if (activeTab !== "0dte" || sym !== chartTicker || !document.getElementById("dfBox-delta")) return;
+      const LC = window.LightweightCharts;
+      const key = `${sym}|${chartTf}`;
+      const stale = !dfObj || dfObj.key !== key || DF_KINDS.some(k => !document.getElementById(`dfBox-${k}`)?.contains(dfObj.parts[k].el));
+      if (stale) {
+        killFlow();
+        const parts = {};
+        DF_KINDS.forEach(k => {
+          const box = document.getElementById(`dfBox-${k}`);
+          box.innerHTML = "";
+          const chart = LC.createChart(box, {
+            autoSize: true,
+            layout: { background: { color: "#000000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono, monospace", fontSize: 10 },
+            grid: { vertLines: { color: "#0f172a" }, horzLines: { color: "#0f172a" } },
+            rightPriceScale: { borderColor: "#1d283b", minimumWidth: 84, scaleMargins: { top: 0.12, bottom: 0.08 } },
+            timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: 4,
+                         tickMarkFormatter: t => etTime(t), visible: k === DF_KINDS[DF_KINDS.length - 1] },
+            localization: { timeFormatter: t => etTime(t), priceFormatter: v => fmtUsdShort(v) },
+            handleScale: { axisPressedMouseMove: false },
+          });
+          const s = chart.addBaselineSeries({
+            baseValue: { type: "price", price: 0 }, lineWidth: 2,
+            topLineColor: "#22c55e", topFillColor1: "rgba(34,197,94,0.22)", topFillColor2: "rgba(34,197,94,0.02)",
+            bottomLineColor: "#f87171", bottomFillColor1: "rgba(248,113,113,0.02)", bottomFillColor2: "rgba(248,113,113,0.22)",
+            priceLineVisible: false, lastValueVisible: true,
+            autoscaleInfoProvider: base => {  // keep the zero line in view
+              const r = base();
+              if (!r || !r.priceRange) return r;
+              r.priceRange.minValue = Math.min(0, r.priceRange.minValue);
+              r.priceRange.maxValue = Math.max(0, r.priceRange.maxValue);
+              return r;
+            },
+          });
+          s.createPriceLine({ price: 0, color: "#475569", lineWidth: 1, lineStyle: LC.LineStyle.Solid, axisLabelVisible: true, title: "" });
+          chart.timeScale().subscribeVisibleTimeRangeChange(() => dfSyncFrom(chart));
+          parts[k] = { chart, s, el: box.firstChild };
+        });
+        dfObj = { key, parts, fitted: false };
+      }
+      const wb = document.getElementById("dfWatch");
+      if (wb) wb.innerHTML = renderWatchBars(sym);
+      let any = false;
+      DF_KINDS.forEach(k => {
+        const D = dfData(sym, k);
+        dfObj.parts[k].s.setData(D.pts);
+        any = any || D.pts.length > 0;
+        const h = document.getElementById(`dfHead-${k}`);
+        if (h) h.innerHTML = dfHeadHtml(sym, k, D);
+      });
+      if (!dfObj.fitted && any) {
+        dfObj.fitted = true;
+        if (chartObj?.chart?.timeScale().getVisibleRange()) dfSyncFrom(chartObj.chart);
+        else Object.values(dfObj.parts).forEach(p => p.chart.timeScale().fitContent());
+      }
     }
 
     const CHART_COLORS = { king: "#facc15", flip: "#e5e7eb", cw: "#4ade80", pw: "#f87171", magnet: "#c084fc", em: "#64748b" };
@@ -1674,7 +1885,6 @@
         <div class="chart-tf">
           ${[[60, "1m"], [300, "5m"], [900, "15m"]].map(([tf, l]) =>
             `<button class="flow-chip ${chartTf === tf ? "on" : ""}" onclick="setChartTf(${tf})">${l}</button>`).join("")}
-          <button class="flow-chip ${dfOn ? "on" : ""}" onclick="toggleDf()" title="Delta flow panel">ΔFLOW</button>
           <span class="chart-note" id="chartNote"></span>
         </div>
         <div class="chart-legend" id="chartLegend">
@@ -1687,7 +1897,7 @@
           ${item(CHART_COLORS.em, "EM ±", f(L.em))}
           ${L.regime ? `<span class="${L.regime.includes("−") ? "regime-neg" : ""}">${L.regime}</span>` : ""}
         </div>
-        <div id="chartBox" class="${dfOn ? "df-on" : ""}"></div>`;
+        <div id="chartBox"></div>`;
     }
 
     function loadChartLib() {
@@ -1718,7 +1928,7 @@
           autoSize: true,
           layout: { background: { color: "#000000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono, monospace", fontSize: 10 },
           grid: { vertLines: { color: "#0f172a" }, horzLines: { color: "#0f172a" } },
-          rightPriceScale: { borderColor: "#1d283b" },
+          rightPriceScale: { borderColor: "#1d283b", minimumWidth: 84 },
           timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: 4,
                        tickMarkFormatter: t => etTime(t) },
           localization: { timeFormatter: t => etTime(t) },
@@ -1738,22 +1948,8 @@
         const step = LC.LineType.WithSteps;
         const king = chart.addLineSeries({ color: CHART_COLORS.king, lineWidth: 2, lineType: step, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
         const flip = chart.addLineSeries({ color: CHART_COLORS.flip, lineWidth: 1, lineStyle: LC.LineStyle.Dashed, lineType: step, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-        const flowS = chart.addBaselineSeries({
-          priceScaleId: "flow", baseValue: { type: "price", price: 0 }, lineWidth: 2,
-          topLineColor: "#22c55e", topFillColor1: "rgba(34,197,94,0.22)", topFillColor2: "rgba(34,197,94,0.02)",
-          bottomLineColor: "#f87171", bottomFillColor1: "rgba(248,113,113,0.02)", bottomFillColor2: "rgba(248,113,113,0.22)",
-          priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
-          priceFormat: { type: "custom", formatter: v => fmtUsdShort(v) },
-          autoscaleInfoProvider: base => {  // keep the zero line in view
-            const r = base();
-            if (!r || !r.priceRange) return r;
-            r.priceRange.minValue = Math.min(0, r.priceRange.minValue);
-            r.priceRange.maxValue = Math.max(0, r.priceRange.maxValue);
-            return r;
-          },
-        });
-        flowS.createPriceLine({ price: 0, color: "#475569", lineWidth: 1, lineStyle: LC.LineStyle.Solid, axisLabelVisible: false, title: "" });
-        chartObj = { key, chart, candles, king, flip, flowS, lines: [], el: box.firstChild, fitted: false };
+        chartObj = { key, chart, candles, king, flip, lines: [], el: box.firstChild, fitted: false };
+        chart.timeScale().subscribeVisibleTimeRangeChange(() => { if (dfObj) dfSyncFrom(chart); });
       }
       const S = chartSeries(sym);
       const L = chartLevels(sym);
@@ -1770,7 +1966,6 @@
         [L.king, CHART_COLORS.king, "KING", dotted],
       ].filter(([p]) => p).map(([price, color, title, lineStyle]) =>
         chartObj.candles.createPriceLine({ price, color, title, lineStyle, lineWidth: 1, axisLabelVisible: true }));
-      dfLayout(box);
       if (!chartObj.fitted && S.bars.length) { chartObj.chart.timeScale().fitContent(); chartObj.fitted = true; }
       const note = document.getElementById("chartNote");
       if (note) note.textContent = S.n ? `${S.n} samples today · ${etTime(S.bars[0].time)}–${etTime(S.bars[S.bars.length - 1].time)} ET`
@@ -1793,28 +1988,32 @@
         return;
       }
 
-      const killChart = () => { if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; } };
+      const killChart = () => { if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; } killFlow(); };
       if (activeTab !== "0dte" || !chartTicker) killChart();
       box.classList.toggle("map-hidden", activeTab === "0dte" && !paneOpen.map);
       if (activeTab === "0dte") {
         const mapHtml = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
         if (!chartTicker) {
           box.innerHTML = mapHtml;
-        } else if (chartObj && chartObj.key === `${chartTicker}|${chartTf}` && document.getElementById("chartBox") && document.getElementById("zeroWrap")) {
+        } else if (chartObj && chartObj.key === `${chartTicker}|${chartTf}` && document.getElementById("chartBox") && document.getElementById("zeroWrap") && document.getElementById("flowWrap")) {
           // Keep the chart (and your zoom) across refreshes; only redraw the legend and the map below.
           const fresh = document.createElement("div");
           fresh.innerHTML = renderChartShell(chartTicker);
           document.getElementById("chartLegend").innerHTML = fresh.querySelector("#chartLegend").innerHTML;
           document.getElementById("zeroWrap").innerHTML = mapHtml;
-          drawChart();
+          const sw = document.getElementById("structWrap");
+          if (sw) sw.innerHTML = renderStructure();
+          drawChart(); drawFlow();
         } else {
           killChart();
           const panes = {
-            chart: `${paneHead("chart", "CHART")}<div id="chartWrap" style="${paneOpen.chart ? "" : "display:none"}">${renderChartShell(chartTicker)}</div>`,
-            map: `${paneHead("map", "0DTE MAP")}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapHtml}</div>`,
+            chart: `${paneHead("chart", PANE_LABEL.chart)}<div id="chartWrap" style="${paneOpen.chart ? "" : "display:none"}">${renderChartShell(chartTicker)}</div>`,
+            structure: `${paneHead("structure", PANE_LABEL.structure)}<div id="structWrap" style="${paneOpen.structure ? "" : "display:none"}">${renderStructure()}</div>`,
+            flow: `${paneHead("flow", PANE_LABEL.flow)}<div id="flowWrap" style="${paneOpen.flow ? "" : "display:none"}">${renderFlowShell(chartTicker)}</div>`,
+            map: `${paneHead("map", PANE_LABEL.map)}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapHtml}</div>`,
           };
           box.innerHTML = secOrder("terminal").map(k => panes[k]).join("");
-          drawChart();
+          drawChart().then(drawFlow);
         }
       } else if (activeTab === "7dte") {
         const build = { setups: renderSetups, magnets: renderMagnetMap, growth: renderNodeGrowth,
