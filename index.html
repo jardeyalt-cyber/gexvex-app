@@ -88,6 +88,13 @@
     }
     .matrix-table td:first-child { z-index: 16; }
     .matrix-table th:first-child { top: 0; z-index: 24; }
+    /* SCANNERS tables: same compact cells as the HEATMAP tab, sized to fit a phone without side-scrolling */
+    #viewContainer.tab-scan table { font-size: 9.5px; table-layout: auto; }
+    #viewContainer.tab-scan th { padding: 3px 3px; font-size: 9px; position: static; }
+    #viewContainer.tab-scan td { padding: 3px 3px; line-height: 1.2; }
+    #viewContainer.tab-scan th:first-child, #viewContainer.tab-scan td:first-child { padding-left: 6px; }
+    #viewContainer.tab-scan td.signal-cell { white-space: normal; max-width: 36px; word-break: break-all; }
+    #viewContainer.tab-scan .badge-call, #viewContainer.tab-scan .badge-put { font-size: 8.5px; padding: 0 3px; }
     /* Compact rows, same size as the TERMINAL 0DTE map */
     table.matrix-table { font-size: 9.5px; }
     table.matrix-table th { padding: 3px 5px; font-size: 9.5px; }
@@ -384,7 +391,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.19.1</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.19.2</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -1114,7 +1121,7 @@
       const missing = TICKERS.filter(t => !tk[t]);
       return head + `
         <div class="matrix-scroll"><table>
-          <thead><tr><th>Sym</th><th>Spot</th><th>Magnet</th><th>Cum GEX</th><th>Cum VEX</th><th>Strength</th><th>Led</th><th>Status</th></tr></thead>
+          <thead><tr><th>Sym</th><th>Magnet</th><th>Cum GEX</th><th>Cum VEX</th><th>Str · Led</th><th>Status</th></tr></thead>
           <tbody>
             ${syms.map(t => {
               const p = tk[t];
@@ -1122,14 +1129,12 @@
               const moved = mn && /NEW/.test(mn.signal || "");
               const str = String(p.strength || "").toLowerCase();
               return `<tr class="${t === activeTicker ? 'active-row' : ''}" onclick="setTicker('${t}')" style="cursor:pointer;">
-                <td><strong>${t}</strong></td>
-                <td>$${Number(p.spot).toFixed(2)}</td>
-                <td class="magnet-flag">🧲 ${fmtStrike(p.magnet)} (${fmtPct(p.pct_dist)})</td>
-                <td style="${heatCellStyle(p.gex, minG, maxG)}">${fmtUsd(p.gex)}</td>
-                <td style="${heatCellStyle(p.vex, minV, maxV)}">${fmtUsd(p.vex)}${p.vex_rank ? ` <span style="color:#94a3b8;">#${p.vex_rank}</span>` : ''}</td>
-                <td class="str-${str}">${p.strength || '—'}</td>
-                <td>${p.expiries_led ?? '—'}/${p.expiries_total ?? '—'}</td>
-                <td>${moved ? '🔄 ' + ((mn.signal.match(/NEW \(was [^)]*\)/) || ['NEW'])[0]) : 'HELD'}</td>
+                <td><strong>${t}</strong><br><span style="color:#94a3b8;">${Number(p.spot).toFixed(2)}</span></td>
+                <td class="magnet-flag">🧲 ${fmtStrike(p.magnet)}<br><span style="color:#94a3b8;">${fmtPct(p.pct_dist)}</span></td>
+                <td style="${heatCellStyle(p.gex, minG, maxG)}">${fmtUsdShort(p.gex)}</td>
+                <td style="${heatCellStyle(p.vex, minV, maxV)}">${fmtUsdShort(p.vex)}${p.vex_rank ? ` <span style="opacity:0.7;">#${p.vex_rank}</span>` : ''}</td>
+                <td class="str-${str}">${({ strong: "STRONG", moderate: "MOD", weak: "WEAK" })[str] || '—'}<br><span style="color:#94a3b8;font-weight:400;">${p.expiries_led ?? '—'}/${p.expiries_total ?? '—'}</span></td>
+                <td>${moved ? '🔄 ' + ((mn.signal.match(/was ([^)]*)\)/) || [null, null])[1] ? 'was ' + mn.signal.match(/was ([^)]*)\)/)[1] : 'NEW') : 'HELD'}</td>
               </tr>`;
             }).join("")}
           </tbody>
@@ -1157,23 +1162,22 @@
       });
       return head + `
         <div class="matrix-scroll"><table>
-          <thead><tr><th>#</th><th>Strike</th><th>Cum GEX</th><th>% Mag</th><th>Δ 1h</th><th>Δ Day</th><th>Cum VEX</th><th>VEX Δ Day</th><th style="text-align:left;">Signal</th></tr></thead>
+          <thead><tr><th>Strike</th><th>GEX</th><th>%Mag</th><th>Δ1h</th><th>ΔDay</th><th>VEX</th><th>VΔDay</th><th style="text-align:left;">Sig</th></tr></thead>
           <tbody>
             ${nodes.map(n => `
               <tr class="${n.is_magnet ? 'magnet-row' : ''}">
-                <td>${n.rank}</td>
-                <td>${fmtStrike(n.strike)} <span style="color:#94a3b8;">(${fmtPct(n.pct_dist)})</span></td>
-                <td style="${heatCellStyle(n.gex, minG, maxG)}">${fmtUsd(n.gex)}</td>
+                <td>${fmtStrike(n.strike)}<br><span style="color:#94a3b8;">${fmtPct(n.pct_dist)}</span></td>
+                <td style="${heatCellStyle(n.gex, minG, maxG)}">${fmtUsdShort(n.gex)}</td>
                 <td>${n.share !== undefined ? Math.round(Number(n.share) * 100) + '%' : '—'}</td>
                 <td>${n.share_change_1h === null || n.share_change_1h === undefined ? '—' : `<span class="${n.share_change_1h > 0 ? 'up' : n.share_change_1h < 0 ? 'down' : ''}">${n.share_change_1h > 0 ? '+' : ''}${Math.round(n.share_change_1h * 100)}pt</span>`}</td>
                 <td>${fmtSignedPct(n.gex_change_session)}</td>
-                <td style="${heatCellStyle(n.vex, minV, maxV)}">${fmtUsd(n.vex)}</td>
+                <td style="${heatCellStyle(n.vex, minV, maxV)}">${fmtUsdShort(n.vex)}</td>
                 <td>${fmtSignedPct(n.vex_change_session)}</td>
-                <td class="signal-cell">${n.signal || '—'}</td>
+                <td class="signal-cell" title="${n.signal || ''}">${(n.signal || '').match(/\p{Extended_Pictographic}|±/gu)?.join('') || '—'}</td>
               </tr>`).join("")}
           </tbody>
         </table></div>
-        <div class="empty-msg" style="padding:6px 10px;font-size:10px;">% Mag = node size vs the magnet. Δ 1h = change in that share (points). Δ Day = change in |GEX| vs prior session. VEX Δ Day = change in |VEX| vs prior session. All values are one cumulative amount across every expiry.</div>`;
+        <div class="empty-msg" style="padding:6px 10px;font-size:10px;">%Mag = node size vs the magnet. Δ1h = change in that share (points). ΔDay = change in |GEX| vs prior session. VΔDay = change in |VEX| vs prior session. Sig: 🧲 magnet, 🔄 new magnet, ⚠️ challenger, ± sign flip, 📈/📉 building/fading, 🟡 VEX building/fading, ⚡ fast gain/drop. All values are one cumulative amount across every expiry.</div>`;
     }
 
     // ---- FLOW tab: unusual options flow presets (bot: flow) ----
@@ -2208,6 +2212,7 @@
       const killChart = () => { if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; } killFlow(); };
       if (activeTab !== "0dte" || !chartTicker) killChart();
       box.classList.toggle("map-hidden", activeTab === "0dte" && !paneOpen.map);
+      box.classList.toggle("tab-scan", activeTab === "7dte");
       if (activeTab === "0dte") {
         const mapHtml = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
         if (!chartTicker) {
