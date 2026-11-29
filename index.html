@@ -203,7 +203,22 @@
     .chart-tf { display: flex; gap: 6px; padding: 6px 10px; background: #05070a; border-bottom: 1px solid var(--border); align-items: center; }
     .chart-tf .flow-chip { padding: 4px 9px; }
     .chart-note { margin-left: auto; font-size: 9px; color: var(--muted); }
-    #chartBox { height: 46vh; min-height: 240px; }
+    #chartBox { height: 46vh; min-height: 240px; position: relative; }
+    #chartBox.df-on { height: calc(46vh + 130px); min-height: 370px; }
+    .df-axis { position: absolute; right: 0; z-index: 3; background: #000; border-left: 1px solid #1d283b; pointer-events: none; }
+    .df-axis div { position: absolute; left: 4px; font-size: 10px; color: #94a3b8; transform: translateY(-50%); white-space: nowrap; }
+    .df-axis div.z { color: #e2e8f0; background: #1e293b; padding: 0 3px; border-radius: 2px; }
+    .df-head { position: absolute; left: 0; right: 0; z-index: 4; white-space: nowrap; overflow: hidden; pointer-events: none; padding: 3px 8px; font-size: 10px;
+               background: rgba(0,0,0,0.82); border-top: 1px solid #1d283b; border-bottom: 1px solid #0f172a; }
+    .df-head .r1 { display: flex; align-items: center; gap: 6px; }
+    .df-head .r1 b { color: #c4b5fd; font-size: 11px; }
+    .df-head .r1 .sub { color: var(--muted); font-size: 9px; overflow: hidden; text-overflow: ellipsis; }
+    .df-head .r1 .chips { margin-left: auto; display: flex; gap: 4px; pointer-events: auto; }
+    .df-head .r1 .flow-chip { padding: 1px 7px; font-size: 9px; }
+    .df-head .r2 { display: flex; align-items: center; gap: 10px; margin-top: 2px; }
+    .df-head .r2 span { color: var(--muted); }
+    .df-head .badge { padding: 0 6px; border-radius: 3px; background: #0b1220; }
+    .df-head .note { color: var(--muted); font-size: 9px; }
     .pane-head { display: flex; align-items: center; justify-content: space-between; padding: 5px 10px; font-size: 10px; font-weight: 700; color: var(--muted); background: #05070a; border-bottom: 1px solid var(--border); border-top: 2px solid var(--border); cursor: pointer; user-select: none; }
     .map-hidden #chartBox { height: calc(100vh - 270px); }
     .pane-head b { color: var(--yellow); font-size: 11px; }
@@ -255,7 +270,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.8</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.9</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -1472,6 +1487,113 @@
       };
     }
 
+    // ---------- Delta Flow panel (bottom of the chart, same time axis) ----------
+    // DELTA: 0DTE OTM dollar delta from the bot's $25K+ prints, cumulative since the open
+    // (calls bought and puts sold add, puts bought and calls sold subtract).
+    // NET: 0DTE net premium, call minus put (same line as the FLOW tab's 0DTE view).
+    let dfOn = pref("gexvex_df_on", "1") === "1";
+    let dfMode = pref("gexvex_df_mode", "delta") === "net" ? "net" : "delta";
+    const DF_HEAD_PX = 40, DF_FLOW_PX = 104, DF_AXIS_PX = 26;
+    function toggleDf() { dfOn = !dfOn; savePref("gexvex_df_on", dfOn ? "1" : "0"); chartObj = null; renderView(); }
+    function setDfMode(m) { dfMode = m; savePref("gexvex_df_mode", m); drawChart(); }
+
+    // "HH:MM" New York wall time on a "YYYY-MM-DD" day -> unix seconds.
+    function etUnix(day, hhmm) {
+      const [y, mo, d] = String(day).split("-").map(Number), [h, mi] = String(hhmm).split(":").map(Number);
+      if (![y, mo, d, h, mi].every(Number.isFinite)) return null;
+      const guess = Date.UTC(y, mo - 1, d, h, mi);
+      const wall = new Date(new Date(guess).toLocaleString("en-US", { timeZone: "America/New_York" }));
+      const asUtc = Date.UTC(wall.getFullYear(), wall.getMonth(), wall.getDate(), wall.getHours(), wall.getMinutes());
+      return Math.round((guess + (guess - asUtc)) / 1000);
+    }
+
+    function dfData(sym) {
+      const net = liveData?.flow?.net;
+      const tk = net?.tickers?.[sym];
+      const day = net?.session || etDay(Number(liveData?.server_ts) || Date.now() / 1000);
+      const src = dfMode === "delta" ? tk?.delta : tk?.zero;
+      const t = src?.t || [], v = dfMode === "delta" ? (src?.delta || []) : (src?.net || []);
+      const pts = [];
+      t.forEach((hm, i) => {
+        const ts = etUnix(day, hm), val = Number(v[i]);
+        if (ts === null || !Number.isFinite(val)) return;
+        const b = ts - (ts % chartTf);
+        if (pts.length && pts[pts.length - 1].time === b) pts[pts.length - 1].value = val; else pts.push({ time: b, value: val });
+      });
+      // pts hold the cumulative value at each bucket start; the bucket's own flow ends 5 min later.
+      let since = null, last15 = null;
+      if (t.length) {
+        since = Number(v[v.length - 1]);
+        const lastTs = etUnix(day, t[t.length - 1]);
+        let before = 0;
+        t.forEach((hm, i) => { if (etUnix(day, hm) <= lastTs - 900) before = Number(v[i]); });
+        last15 = since - before;
+      }
+      return { pts, since, last15, day, has: !!net, ticker: !!tk, delta: !!tk?.delta };
+    }
+
+    function dfHeadHtml(sym, D) {
+      const chip = (m, l) => `<button class="flow-chip ${dfMode === m ? "on" : ""}" onclick="event.stopPropagation();setDfMode('${m}')">${l}</button>`;
+      const today = etDay(Date.now() / 1000);
+      const when = D.day && D.day !== today ? `Session ${D.day}` : "Today";
+      const r1 = `<div class="r1"><b>${dfMode === "delta" ? "Delta Flow" : "Net Premium"}</b><span class="sub">0DTE${dfMode === "delta" ? " OTM" : ""} · ${when}</span>`
+        + `<div class="chips">${chip("delta", "Δ")}${chip("net", "NET")}</div></div>`;
+      let r2;
+      if (D.since === null) {
+        const why = !D.has ? "No flow data yet. It appears once the bot runs during market hours."
+          : !D.ticker ? `The bot's flow scanner doesn't cover ${sym}, so there is no 0DTE flow for it.`
+          : dfMode === "delta" && !D.delta ? "Delta flow starts once the bot update is live. NET works now."
+          : `No 0DTE flow for ${sym} today yet.`;
+        r2 = `<div class="r2"><span class="note">${why}</span></div>`;
+      } else {
+        const up = D.last15 >= 0;
+        r2 = `<div class="r2"><span>Since open</span><b style="color:${nfColor(D.since)}">${fmtUsdShort(D.since)}</b>`
+          + `<span>Last 15 min</span><b class="badge" style="color:${nfColor(D.last15)}">${up ? "▲" : "▼"} ${fmtUsdShort(D.last15)}</b></div>`;
+      }
+      return r1 + r2;
+    }
+
+    // Candles on top, flow panel at the bottom of the same chart (shared time axis).
+    function dfLayout(box) {
+      const paneH = Math.max(200, box.clientHeight - DF_AXIS_PX);
+      const flowTop = 1 - (DF_FLOW_PX + 4) / paneH;
+      const headTop = flowTop - DF_HEAD_PX / paneH;
+      chartObj.chart.priceScale("right").applyOptions({ scaleMargins: dfOn ? { top: 0.05, bottom: 1 - headTop + 0.03 } : { top: 0.08, bottom: 0.08 } });
+      chartObj.chart.priceScale("flow").applyOptions({ scaleMargins: { top: flowTop + 0.02, bottom: 0.03 } });
+      chartObj.flowS.applyOptions({ visible: dfOn });
+      let head = box.querySelector(".df-head"), axis = box.querySelector(".df-axis");
+      if (!dfOn) { head?.remove(); axis?.remove(); return; }
+      if (!axis) { axis = document.createElement("div"); axis.className = "df-axis"; box.appendChild(axis); }
+      if (!head) { head = document.createElement("div"); head.className = "df-head"; box.appendChild(head); }
+      head.style.top = `${Math.round(headTop * paneH)}px`;
+      head.style.height = `${DF_HEAD_PX}px`;
+      const D = dfData(chartTicker);
+      head.innerHTML = dfHeadHtml(chartTicker, D);
+      chartObj.flowS.setData(D.pts);
+      // Own labels for the flow panel, covering the candle axis below the header.
+      const top = Math.round(headTop * paneH) + DF_HEAD_PX;
+      axis.style.top = `${top}px`; axis.style.height = `${Math.max(0, paneH - top)}px`;
+      requestAnimationFrame(() => {
+        if (!chartObj) return;
+        const aw = Math.max(chartObj.chart.priceScale("right").width(), box.clientWidth - chartObj.chart.timeScale().width());
+        axis.style.width = `${Math.max(40, aw)}px`;
+        if (!D.pts.length) { axis.innerHTML = ""; return; }
+        const short = v => {
+          const a = Math.abs(v), sg = v < 0 ? "-" : v > 0 ? "+" : "";
+          return a >= 1e9 ? `${sg}$${(a / 1e9).toFixed(1)}B` : a >= 1e6 ? `${sg}$${Math.round(a / 1e6)}M`
+            : a >= 1e3 ? `${sg}$${Math.round(a / 1e3)}K` : `${sg}$${Math.round(a)}`;
+        };
+        const vals = D.pts.map(x => x.value), hi = Math.max(0, ...vals), lo = Math.min(0, ...vals);
+        const lab = (v, cls) => {
+          const y = chartObj.flowS.priceToCoordinate(v);
+          return y === null ? "" : `<div class="${cls || ""}" style="top:${(y - top).toFixed(0)}px">${short(v)}</div>`;
+        };
+        const zy = chartObj.flowS.priceToCoordinate(0);
+        const far = v => { const y = chartObj.flowS.priceToCoordinate(v); return y !== null && zy !== null && Math.abs(y - zy) > 14; };
+        axis.innerHTML = (hi > 0 && far(hi) ? lab(hi) : "") + lab(0, "z") + (lo < 0 && far(lo) ? lab(lo) : "");
+      });
+    }
+
     const CHART_COLORS = { king: "#facc15", flip: "#e5e7eb", cw: "#4ade80", pw: "#f87171", magnet: "#c084fc", em: "#64748b" };
 
     function setChartTf(tf) {
@@ -1487,6 +1609,7 @@
         <div class="chart-tf">
           ${[[60, "1m"], [300, "5m"], [900, "15m"]].map(([tf, l]) =>
             `<button class="flow-chip ${chartTf === tf ? "on" : ""}" onclick="setChartTf(${tf})">${l}</button>`).join("")}
+          <button class="flow-chip ${dfOn ? "on" : ""}" onclick="toggleDf()" title="Delta flow panel">ΔFLOW</button>
           <span class="chart-note" id="chartNote"></span>
         </div>
         <div class="chart-legend" id="chartLegend">
@@ -1499,7 +1622,7 @@
           ${item(CHART_COLORS.em, "EM ±", f(L.em))}
           ${L.regime ? `<span class="${L.regime.includes("−") ? "regime-neg" : ""}">${L.regime}</span>` : ""}
         </div>
-        <div id="chartBox"></div>`;
+        <div id="chartBox" class="${dfOn ? "df-on" : ""}"></div>`;
     }
 
     function loadChartLib() {
@@ -1550,7 +1673,22 @@
         const step = LC.LineType.WithSteps;
         const king = chart.addLineSeries({ color: CHART_COLORS.king, lineWidth: 2, lineType: step, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
         const flip = chart.addLineSeries({ color: CHART_COLORS.flip, lineWidth: 1, lineStyle: LC.LineStyle.Dashed, lineType: step, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-        chartObj = { key, chart, candles, king, flip, lines: [], el: box.firstChild, fitted: false };
+        const flowS = chart.addBaselineSeries({
+          priceScaleId: "flow", baseValue: { type: "price", price: 0 }, lineWidth: 2,
+          topLineColor: "#22c55e", topFillColor1: "rgba(34,197,94,0.22)", topFillColor2: "rgba(34,197,94,0.02)",
+          bottomLineColor: "#f87171", bottomFillColor1: "rgba(248,113,113,0.02)", bottomFillColor2: "rgba(248,113,113,0.22)",
+          priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+          priceFormat: { type: "custom", formatter: v => fmtUsdShort(v) },
+          autoscaleInfoProvider: base => {  // keep the zero line in view
+            const r = base();
+            if (!r || !r.priceRange) return r;
+            r.priceRange.minValue = Math.min(0, r.priceRange.minValue);
+            r.priceRange.maxValue = Math.max(0, r.priceRange.maxValue);
+            return r;
+          },
+        });
+        flowS.createPriceLine({ price: 0, color: "#475569", lineWidth: 1, lineStyle: LC.LineStyle.Solid, axisLabelVisible: false, title: "" });
+        chartObj = { key, chart, candles, king, flip, flowS, lines: [], el: box.firstChild, fitted: false };
       }
       const S = chartSeries(sym);
       const L = chartLevels(sym);
@@ -1567,6 +1705,7 @@
         [L.king, CHART_COLORS.king, "KING", dotted],
       ].filter(([p]) => p).map(([price, color, title, lineStyle]) =>
         chartObj.candles.createPriceLine({ price, color, title, lineStyle, lineWidth: 1, axisLabelVisible: true }));
+      dfLayout(box);
       if (!chartObj.fitted && S.bars.length) { chartObj.chart.timeScale().fitContent(); chartObj.fitted = true; }
       const note = document.getElementById("chartNote");
       if (note) note.textContent = S.n ? `${S.n} samples today · ${etTime(S.bars[0].time)}–${etTime(S.bars[S.bars.length - 1].time)} ET`
