@@ -233,6 +233,16 @@
     .man-tip.warn { border-left-color: #fbbf24; background: #171204; } .man-tip.warn b { color: #fbbf24; }
     .man-day { display: grid; grid-template-columns: 52px 1fr; gap: 4px 10px; margin-top: 4px; }
     .man-day .t { color: #38bdf8; font-weight: 700; }
+    .man-play { margin-top: 10px; border: 1px solid #1d283b; border-radius: 8px; background: #0a0e13; overflow: hidden; }
+    .man-play .ph { display: flex; align-items: baseline; gap: 8px; padding: 7px 10px; border-bottom: 1px solid #111827; }
+    .man-play .ph b { color: #f8fafc; font-size: 11px; letter-spacing: 0.04em; }
+    .man-play .ph span { color: var(--muted); font-size: 9px; }
+    .man-play img { display: block; width: 100%; height: auto; }
+    .man-play .pb { padding: 6px 10px 9px; }
+    .man-play .pb .man-steps { margin-top: 2px; }
+    .man-play .row3 { display: grid; grid-template-columns: 56px 1fr; gap: 3px 8px; margin-top: 6px; font-size: 10.5px; }
+    .man-play .row3 .l { font-size: 8px; font-weight: 700; letter-spacing: 0.08em; padding-top: 2px; }
+    .man-play .l.see { color: #94a3b8; } .man-play .l.play { color: #4ade80; } .man-play .l.skip { color: #fb7185; }
     .man-key { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 10px; }
     .man-key li { padding: 3px 8px; background: #0a0e13; border: 1px solid #111827; border-radius: 4px; }
     /* Page scroll bar on the right edge (phones hide the native one). Drag the thumb or tap the track. */
@@ -369,7 +379,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.17</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.18</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -1897,6 +1907,53 @@
       ["10:00", "Flow: does delta flow agree with the map? Pick one setup."],
       ["Midday", "Watch the % badges. A node that keeps growing becomes the new target."],
       ["3:00", "Last hour: price often pins to the king. Size down if the king moved."]];
+    // Heat map playbook: one picture per map shape (manual/play-*.jpg, sample ladders).
+    const MAN_PLAYS = [
+      { img: "pin", title: "PIN", sub: "+γ everywhere, king at spot",
+        marks: ["<b>King</b> sits on spot and keeps growing.", "<b>Call wall</b>: the top edge.", "<b>Put wall</b>: the bottom edge.", "<b>PIN</b> chip in the level row."],
+        see: "Positive nodes on both sides, a big king right at spot.",
+        play: "Fade moves into the walls back toward the king. Small targets, quick exits.",
+        skip: "The king's badge turns red (shrinking) or price closes outside a wall." },
+      { img: "trend", title: "TREND", sub: "below the flip, −γ growing",
+        marks: ["<b>Flip line</b>: spot is under it, so dealers chase moves.", "<b>Next big negative node</b>: the target, growing fast (+42%).", "<b>Negative nodes growing</b> on the path down.", "<b>TREND ▼</b> and PRESS ▼ chips."],
+        see: "Spot below the flip, negative nodes getting bigger in one direction.",
+        play: "Sell rips toward the flip; target the next big node. Stop on a reclaim of the flip.",
+        skip: "Growth flips to the other side, or price reclaims the flip and holds." },
+      { img: "rug", title: "RUG", sub: "positive node over a big negative one",
+        marks: ["<b>Upper node</b> (positive) just above spot.", "<b>Lower node</b> (big negative) right under spot.", "<b>Destination</b>: the next big node below."],
+        see: "RUG tags on two strikes, RUG → destination in the level row.",
+        play: "No longs while it holds. Puts on a loss of the lower node, target the destination.",
+        skip: "The lower node turns positive or the chip disappears. A REV RUG is the mirror (bullish context)." },
+      { img: "gate", title: "GATEKEEPER + AIR POCKET", sub: "one node between spot and the king",
+        marks: ["<b>Gatekeeper (GK)</b>: the node that has to give first.", "<b>Air pocket</b>: little or negative gamma, price moves fast here.", "<b>King</b>: where the move ends."],
+        see: "GK 685 → ★689 AIR POCKET in the level row.",
+        play: "Wait for the gatekeeper to break and hold, then ride the air pocket to the king.",
+        skip: "Price rejects at the gatekeeper twice, or the king starts shrinking." },
+      { img: "pop", title: "POP / GONE", sub: "nodes appearing and vanishing",
+        marks: ["<b>POP</b>: a node doubled and held. ·M = a magnet across open space; ·W = a wall next to spot.", "<b>GONE</b>: a big node lost most of its value."],
+        see: "A new bright cell with a big green badge, or a cell that went dark with a red one.",
+        play: "A POP·M is the new target. A GONE on your target means exit: the reason for the trade left.",
+        skip: "A POP·W right next to spot is a wall getting stronger, not a target." },
+      { img: "chop", title: "CHOP + RESHUFFLE", sub: "oversized king, king moved",
+        marks: ["<b>Oversized king</b>: holds most of the map, so price gets stuck around it.", "<b>CHOP</b> chip, and ⇧684→687 = the king just reshuffled."],
+        see: "One giant cell, everything else small. A reshuffle arrow when the king jumps strikes.",
+        play: "Size down or skip 0DTE. After a reshuffle, trade toward the new king only once it holds 10 to 15 minutes.",
+        skip: "Don't fade breaks of a reshuffled king until it confirms." },
+      { img: "rainbow", title: "RAINBOW", sub: "no shape at all",
+        marks: ["<b>Alternating signs</b> strike after strike, no real king.", "<b>RAINBOW</b> chip."],
+        see: "Stripes of yellow and purple all the way up and down.",
+        play: "Stand aside. The map has no edge to trade.",
+        skip: "Wait for a king to form or a regime chip to change." },
+    ];
+    function renderPlays() {
+      return `<div class="man-sec" id="man-plays"><h4>HEAT MAP PLAYBOOK <span>· seven map shapes</span></h4>`
+        + `<div class="man-intro">Each picture is a sample 0DTE map showing one shape. Find the shape on today's map, then use the play. Badges are the 10m change.</div>`
+        + MAN_PLAYS.map(m => `<div class="man-play"><div class="ph"><b>${m.title}</b><span>${m.sub}</span></div>`
+          + `<img src="manual/play-${m.img}.jpg" loading="lazy" alt="${m.title} example">`
+          + `<div class="pb"><ol class="man-steps">${m.marks.map(x => `<li>${x}</li>`).join("")}</ol>`
+          + `<div class="row3"><span class="l see">YOU SEE</span><span>${m.see}</span><span class="l play">PLAY</span><span>${m.play}</span><span class="l skip">SKIP WHEN</span><span>${m.skip}</span></div></div></div>`).join("")
+        + `</div>`;
+    }
     function renderManual() {
       const sec = m => `<div class="man-sec" id="man-${m.id}"><h4>${m.title.toUpperCase()}${m.sub ? ` <span>· ${m.sub}</span>` : ""}</h4>`
         + `<figure class="man-fig" style="margin:0"><img src="manual/${m.img}.jpg" loading="lazy" alt="${m.cap}"><figcaption>${m.cap} · sample data</figcaption></figure>`
@@ -1905,9 +1962,9 @@
         + (m.warn ? `<div class="man-tip warn"><b>Note.</b> ${m.warn}</div>` : "") + `</div>`;
       const key = ZERO_LEGEND.replace('<div class="man-key">', "").replace(/<\/div>$/, "").split(" · ").map(x => `<li>${x.replace("♔", '<span class="crown ghost-tag">♔</span>')}</li>`).join("");
       return `<div class="man"><div class="man-intro">How to read the Terminal. Each picture has numbered spots that match the notes under it. Pictures use sample data, not live numbers.</div>`
-        + `<div class="man-toc">${[...MAN_SECTIONS.map(m => [m.id, m.title]), ["day", "Daily routine"], ["key", "Symbol key"]]
+        + `<div class="man-toc">${[...MAN_SECTIONS.map(m => [m.id, m.title]), ["plays", "Heat map playbook"], ["day", "Daily routine"], ["key", "Symbol key"]]
             .map(([id, t]) => `<a href="#" onclick="event.preventDefault();document.getElementById('man-${id}').scrollIntoView({behavior:'smooth'})">${t}</a>`).join("")}</div>`
-        + MAN_SECTIONS.map(sec).join("")
+        + MAN_SECTIONS.map(m => sec(m) + (m.id === "map" ? renderPlays() : "")).join("")
         + `<div class="man-sec" id="man-day"><h4>DAILY ROUTINE</h4><div class="man-day">${MAN_DAY.map(([t, x]) => `<span class="t">${t}</span><span>${x}</span>`).join("")}</div>`
         + `<div class="man-tip warn"><b>Remember.</b> These are reading rules, not proven edges. The bot logs them to the Signal History sheet so they can be scored.</div></div>`
         + `<div class="man-sec" id="man-key"><h4>SYMBOL KEY <span>· every mark on the map</span></h4><ul class="man-key">${key}</ul></div></div>`;
