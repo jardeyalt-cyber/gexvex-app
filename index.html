@@ -320,6 +320,7 @@
     .st-otm .k { color: var(--muted); font-size: 8px; letter-spacing: 0.08em; margin-bottom: 3px; }
     .st-otm .row { display: grid; grid-template-columns: 14px 1fr auto auto auto; gap: 8px; align-items: baseline; font-size: 10px; padding: 1px 0; }
     .st-otm .row .i { color: var(--muted); }
+    .st-otm .row.gg { grid-template-columns: 14px 1fr 66px 66px 54px; }
     .st-otm .row .prem { font-weight: 700; color: #e2e8f0; text-align: right; }
     .st-otm .row .m { color: var(--muted); font-size: 9px; text-align: right; }
     .wl-bars { padding: 4px 10px 6px; font-size: 10px; }
@@ -383,7 +384,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.18.4</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.19</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -1790,6 +1791,26 @@
       return `<div class="st-otm"><div class="k">TOP OTM CONTRACTS · TODAY $</div>${body}</div>`;
     }
 
+    // All-expiry (ghost) nodes building: the magnet map's top-6 cumulative nodes where BOTH |GEX| and |VEX|
+    // rose 3%+ vs the prior session, strongest combined growth first.
+    function ghostGrow(sym) {
+      const p = liveData?.magnet_map?.tickers?.[sym];
+      const head = `<div class="k">GHOST NODES BUILDING · GEX + VEX UP · ALL EXPIRY VS YESTERDAY</div>`;
+      const ch = Array.isArray(p?.changes) ? p.changes : [];
+      if (!ch.length) return `<div class="st-otm">${head}<div class="st-empty">${sym === "VIX" ? "No greeks for VIX" : "No all-expiry node data yet"}</div></div>`;
+      const gx = n => Number(n.gex_change_session), vx = n => Number(n.vex_change_session);
+      const g = ch.filter(n => gx(n) >= 0.03 && vx(n) >= 0.03)
+        .sort((a, b) => (Math.min(gx(b), 9.99) + Math.min(vx(b), 9.99)) - (Math.min(gx(a), 9.99) + Math.min(vx(a), 9.99))).slice(0, 3);
+      const fmtK = v => Number.isInteger(Number(v)) ? String(Number(v)) : Number(v).toFixed(2);
+      const pc = v => v >= 9.99 ? "NEW" : `+${Math.round(v * 100)}%`;
+      const body = g.length ? g.map((n, i) => `<div class="row gg"><span class="i">${i + 1}</span>`
+          + `<span><b style="color:${Number(n.gex) >= 0 ? "#facc15" : "#60a5fa"}">${fmtK(n.strike)}</b>${n.is_magnet ? ' <span class="crown ghost-tag">♔</span>' : ""} <small style="color:var(--muted)">${n.pct_dist == null ? "" : `${n.pct_dist >= 0 ? "+" : ""}${(n.pct_dist * 100).toFixed(1)}%`}</small></span>`
+          + `<span class="m">GEX <b style="color:#4ade80">${pc(gx(n))}</b></span><span class="m">VEX <b style="color:#4ade80">${pc(vx(n))}</b></span>`
+          + `<span class="prem">${fmtUsdShort(n.gex)}</span></div>`).join("")
+        : `<div class="st-empty">No all-expiry node with GEX and VEX both rising</div>`;
+      return `<div class="st-otm">${head}${body}</div>`;
+    }
+
     function structRow(sym) {
       const z = zeroData(sym);
       const nf = liveData?.flow?.net?.tickers?.[sym];
@@ -1802,7 +1823,7 @@
       if (!z) {
         return `<div class="st-card ${on ? "on" : ""}" onclick="setTicker('${sym}')"><div class="st-top"><span class="sym">${sym}</span>`
           + `<span class="st-sub">${sym === "VIX" ? "No map: Tradytics sends no VIX greeks" : "No map yet"}</span></div>`
-          + `<div class="st-grid"><div></div>${flowCells}</div>${otmTop(sym, Number(liveData?.magnet_map?.tickers?.[sym]?.spot))}</div>`;
+          + `<div class="st-grid"><div></div>${flowCells}</div>${otmTop(sym, Number(liveData?.magnet_map?.tickers?.[sym]?.spot))}${ghostGrow(sym)}</div>`;
       }
       const d = z.d, spot = z.spotNum;
       let king = null;
@@ -1860,7 +1881,7 @@
         + `<div><div class="k">GHOST <span class="crown ghost-tag">♔</span></div><div class="v">${z.ok(z.ghost) ? `${fmtK(z.ghost)} <small>${Math.abs(gd) < 0.05 ? "at spot" : `${gd >= 0 ? "+" : ""}${gd.toFixed(1)}%`}</small>` : `<span class="st-empty">—</span>`}</div></div>`
         + `<div><div class="k">NET FLOW · DAY</div><div class="v">${money(dayNet)}</div>`
         + `<div class="k" style="margin-top:7px">NET FLOW · WEEK</div><div class="v">${money(weekNet)}</div></div></div>`
-        + otmTop(sym, spot) + `</div>`;
+        + otmTop(sym, spot) + ghostGrow(sym) + `</div>`;
     }
 
     // ---------- TERMINAL USER MANUAL pane (collapsed by default) ----------
