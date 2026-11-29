@@ -222,6 +222,16 @@
     .df-head .badge { padding: 0 6px; border-radius: 3px; background: #0b1220; }
     .df-head .note { color: var(--muted); font-size: 9px; }
     .df-box { height: 118px; }
+    .wl-bars { padding: 4px 10px 6px; font-size: 10px; }
+    .wl-row { display: grid; grid-template-columns: 38px 1fr 1fr 62px; align-items: center; gap: 4px; height: 17px; }
+    .wl-row .sym { color: #e2e8f0; font-weight: 700; }
+    .wl-row .bear { display: flex; justify-content: flex-end; border-right: 1px solid #334155; height: 11px; }
+    .wl-row .bull { display: flex; justify-content: flex-start; height: 11px; }
+    .wl-row .bear i { background: #f87171; opacity: 0.85; height: 100%; border-radius: 2px 0 0 2px; }
+    .wl-row .bull i { background: #22c55e; opacity: 0.85; height: 100%; border-radius: 0 2px 2px 0; }
+    .wl-row .net { text-align: right; font-weight: 700; }
+    .wl-row.none .sym { color: var(--muted); }
+    .wl-axis { display: grid; grid-template-columns: 38px 1fr 1fr 62px; gap: 4px; color: var(--muted); font-size: 9px; margin-bottom: 2px; }
     .pane-head { display: flex; align-items: center; justify-content: space-between; padding: 5px 10px; font-size: 10px; font-weight: 700; color: var(--muted); background: #05070a; border-bottom: 1px solid var(--border); border-top: 2px solid var(--border); cursor: pointer; user-select: none; }
     .map-hidden #chartBox { height: calc(100vh - 270px); }
     .pane-head b { color: var(--yellow); font-size: 11px; }
@@ -273,7 +283,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.11</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.12</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -1455,7 +1465,7 @@
     // Either pane of the TERMINAL tab can be collapsed and moved; the choice is remembered on this phone.
     const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", flow: pref("gexvex_pane_flow", "1") === "1", map: pref("gexvex_pane_map", "1") === "1" };
     const PANE_EL = { chart: "chartWrap", flow: "flowWrap", map: "zeroWrap" };
-    const PANE_LABEL = { chart: "CHART", flow: "FLOW · DELTA + 0DTE NET", map: "0DTE MAP" };
+    const PANE_LABEL = { chart: "CHART", flow: "FLOW", map: "0DTE MAP" };
     const paneHead = (k, label) => {
       const o = secOrder("terminal"), i = o.indexOf(k);
       const b = (d, l, off) => `<button ${off ? "disabled" : ""} onclick="event.stopPropagation();secMove('terminal','${k}',${d})">${l}</button>`;
@@ -1618,8 +1628,32 @@
         + `<span>Last 15 min</span><b class="badge" style="color:${nfColor(D.last15)}">${up ? "▲" : "▼"} ${fmtUsdShort(D.last15)}</b></div>`;
     }
 
+    // Bullish vs bearish 0DTE premium per watchlist ticker (bot's $25K+ prints, single-leg).
+    // Bullish = calls bought minus calls sold when positive, plus puts sold minus puts bought when
+    // positive; bearish is the mirror. Net = net call minus net put premium.
+    function renderWatchBars(sym) {
+      const net = liveData?.flow?.net;
+      const rows = TICKERS.filter(t => t !== "VIX").map(t => {
+        const tot = net?.tickers?.[t]?.zero?.total;
+        if (!tot || !(net.tickers[t].zero.t || []).length) return { t, none: true };
+        const c = Number(tot.call) || 0, p = Number(tot.put) || 0;
+        return { t, bull: Math.max(c, 0) + Math.max(-p, 0), bear: Math.max(p, 0) + Math.max(-c, 0), net: c - p };
+      });
+      const max = Math.max(1, ...rows.filter(r => !r.none).map(r => Math.max(r.bull, r.bear)));
+      const w = v => `${Math.max(v > 0 ? 2 : 0, v / max * 100).toFixed(1)}%`;
+      const body = !net ? `<div class="note" style="color:var(--muted);font-size:9px">No flow data yet. It appears once the bot runs during market hours.</div>`
+        : `<div class="wl-axis"><span></span><span style="text-align:right">◀ bearish</span><span>bullish ▶</span><span style="text-align:right">net</span></div>`
+          + rows.map(r => r.none
+            ? `<div class="wl-row none"><span class="sym">${r.t}</span><span class="bear"></span><span class="bull"></span><span class="net" style="color:var(--muted);font-weight:400">no 0DTE</span></div>`
+            : `<div class="wl-row" title="Bullish ${fmtUsdShort(r.bull)} · Bearish ${fmtUsdShort(r.bear)}"><span class="sym" style="${r.t === sym ? "color:var(--yellow)" : ""}">${r.t}</span>`
+              + `<span class="bear"><i style="width:${w(r.bear)}"></i></span><span class="bull"><i style="width:${w(r.bull)}"></i></span>`
+              + `<span class="net" style="color:${nfColor(r.net)}">${fmtUsdShort(r.net)}</span></div>`).join("");
+      return `<div class="df-head"><div class="r1"><b>0DTE Premium · Watchlist</b><span class="sub">bullish vs bearish · $25K+ prints · ${String(net?.updated_at || "").replace(/[<>&]/g, "")}</span></div></div><div class="wl-bars">${body}</div>`;
+    }
+
     function renderFlowShell(sym) {
-      return DF_KINDS.map(k => `<div class="df-sub"><div class="df-head" id="dfHead-${k}">${dfHeadHtml(sym, k, dfData(sym, k))}</div><div class="df-box" id="dfBox-${k}"></div></div>`).join("");
+      return DF_KINDS.map(k => `<div class="df-sub"><div class="df-head" id="dfHead-${k}">${dfHeadHtml(sym, k, dfData(sym, k))}</div><div class="df-box" id="dfBox-${k}"></div></div>`).join("")
+        + `<div class="df-sub" id="dfWatch">${renderWatchBars(sym)}</div>`;
     }
 
     function killFlow() {
@@ -1682,6 +1716,8 @@
         });
         dfObj = { key, parts, fitted: false };
       }
+      const wb = document.getElementById("dfWatch");
+      if (wb) wb.innerHTML = renderWatchBars(sym);
       let any = false;
       DF_KINDS.forEach(k => {
         const D = dfData(sym, k);
