@@ -275,6 +275,12 @@
     .st-nodes div { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; }
     .st-nodes .pct { color: #4ade80; font-weight: 700; background: rgba(74,222,128,0.1); border-radius: 3px; padding: 0 4px; }
     .st-empty { color: var(--muted); font-size: 10px; }
+    .st-otm { margin-top: 9px; border-top: 1px solid #111827; padding-top: 7px; }
+    .st-otm .k { color: var(--muted); font-size: 8px; letter-spacing: 0.08em; margin-bottom: 3px; }
+    .st-otm .row { display: grid; grid-template-columns: 14px 1fr auto auto auto; gap: 8px; align-items: baseline; font-size: 10px; padding: 1px 0; }
+    .st-otm .row .i { color: var(--muted); }
+    .st-otm .row .prem { font-weight: 700; color: #e2e8f0; text-align: right; }
+    .st-otm .row .m { color: var(--muted); font-size: 9px; text-align: right; }
     .wl-bars { padding: 4px 10px 6px; font-size: 10px; }
     .wl-row { display: grid; grid-template-columns: 38px 1fr 1fr 62px; align-items: center; gap: 4px; height: 17px; }
     .wl-row .sym { color: #e2e8f0; font-weight: 700; }
@@ -336,7 +342,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.15.3</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.16</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -1726,6 +1732,24 @@
       return out.length ? out.map(t => t[0].toUpperCase() + t.slice(1)).join(". ") : "No read yet";
     }
 
+    // Top 3 OTM contracts by today's $25K+ print premium (any expiry), from the FLOW tab's
+    // HOW UNUSUAL top-premium list; OTM = call strike above spot, put strike below.
+    function otmTop(sym, spot) {
+      const rows = liveData?.flow?.unusual?.[sym]?.top_premium;
+      if (!Array.isArray(rows) || !Number.isFinite(spot)) {
+        const why = liveData?.flow?.unusual && !liveData.flow.unusual[sym] ? `${sym} isn't in the flow scanner` : "No prints yet";
+        return `<div class="st-otm"><div class="k">TOP OTM CONTRACTS · TODAY $</div><div class="st-empty">${why}</div></div>`;
+      }
+      const otm = rows.filter(r => { const k = Number(r.strike); return r.type === "call" ? k > spot : r.type === "put" ? k < spot : false; }).slice(0, 3);
+      const body = otm.length ? otm.map((r, i) => {
+        const away = (Number(r.strike) - spot) / spot * 100;
+        return `<div class="row"><span class="i">${i + 1}</span><span>${fmtContract(r, false)}</span>`
+          + `<span class="m">${away >= 0 ? "+" : ""}${away.toFixed(1)}%</span><span class="m">${r.ask_pct == null ? "" : fmtAsk(r.ask_pct) + " ask"}</span>`
+          + `<span class="prem">${fmtUsdShort(r.premium)}</span></div>`;
+      }).join("") : `<div class="st-empty">No OTM contracts in today's top premium</div>`;
+      return `<div class="st-otm"><div class="k">TOP OTM CONTRACTS · TODAY $</div>${body}</div>`;
+    }
+
     function structRow(sym) {
       const z = zeroData(sym);
       const nf = liveData?.flow?.net?.tickers?.[sym];
@@ -1738,7 +1762,7 @@
       if (!z) {
         return `<div class="st-card ${on ? "on" : ""}" onclick="setTicker('${sym}')"><div class="st-top"><span class="sym">${sym}</span>`
           + `<span class="st-sub">${sym === "VIX" ? "No map: Tradytics sends no VIX greeks" : "No map yet"}</span></div>`
-          + `<div class="st-grid"><div></div>${flowCells}</div></div>`;
+          + `<div class="st-grid"><div></div>${flowCells}</div>${otmTop(sym, Number(liveData?.magnet_map?.tickers?.[sym]?.spot))}</div>`;
       }
       const d = z.d, spot = z.spotNum;
       let king = null;
@@ -1795,7 +1819,8 @@
         + `<div class="st-grid"><div><div class="k">GROWING NODES · ${deltaTf.toUpperCase()}</div>${nodes}</div>`
         + `<div><div class="k">GHOST ♔</div><div class="v">${z.ok(z.ghost) ? `${fmtK(z.ghost)} <small>${gd >= 0 ? "+" : ""}${gd.toFixed(1)}%</small>` : `<span class="st-empty">—</span>`}</div></div>`
         + `<div><div class="k">NET FLOW · DAY</div><div class="v">${money(dayNet)}</div>`
-        + `<div class="k" style="margin-top:7px">NET FLOW · WEEK</div><div class="v">${money(weekNet)}</div></div></div></div>`;
+        + `<div class="k" style="margin-top:7px">NET FLOW · WEEK</div><div class="v">${money(weekNet)}</div></div></div>`
+        + otmTop(sym, spot) + `</div>`;
     }
 
     function renderStructure() {
