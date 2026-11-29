@@ -419,6 +419,21 @@
     }
     .setup-box button { padding: 10px 16px; background: var(--yellow); color: #000; border: none; font-weight: 700; }
     /* GHOST tab: Billboard-style OTM node chart */
+    .g-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px 8px 0; }
+    .g-modes button { background: #0f172a; color: #cbd5e1; border: 1px solid var(--border); border-radius: 5px; font-family: inherit; font-size: 10px; font-weight: 700; padding: 5px 0; }
+    .g-modes button.on { background: #1e293b; color: var(--yellow); border-color: var(--yellow); }
+    .g-movers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px 6px; }
+    .g-mcol { border: 1px solid var(--border); border-radius: 6px; padding: 4px 5px; background: #0b1220; min-width: 0; }
+    .g-mcol.on { border-color: var(--yellow); }
+    .g-mcol .mh { font-size: 9px; font-weight: 700; color: var(--yellow); margin-bottom: 2px; }
+    .g-mcol .mvr { display: grid; grid-template-columns: 1fr auto auto; gap: 3px; font-size: 9.5px; line-height: 1.6; align-items: baseline; }
+    .g-mcol .mvr b { color: #e2e8f0; } .g-mcol .mvr b.far { color: #c084fc; }
+    .g-mcol .mvr .u { color: #4ade80; font-weight: 700; } .g-mcol .mvr .new { color: #f472b6; font-weight: 700; font-size: 8px; }
+    .g-mcol .mvr .re { color: #94a3b8; font-weight: 700; font-size: 8px; }
+    .g-mcol .mvr i { color: var(--muted); font-style: normal; font-size: 8px; }
+    .g-mcol .mvx { color: var(--muted); font-size: 8.5px; padding: 4px 0; }
+    .g-score tr.grp td { color: var(--yellow); font-weight: 700; font-size: 8.5px; text-align: left; padding-top: 6px; }
+    .g-score tr.grp.on td { color: #fff; }
     .g-tfs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 6px 10px; border-bottom: 1px solid #111827; }
     .g-tfs button { font: inherit; font-size: 10px; font-weight: 700; padding: 6px 0; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); background: var(--panel); cursor: pointer; }
     .g-tfs button.on { background: var(--yellow); color: #000; border-color: var(--yellow); }
@@ -481,7 +496,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.23</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.24</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -529,7 +544,7 @@
     const SECTIONS = {
       scanners: ["setups", "magnets", "growth", "conf7", "top7", "manual"],
       terminal: ["structure", "chart", "flow", "map", "manual"],
-      ghost: ["chart", "notes", "run", "score"],
+      ghost: ["chart", "notes", "run", "score", "movers"],
     };
     function secOrder(tab) {
       const known = SECTIONS[tab];
@@ -2530,32 +2545,47 @@
     const GHOST_FILE = "gexvex_ghost.json";
     const GHOST_TICKERS = ["SPY", "QQQ", "SMH", "TSLA", "AAPL", "NVDA"];
     const GHOST_TFS = ["15m", "1h", "TODAY", "1D", "5D", "WEEK", "MONTH"];
-    let ghostData = null, ghostErr = "", ghostFetchedAt = 0;
+    let ghostData = null, ghostErr = "", ghostFetchedAt = 0, ghostFetchedSym = "";
+    const ghostBlocks = {};   // per-ticker files (gexvex_ghost_<SYM>.json); the index file holds the scorecard
+    let ghostMode = pref("gexvex_ghost_mode", "ALL");
+    const GHOST_MODES = [["ALL", "COMBINED"], ["GEX", "GEX"], ["VEX", "VEX"]];
     let ghostTicker = pref("gexvex_ghost_ticker", "SPY");
     let ghostTf = pref("gexvex_ghost_tf", "WEEK");
     let ghostFilter = pref("gexvex_ghost_filter", "ALL");
     let ghostAll = false, ghostShowHidden = false;
     // 2-year Unusual Whales backfill (ghost_bt.py): touch within 2 weeks, found on 2024-25, checked on 2026.
-    const GHOST_BACKFILL = { DEBUT_TOP10: [39, 27], FAR_CLIMB5: [7, 10], BULLET: [50, 51], NO1: [30, 37] };
+    // Per list: [2026 hit %, 2026 base %, 2026 n, 2024-25 lift points]. Backfill charts rank by closing size.
+    const GHOST_BACKFILL = {
+      ALL: { DEBUT_TOP10: [39, 27, 57, 8], NO1: [30, 37, 43, -3], BULLET: [50, 51, 135, -4], FAR_CLIMB5: [7, 10, 87, 6] },
+      GEX: { DEBUT_TOP10: [71, 66, 133, 1], NO1: [75, 62, 16, 12], BULLET: [63, 67, 135, 3], FAR_CLIMB5: [10, 11, 92, 4] },
+      VEX: { DEBUT_TOP10: [35, 24, 48, 16], NO1: [13, 26, 54, -12], BULLET: [37, 40, 135, 2], FAR_CLIMB5: [15, 11, 100, -1] } };
     const GHOST_EVENT_NAME = { DEBUT_TOP10: "Debut into top 10", NO1: "№1 on the chart", BULLET: "Bullet (top gainer)", FAR_CLIMB5: "Far climber ▲5+" };
     const GHOST_RULE = { rr: "R:R < 2", wall: "bigger wall in the way", pin: "pin zone in +γ", small: "too small <5% of king", fade: "fading", nocon: "no liquid OTM contract" };
     async function fetchGhost(force) {
-      if (!force && Date.now() - ghostFetchedAt < 60000) return;
-      ghostFetchedAt = Date.now();
+      if (!force && Date.now() - ghostFetchedAt < 60000 && ghostFetchedSym === ghostTicker) return;
+      ghostFetchedAt = Date.now(); ghostFetchedSym = ghostTicker;
       try {
         const gistId = getGistId();
         if (!gistId) return;
         const owner = await getGistOwner(gistId);
-        const res = await fetch(`https://gist.githubusercontent.com/${owner}/${gistId}/raw/${GHOST_FILE}?t=${Date.now()}`, { cache: "no-store" });
+        const raw = f => fetch(`https://gist.githubusercontent.com/${owner}/${gistId}/raw/${f}?t=${Date.now()}`, { cache: "no-store" });
+        const res = await raw(GHOST_FILE);
         if (res.status === 404) throw new Error("no GHOST file yet");
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        ghostData = await res.json(); ghostErr = "";
+        const idx = await res.json();
+        if (idx.tickers) Object.assign(ghostBlocks, idx.tickers);           // older single-file format
+        else if ((idx.symbols || []).includes(ghostTicker)) {
+          const r2 = await raw(GHOST_FILE.replace(".json", `_${ghostTicker}.json`));
+          if (r2.ok) ghostBlocks[ghostTicker] = (await r2.json()).block;
+        }
+        ghostData = idx; ghostErr = "";
       } catch (e) { ghostErr = e.message || String(e); }
       if (activeTab === "ghost") renderView();
     }
     function setGhost(k, v) {
       if (k === "tf") { ghostTf = v; savePref("gexvex_ghost_tf", v); }
       if (k === "filter") { ghostFilter = v; savePref("gexvex_ghost_filter", v); }
+      if (k === "mode") { ghostMode = v; savePref("gexvex_ghost_mode", v); ghostAll = false; }
       if (k === "all") ghostAll = !ghostAll;
       if (k === "hidden") ghostShowHidden = !ghostShowHidden;
       renderView();
@@ -2587,7 +2617,7 @@
       const w = s === null ? Math.round(100 * Math.min(1, r.sz)) : s;
       const [cr, cg, cb] = viridis(0.15 + 0.8 * (w / 100));
       const pk = r.pk && r.pk < r.rank ? `<u style="left:${Math.max(2, 100 - (r.pk - 1) * 4)}%"></u>` : "";
-      const sub = s === null ? `size ${Math.round(100 * r.sz)}% of king` : `${gPct(r.g)} · OI ${gPct(r.o)}`;
+      const sub = s === null ? `size ${Math.round(100 * r.sz)}% of king` : `${gPct(ghostMode === "VEX" ? r.v : r.g)} · OI ${gPct(r.o)}`;
       return `<div class="g-row ${r.rank === 1 ? "one" : ""}">
         <span class="rk">${r.rank}</span>${mv}${r.bullet ? "" : ""}
         <span class="k ${far ? "far" : ""}"><span class="fd ${r.flip ? "" : "off"}"></span>${r.k}${r.bullet ? ` <span style="color:var(--yellow)">●</span>` : ""}<small>${gMoney(r.d)}</small></span>
@@ -2634,12 +2664,14 @@
       const rows = ghostFilterRows(t.rows || [], sym, spot);
       const shown = ghostAll ? rows : rows.slice(0, 25);
       const farCut = mB;
-      const hdr = `<div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>${t.ready ? `GHOST SCORE · ${ghostTf} GROWTH · OI` : "SIZE (BASELINE BUILDING)"}</span><span>R:R</span><span>LW</span><span>PK</span><span>WKS</span></div>`;
+      const hdr = `<div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>${t.ready ? `GHOST SCORE · ${ghostTf} ${ghostMode === "VEX" ? "VEX" : "GEX"} GROWTH · OI` : "SIZE (BASELINE BUILDING)"}</span><span>R:R</span><span>LW</span><span>PK</span><span>WKS</span></div>`;
       const drop = (t.dropped || []).length ? `<div class="g-drop">dropped off: ${t.dropped.map(d => `<b>${d.k}</b> (was №${d.lw}, ${d.why})`).join(" · ")}</div>` : "";
       const he = t.hidden_example;
       const hid = he ? `<div class="g-hid">hidden example: <b>${he.k}</b> (${gMoney(he.d)}) ${gPct(he.g)} ${ghostTf}, ignored: ${(he.flags || []).map(f => GHOST_RULE[f] || f).join(", ")}. Growth this close to spot is mostly price drifting toward the strike.${he.s !== null && he.s !== undefined ? ` Its Ghost Score would be ${he.s}.` : ""}</div>` : "";
       const notReady = t.ready ? "" : `<div class="g-foot">The ${ghostTf} comparison needs an earlier snapshot, so rows are ranked by size for now. 15m/1h/TODAY fill in during the first session, 1D after one close, 5D after five, WEEK after the first full week, MONTH after about 21 sessions.</div>`;
-      return `<div class="section-head">🏆 GHOST 25 · OTM NODE CHART</div>
+      const modeBtns = GHOST_MODES.map(([m, l]) => `<button class="${m === ghostMode ? "on" : ""}" onclick="setGhost('mode','${m}')">${l}</button>`).join("");
+      return `<div class="section-head">🏆 GHOST 25 · OTM NODE CHART${ghostMode === "ALL" ? "" : ` · ${ghostMode} LIST`}</div>
+        <div class="g-modes">${modeBtns}</div>
         <div class="g-tfs">${tfBtns}</div>
         <div class="g-sub"><span class="g-chip ${g.gamma === "+" ? "pg" : "ng"}">${g.gamma}γ</span>${g.flip ? `<span class="g-chip fl">flip ${g.flip} ${spot >= g.flip ? "▼" : "▲"}</span>` : ""}<span>spot ${spot} · king ${g.king} · ${ghostData.updated_at || ""}</span></div>
         <div class="g-aw">${aw("gold", `№1 · ${ghostTf}`, t.no1, r => `${r.lw ? "from №" + r.lw : r.mv === "NEW" ? "new" : "re-entry"} · ${gMoney(r.d)}`)}${aw("hot", "GREATEST GAINER", t.gainer, r => `${gPct(r.g)} · OI ${gPct(r.o)}`)}${aw("deb", "HOT DEBUT", t.debut, r => `entered at №${r.rank} · ${gMoney(r.d)}`)}</div>
@@ -2652,27 +2684,56 @@
     function renderGhostNotes(g) {
       const notes = g.notes || [];
       return `<div class="section-head">📝 NODE NOTES · TOP 3</div>
-        <div class="g-foot">Auto-written from the numbers every 15 min. Hours = today, days = last 5 sessions, weeks = last 4 weeks. Built on the WEEK chart once it is ready.</div>
+        <div class="g-foot">Auto-written from the numbers every 15 min. Hours = today, days = last 5 sessions, weeks = last 4 weeks. Built on the ${ghostMode === "ALL" ? "" : ghostMode + " "}WEEK chart once it is ready.</div>
         ${notes.length ? notes.map(ghostNote).join("") : `<div class="empty-msg">Notes appear with the first chart.</div>`}`;
     }
     function renderGhostScore() {
       const sc = ghostData?.scorecard || {}, ev = sc.events || {};
-      const rows = Object.keys(GHOST_EVENT_NAME).map(k => {
-        const b = GHOST_BACKFILL[k], l = ev[k];
+      const cls = v => v >= 5 ? "up" : v <= -5 ? "dn" : "";
+      const sg = v => `${v > 0 ? "+" : ""}${v}`;
+      const rows = GHOST_MODES.map(([m, lab]) => `<tr class="grp ${m === ghostMode ? "on" : ""}"><td colspan="6">${lab} LIST</td></tr>` + Object.keys(GHOST_EVENT_NAME).map(k => {
+        const b = GHOST_BACKFILL[m][k], l = ev[m === "ALL" ? k : `${m}:${k}`];
         const lift = b[0] - b[1];
-        const live = l ? `${l.hit}% vs ${l.base ?? "—"}%` : "—";
-        return `<tr><td>${GHOST_EVENT_NAME[k]}</td><td>${b[0]}%</td><td>${b[1]}%</td><td class="${lift >= 5 ? "up" : lift <= -5 ? "dn" : ""}">${lift > 0 ? "+" : ""}${lift}%</td><td>${l ? l.n : 0}</td><td>${live}</td></tr>`;
-      }).join("");
+        const live = l ? `${l.hit}/${l.base ?? "—"}` : "—";
+        return `<tr><td>${GHOST_EVENT_NAME[k]}${b[2] < 30 ? "*" : ""}</td><td class="${cls(b[3])}">${sg(b[3])}</td><td>${b[0]}/${b[1]}</td><td class="${cls(lift)}">${sg(lift)}</td><td>${l ? l.n : 0}</td><td>${live}</td></tr>`;
+      }).join("")).join("");
       return `<div class="section-head">SCORECARD · DOES PRICE REACH THE NODE? (WEEK CHART)</div>
-        <div style="padding:0 6px"><table class="g-score"><tr><th>EVENT</th><th>2026</th><th>BASE</th><th>LIFT</th><th>n</th><th>LIVE vs base</th></tr>${rows}</table></div>
-        <div class="g-foot">Backfill = 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026. "Reach" = price touches the strike within 2 weeks; base = ordinary strikes the same distance away. LIVE grades every logged event after ${sc.horizon || 10} sessions${sc.pending ? ` (${sc.pending} waiting)` : ""}.</div>`;
+        <div style="padding:0 6px"><table class="g-score"><tr><th>EVENT</th><th>24-25 LIFT</th><th>2026 hit/base</th><th>LIFT</th><th>n</th><th>LIVE hit/base</th></tr>${rows}</table></div>
+        <div class="g-foot">Backfill = 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026, % of events where price touches the strike within 2 weeks vs ordinary strikes the same distance away. Lift is in points; only a lift that shows up in both periods counts. * fewer than 30 cases in 2026. The backfill ranks by closing size; the live chart ranks by growth, so LIVE is the real test: it grades every logged event after ${sc.horizon || 10} sessions${sc.pending ? ` (${sc.pending} waiting)` : ""}.</div>`;
+    }
+    // A list's view of the ticker block: ALL is the block itself, GEX / VEX swap in that list's tfs, notes and run.
+    function ghostView(b, mode) {
+      const m = mode !== "ALL" && b.modes?.[mode];
+      return m ? Object.assign({}, b, { tfs: m.tfs, notes: m.notes, run: m.run }) : b;
+    }
+    // HOT MOVERS: the biggest climbers and debuts on all three lists for the chosen timeframe, side by side.
+    function renderGhostMovers(b) {
+      const col = (m, lab) => {
+        const t = ghostView(b, m).tfs?.[ghostTf] || {};
+        const rows = (t.rows || []).slice(0, 25);
+        // NEW debuts first, then the biggest climbs, then re-entries (back on the chart after dropping off)
+        const score = r => r.mv === "NEW" ? 1000 - r.rank : typeof r.mv === "number" ? r.mv : r.mv === "RE" ? 0.5 - r.rank / 100 : -99;
+        const hot = rows.filter(r => score(r) > 0).sort((a, c) => score(c) - score(a)).slice(0, 5);
+        const tag = r => r.mv === "NEW" ? `<span class="new">NEW</span>` : r.mv === "RE" ? `<span class="re">RE</span>` : `<span class="u">▲${r.mv}</span>`;
+        const li = hot.map(r => `<div class="mvr"><b class="${Math.abs(r.d) > ghostBands(ghostTicker, b.spot)[1] ? "far" : ""}">${r.k}</b>${tag(r)}<i>№${r.rank}</i></div>`).join("");
+        return `<div class="g-mcol ${m === ghostMode ? "on" : ""}" onclick="setGhost('mode','${m}')"><div class="mh">${lab}</div>${t.ready === false ? `<div class="mvx">baseline building</div>` : li || `<div class="mvx">no climbers</div>`}</div>`;
+      };
+      const both = (() => {
+        const ids = m => new Set(((ghostView(b, m).tfs?.[ghostTf] || {}).rows || []).slice(0, 10).map(r => r.k));
+        const g = ids("GEX"), v = ids("VEX");
+        return [...g].filter(k => v.has(k)).sort((a, c) => Math.abs(a - b.spot) - Math.abs(c - b.spot)).slice(0, 5);
+      })();
+      return `<div class="section-head">🔥 HOT MOVERS · ${ghostTf} · ALL THREE LISTS</div>
+        <div class="g-movers">${GHOST_MODES.map(([m, l]) => col(m, l)).join("")}</div>
+        <div class="g-foot">${both.length ? `On both the GEX and VEX top 10 (nearest first): <b style="color:var(--yellow)">${both.join(", ")}</b>. ` : ""}Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far. Tap a column to open that list.</div>`;
     }
     function renderGhost() {
       fetchGhost();
       if (!ghostData) return `<div class="empty-msg">${ghostErr ? (ghostErr === "no GHOST file yet" ? "The GHOST chart starts when the updated bot runs during market hours." : "GHOST fetch error: " + ghostErr) : "Loading the GHOST chart..."}</div>`;
-      const g = ghostData.tickers?.[ghostTicker];
-      if (!g) return `<div class="empty-msg">No GHOST chart for ${ghostTicker} yet.</div>`;
-      const build = { chart: () => renderGhostChart(g, ghostTicker), notes: () => renderGhostNotes(g),
+      const base = ghostBlocks[ghostTicker];
+      if (!base) return `<div class="empty-msg">${ghostFetchedSym === ghostTicker && !(ghostData.symbols || Object.keys(ghostData.tickers || {})).includes(ghostTicker) ? `No GHOST chart for ${ghostTicker} yet.` : `Loading ${ghostTicker}...`}</div>`;
+      const g = ghostView(base, ghostMode);
+      const build = { chart: () => renderGhostChart(g, ghostTicker), movers: () => renderGhostMovers(base), notes: () => renderGhostNotes(g),
                       run: () => `<div class="section-head">CHART RUN · TOP 5 · LAST 8 WEEKS</div>${ghostRun(g.run)}`, score: renderGhostScore };
       return secOrder("ghost").map(k => secBlock("ghost", k, build[k]())).join("");
     }
@@ -2790,7 +2851,7 @@
         ${row("OPEN ON", `<div class="set-opts">${tabs.map(([v, l]) => opt("startTab", v, l)).join("")}</div>`)}
         ${row("DATA SOURCE (GIST ID)", `<div class="set-gist"><input id="setGist" value="${gid.replace(/"/g, "")}" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveGist()">SAVE</button></div>`)}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.23 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.24 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
