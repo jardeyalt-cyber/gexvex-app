@@ -355,6 +355,7 @@
     .pane-head { display: flex; align-items: center; justify-content: space-between; padding: 5px 10px; font-size: 10px; font-weight: 700; color: var(--muted); background: #05070a; border-bottom: 1px solid var(--border); border-top: 2px solid var(--border); cursor: pointer; user-select: none; }
     .map-hidden #chartBox { height: calc(100vh - 270px); }
     .pane-head b { color: var(--yellow); font-size: 11px; }
+    #chartBox { zoom: var(--unzoom, 1); }  /* keep the chart canvas at 1x so touch/crosshair stay accurate */
     .empty-msg { padding: 18px 12px; color: var(--muted); font-size: 11px; border-bottom: 1px solid #111827; }
     nav {
       position: fixed; bottom: 0; left: 0; right: 0; height: 42px;
@@ -393,6 +394,24 @@
       font-size: 8px; font-weight: 700; border-radius: 4px; cursor: pointer;
     }
     .flow-chip.on { background: var(--yellow); color: #000; border-color: var(--yellow); }
+    .hdr-right { display: flex; align-items: center; gap: 8px; }
+    #gearBtn { background: none; border: 1px solid var(--border); color: var(--muted); font-size: 16px; line-height: 1; width: 30px; height: 28px; border-radius: 5px; cursor: pointer; }
+    #gearBtn:active { color: var(--yellow); border-color: var(--yellow); }
+    #settingsSheet { display: none; position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; padding: 0 0 70px; }
+    #settingsSheet.open { display: block; }
+    .set-head { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; height: 42px; background: var(--panel); border-bottom: 1px solid var(--border); }
+    .set-head b { color: var(--yellow); font-size: 13px; letter-spacing: 0.5px; }
+    .set-done { background: var(--yellow); color: #000; border: none; font: inherit; font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 5px; cursor: pointer; }
+    .set-row { padding: 10px 12px; border-bottom: 1px solid #111827; }
+    .set-lbl { font-size: 11px; font-weight: 700; color: var(--yellow); margin-bottom: 6px; letter-spacing: 0.3px; }
+    .set-note { font-size: 9px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
+    .set-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .set-opts button, .set-btn { background: var(--panel); color: var(--muted); border: 1px solid var(--border); font: inherit; font-size: 11px; font-weight: 700; min-height: 30px; padding: 4px 10px; border-radius: 5px; cursor: pointer; }
+    .set-opts button.on { background: var(--yellow); color: #000; border-color: var(--yellow); }
+    .set-opts .swatch { display: block; width: 74px; height: 10px; border-radius: 2px; margin-top: 4px; }
+    .set-gist { display: flex; gap: 6px; }
+    .set-gist input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--border); color: #fff; font: inherit; font-size: 11px; padding: 6px 8px; border-radius: 5px; }
+    .set-foot { padding: 12px; font-size: 9px; color: var(--muted); }
     .setup-box { padding: 20px; text-align: center; }
     .setup-box input {
       width: 100%; padding: 10px; margin: 10px 0; background: var(--panel);
@@ -403,9 +422,10 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.21</span></div>
-    <div class="stamp" id="statusStamp">CONNECTING...</div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.22</span></div>
+    <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
+  <div id="settingsSheet"></div>
 
   <div id="setupScreen" class="setup-box" style="display:none;">
     <p style="font-size:12px;color:#94a3b8;">Paste your Secret Gist ID once (saved locally on your phone):</p>
@@ -437,6 +457,12 @@
     const TRINITY = ["SPY", "SPX", "QQQ"];
     const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
     const savePref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+    // ---------- Settings (gear in the header). Saved on this phone as gexvex_settings. ----------
+    const SET_DEF = { palette: "viridis", scale: "1", refresh: "30", staleMin: "2", badgeMin: "1", startTab: "last" };
+    let SET = { ...SET_DEF };
+    try { SET = { ...SET_DEF, ...JSON.parse(pref("gexvex_settings", "{}")) }; } catch (e) {}
+    const refreshSec = () => Math.max(10, Number(SET.refresh) || 30);
 
     // ---------- Collapsible, reorderable sections (SCANNERS and TERMINAL tabs) ----------
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
@@ -495,7 +521,7 @@
     let triGreek = pref("gexvex_tri_greek", "gex");      // what the Trinity columns show
     let liveData = null;
     let lastError = "";
-    let countdown = 30;
+    let countdown = refreshSec();
     // The bot writes server_ts (epoch seconds) into every Gist snapshot.
     // Treat data older than this as stale and replace the LIVE label.
     const STALE_AFTER_SEC = 120;
@@ -518,7 +544,7 @@
 
       if (ts > 0) {
         const age = Math.max(0, Math.floor(Date.now() / 1000 - ts));
-        if (age > STALE_AFTER_SEC) {
+        if (age > (Number(SET.staleMin) * 60 || STALE_AFTER_SEC)) {
           stale = true;
           label = `STALE • ${fmtAge(age)} OLD`;
           const when = new Date(ts * 1000).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
@@ -580,9 +606,17 @@
 
     // Viridis scale: big negative = deep purple, ~zero = teal, big positive = lime, king = yellow.
     const VIRIDIS = [[68,1,84],[72,36,117],[65,68,135],[53,95,141],[42,120,142],[33,145,140],[34,168,132],[68,191,112],[122,209,81],[189,223,38],[253,231,37]];
+    // Color modes for every heat cell (0DTE map, HEATMAP tab, SCANNERS). 11 stops each; 0.45 = zero.
+    const PALETTES = {
+      viridis: { name: "VIRIDIS", stops: VIRIDIS },
+      ice: { name: "ICE", stops: [[8,12,24],[14,26,48],[22,42,72],[34,62,98],[50,84,122],[70,106,144],[96,130,164],[124,154,184],[156,178,203],[194,206,222],[236,241,247]] },
+      magma: { name: "MAGMA", stops: [[0,0,4],[20,14,54],[59,15,112],[100,26,128],[140,41,129],[183,55,121],[222,73,104],[247,112,92],[254,159,109],[254,207,146],[252,253,191]] },
+      redgreen: { name: "RED / GREEN", stops: [[127,29,29],[153,27,27],[185,28,28],[220,38,38],[38,38,46],[30,44,36],[22,101,52],[21,128,61],[22,163,74],[34,197,94],[134,239,172]] },
+    };
     function viridis(x) {
       x = Math.max(0, Math.min(1, x));
-      const f = x * 10, i = Math.min(9, Math.floor(f)), t = f - i, lo = VIRIDIS[i], hi = VIRIDIS[i + 1];
+      const P = (PALETTES[SET.palette] || PALETTES.viridis).stops;
+      const f = x * 10, i = Math.min(9, Math.floor(f)), t = f - i, lo = P[i], hi = P[i + 1];
       return lo.map((v, j) => Math.round(v + (hi[j] - v) * t));
     }
 
@@ -593,7 +627,7 @@
       if (n < 0 && minNeg < 0) x = 0.45 - 0.45 * Math.pow(Math.min(1, n / minNeg), 0.6);
       else if (n > 0 && maxPos > 0) x = 0.45 + 0.47 * Math.pow(Math.min(1, n / maxPos), 0.6);
       const [r, g, b] = viridis(x);
-      const textColor = x > 0.84 ? "#000000" : "#ffffff";
+      const textColor = (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#000000" : "#ffffff";  // readable on every color mode
       return `background-color:rgb(${r},${g},${b});color:${textColor};font-weight:${n !== 0 ? 600 : 400};`;
     }
 
@@ -621,6 +655,7 @@
 
     function setTab(tab) {
       activeTab = tab;
+      savePref("gexvex_last_tab", tab);
       ["0dte", "7dte", "weekly", "flow", "claude"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
       });
@@ -708,7 +743,7 @@
     function deltaBadge(v, short = false) {
       if (v === "" || v === null || v === undefined || typeof v === "string") return "";
       const n = Number(v) * 100;
-      if (!Number.isFinite(n) || Math.abs(n) < 1) return "";
+      if (!Number.isFinite(n) || Math.abs(n) < (Number(SET.badgeMin) || 1)) return "";
       const txt = (short || Math.abs(n) >= 100) ? n.toFixed(0) : n.toFixed(1);
       return `<span class="dbadge ${n > 0 ? 'dup' : 'ddn'}">${n > 0 ? '+' : ''}${txt}%</span>`;
     }
@@ -2471,7 +2506,7 @@
         console.error(e);
         renderView();
       }
-      countdown = 30;
+      countdown = refreshSec();
       renderStatus();
     }
 
@@ -2481,6 +2516,71 @@
       renderStatus();
     }, 1000);
 
+    function applySettings() {
+      const vc = document.getElementById("viewContainer");
+      vc.style.zoom = SET.scale;
+      document.documentElement.style.setProperty("--unzoom", String(1 / (Number(SET.scale) || 1)));
+    }
+    function setSetting(k, v) {
+      const reZoom = k === "scale" && typeof chartObj !== "undefined" && chartObj;
+      SET[k] = String(v);
+      savePref("gexvex_settings", JSON.stringify(SET));
+      if (k === "refresh") countdown = Math.min(countdown, refreshSec());
+      if (reZoom) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; }
+      applySettings();
+      renderSettings();
+      renderView();
+      renderStatus();
+    }
+    function swatch(key) {
+      const st = PALETTES[key].stops;
+      return `linear-gradient(90deg, ${st.map((c, i) => `rgb(${c}) ${i * 10}%`).join(", ")})`;
+    }
+    function openSettings() { renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
+    function closeSettings() { document.getElementById("settingsSheet").classList.remove("open"); }
+    function settingsSaveGist() {
+      const v = document.getElementById("setGist").value.trim();
+      if (!v) return;
+      savePref("gexvex_gist_id", v);
+      closeSettings();
+      fetchLive();
+    }
+    function settingsClear(kind) {
+      try {
+        const pre = kind === "layout" ? ["gexvex_order_", "gexvex_sec_"] : ["gexvex_chart_"];
+        Object.keys(localStorage).filter(k => pre.some(p => k.startsWith(p))).forEach(k => localStorage.removeItem(k));
+      } catch (e) {}
+      if (typeof chartObj !== "undefined" && chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; }
+      const b = document.getElementById(kind === "layout" ? "setLayoutBtn" : "setChartBtn");
+      if (b) b.textContent = "DONE ✓";
+      renderView();
+    }
+    function renderSettings() {
+      const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
+      const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
+      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["flow", "FLOW"], ["claude", "CLAUDE"]];
+      const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
+      document.getElementById("settingsSheet").innerHTML = `
+        <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
+        ${row("COLOR MODE", `<div class="set-opts">${Object.keys(PALETTES).map(k => opt("palette", k, PALETTES[k].name, `<span class="swatch" style="background:${swatch(k)}"></span>`)).join("")}</div>`,
+          "Heat colors on the 0DTE map, HEATMAP tab and SCANNERS. Left = negative, right = positive. The king stays yellow.")}
+        ${row("TEXT SIZE", `<div class="set-opts">${[["0.9", "S"], ["1", "M"], ["1.1", "L"], ["1.2", "XL"]].map(([v, l]) => opt("scale", v, l)).join("")}</div>`, "Scales everything under the ticker pills.")}
+        ${row("NODE % BADGES", `<div class="set-opts">${opt2("10m")}${opt2("1h")}</div><div class="set-opts" style="margin-top:6px;">${["1", "3", "5", "10"].map(v => opt("badgeMin", v, `${v}%+`)).join("")}</div>`,
+          "Timeframe for the % change on nodes, and the smallest change that gets a badge.")}
+        ${row("REFRESH EVERY", `<div class="set-opts">${["15", "30", "60"].map(v => opt("refresh", v, `${v}s`)).join("")}</div>`, "How often the phone checks for new data. The server updates about every 30s.")}
+        ${row("STALE WARNING AFTER", `<div class="set-opts">${["2", "5", "10"].map(v => opt("staleMin", v, `${v} min`)).join("")}</div>`, "When the header stamp turns red.")}
+        ${row("OPEN ON", `<div class="set-opts">${tabs.map(([v, l]) => opt("startTab", v, l)).join("")}</div>`)}
+        ${row("DATA SOURCE (GIST ID)", `<div class="set-gist"><input id="setGist" value="${gid.replace(/"/g, "")}" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveGist()">SAVE</button></div>`)}
+        ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
+        <div class="set-foot">GexVex v3.22 · settings are saved on this phone only.</div>`;
+    }
+    function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
+
+    applySettings();
+    if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
+      const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
+      if (["0dte", "7dte", "weekly", "flow", "claude"].includes(t0) && t0 !== activeTab) setTab(t0);
+    }
     renderPills();
     fetchLive();
 
