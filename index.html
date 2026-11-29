@@ -360,7 +360,7 @@
     nav {
       position: fixed; bottom: 0; left: 0; right: 0; height: 42px;
       background: var(--panel); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(5, 1fr); z-index: 30;
+      display: grid; grid-template-columns: repeat(6, 1fr); z-index: 30;
     }
     nav button {
       background: none; border: none; color: var(--muted); font-size: 11px; padding: 0 2px; white-space: nowrap; letter-spacing: -0.3px;
@@ -418,11 +418,70 @@
       border: 1px solid var(--border); color: #fff; font-size: 12px;
     }
     .setup-box button { padding: 10px 16px; background: var(--yellow); color: #000; border: none; font-weight: 700; }
+    /* GHOST tab: Billboard-style OTM node chart */
+    .g-tfs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 6px 10px; border-bottom: 1px solid #111827; }
+    .g-tfs button { font: inherit; font-size: 10px; font-weight: 700; padding: 6px 0; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); background: var(--panel); cursor: pointer; }
+    .g-tfs button.on { background: var(--yellow); color: #000; border-color: var(--yellow); }
+    .g-sub { display: flex; gap: 6px; align-items: center; padding: 5px 10px; font-size: 9px; color: var(--muted); border-bottom: 1px solid #111827; flex-wrap: wrap; }
+    .g-chip { border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; font-size: 9px; font-weight: 700; }
+    .g-chip.pg { color: #4ade80; border-color: #14532d; } .g-chip.ng { color: #f87171; border-color: #7f1d1d; } .g-chip.fl { color: #60a5fa; border-color: #1e3a8a; }
+    .g-aw { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 6px 10px; border-bottom: 1px solid #111827; }
+    .g-aw > div { border: 1px solid var(--border); border-radius: 5px; padding: 4px 6px; background: #05070a; min-width: 0; }
+    .g-aw .t { font-size: 8px; color: var(--muted); font-weight: 700; } .g-aw .v { font-size: 12px; font-weight: 800; color: #fff; margin-top: 1px; }
+    .g-aw .d { font-size: 8.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .g-aw .gold { border-color: #a16207; } .g-aw .gold .v { color: var(--yellow); } .g-aw .hot .v { color: #4ade80; } .g-aw .deb .v { color: #c084fc; }
+    .g-rules { margin: 6px 10px; border: 1px solid var(--border); border-radius: 5px; background: #05070a; padding: 6px 7px; }
+    .g-rules .t { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 800; color: var(--yellow); margin-bottom: 4px; }
+    .g-rules .t span { color: var(--muted); font-weight: 700; }
+    .g-rules .rc { display: flex; flex-wrap: wrap; gap: 3px; }
+    .g-rules .rc b { font-size: 8.5px; font-weight: 700; color: #cbd5e1; border: 1px solid var(--border); border-radius: 3px; padding: 2px 5px; background: var(--panel); }
+    .g-rules .rc b i { font-style: normal; color: #f87171; }
+    .g-fil { display: flex; gap: 3px; padding: 5px 10px; border-bottom: 1px solid #111827; flex-wrap: wrap; }
+    .g-fil button { font: inherit; font-size: 9px; font-weight: 700; padding: 5px 7px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); background: var(--panel); cursor: pointer; }
+    .g-fil button.on { background: #fff; color: #000; border-color: #fff; }
+    .g-hdr, .g-row { display: grid; grid-template-columns: 17px 30px 44px 1fr 26px 17px 17px 19px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+    .g-hdr { font-size: 8px; color: var(--muted); font-weight: 700; padding-top: 5px; padding-bottom: 3px; border-bottom: 1px solid #111827; }
+    .g-hdr span { text-align: center; } .g-hdr span:nth-child(4) { text-align: left; }
+    .g-row { font-size: 9.5px; height: 25px; border-bottom: 1px solid #0d1320; }
+    .g-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); }
+    .g-row .rk { font-weight: 800; color: #fff; text-align: right; }
+    .g-row .mv { font-size: 8px; font-weight: 800; text-align: center; border-radius: 3px; padding: 1px 0; }
+    .g-row .mv.u { color: #4ade80; } .g-row .mv.d { color: #f87171; } .g-row .mv.s { color: var(--muted); }
+    .g-row .mv.new { background: #581c87; color: #f3e8ff; } .g-row .mv.re { background: #1f2937; color: #cbd5e1; }
+    .g-row .k { font-weight: 700; color: #fff; position: relative; padding-left: 7px; line-height: 1.05; }
+    .g-row .k small { display: block; font-size: 7.5px; color: var(--muted); font-weight: 400; }
+    .g-row .k.far { color: #c4b5fd; }
+    .g-row .fd { position: absolute; left: 0; top: 4px; width: 4px; height: 4px; border-radius: 50%; background: #60a5fa; }
+    .g-row .fd.off { background: none; border: 1px solid #475569; }
+    .g-bar { position: relative; height: 19px; background: #0f172a; border-radius: 2px; overflow: hidden; }
+    .g-bar i { position: absolute; left: 0; top: 0; height: 10px; }
+    .g-bar u { position: absolute; top: 0; height: 10px; width: 2px; background: #e5e7eb; opacity: .75; }
+    .g-bar em { position: absolute; right: 3px; top: -1px; font-style: normal; font-size: 9px; font-weight: 800; color: #fff; text-shadow: 0 0 3px #000; }
+    .g-bar s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 7.5px; color: #cbd5e1; }
+    .g-row .rr { text-align: center; font-size: 9px; font-weight: 700; color: #cbd5e1; } .g-row .rr.hi { color: #4ade80; }
+    .g-row .c { text-align: center; color: #cbd5e1; font-size: 9px; }
+    .g-more { display: block; width: 100%; text-align: center; font: inherit; font-size: 10px; font-weight: 800; color: var(--yellow); padding: 9px; background: none; border: 0; border-bottom: 1px solid #111827; cursor: pointer; }
+    .g-drop { font-size: 9px; color: var(--muted); padding: 4px 10px; } .g-drop b { color: #cbd5e1; }
+    .g-hid { margin: 2px 10px 6px; font-size: 9px; color: var(--muted); border-left: 2px solid #334155; padding: 2px 6px; } .g-hid b { color: #cbd5e1; }
+    .g-note { margin: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: #05070a; overflow: hidden; }
+    .g-note .nh { display: flex; align-items: center; gap: 6px; padding: 5px 8px; background: #0b1220; border-bottom: 1px solid var(--border); font-size: 10px; color: var(--muted); }
+    .g-note .nh b { color: #fff; font-size: 12px; } .g-note .nh .no { background: var(--yellow); color: #000; font-weight: 800; border-radius: 3px; padding: 0 4px; font-size: 9px; }
+    .g-note .nh .sc { margin-left: auto; color: #4ade80; font-weight: 700; }
+    .g-note .ln { display: grid; grid-template-columns: 50px 1fr; gap: 6px; padding: 3px 8px; font-size: 9.5px; line-height: 1.35; color: #cbd5e1; }
+    .g-note .ln b { font-size: 8.5px; color: var(--yellow); } .g-note .ln b.rd { color: #60a5fa; } .g-note .ln b.wt { color: #f472b6; }
+    .g-note .idea { margin: 4px 8px 7px; border: 1px dashed #334155; border-radius: 4px; padding: 4px 6px; font-size: 9px; color: #cbd5e1; } .g-note .idea em { font-style: normal; color: #4ade80; font-weight: 700; }
+    .g-run { padding: 4px 6px 2px; }
+    .g-score { width: 100%; border-collapse: collapse; font-size: 9px; margin: 2px 0 4px; }
+    .g-score th { color: var(--muted); font-weight: 700; font-size: 8px; text-align: right; padding: 4px 4px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    .g-score td { text-align: right; padding: 4px 4px; border-bottom: 1px solid #111827; color: #cbd5e1; }
+    .g-score th:first-child, .g-score td:first-child { text-align: left; }
+    .g-score .up { color: #4ade80; font-weight: 700; } .g-score .dn { color: #f87171; }
+    .g-foot { font-size: 8.5px; color: var(--muted); padding: 2px 10px 8px; line-height: 1.4; }
   </style>
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.22</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.23</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -443,6 +502,7 @@
     <button id="tab-0dte" class="active" onclick="setTab('0dte')">TERMINAL</button>
     <button id="tab-7dte" onclick="setTab('7dte')">SCANNERS</button>
     <button id="tab-weekly" onclick="setTab('weekly')">HEATMAP</button>
+    <button id="tab-ghost" onclick="setTab('ghost')">GHOST</button>
     <button id="tab-flow" onclick="setTab('flow')">FLOW</button>
     <button id="tab-claude" onclick="setTab('claude')">CLAUDE</button>
   </nav>
@@ -469,6 +529,7 @@
     const SECTIONS = {
       scanners: ["setups", "magnets", "growth", "conf7", "top7", "manual"],
       terminal: ["structure", "chart", "flow", "map", "manual"],
+      ghost: ["chart", "notes", "run", "score"],
     };
     function secOrder(tab) {
       const known = SECTIONS[tab];
@@ -645,9 +706,9 @@
       const hide = activeTab === "claude";
       el.style.display = hide ? "none" : "flex";
       const list = activeTab === "0dte" ? ["TRINITY", ...ZERO_TICKERS]
-        : activeTab === "weekly" ? weeklyTickers() : TICKERS;
+        : activeTab === "weekly" ? weeklyTickers() : activeTab === "ghost" ? GHOST_TICKERS : TICKERS;
       const cur = activeTab === "0dte" ? zeroView : activeTab === "weekly" ? weeklyTicker
-        : activeTicker;
+        : activeTab === "ghost" ? ghostTicker : activeTicker;
       el.innerHTML = list.map(t =>
         `<button class="pill ${t === cur ? 'active' : ''}" onclick="setTicker('${t}')">${t}</button>`
       ).join("");
@@ -656,7 +717,7 @@
     function setTab(tab) {
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
-      ["0dte", "7dte", "weekly", "flow", "claude"].forEach(t => {
+      ["0dte", "7dte", "weekly", "ghost", "flow", "claude"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
       });
       renderPills();
@@ -672,6 +733,10 @@
       } else if (activeTab === "weekly") {
         weeklyTicker = t;
         savePref("gexvex_weekly_ticker", t);
+      } else if (activeTab === "ghost") {
+        ghostTicker = t;
+        savePref("gexvex_ghost_ticker", t);
+        ghostAll = false;
       } else {
         activeTicker = t;
       }
@@ -2367,6 +2432,8 @@
         const build = { setups: renderSetups, magnets: renderMagnetMap, growth: renderNodeGrowth,
                         conf7: () => renderScanner7dte("conf"), top7: () => renderScanner7dte("top"), manual: renderScanManual };
         box.innerHTML = secOrder("scanners").map(k => secBlock("scanners", k, build[k]())).join("");
+      } else if (activeTab === "ghost") {
+        box.innerHTML = renderGhost();
       } else if (activeTab === "flow") {
         box.innerHTML = renderFlow();
       } else if (activeTab === "claude") {
@@ -2457,6 +2524,157 @@
           }
         }
       }
+    }
+
+    // ---------- GHOST tab: GHOST 25 OTM node chart (bot file gexvex_ghost.json, fetched only while this tab is open) ----------
+    const GHOST_FILE = "gexvex_ghost.json";
+    const GHOST_TICKERS = ["SPY", "QQQ", "SMH", "TSLA", "AAPL", "NVDA"];
+    const GHOST_TFS = ["15m", "1h", "TODAY", "1D", "5D", "WEEK", "MONTH"];
+    let ghostData = null, ghostErr = "", ghostFetchedAt = 0;
+    let ghostTicker = pref("gexvex_ghost_ticker", "SPY");
+    let ghostTf = pref("gexvex_ghost_tf", "WEEK");
+    let ghostFilter = pref("gexvex_ghost_filter", "ALL");
+    let ghostAll = false, ghostShowHidden = false;
+    // 2-year Unusual Whales backfill (ghost_bt.py): touch within 2 weeks, found on 2024-25, checked on 2026.
+    const GHOST_BACKFILL = { DEBUT_TOP10: [39, 27], FAR_CLIMB5: [7, 10], BULLET: [50, 51], NO1: [30, 37] };
+    const GHOST_EVENT_NAME = { DEBUT_TOP10: "Debut into top 10", NO1: "№1 on the chart", BULLET: "Bullet (top gainer)", FAR_CLIMB5: "Far climber ▲5+" };
+    const GHOST_RULE = { rr: "R:R < 2", wall: "bigger wall in the way", pin: "pin zone in +γ", small: "too small <5% of king", fade: "fading", nocon: "no liquid OTM contract" };
+    async function fetchGhost(force) {
+      if (!force && Date.now() - ghostFetchedAt < 60000) return;
+      ghostFetchedAt = Date.now();
+      try {
+        const gistId = getGistId();
+        if (!gistId) return;
+        const owner = await getGistOwner(gistId);
+        const res = await fetch(`https://gist.githubusercontent.com/${owner}/${gistId}/raw/${GHOST_FILE}?t=${Date.now()}`, { cache: "no-store" });
+        if (res.status === 404) throw new Error("no GHOST file yet");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        ghostData = await res.json(); ghostErr = "";
+      } catch (e) { ghostErr = e.message || String(e); }
+      if (activeTab === "ghost") renderView();
+    }
+    function setGhost(k, v) {
+      if (k === "tf") { ghostTf = v; savePref("gexvex_ghost_tf", v); }
+      if (k === "filter") { ghostFilter = v; savePref("gexvex_ghost_filter", v); }
+      if (k === "all") ghostAll = !ghostAll;
+      if (k === "hidden") ghostShowHidden = !ghostShowHidden;
+      renderView();
+    }
+    const gPct = v => v === null || v === undefined ? "—" : `${v > 0 ? "+" : ""}${Math.abs(v) >= 10000 ? (v / 1000).toFixed(0) + "K" : v.toLocaleString()}%`;
+    const gMoney = d => `${d > 0 ? "+" : "−"}$${Math.abs(d).toFixed(Math.abs(d) < 10 ? 1 : 0)}`;
+    function ghostBands(sym, spot) {
+      // NEAR / MID / FAR in dollars for SPY ($10 / $30 / $50), in % of spot for the rest
+      if (sym === "SPY") return [10, 30, 50];
+      return [spot * 0.015, spot * 0.04, spot * 0.07];
+    }
+    function ghostFilterRows(rows, sym, spot) {
+      const [n, m] = ghostBands(sym, spot);
+      return rows.filter(r => {
+        const a = Math.abs(r.d);
+        if (ghostFilter === "NEAR") return a <= n;
+        if (ghostFilter === "MID") return a > n && a <= m;
+        if (ghostFilter === "FAR") return a > m;
+        if (ghostFilter === "FLIP") return r.flip;
+        if (ghostFilter === "CALLS") return r.d > 0;
+        if (ghostFilter === "PUTS") return r.d < 0;
+        return true;
+      });
+    }
+    function ghostRow(r, far) {
+      const mv = r.mv === "NEW" ? `<span class="mv new">NEW</span>` : r.mv === "RE" ? `<span class="mv re">RE</span>`
+        : r.mv > 0 ? `<span class="mv u">▲${r.mv}</span>` : r.mv < 0 ? `<span class="mv d">▼${-r.mv}</span>` : `<span class="mv s">=</span>`;
+      const s = r.s === null || r.s === undefined ? null : r.s;
+      const w = s === null ? Math.round(100 * Math.min(1, r.sz)) : s;
+      const [cr, cg, cb] = viridis(0.15 + 0.8 * (w / 100));
+      const pk = r.pk && r.pk < r.rank ? `<u style="left:${Math.max(2, 100 - (r.pk - 1) * 4)}%"></u>` : "";
+      const sub = s === null ? `size ${Math.round(100 * r.sz)}% of king` : `${gPct(r.g)} · OI ${gPct(r.o)}`;
+      return `<div class="g-row ${r.rank === 1 ? "one" : ""}">
+        <span class="rk">${r.rank}</span>${mv}${r.bullet ? "" : ""}
+        <span class="k ${far ? "far" : ""}"><span class="fd ${r.flip ? "" : "off"}"></span>${r.k}${r.bullet ? ` <span style="color:var(--yellow)">●</span>` : ""}<small>${gMoney(r.d)}</small></span>
+        <span class="g-bar"><i style="width:${w}%;background:linear-gradient(90deg,#3b528b,rgb(${cr},${cg},${cb}))"></i>${pk}<em>${s === null ? "" : s}</em><s>${sub}</s></span>
+        <span class="rr ${r.rr >= 3 ? "hi" : ""}">${r.rr}</span>
+        <span class="c">${r.lw || "—"}</span><span class="c">${r.pk || "—"}</span><span class="c">${r.wk || 1}</span></div>`;
+    }
+    function ghostNote(n) {
+      const ln = (lab, txt, cls = "") => txt ? `<div class="ln"><b class="${cls}">${lab}</b><span>${txt}</span></div>` : "";
+      return `<div class="g-note"><div class="nh"><b>${n.k}</b>${n.rank ? `<span class="no">№${n.rank}</span>` : ""}<span>${gMoney(n.d)} · ${n.side}${n.flip ? " · flip side" : ""}</span><span class="sc">${n.s ?? "—"} · R:R ${n.rr}</span></div>
+        ${ln("HOURS", n.hours)}${ln("DAYS", n.days)}${ln("WEEKS", n.weeks)}${ln("READ", n.read, "rd")}${ln("WATCH", n.watch, "wt")}
+        ${n.idea ? `<div class="idea">Contract idea: <em>${n.idea}</em></div>` : ""}</div>`;
+    }
+    function ghostRun(run) {
+      const labels = run?.labels || [], series = run?.series || {};
+      const keys = Object.keys(series);
+      if (!labels.length || !keys.length) return `<div class="empty-msg">The chart run draws once the WEEK chart has a few weeks of history.</div>`;
+      const W = 370, H = 190, L = 30, R = 40, T = 10, B = 22, maxR = 20;
+      const x = i => L + (labels.length === 1 ? 0 : i * (W - L - R) / (labels.length - 1));
+      const y = r => T + (Math.min(r, maxR) - 1) / (maxR - 1) * (H - T - B);
+      const cols = ["#facc15", "#38bdf8", "#4ade80", "#c084fc", "#f472b6"];
+      let s = `<svg viewBox="0 0 ${W} ${H}" width="100%">`;
+      [1, 5, 10, 15, 20].forEach(r => { s += `<line x1="${L}" x2="${W - R}" y1="${y(r)}" y2="${y(r)}" stroke="#1d283b"/><text x="2" y="${y(r) + 3}" font-size="8" fill="#94a3b8">№${r}${r === 20 ? "+" : ""}</text>`; });
+      labels.forEach((l, i) => { s += `<text x="${x(i)}" y="${H - 6}" font-size="8" fill="#94a3b8" text-anchor="middle">${l === "now" ? "now" : l.slice(5).replace("-", "/")}</text>`; });
+      keys.forEach((k, j) => {
+        let d = "", last = null;
+        series[k].forEach((r, i) => { const rr = r || maxR; d += `${d ? "L" : "M"}${x(i).toFixed(1)} ${y(rr).toFixed(1)} `; last = [x(i), y(rr)]; });
+        s += `<path d="${d}" fill="none" stroke="${cols[j]}" stroke-width="1.8"/>`;
+        if (last) s += `<text x="${W - R + 4}" y="${T + 8 + j * 11}" font-size="9" font-weight="700" fill="${cols[j]}">${k}</text>`;
+      });
+      return `<div class="g-run">${s}</svg></div>`;
+    }
+    function renderGhostChart(g, sym) {
+      const t = g.tfs?.[ghostTf] || {};
+      const spot = g.spot;
+      const tfBtns = GHOST_TFS.map(tf => `<button class="${tf === ghostTf ? "on" : ""}" onclick="setGhost('tf','${tf}')">${tf}</button>`).join("");
+      const [nB, mB, fB] = ghostBands(sym, spot);
+      const lab = v => sym === "SPY" ? `$${Math.round(v)}` : `${(100 * v / spot).toFixed(1)}%`;
+      const fils = [["ALL", `ALL ±${lab(fB)}`], ["NEAR", `NEAR ±${lab(nB)}`], ["MID", `MID ${lab(nB)}–${lab(mB)}`], ["FAR", `FAR ${lab(mB)}+`], ["FLIP", "FLIP SIDE"], ["CALLS", "CALLS"], ["PUTS", "PUTS"]]
+        .map(([k, l]) => `<button class="${ghostFilter === k ? "on" : ""}" onclick="setGhost('filter','${k}')">${l}</button>`).join("");
+      const aw = (cls, title, r, d) => `<div class="${cls}"><div class="t">${title}</div><div class="v">${r ? r.k : "—"}${r && cls === "gold" ? " ♛" : ""}${r && cls === "hot" ? ` ▲${r.mv}` : ""}${r && cls === "deb" ? " NEW" : ""}</div><div class="d">${r ? d(r) : "none yet"}</div></div>`;
+      const rulesN = t.hidden_n || 0;
+      const rules = Object.entries(t.hidden || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<b>${GHOST_RULE[k] || k} <i>${n}</i></b>`).join("");
+      const rows = ghostFilterRows(t.rows || [], sym, spot);
+      const shown = ghostAll ? rows : rows.slice(0, 25);
+      const farCut = mB;
+      const hdr = `<div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>${t.ready ? `GHOST SCORE · ${ghostTf} GROWTH · OI` : "SIZE (BASELINE BUILDING)"}</span><span>R:R</span><span>LW</span><span>PK</span><span>WKS</span></div>`;
+      const drop = (t.dropped || []).length ? `<div class="g-drop">dropped off: ${t.dropped.map(d => `<b>${d.k}</b> (was №${d.lw}, ${d.why})`).join(" · ")}</div>` : "";
+      const he = t.hidden_example;
+      const hid = he ? `<div class="g-hid">hidden example: <b>${he.k}</b> (${gMoney(he.d)}) ${gPct(he.g)} ${ghostTf}, ignored: ${(he.flags || []).map(f => GHOST_RULE[f] || f).join(", ")}. Growth this close to spot is mostly price drifting toward the strike.${he.s !== null && he.s !== undefined ? ` Its Ghost Score would be ${he.s}.` : ""}</div>` : "";
+      const notReady = t.ready ? "" : `<div class="g-foot">The ${ghostTf} comparison needs an earlier snapshot, so rows are ranked by size for now. 15m/1h/TODAY fill in during the first session, 1D after one close, 5D after five, WEEK after the first full week, MONTH after about 21 sessions.</div>`;
+      return `<div class="section-head">🏆 GHOST 25 · OTM NODE CHART</div>
+        <div class="g-tfs">${tfBtns}</div>
+        <div class="g-sub"><span class="g-chip ${g.gamma === "+" ? "pg" : "ng"}">${g.gamma}γ</span>${g.flip ? `<span class="g-chip fl">flip ${g.flip} ${spot >= g.flip ? "▼" : "▲"}</span>` : ""}<span>spot ${spot} · king ${g.king} · ${ghostData.updated_at || ""}</span></div>
+        <div class="g-aw">${aw("gold", `№1 · ${ghostTf}`, t.no1, r => `${r.lw ? "from №" + r.lw : r.mv === "NEW" ? "new" : "re-entry"} · ${gMoney(r.d)}`)}${aw("hot", "GREATEST GAINER", t.gainer, r => `${gPct(r.g)} · OI ${gPct(r.o)}`)}${aw("deb", "HOT DEBUT", t.debut, r => `entered at №${r.rank} · ${gMoney(r.d)}`)}</div>
+        <div class="g-rules"><div class="t">CHART RULES · OTM ONLY<span>${rulesN} hidden</span></div><div class="rc">${rules || "<b>nothing hidden</b>"}</div></div>
+        <div class="g-fil">${fils}</div>${notReady}
+        ${hdr}${shown.map(r => ghostRow(r, Math.abs(r.d) > farCut)).join("") || `<div class="empty-msg">No eligible nodes in this filter.</div>`}
+        ${rows.length > 25 ? `<button class="g-more" onclick="setGhost('all')">${ghostAll ? "SHOW TOP 25 ▴" : `SHOW ALL ${rows.length} ELIGIBLE ▾`}</button>` : ""}
+        ${drop}${hid}`;
+    }
+    function renderGhostNotes(g) {
+      const notes = g.notes || [];
+      return `<div class="section-head">📝 NODE NOTES · TOP 3</div>
+        <div class="g-foot">Auto-written from the numbers every 15 min. Hours = today, days = last 5 sessions, weeks = last 4 weeks. Built on the WEEK chart once it is ready.</div>
+        ${notes.length ? notes.map(ghostNote).join("") : `<div class="empty-msg">Notes appear with the first chart.</div>`}`;
+    }
+    function renderGhostScore() {
+      const sc = ghostData?.scorecard || {}, ev = sc.events || {};
+      const rows = Object.keys(GHOST_EVENT_NAME).map(k => {
+        const b = GHOST_BACKFILL[k], l = ev[k];
+        const lift = b[0] - b[1];
+        const live = l ? `${l.hit}% vs ${l.base ?? "—"}%` : "—";
+        return `<tr><td>${GHOST_EVENT_NAME[k]}</td><td>${b[0]}%</td><td>${b[1]}%</td><td class="${lift >= 5 ? "up" : lift <= -5 ? "dn" : ""}">${lift > 0 ? "+" : ""}${lift}%</td><td>${l ? l.n : 0}</td><td>${live}</td></tr>`;
+      }).join("");
+      return `<div class="section-head">SCORECARD · DOES PRICE REACH THE NODE? (WEEK CHART)</div>
+        <div style="padding:0 6px"><table class="g-score"><tr><th>EVENT</th><th>2026</th><th>BASE</th><th>LIFT</th><th>n</th><th>LIVE vs base</th></tr>${rows}</table></div>
+        <div class="g-foot">Backfill = 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026. "Reach" = price touches the strike within 2 weeks; base = ordinary strikes the same distance away. LIVE grades every logged event after ${sc.horizon || 10} sessions${sc.pending ? ` (${sc.pending} waiting)` : ""}.</div>`;
+    }
+    function renderGhost() {
+      fetchGhost();
+      if (!ghostData) return `<div class="empty-msg">${ghostErr ? (ghostErr === "no GHOST file yet" ? "The GHOST chart starts when the updated bot runs during market hours." : "GHOST fetch error: " + ghostErr) : "Loading the GHOST chart..."}</div>`;
+      const g = ghostData.tickers?.[ghostTicker];
+      if (!g) return `<div class="empty-msg">No GHOST chart for ${ghostTicker} yet.</div>`;
+      const build = { chart: () => renderGhostChart(g, ghostTicker), notes: () => renderGhostNotes(g),
+                      run: () => `<div class="section-head">CHART RUN · TOP 5 · LAST 8 WEEKS</div>${ghostRun(g.run)}`, score: renderGhostScore };
+      return secOrder("ghost").map(k => secBlock("ghost", k, build[k]())).join("");
     }
 
     // The GitHub REST API allows only 60 unauthenticated requests/hour per IP,
@@ -2558,7 +2776,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["flow", "FLOW"], ["claude", "CLAUDE"]];
+      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["flow", "FLOW"], ["claude", "CLAUDE"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
@@ -2572,14 +2790,14 @@
         ${row("OPEN ON", `<div class="set-opts">${tabs.map(([v, l]) => opt("startTab", v, l)).join("")}</div>`)}
         ${row("DATA SOURCE (GIST ID)", `<div class="set-gist"><input id="setGist" value="${gid.replace(/"/g, "")}" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveGist()">SAVE</button></div>`)}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.22 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.23 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
     applySettings();
     if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
       const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
-      if (["0dte", "7dte", "weekly", "flow", "claude"].includes(t0) && t0 !== activeTab) setTab(t0);
+      if (["0dte", "7dte", "weekly", "ghost", "flow", "claude"].includes(t0) && t0 !== activeTab) setTab(t0);
     }
     renderPills();
     fetchLive();
