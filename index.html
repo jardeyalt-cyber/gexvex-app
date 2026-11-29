@@ -222,26 +222,42 @@
     .df-head .badge { padding: 0 6px; border-radius: 3px; background: #0b1220; }
     .df-head .note { color: var(--muted); font-size: 9px; }
     .df-box { height: 118px; }
-    /* STRUCTURE pane: one compact block per ticker */
-    .st-ctl { display: flex; align-items: center; gap: 8px; padding: 4px 10px; font-size: 9px; color: var(--muted); background: #05070a; border-bottom: 1px solid var(--border); }
-    .st-row { padding: 4px 10px 5px; border-bottom: 1px solid #0f172a; font-size: 10px; cursor: pointer; }
-    .st-row.on { background: #070b12; }
-    .st-l1 { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; overflow: hidden; }
-    .st-l1 .sym { color: #e2e8f0; font-weight: 700; font-size: 11px; min-width: 34px; }
-    .st-l1 .px { color: #38bdf8; font-weight: 700; }
-    .st-l1 .tags { margin-left: auto; display: flex; gap: 4px; align-items: center; }
-    .st-bar { position: relative; height: 8px; margin: 5px 0 1px; border-radius: 4px; background: #0e2236; overflow: visible; }
-    .st-bar .pos { position: absolute; top: 0; bottom: 0; right: 0; background: #4a3b10; border-radius: 0 4px 4px 0; }
-    .st-bar .mk { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 9px; line-height: 1; }
-    .st-bar .spot { width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 0 2px #000; }
-    .st-lab { position: relative; height: 11px; font-size: 8px; color: var(--muted); }
-    .st-lab span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-    .st-read { color: #cbd5e1; margin-top: 1px; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .st-row.open .st-read { white-space: normal; }
-    .st-l1 .nf { color: var(--muted); font-size: 9px; }
-    .st-l3 { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 1px; color: var(--muted); font-size: 9px; }
-    .st-l3 b { font-weight: 700; }
-    .st-grow { color: #4ade80; }
+    /* STRUCTURE pane: one card per ticker */
+    .st-wrap { padding: 8px; display: flex; flex-direction: column; gap: 8px; background: #000; }
+    .st-ctl { display: flex; align-items: center; gap: 10px; padding: 2px 2px 0; font-size: 9px; color: var(--muted); }
+    .st-ctl .lg { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+    .st-ctl .lg i { font-style: normal; margin-right: 3px; }
+    .st-card { background: #0a0e13; border: 1px solid #1d283b; border-radius: 8px; padding: 10px 12px 11px; cursor: pointer; }
+    .st-card.on { border-color: #a16207; box-shadow: inset 3px 0 0 #facc15; }
+    .st-top { display: flex; align-items: baseline; gap: 8px; }
+    .st-top .sym { color: #94a3b8; font-weight: 700; font-size: 12px; letter-spacing: 0.04em; }
+    .st-top .px { color: #38bdf8; font-weight: 700; font-size: 15px; }
+    .st-top .st-pills { margin-left: auto; display: flex; gap: 5px; align-items: center; }
+    .st-pill { font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #111827; border: 1px solid #1d283b; color: #cbd5e1; white-space: nowrap; }
+    .st-pill.pos { color: #4ade80; border-color: rgba(74,222,128,0.35); }
+    .st-pill.neg { color: #fb7185; border-color: rgba(251,113,133,0.35); }
+    .st-sub { color: var(--muted); font-size: 9px; margin-top: 1px; }
+    .st-lvl { position: relative; margin: 22px 4px 4px; }
+    .st-track { position: relative; height: 10px; border-radius: 5px; background: #12324f; }
+    .st-track .pos { position: absolute; top: 0; bottom: 0; right: 0; background: #5b4a12; border-radius: 0 5px 5px 0; }
+    .st-track .mk { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 10px; line-height: 1; text-shadow: 0 0 3px #000; }
+    .st-track .spot { width: 11px; height: 11px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 0 2px #0a0e13; z-index: 2; }
+    .st-above, .st-below { position: relative; height: 12px; font-size: 9px; }
+    .st-above { position: absolute; left: 0; right: 0; top: -16px; }
+    .st-below { margin-top: 4px; color: #cbd5e1; }
+    .st-above > span, .st-below > span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+    .st-below b { font-weight: 700; }
+    .st-above .spotlab { color: #38bdf8; font-weight: 700; }
+    .st-read { margin-top: 10px; padding: 7px 9px; border-radius: 6px; background: #05070a; border: 1px solid #111827; color: #e2e8f0; font-size: 10px; line-height: 1.45; }
+    .st-read em { font-style: normal; color: var(--muted); font-size: 8px; letter-spacing: 0.08em; display: block; margin-bottom: 2px; }
+    .st-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin-top: 9px; }
+    .st-grid .k { color: var(--muted); font-size: 8px; letter-spacing: 0.08em; margin-bottom: 3px; }
+    .st-grid .v { font-size: 11px; font-weight: 700; color: #e2e8f0; }
+    .st-grid .v small { font-size: 9px; font-weight: 400; color: var(--muted); }
+    .st-nodes { display: flex; flex-direction: column; gap: 2px; }
+    .st-nodes div { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; }
+    .st-nodes .pct { color: #4ade80; font-weight: 700; background: rgba(74,222,128,0.1); border-radius: 3px; padding: 0 4px; }
+    .st-empty { color: var(--muted); font-size: 10px; }
     .wl-bars { padding: 4px 10px 6px; font-size: 10px; }
     .wl-row { display: grid; grid-template-columns: 38px 1fr 1fr 62px; align-items: center; gap: 4px; height: 17px; }
     .wl-row .sym { color: #e2e8f0; font-weight: 700; }
@@ -1690,7 +1706,7 @@
       if (reg && reg !== "MIXED") out.push(REGIME_TIPS[reg].split(":")[0].replace(/\.$/, "").toLowerCase());
       if (d.heat?.chop) out.push("king oversized, expect chop");
       if (d.patterns?.rug) out.push(d.patterns.rug.type === "REV_RUG" ? `reverse rug → ${d.patterns.rug.dest}` : `rug → ${d.patterns.rug.dest}, no longs`);
-      return out.join(" · ");
+      return out.length ? out.map(t => t[0].toUpperCase() + t.slice(1)).join(". ") : "No read yet";
     }
 
     function structRow(sym) {
@@ -1698,59 +1714,78 @@
       const nf = liveData?.flow?.net?.tickers?.[sym];
       const dayNet = nf?.today?.total?.net ?? nf?.zero?.total?.net;
       const weekNet = nf?.week?.total?.net;
-      const flowTxt = `<span class="nf" title="Net premium (call minus put), all expiries">Day <b style="color:${nfColor(dayNet)}">${dayNet == null ? "—" : fmtUsdShort(dayNet)}</b>`
-        + ` · Wk <b style="color:${nfColor(weekNet)}">${weekNet == null ? "—" : fmtUsdShort(weekNet)}</b></span>`;
+      const money = v => v == null ? `<span class="st-empty">—</span>` : `<span style="color:${nfColor(v)}">${fmtUsdShort(v)}</span>`;
       const on = sym === zeroView || (zeroView === "TRINITY" && sym === "SPY");
-      if (!z) return `<div class="st-row ${on ? "on" : ""}" onclick="setTicker('${sym}')"><div class="st-l1"><span class="sym">${sym}</span><span class="muted">no map${sym === "VIX" ? " (no VIX greeks)" : ""}</span><span class="tags">${flowTxt}</span></div></div>`;
+      const flowCells = `<div></div><div><div class="k">NET FLOW · DAY</div><div class="v">${money(dayNet)}</div>`
+        + `<div class="k" style="margin-top:7px">NET FLOW · WEEK</div><div class="v">${money(weekNet)}</div></div>`;
+      if (!z) {
+        return `<div class="st-card ${on ? "on" : ""}" onclick="setTicker('${sym}')"><div class="st-top"><span class="sym">${sym}</span>`
+          + `<span class="st-sub">${sym === "VIX" ? "No map: Tradytics sends no VIX greeks" : "No map yet"}</span></div>`
+          + `<div class="st-grid"><div></div>${flowCells}</div></div>`;
+      }
       const d = z.d, spot = z.spotNum;
       let king = null;
       d.rows.forEach(r => { const g = Number(r.gex); if (Number.isFinite(g) && (!king || Math.abs(g) > Math.abs(king.g))) king = { k: Number(r.strike), g }; });
-      // Bar range: put wall .. call wall, widened to spot, flip and ghost when they sit outside.
-      const lv = [z.pw, z.cw, spot, z.flip, z.ghost].filter(v => z.ok(v));
+      // Track range: put wall .. call wall, widened to spot, flip, king and ghost.
+      const lv = [z.pw, z.cw, spot, z.flip, z.ghost, king?.k].filter(v => z.ok(v));
       let lo = Math.min(...lv), hi = Math.max(...lv);
       if (hi - lo < spot * 0.002) { lo -= spot * 0.002; hi += spot * 0.002; }
-      const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
-      const x = v => ((v - lo) / (hi - lo) * 100).toFixed(1) + "%";
-      const posFrom = z.ok(z.flip) ? x(z.flip) : null;
+      const pad = (hi - lo) * 0.05; lo -= pad; hi += pad;
+      const xp = v => (v - lo) / (hi - lo) * 100, x = v => xp(v).toFixed(1) + "%";
       const mk = (v, html, title) => z.ok(v) ? `<span class="mk" style="left:${x(v)}" title="${title}">${html}</span>` : "";
-      const labs = [];
-      const lab = (v, t) => { if (z.ok(v)) labs.push(`<span style="left:${x(v)}">${t}</span>`); };
-      lab(z.pw, `PW ${z.pw}`); lab(z.cw, `CW ${z.cw}`);
-      // Flip label only when it isn't sitting on top of a wall label.
-      const far = (a, b) => !z.ok(b) || Math.abs(a - b) / (hi - lo) > 0.14;
-      if (z.ok(z.flip) && far(z.flip, z.pw) && far(z.flip, z.cw)) lab(z.flip, `γ ${z.flip.toFixed(1)}`);
-      const bar = `<div class="st-bar">${posFrom ? `<span class="pos" style="left:${posFrom}"></span>` : ""}`
+      // Labels: walls and flip under the track, spot (and ghost when far from spot) above it; skip any that would collide.
+      const place = (items) => {
+        const used = [];
+        return items.filter(([v]) => z.ok(v)).filter(([v]) => {
+          const p = xp(v);
+          if (used.some(u => Math.abs(u - p) < 16)) return false;
+          used.push(p); return true;
+        }).map(([v, t, st]) => `<span style="left:${x(v)};${st || ""}">${t}</span>`).join("");
+      };
+      const fmtK = v => Number.isInteger(v) ? String(v) : v.toFixed(2);
+      const below = place([[z.pw, `<b style="color:#f87171">PW</b> ${fmtK(z.pw)}`], [z.cw, `<b style="color:#4ade80">CW</b> ${fmtK(z.cw)}`],
+                           [z.flip, `<b style="color:#e5e7eb">FLIP</b> ${z.ok(z.flip) ? z.flip.toFixed(2) : ""}`]]);
+      const above = place([[spot, spot.toFixed(2), "color:#38bdf8;font-weight:700"], [z.ghost, `♔ ${fmtK(z.ghost)}`, "color:#fff"]]);
+      const track = `<div class="st-lvl"><div class="st-above">${above}</div><div class="st-track">`
+        + (z.ok(z.flip) ? `<span class="pos" style="left:${x(z.flip)}"></span>` : "")
         + mk(z.pw, '<span style="color:#f87171">◀</span>', `Put wall ${z.pw}`)
         + mk(z.cw, '<span style="color:#4ade80">▶</span>', `Call wall ${z.cw}`)
-        + mk(z.flip, '<span style="color:#e5e7eb">◆</span>', `Flip ${z.ok(z.flip) ? z.flip.toFixed(2) : ""}`)
+        + mk(z.flip, '<span style="color:#f8fafc">◆</span>', `Flip ${z.ok(z.flip) ? z.flip.toFixed(2) : ""}`)
         + mk(king?.k, '<span style="color:#facc15">★</span>', `0DTE king ${king?.k}`)
         + mk(z.ghost, '<span class="ghost-tag">♔</span>', `Ghost: all-expiry magnet ${z.ghost}`)
-        + `<span class="mk spot" style="left:${x(spot)}" title="Spot ${spot.toFixed(2)}"></span></div>`
-        + `<div class="st-lab">${labs.join("")}</div>`;
-      // Growing major nodes: the 8 biggest |GEX| strikes whose size rose over the chosen window.
+        + `<span class="mk spot" style="left:${x(spot)}" title="Spot ${spot.toFixed(2)}"></span></div><div class="st-below">${below}</div></div>`;
+      // Growing major nodes: the 8 biggest |GEX| strikes whose size rose 3%+ over the chosen window.
       const gk = deltaTf === "10m" ? "g10" : "g1h";
       const grow = [...d.rows].sort((a, b) => Math.abs(Number(b.gex) || 0) - Math.abs(Number(a.gex) || 0)).slice(0, 8)
         .map(r => ({ k: Number(r.strike), g: Number(r.gex) || 0, c: Number(r[gk]) }))
         .filter(n => Number.isFinite(n.c) && n.c >= 0.03)
         .sort((a, b) => b.c * Math.abs(b.g) - a.c * Math.abs(a.g)).slice(0, 3);
-      const growTxt = grow.length
-        ? grow.map(n => `<span title="${fmtUsd(n.g)}"><b style="color:${n.g >= 0 ? "#facc15" : "#60a5fa"}">${n.k}</b> <span class="st-grow">+${Math.round(n.c * 100)}%</span></span>`).join(" ")
-        : `<span>no big node growing</span>`;
-      const ghostTxt = z.ok(z.ghost) ? `<span><span class="ghost-tag">♔</span> ${z.ghost} <span class="muted">(${((z.ghost - spot) / spot * 100 >= 0 ? "+" : "")}${((z.ghost - spot) / spot * 100).toFixed(1)}%)</span></span>` : "";
-      const tags = [heatTags(d.heat), patternTags(d.patterns, true)].filter(Boolean).join(" ");
-      const regCls = (d.regime || "").startsWith("+") ? "regime-pos" : "regime-neg";
-      const read = mapRead(z, king);
-      return `<div class="st-row ${on ? "on" : ""}" onclick="setTicker('${sym}')">`
-        + `<div class="st-l1"><span class="sym">${sym}</span><span class="px">${spot.toFixed(2)}</span>${d.regime ? `<span class="${regCls}">${d.regime}</span>` : ""}`
-        + `${d.label && d.label !== "0DTE" ? `<span class="muted" style="font-size:9px">${d.label}</span>` : ""}<span class="tags">${tags} ${flowTxt}</span></div>`
-        + bar
-        + `<div class="st-read" title="${read.replace(/"/g, "&quot;")}">${read}</div>`
-        + `<div class="st-l3"><span>Growing ${deltaTf}</span>${growTxt}${ghostTxt}</div></div>`;
+      const nodes = grow.length
+        ? `<div class="st-nodes">${grow.map(n => `<div title="${fmtUsd(n.g)}"><span><b style="color:${n.g >= 0 ? "#facc15" : "#60a5fa"}">${fmtK(n.k)}</b> <small style="color:var(--muted)">${fmtUsdShort(n.g)}</small></span><span class="pct">+${Math.round(n.c * 100)}%</span></div>`).join("")}</div>`
+        : `<div class="st-empty">None growing</div>`;
+      const gd = z.ok(z.ghost) ? (z.ghost - spot) / spot * 100 : null;
+      const tags = [];
+      if (d.regime) tags.push(`<span class="st-pill ${d.regime.startsWith("+") ? "pos" : "neg"}">${d.regime}</span>`);
+      const reg = d.patterns?.regime;
+      if (reg?.regime && reg.regime !== "MIXED") tags.push(`<span class="st-pill" title="${REGIME_TIPS[reg.regime]}">${reg.regime}${reg.regime === "TREND" && reg.direction ? (reg.direction === "up" ? " ▲" : " ▼") : ""}</span>`);
+      if (d.heat?.chop) tags.push(`<span class="st-pill" style="color:#fbbf24">CHOP</span>`);
+      if (d.patterns?.rug) tags.push(`<span class="st-pill" style="color:${d.patterns.rug.type === "REV_RUG" ? "#4ade80" : "#fb7185"}">${d.patterns.rug.type === "REV_RUG" ? "REV RUG" : "RUG"}</span>`);
+      return `<div class="st-card ${on ? "on" : ""}" onclick="setTicker('${sym}')">`
+        + `<div class="st-top"><span class="sym">${sym}</span><span class="px">${spot.toFixed(2)}</span><span class="st-pills">${tags.join("")}</span></div>`
+        + `<div class="st-sub">${d.label && d.label !== "0DTE" ? `Expiry ${d.label}` : "0DTE"}${king ? ` · king ${fmtK(king.k)}` : ""}</div>`
+        + track
+        + `<div class="st-read"><em>MAP READ</em>${mapRead(z, king)}.</div>`
+        + `<div class="st-grid"><div><div class="k">GROWING NODES · ${deltaTf.toUpperCase()}</div>${nodes}</div>`
+        + `<div><div class="k">GHOST ♔</div><div class="v">${z.ok(z.ghost) ? `${fmtK(z.ghost)} <small>${gd >= 0 ? "+" : ""}${gd.toFixed(1)}%</small>` : `<span class="st-empty">—</span>`}</div></div>`
+        + `<div><div class="k">NET FLOW · DAY</div><div class="v">${money(dayNet)}</div>`
+        + `<div class="k" style="margin-top:7px">NET FLOW · WEEK</div><div class="v">${money(weekNet)}</div></div></div></div>`;
     }
 
     function renderStructure() {
-      return `<div class="st-ctl"><span>◀ PW ◆ flip ▶ CW ★ king ♔ ghost ● spot · gold = +γ · tap a ticker to open it</span><span style="margin-left:auto">${tfSwitch()}</span></div>`
-        + ZERO_TICKERS.map(structRow).join("");
+      return `<div class="st-wrap"><div class="st-ctl"><span class="lg"><span><i style="color:#f87171">◀</i>put wall</span><span><i>◆</i>flip</span>`
+        + `<span><i style="color:#4ade80">▶</i>call wall</span><span><i style="color:#facc15">★</i>king</span><span><i class="ghost-tag">♔</i>ghost</span>`
+        + `<span><i style="color:#38bdf8">●</i>spot</span><span><i style="color:#a16207">▬</i>+γ side</span></span><span style="margin-left:auto">${tfSwitch()}</span></div>`
+        + ZERO_TICKERS.map(structRow).join("") + `</div>`;
     }
 
     function renderFlowShell(sym) {
