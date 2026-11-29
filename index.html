@@ -105,6 +105,13 @@
     }
     .section-head:first-child { margin-top: 0; border-top: none; }
     .section-head .sub { color: var(--muted); font-weight: 400; }
+    .section-head.sec-top { cursor: pointer; user-select: none; align-items: center; }
+    .section-head.sec-top .sub { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sec-ctl { display: flex; gap: 4px; flex: none; align-items: center; }
+    .sec-ctl button { background: #111827; color: #94a3b8; border: 1px solid #1d283b; border-radius: 4px; font: inherit; font-size: 10px; padding: 1px 6px; cursor: pointer; }
+    .sec-ctl button:disabled { opacity: 0.3; cursor: default; }
+    .sec-ctl .fold { color: var(--muted); font-size: 10px; min-width: 12px; text-align: center; }
+    .sec + .sec > .section-head.sec-top:first-child { margin-top: 8px; border-top: 1px solid #1d283b; }
     .str-strong { color: #4ade80; font-weight: 700; }
     .str-moderate { color: #facc15; font-weight: 700; }
     .str-weak { color: #94a3b8; font-weight: 700; }
@@ -270,7 +277,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.9</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.10</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -287,7 +294,7 @@
   </div>
 
   <nav>
-    <button id="tab-0dte" class="active" onclick="setTab('0dte')">CHART + 0DTE</button>
+    <button id="tab-0dte" class="active" onclick="setTab('0dte')">TERMINAL</button>
     <button id="tab-7dte" onclick="setTab('7dte')">SCANNERS</button>
     <button id="tab-weekly" onclick="setTab('weekly')">WEEKLY OPEX</button>
     <button id="tab-flow" onclick="setTab('flow')">FLOW</button>
@@ -304,6 +311,57 @@
     const TRINITY = ["SPY", "SPX", "QQQ"];
     const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
     const savePref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+    // ---------- Collapsible, reorderable sections (SCANNERS and TERMINAL tabs) ----------
+    // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
+    const SECTIONS = {
+      scanners: ["setups", "magnets", "growth", "conf7", "top7"],
+      terminal: ["chart", "map"],
+    };
+    function secOrder(tab) {
+      const known = SECTIONS[tab];
+      let saved = [];
+      try { saved = JSON.parse(pref(`gexvex_order_${tab}`, "[]")); } catch (e) {}
+      const out = (Array.isArray(saved) ? saved : []).filter((k, i, a) => known.includes(k) && a.indexOf(k) === i);
+      known.forEach(k => { if (!out.includes(k)) out.push(k); });
+      return out;
+    }
+    const secOpen = (tab, key) => pref(`gexvex_sec_${tab}_${key}`, "1") === "1";
+    function secAfterChange(tab) {
+      if (tab === "terminal" && typeof chartObj !== "undefined" && chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; }
+      renderView();
+    }
+    function secMove(tab, key, dir) {
+      const o = secOrder(tab), i = o.indexOf(key), j = i + dir;
+      if (i < 0 || j < 0 || j >= o.length) return;
+      [o[i], o[j]] = [o[j], o[i]];
+      savePref(`gexvex_order_${tab}`, JSON.stringify(o));
+      secAfterChange(tab);
+    }
+    function secToggle(tab, key) {
+      savePref(`gexvex_sec_${tab}_${key}`, secOpen(tab, key) ? "0" : "1");
+      secAfterChange(tab);
+    }
+    function secCtl(tab, key) {
+      const o = secOrder(tab), i = o.indexOf(key), open = secOpen(tab, key);
+      const b = (d, l, off) => `<button ${off ? "disabled" : ""} onclick="event.stopPropagation();secMove('${tab}','${key}',${d})">${l}</button>`;
+      return `<span class="sec-ctl">${b(-1, "▲", i <= 0)}${b(1, "▼", i >= o.length - 1)}<span class="fold">${open ? "▾" : "▸"}</span></span>`;
+    }
+    // Wrap one section's HTML: its first section-head becomes the toggle bar with move buttons;
+    // when closed, only that bar is kept.
+    function secBlock(tab, key, html) {
+      const t = document.createElement("div");
+      t.innerHTML = html;
+      const head = t.querySelector(".section-head");
+      const open = secOpen(tab, key);
+      if (head) {
+        head.classList.add("sec-top");
+        head.setAttribute("onclick", `secToggle('${tab}','${key}')`);
+        head.insertAdjacentHTML("beforeend", secCtl(tab, key));
+        if (!open) [...t.childNodes].forEach(n => { if (n !== head) n.remove(); });
+      }
+      return `<div class="sec ${open ? "" : "closed"}" data-sec="${key}">${t.innerHTML}</div>`;
+    }
     let zeroView = pref("gexvex_zero_view", "TRINITY");  // "TRINITY" or one 0DTE ticker
     let weeklyTicker = pref("gexvex_weekly_ticker", "SPY");
     let deltaTf = pref("gexvex_delta_tf", "10m");        // % change badges on nodes: "10m" | "1h"
@@ -856,7 +914,7 @@
       renderView();
     }
 
-    function renderScanner7dte() {
+    function renderScanner7dte(part) {
       const sc = liveData.scanner_7dte || {};
       const conf = Array.isArray(sc.confluence) ? sc.confluence : [];
       const t5 = sc.top5?.[activeTicker];
@@ -872,7 +930,7 @@
         if (v > maxV) maxV = v;
       });
 
-      return `
+      const confHtml = `
         <div class="section-head">7DTE MAGNET CONFLUENCE (BY R:R)<span class="sub">${sc.updated_at || ''}</span></div>
         ${conf.length === 0 ? `<div class="empty-msg">scanner_7dte.confluence is empty in gexvex_live.json.</div>` : `
         <table>
@@ -890,7 +948,9 @@
               </tr>
             `).join("")}
           </tbody>
-        </table>`}
+        </table>`}`;
+      if (part === "conf") return confHtml;
+      return `
         <div class="section-head">${activeTicker} TOP-5 ~7DTE NODES (${t5?.expiry || '7DTE'})</div>
         ${nodes.length === 0 ? `<div class="empty-msg">scanner_7dte.top5.${activeTicker}.nodes is empty in gexvex_live.json.</div>` : `
         <table>
@@ -1386,7 +1446,7 @@
     }
 
 
-    // ---------- Chart (top of the CHART + 0DTE tab) ----------
+    // ---------- Chart (top of the TERMINAL tab) ----------
     // Candles + GEX levels for one ticker. Price and levels come from the snapshots this
     // phone has seen today (one every 30s while the app is open), kept in localStorage per
     // trading day. Lines: GEX king and flip over time (step lines), plus the current call
@@ -1395,9 +1455,14 @@
     const CHART_LIB = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
     const CHART_KEEP_DAYS = 3;
     // The chart sits on top of the 0DTE map and follows its ticker (Trinity shows SPY; VIX has no chart).
-    // Either pane of the CHART + 0DTE tab can be collapsed; the choice is remembered on this phone.
+    // Either pane of the TERMINAL tab can be collapsed and moved; the choice is remembered on this phone.
     const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", map: pref("gexvex_pane_map", "1") === "1" };
-    const paneHead = (k, label) => `<div class="pane-head" id="paneHead-${k}" onclick="togglePane('${k}')"><b>${label}</b><span>${paneOpen[k] ? "▾ hide" : "▸ show"}</span></div>`;
+    const paneHead = (k, label) => {
+      const o = secOrder("terminal"), i = o.indexOf(k);
+      const b = (d, l, off) => `<button ${off ? "disabled" : ""} onclick="event.stopPropagation();secMove('terminal','${k}',${d})">${l}</button>`;
+      return `<div class="pane-head" id="paneHead-${k}" onclick="togglePane('${k}')"><b>${label}</b>`
+        + `<span class="sec-ctl">${b(-1, "▲", i <= 0)}${b(1, "▼", i >= o.length - 1)}<span>${paneOpen[k] ? "▾ hide" : "▸ show"}</span></span></div>`;
+    };
     function togglePane(k) {
       paneOpen[k] = !paneOpen[k];
       savePref(`gexvex_pane_${k}`, paneOpen[k] ? "1" : "0");
@@ -1744,12 +1809,17 @@
           drawChart();
         } else {
           killChart();
-          box.innerHTML = `${paneHead("chart", "CHART")}<div id="chartWrap" style="${paneOpen.chart ? "" : "display:none"}">${renderChartShell(chartTicker)}</div>` +
-            `${paneHead("map", "0DTE MAP")}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapHtml}</div>`;
+          const panes = {
+            chart: `${paneHead("chart", "CHART")}<div id="chartWrap" style="${paneOpen.chart ? "" : "display:none"}">${renderChartShell(chartTicker)}</div>`,
+            map: `${paneHead("map", "0DTE MAP")}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapHtml}</div>`,
+          };
+          box.innerHTML = secOrder("terminal").map(k => panes[k]).join("");
           drawChart();
         }
       } else if (activeTab === "7dte") {
-        box.innerHTML = renderSetups() + renderMagnetMap() + renderNodeGrowth() + renderScanner7dte();
+        const build = { setups: renderSetups, magnets: renderMagnetMap, growth: renderNodeGrowth,
+                        conf7: () => renderScanner7dte("conf"), top7: () => renderScanner7dte("top") };
+        box.innerHTML = secOrder("scanners").map(k => secBlock("scanners", k, build[k]())).join("");
       } else if (activeTab === "flow") {
         box.innerHTML = renderFlow();
       } else if (activeTab === "claude") {
