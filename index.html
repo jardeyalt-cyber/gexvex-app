@@ -198,16 +198,22 @@
     table.tri .dbadge { font-size: 8px; padding: 0 1px; letter-spacing: -0.3px; }
     tr.pad td { background: #000 !important; border-bottom-color: #000; }
     /* Compact 0DTE map (about 25% smaller rows and text, for phones) */
-    table.hs { font-size: 8px; }
-    table.hs th { padding: 2px 5px; font-size: 8px; }
-    table.hs td { padding: 2.5px 5px; line-height: 1.2; }
-    table.hs .dbadge { font-size: 6.5px; padding: 0 2px; line-height: 1.25; }
+    table.hs { font-size: 7.2px; }
+    table.hs th { padding: 2px 5px; font-size: 7.2px; }
+    table.hs td { padding: 2px 5px; line-height: 1.15; }
+    table.hs .dbadge { font-size: 6px; padding: 0 2px; line-height: 1.2; }
     table.hs td.strike .sp { padding: 0 7px 0 3px; }
-    table.hs .ghost-tag, table.hs .wall-cw, table.hs .wall-pw { font-size: 7px; }
-    table.tri { font-size: 7.5px; }
-    table.tri td { padding: 2.5px 2px; line-height: 1.2; }
-    table.tri td.strike { font-size: 7.5px; }
-    table.tri .dbadge { font-size: 6px; }
+    table.hs .ghost-tag, table.hs .wall-cw, table.hs .wall-pw { font-size: 6.5px; }
+    table.tri { font-size: 7px; }
+    table.tri td { padding: 2px 2px; line-height: 1.15; }
+    table.tri td.strike { font-size: 7px; }
+    table.tri .dbadge { font-size: 5.5px; }
+    /* Page scroll bar on the right edge (phones hide the native one). Drag the thumb or tap the track. */
+    #pageScroll { position: fixed; right: 0; top: 0; bottom: 56px; width: 16px; z-index: 40; touch-action: none; }
+    #pageScroll .thumb { position: absolute; right: 3px; width: 6px; min-height: 36px; border-radius: 3px; background: rgba(148,163,184,0.55); transition: background 0.15s; }
+    #pageScroll.drag .thumb, #pageScroll:hover .thumb { background: #facc15; width: 8px; right: 2px; }
+    #pageScroll.hidden { display: none; }
+    #viewContainer { margin-right: 10px; }
     .wall-cw { background: #14532d; color: #86efac; }
     .dp-tag { display: inline-block; font-size: 8px; font-weight: 700; padding: 0 2px; border-radius: 2px; line-height: 1.3; vertical-align: 1px; background: #1e293b; color: #94a3b8; }
     .dp-tag.dp-node { background: #0e7490; color: #ecfeff; }
@@ -330,7 +336,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.14.1</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.14.2</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -2170,5 +2176,44 @@
       });
     }
   </script>
+<div id="pageScroll"><div class="thumb"></div></div>
+<script>
+  // Right-edge page scroll bar: mirrors window scroll; drag the thumb or tap the track to jump.
+  (function () {
+    const bar = document.getElementById("pageScroll"), thumb = bar.querySelector(".thumb");
+    const doc = () => document.documentElement;
+    function layout() {
+      const vh = window.innerHeight, sh = doc().scrollHeight, th = bar.clientHeight;
+      if (sh <= vh + 4) { bar.classList.add("hidden"); return; }
+      bar.classList.remove("hidden");
+      const h = Math.max(36, th * vh / sh);
+      const top = (th - h) * (window.scrollY / (sh - vh));
+      thumb.style.height = h + "px"; thumb.style.top = top + "px";
+    }
+    let drag = null;
+    function toScroll(clientY, offset) {
+      const r = bar.getBoundingClientRect(), h = thumb.offsetHeight;
+      const f = Math.min(1, Math.max(0, (clientY - r.top - offset) / (r.height - h)));
+      window.scrollTo(0, f * (doc().scrollHeight - window.innerHeight));
+    }
+    bar.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      const tr = thumb.getBoundingClientRect();
+      const onThumb = e.clientY >= tr.top && e.clientY <= tr.bottom;
+      drag = { offset: onThumb ? e.clientY - tr.top : thumb.offsetHeight / 2 };
+      bar.classList.add("drag");
+      try { bar.setPointerCapture(e.pointerId); } catch (err) {}
+      toScroll(e.clientY, drag.offset);
+    });
+    bar.addEventListener("pointermove", e => { if (drag) toScroll(e.clientY, drag.offset); });
+    const end = () => { drag = null; bar.classList.remove("drag"); };
+    bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
+    window.addEventListener("scroll", layout, { passive: true });
+    window.addEventListener("resize", layout);
+    new MutationObserver(() => requestAnimationFrame(layout)).observe(document.body, { childList: true, subtree: true });
+    setInterval(layout, 1000);
+    layout();
+  })();
+</script>
 </body>
 </html>
