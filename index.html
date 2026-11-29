@@ -2082,7 +2082,7 @@
       const why = neg ? (flip == null ? "−γ, no flip" : spot > flip ? "−γ above flip" : "−γ below flip") : "+γ";
       const lo = Math.floor(spot), hi = lo + 1;
       const f = x => x == null ? "—" : Number(x).toFixed(2).replace(/\.00$/, "");
-      return `<div class="vix-chip ${bear ? "bear" : "bull"}"><div class="vc-top"><b>VIX ${f(spot)}</b><span>${why}</span>`
+      return `<div class="vix-chip ${bear ? "bear" : "bull"}"><div class="vc-top"><b>VIX ${f(spot)}</b><span>${v.label || "≤7DTE"} map · ${why}</span>`
         + `<span class="vc-lean">${bear ? "vol expansion risk · SPY lean ▼" : "vol crush odds · SPY lean ▲"}</span></div>`
         + `<div class="vc-lv">flip ${f(flip)} · call wall ${f(v.call_wall)} · put wall ${f(v.put_wall)} · Ripster ${lo}/${hi}</div>`
         + vixNodeChanges(v) + `</div>`;
