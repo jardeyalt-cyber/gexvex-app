@@ -25,7 +25,7 @@
       --yellow: #facc15;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto Mono', monospace; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 54px; -webkit-font-smoothing: antialiased; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 46px; -webkit-font-smoothing: antialiased; }
     header {
       position: sticky; top: 0; z-index: 30; background: var(--panel);
       border-bottom: 1px solid var(--border); padding: 10px 12px; height: 42px;
@@ -40,12 +40,12 @@
     }
     .stale-banner.show { display: none; }  /* removed: the header stamp already shows STALE and the age */
     .pills {
-      display: flex; gap: 5px; overflow-x: auto; padding: 5px 10px;
+      display: flex; gap: 4px; overflow-x: auto; padding: 4px 10px;
       background: #05070a; border-bottom: 1px solid var(--border);
     }
     .pill {
-      padding: 3px 8px; border: 1px solid var(--border); background: var(--panel);
-      color: var(--muted); font-size: 10px; font-weight: 700; border-radius: 4px; cursor: pointer;
+      padding: 2px 7px; border: 1px solid var(--border); background: var(--panel);
+      color: var(--muted); font-size: 8.5px; font-weight: 700; border-radius: 4px; cursor: pointer;
     }
     .pill.active { background: #fff; color: #000; border-color: #fff; }
     .mode-switch {
@@ -53,8 +53,8 @@
       padding: 5px 10px; background: #05070a; border-bottom: 1px solid var(--border);
     }
     .mode-btn {
-      padding: 5px 8px; border: 1px solid var(--border); background: var(--panel);
-      color: var(--muted); font-size: 10px; font-weight: 700; border-radius: 4px;
+      padding: 4px 7px; border: 1px solid var(--border); background: var(--panel);
+      color: var(--muted); font-size: 8.5px; font-weight: 700; border-radius: 4px;
       cursor: pointer; letter-spacing: 0.4px;
     }
     .mode-btn.active {
@@ -171,7 +171,7 @@
     /* Heat-seeker style node tables */
     .hs-controls { display: flex; gap: 8px; align-items: center; padding: 3px 10px; background: #05070a; border-bottom: 1px solid var(--border); font-size: 10px; color: var(--muted); }
     .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
-    .seg button { background: var(--panel); color: var(--muted); border: none; font: inherit; font-size: 9px; font-weight: 700; padding: 2px 8px; cursor: pointer; }
+    .seg button { background: var(--panel); color: var(--muted); border: none; font: inherit; font-size: 8px; font-weight: 700; padding: 2px 7px; cursor: pointer; }
     .seg button.on { background: var(--yellow); color: #000; }
     table.hs { table-layout: fixed; }
     table.hs th { padding: 5px 6px; }
@@ -209,7 +209,7 @@
     table.tri td.strike { font-size: 8px; }
     table.tri .dbadge { font-size: 6.3px; }
     /* Page scroll bar on the right edge (phones hide the native one). Drag the thumb or tap the track. */
-    #pageScroll { position: fixed; right: 0; top: 0; bottom: 42px; width: 16px; z-index: 40; touch-action: none; }
+    #pageScroll { position: fixed; right: 0; top: 0; bottom: 36px; width: 16px; z-index: 40; touch-action: none; }
     #pageScroll .thumb { position: absolute; right: 3px; width: 6px; min-height: 36px; border-radius: 3px; background: rgba(148,163,184,0.55); transition: background 0.15s; }
     #pageScroll.drag .thumb, #pageScroll:hover .thumb { background: #facc15; width: 8px; right: 2px; }
     #pageScroll.hidden { display: none; }
@@ -225,7 +225,7 @@
     .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 6px 10px; font-size: 10px; background: var(--panel); border-bottom: 1px solid var(--border); }
     .chart-legend b { font-weight: 700; }
     .chart-tf { display: flex; gap: 6px; padding: 6px 10px; background: #05070a; border-bottom: 1px solid var(--border); align-items: center; }
-    .chart-tf .flow-chip { padding: 2px 8px; font-size: 9px; }
+    .chart-tf .flow-chip { padding: 2px 7px; font-size: 8px; }
     .chart-note { margin-left: auto; font-size: 9px; color: var(--muted); }
     #chartBox { height: 46vh; min-height: 240px; position: relative; }
     .df-sub { border-bottom: 1px solid var(--border); }
@@ -290,12 +290,12 @@
     .pane-head b { color: var(--yellow); font-size: 11px; }
     .empty-msg { padding: 18px 12px; color: var(--muted); font-size: 11px; border-bottom: 1px solid #111827; }
     nav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 42px;
+      position: fixed; bottom: 0; left: 0; right: 0; height: 36px;
       background: var(--panel); border-top: 1px solid var(--border);
       display: grid; grid-template-columns: repeat(5, 1fr); z-index: 30;
     }
     nav button {
-      background: none; border: none; color: var(--muted); font-size: 9px;
+      background: none; border: none; color: var(--muted); font-size: 8px;
       font-weight: 700; cursor: pointer; border-right: 1px solid var(--border);
     }
     nav button.active { color: var(--yellow); background: #111827; }
@@ -322,8 +322,8 @@
       padding: 5px 6px; border-radius: 4px;
     }
     .flow-chip {
-      padding: 3px 7px; border: 1px solid var(--border); background: #05070a; color: var(--muted);
-      font-size: 9px; font-weight: 700; border-radius: 4px; cursor: pointer;
+      padding: 2px 6px; border: 1px solid var(--border); background: #05070a; color: var(--muted);
+      font-size: 8px; font-weight: 700; border-radius: 4px; cursor: pointer;
     }
     .flow-chip.on { background: var(--yellow); color: #000; border-color: var(--yellow); }
     .setup-box { padding: 20px; text-align: center; }
@@ -336,7 +336,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.15.1</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.15.2</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
