@@ -44,8 +44,8 @@
       background: #05070a; border-bottom: 1px solid var(--border);
     }
     .pill {
-      padding: 2px 7px; border: 1px solid var(--border); background: var(--panel);
-      color: var(--muted); font-size: 8.5px; font-weight: 700; border-radius: 4px; cursor: pointer;
+      padding: 3px 8px; border: 1px solid var(--border); background: var(--panel);
+      color: var(--muted); font-size: 11px; font-weight: 700; border-radius: 4px; cursor: pointer; white-space: nowrap; flex: 0 0 auto;
     }
     .pill.active { background: #fff; color: #000; border-color: #fff; }
     .mode-switch {
@@ -77,7 +77,7 @@
     th:first-child, td:first-child { text-align: left; padding-left: 10px; }
     /* The weekly matrix scrolls inside its own box (both ways), so the expiry header and the
        strike column stay pinned. A sticky header inside a horizontal scroller can't follow the page. */
-    .matrix-scroll.matrix-box { overflow: auto; max-height: calc(100vh - 290px); max-height: calc(100dvh - 290px); overscroll-behavior: contain; }
+    .matrix-scroll.matrix-box { overflow: auto; max-height: calc(100vh - 215px); max-height: calc(100dvh - 215px); overscroll-behavior: contain; }
     .matrix-table th {
       position: sticky; top: 0; z-index: 18; background: var(--panel);
     }
@@ -88,6 +88,10 @@
     }
     .matrix-table td:first-child { z-index: 16; }
     .matrix-table th:first-child { top: 0; z-index: 24; }
+    /* Compact rows, same size as the TERMINAL 0DTE map */
+    table.matrix-table { font-size: 9.5px; }
+    table.matrix-table th { padding: 3px 5px; font-size: 9.5px; }
+    table.matrix-table td { padding: 3px 5px; line-height: 1.2; }
     td {
       padding: 7px 6px; border-bottom: 1px solid #111827; border-right: 1px solid #0f172a;
       text-align: right; white-space: nowrap;
@@ -379,7 +383,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.18.1</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.18.2</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -398,7 +402,7 @@
   <nav>
     <button id="tab-0dte" class="active" onclick="setTab('0dte')">TERMINAL</button>
     <button id="tab-7dte" onclick="setTab('7dte')">SCANNERS</button>
-    <button id="tab-weekly" onclick="setTab('weekly')">WEEKLY OPEX</button>
+    <button id="tab-weekly" onclick="setTab('weekly')">HEATMAP</button>
     <button id="tab-flow" onclick="setTab('flow')">FLOW</button>
     <button id="tab-claude" onclick="setTab('claude')">CLAUDE</button>
   </nav>
@@ -2221,8 +2225,8 @@
 
         const toggleHeader = `
           <div class="mode-switch">
-            <button class="mode-btn ${weeklyMode === 'gex' ? 'active' : ''}" onclick="setWeeklyMode('gex')">WEEKLY OPEX GEX</button>
-            <button class="mode-btn ${weeklyMode === 'vex' ? 'active' : ''}" onclick="setWeeklyMode('vex')">WEEKLY OPEX VEX</button>
+            <button class="mode-btn ${weeklyMode === 'gex' ? 'active' : ''}" onclick="setWeeklyMode('gex')">GEX HEATMAP</button>
+            <button class="mode-btn ${weeklyMode === 'vex' ? 'active' : ''}" onclick="setWeeklyMode('vex')">VEX HEATMAP</button>
           </div>`;
 
         if (strikes.length === 0 || exps.length === 0 || !Array.isArray(matrix)) {
