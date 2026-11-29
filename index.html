@@ -392,7 +392,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.19.3</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.20</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -430,7 +430,7 @@
     // ---------- Collapsible, reorderable sections (SCANNERS and TERMINAL tabs) ----------
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
-      scanners: ["setups", "magnets", "growth", "conf7", "top7"],
+      scanners: ["setups", "magnets", "growth", "conf7", "top7", "manual"],
       terminal: ["structure", "chart", "flow", "map", "manual"],
     };
     function secOrder(tab) {
@@ -441,7 +441,7 @@
       known.forEach(k => { if (!out.includes(k)) out.push(k); });
       return out;
     }
-    const secOpen = (tab, key) => pref(`gexvex_sec_${tab}_${key}`, "1") === "1";
+    const secOpen = (tab, key) => pref(`gexvex_sec_${tab}_${key}`, key === "manual" ? "0" : "1") === "1";  // manuals start folded
     function secAfterChange(tab) {
       if (tab === "terminal" && typeof chartObj !== "undefined" && chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; }
       if (tab === "terminal" && typeof killFlow === "function") killFlow();
@@ -948,9 +948,9 @@
       return head +
         (live.length ? `<div class="setups">${live.map(setupCard).join('')}</div>` : `<div class="empty-msg">No live setups right now.</div>`) +
         (recent.length ? `<div class="section-head">RECENT<span class="sub">last ${recent.length}</span></div><div class="setups">${recent.map(setupCard).join('')}</div>` : '') +
-        (score.length ? `<div class="section-head">SCORECARD<span class="sub">resolved cards kept by the bot (last 200)</span></div>
-          <div class="matrix-scroll"><table class="score"><thead><tr><th>Setup</th><th>Cards</th><th>Hit</th><th>Invalid</th><th>Target gone</th><th>Expired</th><th>Hit rate</th><th>Avg best</th><th>Avg worst</th></tr></thead><tbody>
-          ${score.map(([k, s]) => `<tr><td>${SETUP_NAMES[k] || k}</td><td>${s.n}</td><td class="up">${s.HIT}</td><td class="down">${s.INVALID}</td><td>${s.GONE}</td><td>${s.EXPIRED}</td><td><b>${s.hit_rate === null ? '—' : Math.round(s.hit_rate * 100) + '%'}</b></td><td>${(s.avg_mfe_pct ?? 0).toFixed(2)}%</td><td>${(s.avg_mae_pct ?? 0).toFixed(2)}%</td></tr>`).join('')}
+        (score.length ? `<div class="section-head">SCORECARD<span class="sub">last 200 resolved · Inv = invalidated · Gone = target vanished · Exp = expired</span></div>
+          <div class="matrix-scroll"><table class="score"><thead><tr><th>Setup</th><th>n</th><th>Hit</th><th>Inv</th><th>Gone</th><th>Exp</th><th>Rate</th><th>Best / worst</th></tr></thead><tbody>
+          ${score.map(([k, s]) => `<tr><td>${SETUP_NAMES[k] || k}</td><td>${s.n}</td><td class="up">${s.HIT}</td><td class="down">${s.INVALID}</td><td>${s.GONE}</td><td>${s.EXPIRED}</td><td><b>${s.hit_rate === null ? '—' : Math.round(s.hit_rate * 100) + '%'}</b></td><td><span class="up">+${(s.avg_mfe_pct ?? 0).toFixed(2)}</span> <span class="down">${(s.avg_mae_pct ?? 0).toFixed(2)}%</span></td></tr>`).join('')}
           </tbody></table></div>` : '');
     }
 
@@ -1176,8 +1176,7 @@
                 <td class="signal-cell" title="${n.signal || ''}">${(n.signal || '').match(/\p{Extended_Pictographic}|±/gu)?.join('') || '—'}</td>
               </tr>`).join("")}
           </tbody>
-        </table></div>
-        <div class="empty-msg" style="padding:6px 10px;font-size:10px;">%Mag = node size vs the magnet. Δ1h = change in that share (points). ΔDay = change in |GEX| vs prior session. VΔ = change in |VEX| vs prior session. Sig: 🧲 magnet, 🔄 new magnet, ⚠️ challenger, ± sign flip, 📈/📉 building/fading, 🟡 VEX building/fading, ⚡ fast gain/drop. All values are one cumulative amount across every expiry.</div>`;
+        </table></div>`;
     }
 
     // ---- FLOW tab: unusual options flow presets (bot: flow) ----
@@ -1890,6 +1889,61 @@
         + otmTop(sym, spot) + ghostGrow(sym) + `</div>`;
     }
 
+    // ---------- SCANNERS USER MANUAL (collapsible section at the bottom of SCANNERS, folded by default) ----------
+    const SCAN_MAN = [
+      { id: "setups", title: "Setups", sub: "map reads, graded automatically", img: "scan-setups", cap: "Setup cards and scorecard",
+        steps: ["<b>Card header</b>: ticker, direction ▲▼, setup type and status (WATCH, OPEN, HIT, INVALID) with the time.",
+                "<b>Plan</b>: entry, invalidation, targets in order and R:R in strikes.",
+                "<b>Why</b>: the map rule that opened the card.",
+                "<b>Scorecard</b>: every resolved card per setup type, hit rate and average best / worst move."],
+        tip: ["Use it", "Treat an OPEN card as a checklist, then confirm it on the Terminal map before you enter. Trust a setup type only once its hit rate holds over 20 or more cards."] },
+      { id: "magnets", title: "All-expiry magnets", sub: "the ghost for every ticker", img: "scan-magnets", cap: "All-expiry magnets, Friday 11/27 data",
+        steps: ["<b>Magnet</b>: the strike with the biggest GEX across every expiry, and how far it is from spot.",
+                "<b>Cum GEX / VEX</b>: its size; #n = where it ranks by VEX.",
+                "<b>Str</b>: STR / MOD / WEAK, and how many expiries it leads (3/14 = biggest node in 3 of 14).",
+                "<b>Status</b>: HELD, or 🔄 was X when the magnet moved today."],
+        tip: ["Use it", "A STRONG magnet that has HELD all day is the best multi-day target. A magnet that just moved means positioning shifted; wait for it to hold before trading toward it."] },
+      { id: "growth", title: "Node growth vs magnet", sub: "who could take over", img: "scan-growth", cap: "SPY node growth, Friday 11/27 data",
+        steps: ["<b>Strike</b> and its distance from spot.",
+                "<b>%Mag · 1h</b>: node size as a % of the magnet, and how that share moved in the last hour.",
+                "<b>ΔDay / VΔ</b>: GEX and VEX change vs the prior session.",
+                "<b>Sig</b>: icons for what the bot flagged (key at the bottom)."],
+        tip: ["Use it", "A node with %Mag climbing and ⚠️ can take over the magnet. 📈 and 🟡 together mean GEX and VEX are both building: the strongest kind of growth."] },
+      { id: "conf7", title: "7DTE magnet confluence", sub: "ranked by R:R", img: "scan-conf7", cap: "7DTE confluence, Friday 11/27 data",
+        steps: ["<b>Rank</b> by R:R, best first. 🧲 = the ~7DTE magnet for that ticker.",
+                "<b>Strike</b> and its distance from spot.",
+                "<b>GEX / VEX</b> at that strike in the ~7DTE expiry.",
+                "<b>Contract</b>: the call or put toward the magnet and its price, with the bot's R:R."],
+        tip: ["Use it", "A higher R:R means a cheaper contract for the move to the magnet, not a better chance. Prefer rows whose strike is also the all-expiry magnet."] },
+      { id: "top7", title: "Top-5 ~7DTE nodes", sub: "the week's biggest strikes", img: "scan-top7", cap: "SPY top-5 ~7DTE nodes, Friday 11/27 data",
+        steps: ["<b>Strike</b> and distance (%±) from spot.",
+                "<b>Net GEX / VEX</b> in that expiry.",
+                "<b>Score</b>: GEX and VEX confluence; higher = stronger node.",
+                "<b>Side / Price</b> and the MAGNET flag on the top node."],
+        tip: ["Use it", "These are where price tends to gravitate into the weekly expiry. Check them against the HEATMAP tab before holding a swing over a few days."] },
+    ];
+    const SCAN_KEY = ["🧲 magnet", "🔄 the magnet moved to a new strike today (was X)", "⚠️ challenger: a node big enough to take over the magnet",
+      "± sign flip: the node changed from positive to negative GEX or back", "📈 / 📉 GEX building / fading vs yesterday",
+      "🟡 VEX building or fading vs yesterday", "⚡ fast gain or drop in share of the magnet within an hour",
+      "%Mag = node size vs the magnet", "Δ1h = change in that share, in points", "ΔDay = change in |GEX| vs the prior session",
+      "VΔ = change in |VEX| vs the prior session", "STR / MOD / WEAK = magnet strength; x/y = expiries it leads",
+      "All-expiry values are one cumulative amount across every expiry"];
+    function manSection(m, prefix) {
+      return `<div class="man-sec" id="${prefix}-${m.id}"><h4>${m.title.toUpperCase()}${m.sub ? ` <span>· ${m.sub}</span>` : ""}</h4>`
+        + `<figure class="man-fig" style="margin:0"><img src="manual/${m.img}.jpg" loading="lazy" alt="${m.cap}"><figcaption>${m.cap}</figcaption></figure>`
+        + `<ol class="man-steps">${m.steps.map(x => `<li>${x}</li>`).join("")}</ol>`
+        + `<div class="man-tip"><b>${m.tip[0]}.</b> ${m.tip[1]}</div>`
+        + (m.warn ? `<div class="man-tip warn"><b>Note.</b> ${m.warn}</div>` : "") + `</div>`;
+    }
+    function renderScanManual() {
+      return `<div class="section-head">SCANNERS USER MANUAL</div><div class="man">`
+        + `<div class="man-intro">How to read the Scanners tab. Each picture has numbered spots that match the notes under it. Ticker pills pick the ticker for node growth and the top-5 7DTE nodes.</div>`
+        + `<div class="man-toc">${[...SCAN_MAN.map(m => [m.id, m.title]), ["key", "Symbol key"]]
+            .map(([id, t]) => `<a href="#" onclick="event.preventDefault();document.getElementById('sman-${id}').scrollIntoView({behavior:'smooth'})">${t}</a>`).join("")}</div>`
+        + SCAN_MAN.map(m => manSection(m, "sman")).join("")
+        + `<div class="man-sec" id="sman-key"><h4>SYMBOL KEY</h4><ul class="man-key">${SCAN_KEY.map(x => `<li>${x}</li>`).join("")}</ul></div></div>`;
+    }
+
     // ---------- TERMINAL USER MANUAL pane (collapsed by default) ----------
     // Pictures in manual/*.jpg are mock-ups made from sample data; numbers in them match the numbered notes.
     const MAN_SECTIONS = [
@@ -2240,7 +2294,7 @@
         }
       } else if (activeTab === "7dte") {
         const build = { setups: renderSetups, magnets: renderMagnetMap, growth: renderNodeGrowth,
-                        conf7: () => renderScanner7dte("conf"), top7: () => renderScanner7dte("top") };
+                        conf7: () => renderScanner7dte("conf"), top7: () => renderScanner7dte("top"), manual: renderScanManual };
         box.innerHTML = secOrder("scanners").map(k => secBlock("scanners", k, build[k]())).join("");
       } else if (activeTab === "flow") {
         box.innerHTML = renderFlow();
