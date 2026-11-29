@@ -119,10 +119,11 @@
     .section-head .sub { color: var(--muted); font-weight: 400; }
     .section-head.sec-top { cursor: pointer; user-select: none; align-items: center; }
     .section-head.sec-top .sub { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .sec-ctl { display: flex; gap: 4px; flex: none; align-items: center; }
-    .sec-ctl button { background: #111827; color: #94a3b8; border: 1px solid #1d283b; border-radius: 4px; font: inherit; font-size: 10px; padding: 1px 6px; cursor: pointer; }
+    .sec-ctl { display: flex; gap: 6px; flex: none; align-items: center; }
+    .sec-ctl button { background: #111827; color: #94a3b8; border: 1px solid #1d283b; border-radius: 4px; font: inherit; font-size: 11px; padding: 4px 9px; min-height: 26px; cursor: pointer; }
     .sec-ctl button:disabled { opacity: 0.3; cursor: default; }
-    .sec-ctl .fold { color: var(--muted); font-size: 10px; min-width: 12px; text-align: center; }
+    .sec-ctl .fold { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 4px; font-size: 11px; font-weight: 700; padding: 4px 10px; min-height: 26px; min-width: 52px; text-align: center; cursor: pointer; }
+    .sec-ctl .fold.show { background: #facc15; color: #000; border-color: #facc15; }
     .sec + .sec > .section-head.sec-top:first-child { margin-top: 8px; border-top: 1px solid #1d283b; }
     .str-strong { color: #4ade80; font-weight: 700; }
     .str-moderate { color: #facc15; font-weight: 700; }
@@ -392,7 +393,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.20</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.20.1</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -461,7 +462,7 @@
     function secCtl(tab, key) {
       const o = secOrder(tab), i = o.indexOf(key), open = secOpen(tab, key);
       const b = (d, l, off) => `<button ${off ? "disabled" : ""} onclick="event.stopPropagation();secMove('${tab}','${key}',${d})">${l}</button>`;
-      return `<span class="sec-ctl">${b(-1, "▲", i <= 0)}${b(1, "▼", i >= o.length - 1)}<span class="fold">${open ? "▾" : "▸"}</span></span>`;
+      return `<span class="sec-ctl">${b(-1, "▲", i <= 0)}${b(1, "▼", i >= o.length - 1)}<button class="fold ${open ? "" : "show"}" onclick="event.stopPropagation();secToggle('${tab}','${key}')">${open ? "HIDE" : "SHOW"}</button></span>`;
     }
     // Wrap one section's HTML: its first section-head becomes the toggle bar with move buttons;
     // when closed, only that bar is kept.
@@ -1528,7 +1529,7 @@
 
     function renderNetFlow() {
       const net = liveData.flow?.net;
-      const head = `<div class="pane-head" onclick="toggleNf()"><b>NET FLOW · ${activeTicker}</b><span>${nfOpen ? "▾ hide" : "▸ show"}</span></div>`;
+      const head = `<div class="pane-head" onclick="toggleNf()"><b>NET FLOW · ${activeTicker}</b><span class="sec-ctl"><button class="fold ${nfOpen ? "" : "show"}" onclick="event.stopPropagation();toggleNf()">${nfOpen ? "HIDE" : "SHOW"}</button></span></div>`;
       if (!nfOpen) return head;
       const chips = NF_VIEWS.map(([k, l]) => `<button class="flow-chip ${nfView === k ? "on" : ""}" onclick="setNfView('${k}')">${l}</button>`).join("");
       if (!net || !net.tickers) {
@@ -1574,7 +1575,7 @@
       const o = secOrder("terminal"), i = o.indexOf(k);
       const b = (d, l, off) => `<button ${off ? "disabled" : ""} onclick="event.stopPropagation();secMove('terminal','${k}',${d})">${l}</button>`;
       return `<div class="pane-head" id="paneHead-${k}" onclick="togglePane('${k}')"><b>${label}</b>`
-        + `<span class="sec-ctl">${b(-1, "▲", i <= 0)}${b(1, "▼", i >= o.length - 1)}<span>${paneOpen[k] ? "▾ hide" : "▸ show"}</span></span></div>`;
+        + `<span class="sec-ctl">${b(-1, "▲", i <= 0)}${b(1, "▼", i >= o.length - 1)}<button class="fold ${paneOpen[k] ? "" : "show"}" onclick="event.stopPropagation();togglePane('${k}')">${paneOpen[k] ? "HIDE" : "SHOW"}</button></span></div>`;
     };
     function togglePane(k) {
       paneOpen[k] = !paneOpen[k];
