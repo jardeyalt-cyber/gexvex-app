@@ -290,6 +290,16 @@
     .df-head .note { color: var(--muted); font-size: 9px; }
     .df-box { height: 118px; }
     /* STRUCTURE pane: one card per ticker */
+    .vix-chip { border: 1px solid #1d283b; border-left: 3px solid #4ade80; border-radius: 6px; background: #0a0e13; padding: 5px 9px; font-size: 10px; color: var(--muted); }
+    .vix-chip.bear { border-left-color: #f87171; }
+    .vix-chip .vc-top { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
+    .vix-chip .vc-top b { color: #e2e8f0; font-size: 11px; }
+    .vix-chip .vc-lean { margin-left: auto; font-weight: 700; color: #4ade80; }
+    .vix-chip.bear .vc-lean { color: #f87171; }
+    .vix-chip .vc-lv { font-size: 9px; margin-top: 2px; }
+    .vix-chip .vc-nodes { font-size: 9px; margin-top: 3px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+    .vix-chip .vc-nodes i { font-style: normal; font-weight: 700; }
+    .vix-chip .vc-nodes i.up { color: #4ade80; } .vix-chip .vc-nodes i.dn { color: #f87171; }
     .st-wrap { padding: 8px; display: flex; flex-direction: column; gap: 8px; background: #000; }
     .st-ctl { display: flex; align-items: center; gap: 10px; padding: 2px 2px 0; font-size: 9px; color: var(--muted); }
     .st-ctl .lg { display: flex; flex-wrap: wrap; gap: 2px 10px; }
@@ -393,7 +403,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.20.1</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.21</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
@@ -783,7 +793,7 @@
       return `<span class="seg"><button class="${deltaTf === '10m' ? 'on' : ''}" onclick="setDeltaTf('10m')">10m</button><button class="${deltaTf === '1h' ? 'on' : ''}" onclick="setDeltaTf('1h')">1h</button></span>`;
     }
 
-    const ZERO_LEGEND = `<div class="man-key">★ 0DTE king · ♔ all-expiry magnet · DP = big dark pool level or today's top print (hover for size), <span class="dp-tag dp-node">DP+</span> = also within 0.1% of a top-6 GEX node · <span class="lvl-flip">blue line</span> = 0γ flip · <span class="lvl-em">purple dashes</span> = expected move · grey / <span style="color:#fbbf24;">amber dots</span> = ±1σ / ±2σ session bands from the open · <span class="heat-tag extreme">EXTREME</span> = past 2σ next to a lit +gamma node (don't fade into it) · ⇡/⇣ on CW/PW = ceiling or floor rolled in the last 30 min · badges = % size change over the chosen timeframe (1% or more) · OI = built from open interest at the live price (shown when the Tradytics feed is on a stale price) · ▲/▼ = map bias (king side + which side is gaining GEX) · <span class="heat-tag chop">CHOP</span> = king node oversized, expect pinning · ⇧/⇩ = king reshuffled in the last 30 min · Trinity A/B = SPY and QQQ agree with SPX · <span class="vel pop">POP</span> = node at least doubled and held (·W next to spot = a wall getting stronger, not a magnet; ·M = magnet across an air pocket) · <span class="vel vanish">GONE</span> = a big node lost most of its value · RUG / RR / GK / S on a strike = rug pair, gatekeeper, stubborn node · regime chips: TREND, RANGE, PIN, WHIPSAW, <span class="heat-tag reg-RAINBOW">RAINBOW</span> (stand aside) · PRESS = |GEX| below vs above spot · Trinity ROLL / KING ✓ / BAND / SLING = walls rolling on 2 of 3 maps, SPX reshuffle confirmed, next nodes in SPX points, stubborn node snap-back.</div>`;
+    const ZERO_LEGEND = `<div class="man-key">★ 0DTE king · ♔ all-expiry magnet · DP = big dark pool level or today's top print (hover for size), <span class="dp-tag dp-node">DP+</span> = also within 0.1% of a top-6 GEX node · <span class="lvl-flip">blue line</span> = 0γ flip · <span class="lvl-em">purple dashes</span> = expected move · grey / <span style="color:#fbbf24;">amber dots</span> = ±1σ / ±2σ session bands from the open · <span class="heat-tag extreme">EXTREME</span> = past 2σ next to a lit +gamma node (don't fade into it) · ⇡/⇣ on CW/PW = ceiling or floor rolled in the last 30 min · badges = % size change over the chosen timeframe (1% or more) · OI = built from open interest at the live price (shown when the Tradytics feed is on a stale price) · ▲/▼ = map bias (king side + which side is gaining GEX) · <span class="heat-tag chop">CHOP</span> = king node oversized, expect pinning · ⇧/⇩ = king reshuffled in the last 30 min · Trinity A/B = SPY and QQQ agree with SPX · <span class="vel pop">POP</span> = node at least doubled and held (·W next to spot = a wall getting stronger, not a magnet; ·M = magnet across an air pocket) · <span class="vel vanish">GONE</span> = a big node lost most of its value · RUG / RR / GK / S on a strike = rug pair, gatekeeper, stubborn node · regime chips: TREND, RANGE, PIN, WHIPSAW, <span class="heat-tag reg-RAINBOW">RAINBOW</span> (stand aside) · PRESS = |GEX| below vs above spot · Trinity ROLL / KING ✓ / BAND / SLING = walls rolling on 2 of 3 maps, SPX reshuffle confirmed, next nodes in SPX points, stubborn node snap-back. · VIX chip (top of STRUCTURE) = VIX map regime: red = VIX −γ above its flip (vol expansion risk, SPY lean ▼), green = VIX +γ or below flip (SPY lean ▲); Ripster levels = whole numbers around VIX; nodes line = biggest VIX strikes that grew or shrank 3%+ over the 10m/1h switch (yellow +γ, blue −γ; NEW / GONE); lean is unproven (11 of 14 days in Nov).</div>`;
 
     // FlowbyBobby rules from the bot: bias arrow, chop guard, recent king reshuffle.
     function heatTags(h) {
@@ -2061,7 +2071,32 @@
       return `<div class="st-wrap"><div class="st-ctl"><span class="lg"><span><i style="color:#f87171">◀</i>put wall</span><span><i>◆</i>flip</span>`
         + `<span><i style="color:#4ade80">▶</i>call wall</span><span><i style="color:#facc15">★</i>king</span><span><i class="ghost-tag">♔</i>ghost</span>`
         + `<span><i style="color:#38bdf8">●</i>spot</span><span><i style="color:#a16207">▬</i>+γ side</span></span><span style="margin-left:auto">${tfSwitch()}</span></div>`
-        + ZERO_TICKERS.map(structRow).join("") + `</div>`;
+        + vixChip() + ZERO_TICKERS.map(structRow).join("") + `</div>`;
+    }
+    // VIX regime chip (Nov 2026 study: VIX -gamma with VIX above its flip = vol expansion, SPY leaned down; else SPY leaned up; 11/14 days, unproven)
+    function vixChip() {
+      const v = liveData?.zero_dte?.tickers?.VIX;
+      if (!v || v.spot == null || v.total_gex == null) return "";
+      const spot = Number(v.spot), flip = v.flip == null ? null : Number(v.flip), neg = Number(v.total_gex) < 0;
+      const bear = neg && (flip == null || spot > flip);
+      const why = neg ? (flip == null ? "−γ, no flip" : spot > flip ? "−γ above flip" : "−γ below flip") : "+γ";
+      const lo = Math.floor(spot), hi = lo + 1;
+      const f = x => x == null ? "—" : Number(x).toFixed(2).replace(/\.00$/, "");
+      return `<div class="vix-chip ${bear ? "bear" : "bull"}"><div class="vc-top"><b>VIX ${f(spot)}</b><span>${v.label || "≤7DTE"} map · ${why}</span>`
+        + `<span class="vc-lean">${bear ? "vol expansion risk · SPY lean ▼" : "vol crush odds · SPY lean ▲"}</span></div>`
+        + `<div class="vc-lv">flip ${f(flip)} · call wall ${f(v.call_wall)} · put wall ${f(v.put_wall)} · Ripster ${lo}/${hi}</div>`
+        + vixNodeChanges(v) + `</div>`;
+    }
+    // Biggest VIX nodes that grew or shrank 3%+ over the 10m/1h switch (calls-side growth above spot = upside vol fuel).
+    function vixNodeChanges(v) {
+      const gk = deltaTf === "10m" ? "g10" : "g1h";
+      const ch = [...(v.rows || [])].sort((a, b) => Math.abs(Number(b.gex) || 0) - Math.abs(Number(a.gex) || 0)).slice(0, 8)
+        .map(r => ({ k: Number(r.strike), g: Number(r.gex) || 0, c: Number(r[gk]) }))
+        .filter(n => Number.isFinite(n.c) && Math.abs(n.c) >= 0.03)
+        .sort((a, b) => Math.abs(b.c * b.g) - Math.abs(a.c * a.g)).slice(0, 4);
+      if (!ch.length) return `<div class="vc-lv">nodes (${deltaTf}): no big changes</div>`;
+      return `<div class="vc-nodes">nodes (${deltaTf}): ${ch.map(n => `<span><b style="color:${n.g >= 0 ? "#facc15" : "#60a5fa"}">${String(+n.k.toFixed(2))}</b> `
+        + `<i class="${n.c >= 0 ? "up" : "dn"}">${n.c >= 9.99 ? "NEW" : n.c <= -0.9 ? "GONE" : `${n.c >= 0 ? "+" : ""}${Math.round(n.c * 100)}%`}</i></span>`).join("")}</div>`;
     }
 
     function renderFlowShell(sym) {
