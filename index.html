@@ -38,7 +38,7 @@
       display: none; padding: 8px 12px; background: #450a0a; color: #fecaca;
       border-bottom: 1px solid #7f1d1d; font-size: 11px; font-weight: 700; letter-spacing: 0.3px;
     }
-    .stale-banner.show { display: block; }
+    .stale-banner.show { display: none; }  /* removed: the header stamp already shows STALE and the age */
     .pills {
       display: flex; gap: 5px; overflow-x: auto; padding: 5px 10px;
       background: #05070a; border-bottom: 1px solid var(--border);
@@ -336,7 +336,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.15</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.15.1</span></div>
     <div class="stamp" id="statusStamp">CONNECTING...</div>
   </header>
 
