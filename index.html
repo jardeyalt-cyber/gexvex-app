@@ -496,7 +496,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.25</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.26</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -637,7 +637,7 @@
       }
       if (lastError && liveData && !(ts > 0)) label = `ERR • ${label}`;
 
-      stampEl.textContent = `${label} • ${countdown}s`;
+      stampEl.textContent = streamLive() ? `${label} • PUSH` : `${label}${serverOn() ? " • GIST" : ""} • ${countdown}s`;
       stampEl.classList.toggle("stale", stale);
       bannerEl.textContent = banner;
       bannerEl.classList.toggle("show", stale);
@@ -2738,6 +2738,125 @@
       return secOrder("ghost").map(k => secBlock("ghost", k, build[k]())).join("");
     }
 
+    // ---- Live server (push) ----
+    // When the server's live API is set up (setup.sh prints a one-time link with ?server=&key=),
+    // the phone keeps one Server-Sent Events line open. Each "update" notice makes it fetch
+    // /api/live right away (about 1s after the bot, instead of the 45-90s Gist edit + 30s poll).
+    // The Gist stays the fallback: while the line is down, polling goes back to the Gist.
+    const SRV = { es: null, state: "off", lastMsg: 0, retry: null, backfillAt: {}, fetching: false };
+    const SRV_DEAD_MS = 60000;     // no notice or ping for this long = line is dead, reopen it
+    function captureServerLink() {
+      try {
+        const q = new URLSearchParams(window.location.search);
+        const srv = (q.get("server") || "").trim(), key = (q.get("key") || "").trim();
+        if (!srv && !key) return;
+        if (srv) savePref("gexvex_server", srv.replace(/\/+$/, ""));
+        if (key) savePref("gexvex_server_key", key);
+        q.delete("server"); q.delete("key");
+        const rest = q.toString();
+        history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
+      } catch (e) { console.warn("Server link not saved:", e); }
+    }
+    const srvUrl = () => (pref("gexvex_server", "") || "").trim();
+    const srvKey = () => (pref("gexvex_server_key", "") || "").trim();
+    const serverOn = () => !!(srvUrl() && srvKey() && typeof EventSource !== "undefined");
+    const streamLive = () => SRV.state === "open" && Date.now() - SRV.lastMsg < SRV_DEAD_MS;
+    function apiUrl(path, q = "") { return `${srvUrl()}${path}?key=${encodeURIComponent(srvKey())}${q}`; }
+
+    function stopStream() {
+      if (SRV.es) { try { SRV.es.close(); } catch (e) {} }
+      SRV.es = null;
+      clearTimeout(SRV.retry);
+      SRV.state = serverOn() ? "down" : "off";
+    }
+    function startStream() {
+      stopStream();
+      if (!serverOn()) return;
+      let es;
+      try { es = new EventSource(apiUrl("/api/stream")); } catch (e) { SRV.state = "down"; return; }
+      SRV.es = es; SRV.state = "connecting";
+      const alive = () => { SRV.lastMsg = Date.now(); SRV.state = "open"; };
+      es.onopen = () => { alive(); backfillChart(); renderStatus(); };
+      es.addEventListener("ping", alive);
+      es.addEventListener("update", e => {
+        alive();
+        let d = {};
+        try { d = JSON.parse(e.data); } catch (err) {}
+        if (d.server_ts && liveData && Number(d.server_ts) === Number(liveData.server_ts)) { renderStatus(); return; }
+        fetchFromServer();
+      });
+      es.onerror = () => {
+        SRV.state = "down";
+        renderStatus();
+        // A refused line (bad key, server off) closes for good: try again in 30s. Otherwise the
+        // browser reconnects by itself; meanwhile the Gist polling below takes over.
+        if (es.readyState === 2) { clearTimeout(SRV.retry); SRV.retry = setTimeout(startStream, 30000); }
+      };
+    }
+    async function fetchFromServer() {
+      if (SRV.fetching) return;
+      SRV.fetching = true;
+      try {
+        const res = await fetch(apiUrl("/api/live"), { cache: "no-store" });
+        if (!res.ok) throw new Error(`server HTTP ${res.status}`);
+        const d = await res.json();
+        if (liveData && Number(d.server_ts) < Number(liveData.server_ts)) return;  // never step back
+        liveData = d;
+        lastError = "";
+        recordChartSample();
+        renderView();
+        if (!SRV.backfillAt[etDay(Number(d.server_ts) || Date.now() / 1000)]) backfillChart();
+      } catch (e) {
+        console.warn("Live server fetch failed, Gist stays on:", e);
+      } finally {
+        SRV.fetching = false;
+        countdown = refreshSec();
+        renderStatus();
+      }
+    }
+    // Full-day candles: merge the server's level series for today into this phone's samples,
+    // so the chart covers the whole session even if the app was closed all morning.
+    async function backfillChart() {
+      const tick = liveData?.zero_dte?.tickers;
+      if (!serverOn() || !tick) return;
+      const day = etDay(Number(liveData.server_ts) || Date.now() / 1000);
+      if (Date.now() - (SRV.backfillAt[day] || 0) < 5 * 60000) return;
+      SRV.backfillAt[day] = Date.now();
+      const syms = Object.keys(tick).filter(k => Number(tick[k]?.spot) > 0);
+      const got = await Promise.all(syms.map(sym =>
+        fetch(apiUrl("/api/levels", `&symbol=${encodeURIComponent(sym)}&date=${day}`), { cache: "no-store" })
+          .then(r => r.ok ? r.json() : null).catch(() => null)));
+      const store = loadSamples(day);
+      let added = 0;
+      const n = v => { const x = Number(v); return Number.isFinite(x) && x > 0 ? x : null; };
+      syms.forEach((sym, i) => {
+        const rows = got[i]?.rows;
+        if (!Array.isArray(rows) || !rows.length) return;
+        const arr = store[sym] || (store[sym] = []);
+        const have = new Set(arr.map(s => s.t));
+        rows.forEach(r => {
+          const t = Number(r.ts), p = Number(r.spot);
+          if (!(t > 0) || !(p > 0) || have.has(t)) return;
+          arr.push({ t, p, k: n(r.gex_king), f: n(r.flip) });
+          added++;
+        });
+        arr.sort((a, b) => a.t - b.t);
+        if (arr.length > 1600) arr.splice(0, arr.length - 1600);
+      });
+      if (!added) return;
+      try { localStorage.setItem(`gexvex_chart_${day}`, JSON.stringify(store)); }
+      catch (e) { console.warn("Chart backfill not saved:", e); }
+      renderView();
+    }
+    // Watchdog: a line that went quiet (phone slept, network switched) is reopened.
+    setInterval(() => {
+      if (!serverOn()) return;
+      if (SRV.state === "open" && Date.now() - SRV.lastMsg > SRV_DEAD_MS) { SRV.state = "down"; startStream(); renderStatus(); }
+    }, 5000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && serverOn() && !streamLive()) startStream();
+    });
+
     // The GitHub REST API allows only 60 unauthenticated requests/hour per IP,
     // and polling every 30s needs 120. So the API is called once to learn the
     // Gist owner, then polling goes to the raw file URL, which has no such limit.
@@ -2770,13 +2889,20 @@
 
     async function fetchLive() {
       const gistId = getGistId();
-      if (!gistId) {
+      if (!gistId && !serverOn()) {
         document.getElementById("setupScreen").style.display = "block";
         document.getElementById("appContent").style.display = "none";
         return;
       }
+      if (streamLive() || !gistId) {  // the live server is pushing: no Gist poll needed
+        if (!liveData && serverOn()) fetchFromServer();
+        countdown = refreshSec();
+        renderStatus();
+        return;
+      }
       try {
-        liveData = JSON.parse(await fetchGistFile(gistId));
+        const d = JSON.parse(await fetchGistFile(gistId));
+        if (!(liveData && Number(d.server_ts) < Number(liveData.server_ts))) liveData = d;  // never step back
         lastError = "";
         recordChartSample();
         renderView();
@@ -2824,6 +2950,29 @@
       closeSettings();
       fetchLive();
     }
+    function srvStatusText() {
+      if (!srvUrl()) return "off (Gist only)";
+      if (typeof EventSource === "undefined") return "not supported on this browser (Gist only)";
+      if (streamLive()) return "connected, live push";
+      return SRV.state === "connecting" ? "connecting..." : "unreachable, using the Gist";
+    }
+    function settingsSaveServer() {
+      const u = document.getElementById("setSrv").value.trim().replace(/\/+$/, "");
+      const k = document.getElementById("setSrvKey").value.trim();
+      if (!u || !k) return;
+      savePref("gexvex_server", /^https?:\/\//.test(u) ? u : `https://${u}`);
+      savePref("gexvex_server_key", k);
+      SRV.backfillAt = {};
+      startStream();
+      renderSettings();
+      setTimeout(() => { if (document.getElementById("settingsSheet").classList.contains("open")) renderSettings(); }, 2500);
+    }
+    function settingsServerOff() {
+      try { localStorage.removeItem("gexvex_server"); localStorage.removeItem("gexvex_server_key"); } catch (e) {}
+      stopStream();
+      renderSettings();
+      fetchLive();
+    }
     function settingsClear(kind) {
       try {
         const pre = kind === "layout" ? ["gexvex_order_", "gexvex_sec_"] : ["gexvex_chart_"];
@@ -2850,8 +2999,11 @@
         ${row("STALE WARNING AFTER", `<div class="set-opts">${["2", "5", "10"].map(v => opt("staleMin", v, `${v} min`)).join("")}</div>`, "When the header stamp turns red.")}
         ${row("OPEN ON", `<div class="set-opts">${tabs.map(([v, l]) => opt("startTab", v, l)).join("")}</div>`)}
         ${row("DATA SOURCE (GIST ID)", `<div class="set-gist"><input id="setGist" value="${gid.replace(/"/g, "")}" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveGist()">SAVE</button></div>`)}
+        ${row("LIVE SERVER (PUSH)", `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
+          <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
+          `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.25 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.26 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
@@ -2861,6 +3013,8 @@
       if (["0dte", "7dte", "weekly", "ghost", "flow", "claude"].includes(t0) && t0 !== activeTab) setTab(t0);
     }
     renderPills();
+    captureServerLink();
+    startStream();
     fetchLive();
 
     if ("serviceWorker" in navigator) {

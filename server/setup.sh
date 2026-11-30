@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # GexVex bot: one-time setup for a fresh Ubuntu 24.04 VPS (any provider). Safe to run again.
 #   curl -fsSL https://raw.githubusercontent.com/jardeyalt-cyber/gexvex-app/main/server/setup.sh | bash
+# With a web address for the live API (push updates + history for the app), e.g. a free
+# DuckDNS name pointed at this server:
+#   curl -fsSL https://raw.githubusercontent.com/jardeyalt-cyber/gexvex-app/main/server/setup.sh | bash -s -- myname.duckdns.org
 # Lives in the public gexvex-app repo because the bot repo is private. It needs no GitHub
 # access: the bot repo's "Deploy to server" workflow sends the code and API secrets over SSH.
 # It installs a systemd service, a deploy key that can only run deploy.sh, and prints the two
@@ -10,6 +13,12 @@ set -euo pipefail
 
 APP=/opt/gexvex
 KEY=/root/gexvex-deploy-key
+APP_URL=${GEXVEX_APP_URL:-https://jardeyalt-cyber.github.io/gexvex-app/}
+DOMAIN=$(printf '%s' "${1:-${GEXVEX_DOMAIN:-}}" | tr 'A-Z' 'a-z' | sed 's#^https\?://##; s#/.*$##')
+[ -z "$DOMAIN" ] && [ -s "$APP/domain" ] && DOMAIN=$(cat "$APP/domain")
+if [ -n "$DOMAIN" ] && ! [[ "$DOMAIN" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$ ]]; then
+  echo "That doesn't look like a web address: $DOMAIN (expected something like myname.duckdns.org)"; exit 1
+fi
 
 [ "$(id -u)" = 0 ] || { echo "Please run as root (log in as root, or add sudo)."; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
@@ -92,12 +101,17 @@ case "$action" in
     install -m 755 "$APP/code/server/deploy.sh" "$APP/bin/deploy.sh.new" && mv "$APP/bin/deploy.sh.new" "$APP/bin/deploy.sh"
     echo "Code at ${arg:0:7}"
     sudo /usr/bin/systemctl restart gexvex-bot
+    # The live API exists once setup.sh has been rerun with a web address.
+    if [ -f /etc/systemd/system/gexvex-api.service ]; then
+      sudo -n /usr/bin/systemctl restart gexvex-api || echo "API restart not allowed yet (rerun setup.sh)."
+    fi
     sleep 8
     systemctl is-active gexvex-bot || true
     journalctl -u gexvex-bot -n 15 --no-pager -o cat || true
     ;;
   restart)
     sudo /usr/bin/systemctl restart gexvex-bot
+    if [ -f /etc/systemd/system/gexvex-api.service ]; then sudo -n /usr/bin/systemctl restart gexvex-api || true; fi
     sleep 8
     systemctl is-active gexvex-bot || true
     ;;
@@ -107,6 +121,12 @@ case "$action" in
     systemctl status gexvex-bot --no-pager -l 2>&1 | head -12 || true
     echo "--- last $lines log lines ---"
     journalctl -u gexvex-bot -n "$lines" --no-pager -o short-iso || true
+    if [ -f /etc/systemd/system/gexvex-api.service ]; then
+      echo "--- live API ---"
+      systemctl is-active gexvex-api caddy 2>&1 | paste -sd' ' | sed 's/^/api, caddy: /' || true
+      journalctl -u gexvex-api -n 10 --no-pager -o short-iso || true
+      [ -f /var/lib/gexvex/history.db ] && echo "history.db: $(du -h /var/lib/gexvex/history.db | cut -f1)"
+    fi
     echo "--- disk / memory ---"
     df -h / | tail -1
     free -m | head -2
@@ -152,12 +172,80 @@ WantedBy=multi-user.target
 GEXVEX_EOF
 cat > /etc/sudoers.d/gexvex <<'GEXVEX_EOF'
 gexvex ALL=(root) NOPASSWD: /usr/bin/systemctl restart gexvex-bot
+gexvex ALL=(root) NOPASSWD: /usr/bin/systemctl restart gexvex-api
 GEXVEX_EOF
 chmod 440 /etc/sudoers.d/gexvex
 visudo -cf /etc/sudoers.d/gexvex >/dev/null
 systemctl daemon-reload
 systemctl enable gexvex-bot >/dev/null 2>&1
 if [ -f "$APP/secrets.json" ] && [ -f "$APP/code/bot.py" ]; then systemctl restart gexvex-bot; fi
+
+echo "==> Live API service (push updates + history for the app)"
+if [ ! -s "$APP/api_token" ]; then
+  (umask 077; head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 40 > "$APP/api_token")
+fi
+chown gexvex:gexvex "$APP/api_token"
+chmod 600 "$APP/api_token"
+cat > /etc/systemd/system/gexvex-api.service <<'GEXVEX_EOF'
+[Unit]
+Description=GexVex live API (push + history, behind Caddy)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/opt/gexvex/api_token
+# Until the first deploy that includes the API code, the service stays off (no restart loop).
+ConditionPathExists=/opt/gexvex/code/server/api.py
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=gexvex
+WorkingDirectory=/opt/gexvex/code
+Environment=HISTORY_DB_PATH=/var/lib/gexvex/history.db
+Environment=API_TOKEN_FILE=/opt/gexvex/api_token
+Environment=API_HOST=127.0.0.1
+Environment=API_PORT=8787
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/gexvex/venv/bin/python /opt/gexvex/code/server/api.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+MemoryMax=300M
+
+[Install]
+WantedBy=multi-user.target
+GEXVEX_EOF
+systemctl daemon-reload
+systemctl enable gexvex-api >/dev/null 2>&1
+if [ -f "$APP/code/server/api.py" ] && "$APP/venv/bin/python" -c 'import aiohttp' 2>/dev/null; then
+  systemctl restart gexvex-api
+fi
+
+if [ -n "$DOMAIN" ]; then
+  echo "==> HTTPS for $DOMAIN (Caddy gets and renews the certificate)"
+  echo "$DOMAIN" > "$APP/domain"
+  chmod 644 "$APP/domain"
+  MYIP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="src") print $(i+1)}')
+  DNSIP=$(getent ahostsv4 "$DOMAIN" 2>/dev/null | awk 'NR==1{print $1}')
+  if [ -z "$DNSIP" ]; then
+    echo "   Warning: $DOMAIN doesn't resolve yet. In DuckDNS, set its IP to $MYIP; Caddy keeps retrying."
+  elif [ -n "$MYIP" ] && [ "$DNSIP" != "$MYIP" ]; then
+    echo "   Warning: $DOMAIN points to $DNSIP, but this server is $MYIP. Fix the IP in DuckDNS; Caddy keeps retrying."
+  fi
+  apt-get install -y -q caddy >/dev/null
+  cat > /etc/caddy/Caddyfile <<CADDY_EOF
+$DOMAIN {
+	@compress not path /api/stream
+	encode @compress gzip
+	reverse_proxy 127.0.0.1:8787 {
+		flush_interval -1
+	}
+}
+CADDY_EOF
+  systemctl enable caddy >/dev/null 2>&1
+  systemctl restart caddy
+  ufw allow 80/tcp >/dev/null
+  ufw allow 443/tcp >/dev/null
+fi
 
 echo "==> Creating the deploy key"
 [ -f "$KEY" ] || ssh-keygen -q -t ed25519 -N "" -C "github-actions-deploy" -f "$KEY"
@@ -167,7 +255,7 @@ echo "command=\"$APP/bin/deploy.sh\",no-port-forwarding,no-X11-forwarding,no-age
 chown gexvex:gexvex /home/gexvex/.ssh/authorized_keys
 chmod 600 /home/gexvex/.ssh/authorized_keys
 
-echo "==> Firewall: only SSH in"
+echo "==> Firewall: SSH in (plus web ports 80/443 when the live API has an address)"
 ufw allow OpenSSH >/dev/null
 ufw --force enable >/dev/null
 
@@ -196,3 +284,24 @@ $(cat "$KEY")
  Lost this screen? Run:  cat $KEY
 ==================================================================
 DONE
+
+if [ -n "$DOMAIN" ]; then
+cat <<DONE
+ LIVE API: https://$DOMAIN
+ Open this link once on your phone (it saves the server address and
+ private key in the app; keep it to yourself):
+
+ ${APP_URL}?server=https://$DOMAIN&key=$(cat "$APP/api_token")
+
+ (If you already ran this before, the two GitHub secrets above are
+  unchanged; you don't need to add them again.)
+==================================================================
+DONE
+else
+cat <<DONE
+ Live API: not set up (no web address given). To add it, point a free
+ DuckDNS name at $IP and rerun this script with the name at the end:
+   ... | bash -s -- myname.duckdns.org
+==================================================================
+DONE
+fi
