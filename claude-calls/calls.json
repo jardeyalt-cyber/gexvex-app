@@ -1,18 +1,18 @@
 {
- "updated": "Tue 2026-12-01 3:14 PM ET",
- "next": "Tue 2026-12-01 4:20 PM ET (GRADE)",
+ "updated": "Tue 2026-12-01 4:27 PM ET",
+ "next": "Wed 2026-12-02 9:20 AM ET (PREMARKET)",
  "days": [
   {
    "date": "2026-11-30",
-   "title": "Test week day 1 · SPY / SPX / QQQ",
+   "title": "Test week day 1 \u00b7 SPY / SPX / QQQ",
    "checkins": [
     {
      "time": "Plan",
-     "note": "Daily schedule (ET): 9:20 pre-market break levels · 10:00 10 AM trend · 3:00 EOD rolldown (last hour) · 4:20 grade the day + post 2-day and 1-2 week swing calls. Each call: entry, invalid, target and the heatmap rule. Scored per play type against the bot's SETUPS and a do-nothing baseline. Runs Mon-Fri.",
+     "note": "Daily schedule (ET): 9:20 pre-market break levels \u00b7 10:00 10 AM trend \u00b7 3:00 EOD rolldown (last hour) \u00b7 4:20 grade the day + post 2-day and 1-2 week swing calls. Each call: entry, invalid, target and the heatmap rule. Scored per play type against the bot's SETUPS and a do-nothing baseline. Runs Mon-Fri.",
      "calls": []
     },
     {
-     "time": "9:20 AM ET · PREMARKET",
+     "time": "9:20 AM ET \u00b7 PREMARKET",
      "note": "Pre-market: SPY 730.66 (+0.32%), QQQ 654.35 (+0.52%), SPX ~7301 implied. The bot's 0DTE map is still Friday's, so levels come from Monday-expiry dealer gamma (Tradytics, Fri close OI). Break levels are triggers, not entries: each needs a hold beyond the level (B6). Between triggers = no trade (B5). Lean: QQQ long the strongest; SPY/SPX start pinned near 7300/728-733. Contracts are Tue 12/1 expiry; option stop/target estimated from delta+gamma at the underlying invalid/target.",
      "calls": [
       {
@@ -132,7 +132,7 @@
      ]
     },
     {
-     "time": "10:00 AM ET · 10AM TREND",
+     "time": "10:00 AM ET \u00b7 10AM TREND",
      "note": "The live UW maps are now in. SPY 731.2, QQQ 655.4, SPX 7325. All three are pinned near their kings and the first 30 minutes chopped. Tradytics and UW flow are both bearish since the open, and Trinity is B bearish. The bot's open SETUPS are SPY TALON week short 734 to 728 and QQQ TALON week short 660 to 650 (both WATCH); its SPY KING_PATH short from 731 was invalidated at 732.3. Graded at 12:00 ET.",
      "calls": [
       {
@@ -185,7 +185,7 @@
      ]
     },
     {
-     "time": "3:00 PM ET · EOD ROLLDOWN",
+     "time": "3:00 PM ET \u00b7 EOD ROLLDOWN",
      "note": "Live UW 0DTE maps at 3:00 ET: all three in a +gamma PIN. SPY 733.1 (king 735 above, floor rolled 730->735 at 2:52 = up drift), SPX 7346 (king 7335 below, 7360 above), QQQ 658.8 (king 657 below, pressure 2.8x below = down). Trinity B bearish (SPX+QQQ down, SPY up), so smaller size (B2). Bobby's latest SPX read (2:48 ET): lean short to 7335, the growing node 'holding bulls hostage', agrees with our map. Graded at 4:00 close.",
      "calls": [
       {
@@ -248,7 +248,7 @@
      ]
     },
     {
-     "time": "4:20 PM ET · 2DAY + SWING",
+     "time": "4:20 PM ET \u00b7 2DAY + SWING",
      "note": "From the weekly OPEX GEX/VEX and 7DTE magnet maps (Tradytics). All-expiry magnets sit below spot for SPY 700, SPX 7250 and QQQ 640, and the bot's SPY TALON week short (734 -> 728) is still open. Note: the 2-year UW study found no directional edge in end-of-day maps, so these are low-confidence tests. SPY and QQQ shorts are one correlated bet. 2DAY is graded at Wed 12/2 close, SWING by Fri 12/11.",
      "calls": [
       {
@@ -268,7 +268,7 @@
        "opt_target": "8.90 / 13.0",
        "flow": "Tradytics today: SPY net -$44.5M (delta -$1.43B), QQQ net -$1.4M (delta -$1.29B), NVDA net +$73.2M (3 bullish days).",
        "rule": "This week's biggest SPY node is negative 732 (-$160M) at spot (accelerant). 735 (+$110M) caps it; 718/719 (+$150M, VEX -$11M) is the 7DTE significant magnet below.",
-       "result": ""
+       "result": "Tue 12-01: not triggered (low 733.56, close 739.35). Graded at Wed 12-02 close."
       },
       {
        "sym": "QQQ",
@@ -287,7 +287,7 @@
        "opt_target": "10.8 / 13.6",
        "flow": "Tradytics today: SPY net -$44.5M (delta -$1.43B), QQQ net -$1.4M (delta -$1.29B), NVDA net +$73.2M (3 bullish days).",
        "rule": "This week's QQQ map is negative at 659 and 651 (-$53M each), so moves can run. The 7DTE significant magnet is 630, and the all-expiry magnet 640 sits below.",
-       "result": ""
+       "result": "Tue 12-01: not triggered (low 659.67, close 670.25). Graded at Wed 12-02 close."
       },
       {
        "sym": "SPX",
@@ -325,7 +325,7 @@
        "opt_target": "17.9 / 19.6",
        "flow": "Tradytics today: SPY net -$44.5M (delta -$1.43B), QQQ net -$1.4M (delta -$1.29B), NVDA net +$73.2M (3 bullish days).",
        "rule": "The biggest 2-3 week node is 715 (-$49M GEX, +$5.3M VEX), and the all-expiry magnet is 700. Only on a break of today's low, not from here.",
-       "result": ""
+       "result": "Tue 12-01: not triggered (low 733.56). Open until Fri 12-11."
       },
       {
        "sym": "NVDA",
@@ -335,7 +335,7 @@
        "target": "160 then 165",
        "rr": "1.5 / 2.5",
        "play": "SWING",
-       "status": "WAITING",
+       "status": "OPEN",
        "conf": "2/5",
        "contract": "NVDA261218C00155000 (Fri 12/18)",
        "mid": "7.625",
@@ -344,7 +344,8 @@
        "opt_target": "11.6 / 14.5",
        "flow": "Tradytics today: SPY net -$44.5M (delta -$1.43B), QQQ net -$1.4M (delta -$1.29B), NVDA net +$73.2M (3 bullish days).",
        "rule": "The map and flow agree: all-expiry magnet and VEX king 170 (7DTE significant magnet), +GEX floor 148, negative 165/170 above (air). Net +$73M today, mostly put selling. IV is high (63%), so theta is heavy.",
-       "result": ""
+       "result": "Gapped over the 152.60 trigger (premarket from ~4 AM); tradable fill at the 9:30 open 157.03, contract open 9.80 (posted mid 7.625). RTH high 159.88 (T1 160 touched only premarket, 160.65), close 156.64; 155C closing mid 8.925 (+17% vs posted mid, -9% vs the open fill). Flow turned: NVDA net -$112.6M today (calls sold). Open until Fri 12-11.",
+       "status_at": "Tue 12-01 9:30 AM ET"
       }
      ]
     }
@@ -477,7 +478,7 @@
   },
   {
    "date": "2026-12-01",
-   "title": "Test week day 2 · SPY / SPX / QQQ",
+   "title": "Test week day 2 \u00b7 SPY / SPX / QQQ",
    "checkins": [
     {
      "time": "Note",
@@ -485,8 +486,8 @@
      "calls": []
     },
     {
-     "time": "10:00 AM ET · 10AM TREND",
-     "note": "Run late (posted ~10:40 ET, live map 10:36:26 ET, age_sec 20, so fresh). No PREMARKET calls today (9:20 was missed at the account move), nothing to update. SPY 736.6, QQQ 663.4, SPX 7380. Open spiked to SPY 738.5 / QQQ 666.6 by 10:00, flushed to 733.6 / 660.0 by 10:15, now reclaiming. Trinity B bull (SPX bull, QQQ bull, SPY neutral), band up to SPX 7384-7400. SPY and SPX are +γ pin with spot just above flip and king (SPY 735, SPX king 7400 above); QQQ is −γ trend, sitting just under its 664 flip with king 665 above. Calls are reclaim-longs toward the kings/walls above, with SPY at lower confidence because of the 735 pin. Graded by 12:00 ET.",
+     "time": "10:00 AM ET \u00b7 10AM TREND",
+     "note": "Run late (posted ~10:40 ET, live map 10:36:26 ET, age_sec 20, so fresh). No PREMARKET calls today (9:20 was missed at the account move), nothing to update. SPY 736.6, QQQ 663.4, SPX 7380. Open spiked to SPY 738.5 / QQQ 666.6 by 10:00, flushed to 733.6 / 660.0 by 10:15, now reclaiming. Trinity B bull (SPX bull, QQQ bull, SPY neutral), band up to SPX 7384-7400. SPY and SPX are +\u03b3 pin with spot just above flip and king (SPY 735, SPX king 7400 above); QQQ is \u2212\u03b3 trend, sitting just under its 664 flip with king 665 above. Calls are reclaim-longs toward the kings/walls above, with SPY at lower confidence because of the 735 pin. Graded by 12:00 ET.",
      "calls": [
       {
        "sym": "SPY",
@@ -495,7 +496,7 @@
        "invalid": 735.4,
        "target": "738.5 then 740",
        "rr": "0.8 / 1.7",
-       "rule": "UW map: spot 736.6 over flip 734.59 and king 735 (+$311M). 737 (+$243M *) is the next node, then 740 (+$300M *, VEX king) with 738-741 all positive. +γ pin regime, so expect magnet behavior; 735 king is a pin that can hold price 735-737. Trinity B bull but SPY map neutral. Needs acceptance over 737. Est. contract ~$3.29 at trigger.",
+       "rule": "UW map: spot 736.6 over flip 734.59 and king 735 (+$311M). 737 (+$243M *) is the next node, then 740 (+$300M *, VEX king) with 738-741 all positive. +\u03b3 pin regime, so expect magnet behavior; 735 king is a pin that can hold price 735-737. Trinity B bull but SPY map neutral. Needs acceptance over 737. Est. contract ~$3.29 at trigger.",
        "conf": "2/5",
        "play": "10AM",
        "status": "HIT",
@@ -505,7 +506,9 @@
        "opt_stop": "2.50",
        "opt_target": "4.06 / 4.99",
        "flow": "Tradytics SPY+QQQ net premium since the open is flat (~+$0.0M) and net delta -$360M, but the last 15 min (10:25-10:40) flipped to +$1.05B net delta as price reclaimed. SPY 0DTE 735-737 strikes: calls sold, puts bought (net about -$4.5M). Mixed: recent net delta confirms long, 0DTE strike flow is against.",
-       "result": "3:00 check: triggered ~10:40 ET over 737.10, T1 738.5 hit 10:45-11:00 ET (high 739.50), invalid 735.4 never hit after trigger (low 737.21). T2 740 not reached (HOD 739.63). 737C 3.07 -> 3.90 now (+27%)."
+       "result": "HIT T1. Fill 737.34 at 10:40 (posted over the 737.10 trigger). T1 738.5 at 10:55 (high 739.50 by 12:00), T2 740 not by 12:00 (it tagged 740.16 at 3:49 PM). Invalid 735.4 never hit (low after fill 737.04). MFE +2.16 / MAE -0.30 by 12:00. +0.6R at T1. 737C 3.07 -> 4.01 at the T1 bar (+31%, best 4.68 +52%).",
+       "posted": "10:40 AM ET",
+       "status_at": "10:55 AM ET"
       },
       {
        "sym": "QQQ",
@@ -514,7 +517,7 @@
        "invalid": 662.3,
        "target": "666.6 (HOD) then 668",
        "rr": "1.2 / 1.9",
-       "rule": "UW map: spot 663.4 just under flip 664.0 in −γ trend, so a flip reclaim should carry. King 665 (+$268M) is the first stop, then 668 (+$120M *) and VEX king 670. Below, 662/660 are positive support and 659 is the put wall. Trinity QQQ bull. Est. contract ~$4.04 at trigger.",
+       "rule": "UW map: spot 663.4 just under flip 664.0 in \u2212\u03b3 trend, so a flip reclaim should carry. King 665 (+$268M) is the first stop, then 668 (+$120M *) and VEX king 670. Below, 662/660 are positive support and 659 is the put wall. Trinity QQQ bull. Est. contract ~$4.04 at trigger.",
        "conf": "3/5",
        "play": "10AM",
        "status": "HIT",
@@ -524,7 +527,9 @@
        "opt_stop": "3.16",
        "opt_target": "5.25 / 6.07",
        "flow": "Tradytics SPY+QQQ net premium since the open is flat (~+$0.0M) and net delta -$360M, but the last 15 min (10:25-10:40) flipped to +$1.05B net delta as price reclaimed. SPY 0DTE 735-737 strikes: calls sold, puts bought (net about -$4.5M). Recent 15m net delta confirms long; since-open totals are flat.",
-       "result": "3:00 check: triggered ~10:40 ET over 664.30, T1 666.6 by 11:00 ET (high 667.93), T2 668 at 11:45-12:00 ET (668.39); invalid 662.3 never hit after trigger (low 665.06). Now 669.6. 665C 3.81 -> 6.52 now (+71%)."
+       "result": "HIT T2. Fill 664.49 at 10:40. T1 666.6 at 10:55, T2 668 at 11:45 (high 668.39 by 12:00). Invalid 662.3 never hit (low after fill 664.15). MFE +3.90 / MAE -0.34. +1.6R at T2. 665C 3.81 -> 5.92 at the T2 bar (+55%, best 6.24 +64%).",
+       "posted": "10:40 AM ET",
+       "status_at": "10:55 AM ET"
       },
       {
        "sym": "SPX",
@@ -533,7 +538,7 @@
        "invalid": 7368,
        "target": "7400 then 7420",
        "rr": "0.8 / 1.9",
-       "rule": "UW map: spot 7380 on the flip 7378.41, +γ pin. King 7400 is huge (+$1.52B, also VEX king) and 7405 (+$802M *) next to it, so 7400 is the magnet; 7420 (+$548M) above. Put wall 7350, 7340 (−$626M) below. Trinity band up to 7400. Est. contract ~$31.0 at trigger.",
+       "rule": "UW map: spot 7380 on the flip 7378.41, +\u03b3 pin. King 7400 is huge (+$1.52B, also VEX king) and 7405 (+$802M *) next to it, so 7400 is the magnet; 7420 (+$548M) above. Put wall 7350, 7340 (\u2212$626M) below. Trinity band up to 7400. Est. contract ~$31.0 at trigger.",
        "conf": "3/5",
        "play": "10AM",
        "status": "HIT",
@@ -543,12 +548,14 @@
        "opt_stop": "23.0",
        "opt_target": "38.3 / 50.4",
        "flow": "Tradytics SPY+QQQ net premium since the open is flat (~+$0.0M) and net delta -$360M, but the last 15 min (10:25-10:40) flipped to +$1.05B net delta as price reclaimed. SPY 0DTE 735-737 strikes: calls sold, puts bought (net about -$4.5M). Mixed, leaning confirm (recent delta positive).",
-       "result": "3:00 check: triggered ~10:40 ET over 7386, T1 7400 by 11:00 ET (high 7411.30); invalid 7368 never hit (low 7368.18 was before trigger, 7387.16 after). T2 7420 not reached (HOD 7412.22). 7390C 28.45 -> 35.20 now (+24%)."
+       "result": "HIT T1. Fill 7388.6 at 10:40. T1 7400 at 10:55 (high 7411.48 by 12:00), T2 7420 not reached by 12:00. Invalid 7368 never hit (low after fill 7385.6). MFE +22.9 / MAE -3.0. +0.6R at T1. 7390C 28.45 -> 37.00 at the T1 bar (+30%, best 42.57 +50%).",
+       "posted": "10:40 AM ET",
+       "status_at": "10:55 AM ET"
       }
      ]
     },
     {
-     "time": "3:00 PM ET · EOD ROLLDOWN",
+     "time": "3:00 PM ET \u00b7 EOD ROLLDOWN",
      "note": "Live UW 0DTE maps at 3:09:30 ET (age_sec 22): all three in a +gamma PIN sitting on their kings. SPY 739.2 (king/call wall/VEX king 740 +$1.07B just above, 739 +$682M, put wall 737, flip 736.09), SPX 7407.4 (king 7400 +$4.62B just below, 7405 +$3.18B FAST GAIN, 7410-7420 +$1.4-1.7B above), QQQ 669.6 (king and both walls at 670 +$585M, VEX king 668). No roll-down: the king strikes are still building on 1h (SPY 740 +27%, SPX 7400 +31%, QQQ 670 +45%) while strikes 1%+ away are decaying, so expect a pin into 4:00. Air pockets only on a break: SPY under 734 (negative GEX to 726), QQQ under 664 (thin to 659), SPX under 7370 flip. Trinity bear but agree 1 (SPX bear, SPY+QQQ bull), band SPX 7390-7405: the maps conflict around 7400-7415, so only SPY gets a small long to the 740 magnet; QQQ and SPX are pin no-trades (B5). Today's 10AM longs all hit (SPY T1, QQQ T2, SPX T1). Day-1 2DAY shorts (SPY <731.5, QQQ <657) never triggered and price is above both invalids (735.5 / 661); graded Wed close. Graded at 4:00 close.",
      "calls": [
       {
@@ -561,13 +568,16 @@
        "rule": "King/call wall/VEX king 740 (+$1.07B, crown) is 0.8 above spot in a +gamma pin and still building (+27% 1h); 739 (+$682M) under spot is the floor; 741/742 (+$303M/+$204M) next. Magnet pull into 4:00 (B3). Small size: trinity agree 1 and SPX king 7400 sits below (B2). Invalid = lose 738.4 (back under 739/738 nodes toward SPX 7400 equivalent).",
        "conf": "2/5",
        "play": "EOD",
-       "status": "OPEN",
+       "status": "HIT",
        "contract": "SPY261202C00740000 (Wed 12/2)",
        "mid": "2.10 (2.09/2.11)",
        "delta": "0.46",
        "opt_stop": "1.70",
        "opt_target": "2.45 / 3.00",
-       "flow": "Tradytics SPY+QQQ since open: net premium +$31.8M, net delta +$3.74B; last 2 hours +$3.6M / +$2.81B delta (bullish). Confirms the long."
+       "flow": "Tradytics SPY+QQQ since open: net premium +$31.8M, net delta +$3.74B; last 2 hours +$3.6M / +$2.81B delta (bullish). Confirms the long.",
+       "posted": "3:14 PM ET",
+       "status_at": "3:49 PM ET",
+       "result": "HIT T1. Fill 739.39 at 3:14. Held 739.11+ (MAE -0.28), T1 740 at 3:49 (740.16), T2 741 not reached. Invalid 738.4 only hit at 3:59 after the target (close 739.35). MFE +0.77. +0.6R. 740C 2.10 -> 2.61 at the T1 bar (+24%, best 2.68 +28%)."
       },
       {
        "sym": "QQQ",
@@ -585,7 +595,9 @@
        "delta": "",
        "opt_stop": "",
        "opt_target": "",
-       "flow": "Tradytics SPY+QQQ since open: net premium +$31.8M, net delta +$3.74B; last 2 hours +$3.6M / +$2.81B delta (bullish). Leans up, but price is already on the king."
+       "flow": "Tradytics SPY+QQQ since open: net premium +$31.8M, net delta +$3.74B; last 2 hours +$3.6M / +$2.81B delta (bullish). Leans up, but price is already on the king.",
+       "posted": "3:14 PM ET",
+       "result": "Pass was right: pinned 669.2-670.9 into the close, settled 670.25 on the 670 king."
       },
       {
        "sym": "SPX",
@@ -603,11 +615,296 @@
        "delta": "",
        "opt_stop": "",
        "opt_target": "",
-       "flow": "Tradytics SPY+QQQ since open: net premium +$31.8M, net delta +$3.74B; last 2 hours +$3.6M / +$2.81B delta (bullish). Against the map's down lean."
+       "flow": "Tradytics SPY+QQQ since open: net premium +$31.8M, net delta +$3.74B; last 2 hours +$3.6M / +$2.81B delta (bullish). Against the map's down lean.",
+       "posted": "3:14 PM ET",
+       "result": "Pass was right: closed 7402 inside the 7400-7412 band after a 3:45 poke to 7417."
+      }
+     ]
+    },
+    {
+     "time": "4:20 PM ET \u00b7 2DAY + SWING",
+     "note": "Grades: today's 10AM longs all HIT (SPY T1, QQQ T2, SPX T1) and the 3:00 SPY 740 magnet long HIT T1 at 3:49; QQQ/SPX pin passes were right. Live maps at 4:05 PM ET (snapshot runs 46747973289/46747989944/46748005438; weekly pane cut at 60k chars, so the weekly map is SPY's only, SPX/QQQ from the 7DTE scanner, magnet map and Tradytics dealer gamma). Overview: SPY 739.6 +gamma pin on 740 (VEX king 745, magnet 775), QQQ 670.2 pin on 670 (magnet 650), SPX 7402 (magnet 7300 WEAK, 7DTE magnet 7500). Trinity neutral, agree 0, roll down (QQQ, SPX). New: 2DAY SPY and SPX longs toward 745/747 and 7450/7500 (one correlated bet), SWING SPY long to 750/755. No stock calls: NVDA flow turned -$112.6M, TSLA/AAPL flow disagree with their maps, SMH's weekly map wasn't in the snapshot. Open: day-1 2DAY shorts (not triggered, graded Wed close), SWING SPY short <728 waiting, SWING NVDA long OPEN from the 157.03 open.",
+     "calls": [
+      {
+       "sym": "SPY",
+       "dir": "LONG",
+       "entry": "740.20 (accept over the 740 king)",
+       "invalid": 737.8,
+       "target": "745 then 747",
+       "rr": "2.0 / 2.8",
+       "play": "2DAY",
+       "status": "WAITING",
+       "conf": "2/5",
+       "contract": "SPY261204C00740000 (Fri 12/4)",
+       "mid": "4.165 (4.14/4.19)",
+       "delta": "0.48",
+       "opt_stop": "3.45",
+       "opt_target": "6.50 / 7.90",
+       "flow": "Tradytics 12-01: SPY net +$16.4M, net delta +$3.1B (bullish); QQQ net -$1.6M, delta +$1.6B but puts bought into the close (mixed); NVDA -$112.6M (calls sold), TSLA -$0.9M / delta -$372M, AAPL +$3.0M / delta -$50M, SMH +$16.1M (2nd bullish day).",
+       "rule": "Weekly map 12/2-12/4 is a positive ladder above spot: 740 (+$639M, king) then 745 (+$478M, VEX king) and 750 (+$187M). 7DTE scanner: 747 is SPY's SIGNIFICANT MAGNET; magnet map has 750 as a FAST-GAIN challenger. Below 734 it turns negative (730 -$83M, 725, 720), so the invalid sits under the 738/737 nodes. Risk: 740 is still a +gamma pin and can hold it 738-741 (B5). Flow confirms.",
+       "result": "",
+       "posted": "4:27 PM ET"
+      },
+      {
+       "sym": "SPX",
+       "dir": "LONG",
+       "entry": "7418 (clear today's 7417 high)",
+       "invalid": 7385,
+       "target": "7450 then 7500",
+       "rr": "1.0 / 2.5",
+       "play": "2DAY",
+       "status": "WAITING",
+       "conf": "2/5",
+       "contract": "SPXW261204C07420000 (Fri 12/4)",
+       "mid": "39.10 (38.90/39.30)",
+       "delta": "~0.43 (est, no greeks in feed)",
+       "opt_stop": "~25",
+       "opt_target": "~56 / ~85",
+       "flow": "Tradytics 12-01: SPY net +$16.4M, net delta +$3.1B (bullish); QQQ net -$1.6M, delta +$1.6B but puts bought into the close (mixed); NVDA -$112.6M (calls sold), TSLA -$0.9M / delta -$372M, AAPL +$3.0M / delta -$50M, SMH +$16.1M (2nd bullish day).",
+       "rule": "7DTE scanner: SPX's 7500 call node (+$422M, confluence 100) is the SIGNIFICANT MAGNET, 7450 (+$147M) on the way; Tradytics call wall 7500. All-expiry magnet 7300 sits below but is WEAK (dominance 1.05). Same bet as the SPY long (correlated), so only take one.",
+       "result": "",
+       "posted": "4:27 PM ET"
+      },
+      {
+       "sym": "QQQ",
+       "dir": "NONE",
+       "entry": "range 665-675",
+       "invalid": "",
+       "target": "",
+       "rr": "",
+       "play": "2DAY",
+       "status": "STAND ASIDE",
+       "conf": "",
+       "contract": "",
+       "mid": "",
+       "delta": "",
+       "opt_stop": "",
+       "opt_target": "",
+       "flow": "Tradytics 12-01: SPY net +$16.4M, net delta +$3.1B (bullish); QQQ net -$1.6M, delta +$1.6B but puts bought into the close (mixed); NVDA -$112.6M (calls sold), TSLA -$0.9M / delta -$372M, AAPL +$3.0M / delta -$50M, SMH +$16.1M (2nd bullish day).",
+       "rule": "Maps conflict: 7DTE magnet 675 above, but 640/650 put magnets and the all-expiry magnet 650 below; trinity has QQQ bear; spot sits on the Tradytics flip 670.1. No edge (B5).",
+       "result": "",
+       "posted": "4:27 PM ET"
+      },
+      {
+       "sym": "SPY",
+       "dir": "LONG",
+       "entry": "740.50 (hold over 740)",
+       "invalid": 733,
+       "target": "750 then 755",
+       "rr": "1.3 / 2.0",
+       "play": "SWING",
+       "status": "WAITING",
+       "conf": "2/5",
+       "contract": "SPY261218C00745000 (Fri 12/18)",
+       "mid": "7.34 (7.27/7.41)",
+       "delta": "0.43",
+       "opt_stop": "4.40",
+       "opt_target": "10.5 / 13.8",
+       "flow": "Tradytics 12-01: SPY net +$16.4M, net delta +$3.1B (bullish); QQQ net -$1.6M, delta +$1.6B but puts bought into the close (mixed); NVDA -$112.6M (calls sold), TSLA -$0.9M / delta -$372M, AAPL +$3.0M / delta -$50M, SMH +$16.1M (2nd bullish day).",
+       "rule": "2-3 week map (12/7-12/18): 750 is the biggest positive node (+$295M) and the all-expiry magnet moved to 775 (NEW, building). Under 735 it is a negative accelerant ladder (735 -$177M, 730 -$185M, 725, 720 -$190M), so the invalid is under it. Opposite of the open day-1 SWING short (<728): only one of the two can trigger. 745C has the best OI (18.8k).",
+       "result": "",
+       "posted": "4:27 PM ET"
+      },
+      {
+       "sym": "SPX",
+       "dir": "NONE",
+       "entry": "",
+       "invalid": "",
+       "target": "",
+       "rr": "",
+       "play": "SWING",
+       "status": "STAND ASIDE",
+       "conf": "",
+       "contract": "",
+       "mid": "",
+       "delta": "",
+       "opt_stop": "",
+       "opt_target": "",
+       "flow": "Tradytics 12-01: SPY net +$16.4M, net delta +$3.1B (bullish); QQQ net -$1.6M, delta +$1.6B but puts bought into the close (mixed); NVDA -$112.6M (calls sold), TSLA -$0.9M / delta -$372M, AAPL +$3.0M / delta -$50M, SMH +$16.1M (2nd bullish day).",
+       "rule": "Same read as SPY's swing; not doubled up.",
+       "result": "",
+       "posted": "4:27 PM ET"
+      },
+      {
+       "sym": "QQQ",
+       "dir": "NONE",
+       "entry": "",
+       "invalid": "",
+       "target": "",
+       "rr": "",
+       "play": "SWING",
+       "status": "STAND ASIDE",
+       "conf": "",
+       "contract": "",
+       "mid": "",
+       "delta": "",
+       "opt_stop": "",
+       "opt_target": "",
+       "flow": "Tradytics 12-01: SPY net +$16.4M, net delta +$3.1B (bullish); QQQ net -$1.6M, delta +$1.6B but puts bought into the close (mixed); NVDA -$112.6M (calls sold), TSLA -$0.9M / delta -$372M, AAPL +$3.0M / delta -$50M, SMH +$16.1M (2nd bullish day).",
+       "rule": "All-expiry magnet 650 and VEX king 635 below vs 675/690 call wall above; flow mixed. No edge.",
+       "result": "",
+       "posted": "4:27 PM ET"
       }
      ]
     }
-   ]
+   ],
+   "scorecard": {
+    "note": "Whole ledger, days 1-2 (11-30, 12-01). Triggered calls only (no-trigger and pass rows excluded). R from the actual fill to the target reached or the invalid; FLAT = close/risk. Rules can overlap (one call can carry several codes), so rule rows don't sum to ALL. Bot SETUPS not in the snapshot today, so its row is day 1 only. Baseline = do nothing = 0R. n=10 is far too small to conclude anything.",
+    "rows": [
+     {
+      "who": "Claude (+2.2R)",
+      "play": "ALL",
+      "n": 10,
+      "hit": 6,
+      "invalid": 3,
+      "flat": 1
+     },
+     {
+      "who": "Claude (+1.8R)",
+      "play": "PREMARKET",
+      "n": 3,
+      "hit": 2,
+      "invalid": 0,
+      "flat": 1
+     },
+     {
+      "who": "Claude (+1.8R)",
+      "play": "10AM",
+      "n": 4,
+      "hit": 3,
+      "invalid": 1,
+      "flat": 0
+     },
+     {
+      "who": "Claude (-1.4R)",
+      "play": "EOD",
+      "n": 3,
+      "hit": 1,
+      "invalid": 2,
+      "flat": 0
+     },
+     {
+      "who": "Claude (0R)",
+      "play": "2DAY",
+      "n": 0,
+      "hit": 0,
+      "invalid": 0,
+      "flat": 0
+     },
+     {
+      "who": "Claude (0R)",
+      "play": "SWING",
+      "n": 0,
+      "hit": 0,
+      "invalid": 0,
+      "flat": 0
+     },
+     {
+      "who": "Claude rule B8 (-1.8R)",
+      "play": "ALL",
+      "n": 4,
+      "hit": 1,
+      "invalid": 2,
+      "flat": 1
+     },
+     {
+      "who": "Claude rule B6 (-1.4R)",
+      "play": "ALL",
+      "n": 2,
+      "hit": 0,
+      "invalid": 1,
+      "flat": 1
+     },
+     {
+      "who": "Claude rule B2 (+2.2R)",
+      "play": "ALL",
+      "n": 2,
+      "hit": 2,
+      "invalid": 0,
+      "flat": 0
+     },
+     {
+      "who": "Claude rule B3 (-0.4R)",
+      "play": "ALL",
+      "n": 2,
+      "hit": 1,
+      "invalid": 1,
+      "flat": 0
+     },
+     {
+      "who": "Claude rule B11 (-1.0R)",
+      "play": "ALL",
+      "n": 1,
+      "hit": 0,
+      "invalid": 1,
+      "flat": 0
+     },
+     {
+      "who": "Claude rule B10 (-1.0R)",
+      "play": "ALL",
+      "n": 1,
+      "hit": 0,
+      "invalid": 1,
+      "flat": 0
+     },
+     {
+      "who": "Claude flip reclaim to king (untagged) (+2.8R)",
+      "play": "ALL",
+      "n": 3,
+      "hit": 3,
+      "invalid": 0,
+      "flat": 0
+     },
+     {
+      "who": "Claude conf 3/5 (+3.8R)",
+      "play": "ALL",
+      "n": 3,
+      "hit": 3,
+      "invalid": 0,
+      "flat": 0
+     },
+     {
+      "who": "Claude conf 2/5 (-1.6R)",
+      "play": "ALL",
+      "n": 7,
+      "hit": 3,
+      "invalid": 3,
+      "flat": 1
+     },
+     {
+      "who": "Claude flow agreed (-0.2R)",
+      "play": "ALL",
+      "n": 6,
+      "hit": 3,
+      "invalid": 3,
+      "flat": 0
+     },
+     {
+      "who": "Claude flow mixed (+2.4R)",
+      "play": "ALL",
+      "n": 4,
+      "hit": 3,
+      "invalid": 0,
+      "flat": 1
+     },
+     {
+      "who": "Bot SETUPS (day 1 only, -4R; 12-01 not available)",
+      "play": "ALL",
+      "n": 11,
+      "hit": 2,
+      "invalid": 9,
+      "flat": 0
+     },
+     {
+      "who": "Do nothing (0R)",
+      "play": "ALL",
+      "n": 0,
+      "hit": 0,
+      "invalid": 0,
+      "flat": 0
+     }
+    ]
+   }
   }
  ]
 }
