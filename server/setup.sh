@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GexVex bot: one-time setup for a fresh Ubuntu 24.04 VPS (any provider). Safe to run again.
+# GexVex bot: one-time setup for a fresh Ubuntu 22.04 or 24.04 VPS (any provider). Safe to run again.
 #   curl -fsSL https://raw.githubusercontent.com/jardeyalt-cyber/gexvex-app/main/server/setup.sh | bash
 # With a web address for the live API (push updates + history for the app), e.g. a free
 # DuckDNS name pointed at this server:
