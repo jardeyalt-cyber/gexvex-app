@@ -17,6 +17,8 @@ Tradytics API ──► gexvex-bot (GitHub Actions) ──┬──► Google Sh
 
 There is no server to run. The bot lives on GitHub Actions and the app is a static page.
 
+**Optional live server.** When the bot runs on its always-on server (see `server/setup.sh`) and setup was rerun with a web address (`... | bash -s -- myname.duckdns.org`), the server also runs a small live API behind HTTPS. Open the link setup prints once on the phone: the app then keeps a push line open to the server and gets new data about a second after the bot computes it, plus full-day chart candles from the server's history. If the server can't be reached the app goes back to the Gist by itself. The header stamp ends in `PUSH` when live from the server and `GIST` when on the fallback. ⚙ Settings > LIVE SERVER shows the status and has an OFF button.
+
 ---
 
 ## Setup
