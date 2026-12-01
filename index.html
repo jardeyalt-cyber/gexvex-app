@@ -500,7 +500,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.30</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.31</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -724,12 +724,14 @@
       const el = document.getElementById("tickerPills");
       const hide = activeTab === "claude";
       el.style.display = hide ? "none" : "flex";
+      const z40 = activeTab === "ghost" && z40On;
       const list = activeTab === "0dte" ? ["TRINITY", ...ZERO_TICKERS]
-        : activeTab === "weekly" ? weeklyTickers() : activeTab === "ghost" ? GHOST_TICKERS : TICKERS;
+        : activeTab === "weekly" ? weeklyTickers() : z40 ? z40Tickers() : activeTab === "ghost" ? GHOST_TICKERS : TICKERS;
       const cur = activeTab === "0dte" ? zeroView : activeTab === "weekly" ? weeklyTicker
-        : activeTab === "ghost" ? ghostTicker : activeTicker;
+        : z40 ? z40Ticker : activeTab === "ghost" ? ghostTicker : activeTicker;
+      const mine = (liveData?.zero40?.mine) || ["NVDA", "TSLA", "AAPL", "SMH"];
       el.innerHTML = list.map(t =>
-        `<button class="pill ${t === cur ? 'active' : ''}" onclick="setTicker('${t}')">${t}</button>`
+        `<button class="pill ${t === cur ? 'active' : ''}" onclick="setTicker('${t}')">${z40 && mine.includes(t) ? "★" : ""}${t}</button>`
       ).join("");
     }
 
@@ -752,6 +754,9 @@
       } else if (activeTab === "weekly") {
         weeklyTicker = t;
         savePref("gexvex_weekly_ticker", t);
+      } else if (activeTab === "ghost" && z40On) {
+        z40Ticker = t;
+        savePref("gexvex_z40_ticker", t);
       } else if (activeTab === "ghost") {
         ghostTicker = t;
         savePref("gexvex_ghost_ticker", t);
@@ -2760,7 +2765,120 @@
         <div class="g-movers">${GHOST_MODES.map(([m, l]) => col(m, l)).join("")}</div>
         <div class="g-foot">${both.length ? `On both the GEX and VEX top 10 (nearest first): <b style="color:var(--yellow)">${both.join(", ")}</b>. ` : ""}Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far. Tap a column to open that list.</div>`;
     }
+    // ---- ⚡ 0DTE 40 (bot zero40.py): GHOST-style node charts for the top 40 tickers by OI (UW) ----
+    // Nearest expiry per ticker (0DTE for index tickers, next expiry for the rest, incl. my list).
+    // Ghost score = 60% size vs the biggest strike + 40% growth rank over the timeframe (same as the bot).
+    let z40On = pref("gexvex_ghost_sub", "GHOST") === "Z40";
+    let z40Ticker = pref("gexvex_z40_ticker", "SPY"), z40Mode = pref("gexvex_z40_mode", "GEX");
+    let z40Tf = pref("gexvex_z40_tf", "15m"), z40Fil = pref("gexvex_z40_fil", "STR5"), z40List = pref("gexvex_z40_list", "TOP");
+    const Z40_TFS = ["5m", "15m", "1h", "TODAY"], Z40_FILS = [["STR5", "±5 STRIKES"], ["USD10", "±$10"], ["TOPOI", "TOP OI"], ["CALLS", "CALLS"], ["PUTS", "PUTS"], ["ALL", "ALL"]];
+    function setZ40(k, v) {
+      if (k === "sub") { z40On = v === "Z40"; savePref("gexvex_ghost_sub", v); renderPills(); }
+      if (k === "mode") { z40Mode = v; savePref("gexvex_z40_mode", v); }
+      if (k === "tf") { z40Tf = v; savePref("gexvex_z40_tf", v); }
+      if (k === "fil") { z40Fil = v; savePref("gexvex_z40_fil", v); }
+      if (k === "list") { z40List = v; savePref("gexvex_z40_list", v); renderPills(); }
+      if (k === "ticker") { z40Ticker = v; savePref("gexvex_z40_ticker", v); renderPills(); }
+      renderView();
+    }
+    function z40Tickers() {
+      const z = liveData?.zero40;
+      if (!z) return ["SPY", "QQQ", "SPX", "NVDA", "TSLA", "AAPL", "SMH"];
+      return z40List === "MINE" ? (z.mine || []).filter(t => z.blocks?.[t]) : (z.order || []);
+    }
+    const kFmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n || 0);
+    function z40Rows(b, tf, mode) {
+      const n = b.k.length, lag = b.lag?.[tf], l10 = b.lag?.["10m"];
+      const pick = (src, i) => mode === "OI" ? null : Math.abs((mode === "GEX" ? src.g : src.v)[i]);
+      const cur = b.k.map((_, i) => mode === "OI" ? b.oi[i] : pick(b, i));
+      const prev = b.k.map((_, i) => mode === "OI" ? b.poi[i] : lag ? pick(lag, i) : null);
+      const top = Math.max(...cur, 0) || 1;
+      const gr = cur.map((c, i) => prev[i] === null ? 0 : (c - prev[i]) / Math.max(prev[i], top * 0.01));
+      const srt = [...gr].sort((a, c) => a - c);
+      const score = gr.map((g, i) => Math.round(100 * (0.6 * cur[i] / top + 0.4 * (srt.filter(x => x <= g).length / n))));
+      const sizeRank = arr => { const o = arr.map((v, i) => [v || 0, i]).sort((a, c) => c[0] - a[0]); const r = []; o.forEach(([, i], j) => r[i] = j + 1); return r; };
+      const rNow = sizeRank(cur), rThen = prev.every(v => v === null) ? null : sizeRank(prev);
+      const r10 = l10 && mode !== "OI" ? sizeRank(b.k.map((_, i) => pick(l10, i))) : null;
+      const below = b.k.map((k, i) => [k, cur[i]]).filter(([k]) => k < b.spot), above = b.k.map((k, i) => [k, cur[i]]).filter(([k]) => k > b.spot);
+      const strongest = side => side.length ? side.reduce((a, c) => c[1] > a[1] ? c : a)[0] : null;
+      const sB = strongest(below), sA = strongest(above);
+      return b.k.map((k, i) => {
+        const d = +(k - b.spot).toFixed(2), opp = d > 0 ? sB : sA;
+        const risk = opp === null ? null : Math.abs(b.spot - opp);
+        const mv = !rThen ? 0 : (rThen[i] > 25 || !prev[i]) && rNow[i] <= 25 ? "NEW" : rThen[i] - rNow[i];
+        const o = b.poi[i] ? Math.round(100 * (b.oi[i] - b.poi[i]) / b.poi[i]) : null;
+        const gp = Math.round(100 * gr[i]) || 0;  // || 0 turns -0 into 0
+        return { k, d, s: score[i], g: gp, v: gp, o, mv, rr: risk ? +(Math.abs(d) / risk).toFixed(1) : "—",
+                 lw: r10 ? r10[i] : null, pk: b.pk?.[mode]?.[i] || null, wk: kFmt(b.oi[i]), sz: cur[i] / top,
+                 flip: b.flip != null && (k - b.flip) * (b.spot - b.flip) < 0 };
+      }).sort((a, c) => c.s - a.s).map((r, j) => Object.assign(r, { rank: j + 1 }));
+    }
+    function z40Filter(rows, b) {
+      if (z40Fil === "USD10") return rows.filter(r => Math.abs(r.d) <= 10);
+      if (z40Fil === "CALLS") return rows.filter(r => r.d > 0);
+      if (z40Fil === "PUTS") return rows.filter(r => r.d < 0);
+      if (z40Fil === "TOPOI") { const ks = new Set(b.k.map((k, i) => [k, b.oi[i]]).sort((a, c) => c[1] - a[1]).slice(0, 10).map(x => x[0])); return rows.filter(r => ks.has(r.k)); }
+      if (z40Fil === "STR5") {
+        const lo = b.k.filter(k => k < b.spot).slice(-5), hi = b.k.filter(k => k >= b.spot).slice(0, 5), ks = new Set([...lo, ...hi]);
+        return rows.filter(r => ks.has(r.k));
+      }
+      return rows;
+    }
+    function z40Movers(z) {
+      const col = (lab, syms, on) => {
+        const hot = [];
+        (syms || []).forEach(sym => {
+          const b = z.blocks?.[sym]; if (!b) return;
+          const rows = z40Rows(b, z40Tf, z40Mode).slice(0, 25);
+          const best = rows.filter(r => r.mv === "NEW").sort((a, c) => c.s - a.s)[0] || rows.filter(r => r.mv > 0).sort((a, c) => c.mv - a.mv)[0];
+          if (best) hot.push({ sym, r: best, sc: best.mv === "NEW" ? 1000 + best.s : best.mv });
+        });
+        const li = hot.sort((a, c) => c.sc - a.sc).slice(0, 4).map(({ sym, r }) =>
+          `<div class="mvr" onclick="event.stopPropagation();setZ40('ticker','${sym}')"><b>${sym} ${r.k}</b>${r.mv === "NEW" ? `<span class="new">NEW</span>` : `<span class="u">▲${r.mv}</span>`}<i>№${r.rank}</i></div>`).join("");
+        return `<div class="g-mcol ${on ? "on" : ""}"><div class="mh">${lab}</div>${li || `<div class="mvx">no climbers yet</div>`}</div>`;
+      };
+      const g = z.groups || {};
+      return `<div class="g-movers">${col("INDEX 0DTE", g.INDEX)}${col("MY LIST ★", g.MINE, true)}${col("STOCKS", g.STOCKS)}</div>`;
+    }
+    function renderZ40() {
+      const z = liveData?.zero40;
+      if (!z || !z.blocks) return `<div class="empty-msg">The 0DTE 40 chart starts when the updated bot runs during market hours (Unusual Whales, every 2 min).</div>`;
+      const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
+      if (!z.blocks[z40Ticker]) z40Ticker = (z.order || [])[0];
+      const b = z.blocks[z40Ticker];
+      const movers = `<div class="section-head">⚡ 0DTE 40 · HOT MOVERS · ${z40Tf} · ALL TICKERS</div>
+        <div class="g-modes">${btn(z40List === "TOP", "setZ40('list','TOP')", `TOP ${(z.order || []).length} BY OI`)}${btn(z40List === "MINE", "setZ40('list','MINE')", "★MY LIST")}</div>
+        ${z40Movers(z)}
+        <div class="g-foot">Top movers per group on the ${z40Tf} ${z40Mode} chart: NEW debuts first, then the biggest climbs. Tap one, or a ticker in the bar above, to open its chart.</div>`;
+      if (!b) return movers + `<div class="empty-msg">No tickers yet.</div>`;
+      const wd = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+      const expLab = b.lab === "0DTE" ? "0DTE TODAY" : `NEXT EXPIRY ${wd(b.exp)} ${b.exp.slice(5)}`;
+      const rows = z40Rows(b, z40Tf, z40Mode), shown = z40Filter(rows, b);
+      const ready = z40Mode === "OI" || !!b.lag?.[z40Tf];
+      const aw = (cls, t, r, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${r ? v(r) : "—"}</div><div class="d">${r ? d(r) : "none yet"}</div></div>`;
+      const gain = rows.slice(0, 25).filter(r => r.g > 0).sort((a, c) => c.g - a.g)[0];
+      const deb = rows.slice(0, 25).find(r => r.mv === "NEW");
+      const no1 = rows[0];
+      const sc = z.score || {};
+      const far = ghostBands(z40Ticker, b.spot)[1];
+      return movers + `
+        <div class="section-head">🏆 0DTE 40 · ${z40Ticker} · ${expLab}</div>
+        <div class="g-modes">${["GEX", "VEX", "OI"].map(m => btn(m === z40Mode, `setZ40('mode','${m}')`, m)).join("")}</div>
+        <div class="g-tfs">${Z40_TFS.map(t => btn(t === z40Tf, `setZ40('tf','${t}')`, t)).join("")}</div>
+        <div class="g-sub"><span class="g-chip ${b.gamma === "+" ? "pg" : "ng"}">${b.gamma}γ</span>${b.flip ? `<span class="g-chip fl">flip ${b.flip} ${b.spot >= b.flip ? "▼" : "▲"}</span>` : ""}<span>spot ${b.spot} · king ${b.king} · ${z.updated_at || ""}</span></div>
+        <div class="g-aw">${aw("gold", `№1 · ${z40Tf}`, no1, r => `${r.k} ♛`, r => `${typeof r.mv === "number" && r.mv ? (r.mv > 0 ? "▲" : "▼") + Math.abs(r.mv) : r.mv === "NEW" ? "new" : "held"} · ${gMoney(r.d)}`)}${aw("hot", "GREATEST GAINER", gain, r => `${r.k} ▲`, r => `${gPct(r.g)} · OI ${gPct(r.o)}`)}${aw("deb", "HOT DEBUT", deb, r => `${r.k} NEW`, r => `entered at №${r.rank} · ${gMoney(r.d)}`)}</div>
+        <div class="g-fil">${Z40_FILS.map(([k, l]) => btn(k === z40Fil, `setZ40('fil','${k}')`, l)).join("")}</div>
+        ${ready ? "" : `<div class="g-foot">The ${z40Tf} comparison needs an earlier snapshot, so rows are ranked mostly by size for now. 5m fills in after 5 min, 15m after 15, 1h after an hour.</div>`}
+        <div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI</span><span>R:R</span><span>10m</span><span>PK</span><span>OI</span></div>
+        ${shown.map(r => ghostRow(r, Math.abs(r.d) > far)).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}
+        <div class="g-foot">${b.lab === "0DTE" ? "Today's 0DTE expiry." : `${z40Ticker} has no 0DTE today: next expiry ${b.exp}.`} UW maps every 2 min. MOVE and 10m = size rank change; PK = best 15m rank today; R:R = distance to the node ÷ distance to the biggest node on the other side of spot.
+        Scorecard: the 15m №1 strike was touched by the close ${sc.hit ?? 0}/${sc.n ?? 0} times vs ${sc.base ?? 0}/${sc.n ?? 0} for the mirror strike (same distance, other side)${sc.today ? `, ${sc.today} open today` : ""}.</div>`;
+    }
     function renderGhost() {
+      const sw = `<div class="g-modes"><button class="${z40On ? "" : "on"}" onclick="setZ40('sub','GHOST')">GHOST 25 · ALL EXPIRY</button><button class="${z40On ? "on" : ""}" onclick="setZ40('sub','Z40')">⚡ 0DTE 40</button></div>`;
+      return sw + (z40On ? renderZ40() : renderGhostMain());
+    }
+    function renderGhostMain() {
       fetchGhost();
       if (!ghostData) return `<div class="empty-msg">${ghostErr ? (ghostErr === "no GHOST file yet" ? "The GHOST chart starts when the updated bot runs during market hours." : "GHOST fetch error: " + ghostErr) : "Loading the GHOST chart..."}</div>`;
       const base = ghostBlocks[ghostTicker];
@@ -3036,7 +3154,7 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.30 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.31 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
