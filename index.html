@@ -496,7 +496,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.26</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.27</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -1051,7 +1051,8 @@
 
     // ---- Talon-style setup cards and their scorecard (bot grades every card; nothing here alerts) ----
     const SETUP_NAMES = { KING_PATH: "Gatekeeper → king", RANGE_FADE: "Range edge fade", RUG_FADE: "Rug fade",
-                          REV_RUG: "Reverse rug", POP_RUN: "Pop run", TALON: "Weekly Talon card" };
+                          REV_RUG: "Reverse rug", POP_RUN: "Pop run", TALON: "Weekly Talon card",
+                          KING_RECLAIM: "King overshoot reclaim", KING_RECLAIM_VEL: "King reclaim + velocity" };
     function setupCard(c) {
       const up = c.direction === "up";
       const tl = (c.targets || []).map((t, i) => i === 0 ? `<b>${t}</b>` : t).join(' → ');
@@ -3003,7 +3004,7 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.26 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.27 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
