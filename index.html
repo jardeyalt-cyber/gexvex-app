@@ -496,7 +496,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.27</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.28</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -1100,7 +1100,7 @@
       } catch (e) { claudeErr = e.message || String(e); }
       if (activeTab === "claude") document.getElementById("viewContainer").innerHTML = renderClaude();
     }
-    function claudeCallCard(c) {
+    function claudeCallCard(c, k) {
       const dir = (c.dir || "").toUpperCase();
       const col = dir === "LONG" ? "#4ade80" : dir === "SHORT" ? "#fb7185" : "#64748b";
       const arrow = dir === "LONG" ? "▲" : dir === "SHORT" ? "▼" : "■";
@@ -1110,6 +1110,7 @@
         <div class="sh"><b style="color:${col}">${c.sym || ""} ${arrow}</b><span>${dir === "NONE" || !dir ? "No trade" : dir}</span>${c.play ? `<span class="heat-tag">${playName(c.play)}</span>` : ""}<span class="st ${st}">${st}${c.conf ? " · " + c.conf : ""}</span></div>
         ${dir && dir !== "NONE" ? `<div>Entry <b>${f(c.entry)}</b> · invalid <b>${f(c.invalid)}</b> · target <b>${f(c.target)}</b>${c.rr ? " · R:R " + c.rr : ""}${c.expiry ? " · by " + c.expiry : ""}</div>` : ""}
         ${c.contract ? `<div>Contract <b>${c.contract}</b>${c.mid ? " · mid $" + c.mid : ""}${c.opt_stop ? " · stop $" + c.opt_stop : ""}${c.opt_target ? " · target $" + c.opt_target : ""}${c.delta ? " · Δ" + c.delta : ""}</div>` : ""}
+        <div class="muted">Posted ${c.posted || ((k && k.time) || "").split(" ·")[0] || "—"}${c.status_at ? ` · ${st} at ${c.status_at}` : ""}</div>
         ${c.flow ? `<div class="why">Flow: ${c.flow}</div>` : ""}
         ${c.rule ? `<div class="why">${c.rule}</div>` : ""}
         ${c.result ? `<div><b>Result:</b> ${c.result}</div>` : ""}
@@ -1133,7 +1134,7 @@
           </tbody></table></div>` : "";
         const checks = (d.checkins || []).slice().reverse().map(k => `<div class="cl-check">
             <div class="ct">${k.time || ""}</div>${k.note ? `<div class="cn">${k.note}</div>` : ""}
-            <div class="setups" style="padding:0">${(k.calls || []).filter(keep).map(claudeCallCard).join("")}</div></div>`).join("");
+            <div class="setups" style="padding:0">${(k.calls || []).filter(keep).map(c => claudeCallCard(c, k)).join("")}</div></div>`).join("");
         return `<div class="section-head">${d.date}<span class="sub">${d.title || ""}</span></div>` + score + checks;
       }).join("");
     }
@@ -3004,7 +3005,7 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.27 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.28 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
