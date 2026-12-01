@@ -142,6 +142,10 @@
     .lvl-sig { color: #94a3b8; }
     .heat-tag.extreme { color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.5); }
     .roll { font-size: 9px; font-weight: 700; }
+    .vc { background: var(--panel); border-bottom: 1px solid var(--border); padding: 4px 10px 6px; font-size: 11px; }
+    .vc-h { font-weight: 700; letter-spacing: .04em; color: #a5b4fc; display: flex; justify-content: space-between; }
+    .vc-r { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.7; }
+    .vc-r span:first-child { color: var(--muted); }
     .levels-bar { padding: 4px 10px 6px; background: var(--panel); border-bottom: 1px solid var(--border); font-size: 10px; color: var(--muted); white-space: nowrap; overflow-x: auto; }
     .lvl-flip { color: #38bdf8; }
     .lvl-em { color: #a78bfa; }
@@ -496,7 +500,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.28</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.29</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -961,6 +965,30 @@
       if (!t.grade) return `<span class="muted" style="font-size:9px;" title="SPX ${t.maps.SPX || '—'} · SPY ${t.maps.SPY || '—'} · QQQ ${t.maps.QQQ || '—'}">TRINITY —</span>`;
       const bear = t.bias === "bear";
       return `<span class="heat-tag grade${t.grade}${bear ? ' bear' : ''}" title="SPX ${t.maps.SPX} · SPY ${t.maps.SPY} · QQQ ${t.maps.QQQ}">TRINITY ${t.grade} ${bear ? '▼' : '▲'}</span>`;
+    }
+
+    // VIX crush pane (bot vix_crush.py): VIX-equivalent from UW SPY 30-day IV, projected range,
+    // crush odds from frozen 1990-2026 base rates, live scorer.
+    function renderVixCrush() {
+      const v = liveData && liveData.vix_crush;
+      if (!v) return "";
+      if (!v.ok) return `<div class="vc"><div class="vc-h">VIX CRUSH<span>${v.why || "waiting"}</span></div></div>`;
+      const pct = x => x == null ? "—" : Math.round(100 * x) + "%";
+      const p = v.proj || [], lab = ["1d", "5d", `To exp ${String(v.expiry || "").slice(5)}`];
+      const rng = q => q ? `<b>${q.mid.toFixed(2)}</b> (${q.lo != null ? q.lo.toFixed(1) : "—"}–${q.hi != null ? q.hi.toFixed(1) : "—"})` : "—";
+      const o = v.odds || {}, o1 = o["1"] || {}, o5 = o["5"] || {}, o20 = o["20"] || {};
+      const term = v.term == null ? "—" : `${v.term < 1 ? "Contango" : "Backwardation"} ${v.term.toFixed(2)}`;
+      const sc = (v.score || {})["1d"], sc5 = (v.score || {})["5d"];
+      const score = sc ? `band ${pct(sc.band_cover)} (aim 80%) · MAE ${sc.mae} vs ${sc.mae_no_change}${sc.brier != null ? ` · Brier ${sc.brier} vs ${sc.brier_base}` : ""} · n ${sc.n}${sc5 ? ` · 5d n ${sc5.n}` : ""}`
+        : "collecting (first score after 2 sessions)";
+      return `<div class="vc">
+        <div class="vc-h">VIX CRUSH<span>VIX-eq ${v.vix.toFixed(2)} · UW</span></div>
+        <div class="vc-r"><span>Regime</span><span>${term} · VVIX-iv ${pct(v.vvix_pct)} · ${v.oe_minus_1 ? "<b>OE−1</b>" : "OE−" + v.to_expiry_days}${(v.events || []).length ? " · " + v.events.join("/") + " next" : ""}</span></div>
+        ${p.map((q, i) => `<div class="vc-r"><span>${lab[i]}</span><span>${rng(q)}</span></div>`).join("")}
+        <div class="vc-r"><span>Crush odds</span><span>1d <b>${pct(o1.p_down)}</b> · 5d <b>${pct(o5.p_down)}</b> · 20d ${pct(o20.p_down)} <span class="muted">(${v.basis}, n ${o1.n || 0})</span></span></div>
+        ${(v.active || []).length ? `<div class="vc-r"><span>Active</span><span>${v.active.join(" · ")}</span></div>` : ""}
+        <div class="vc-r"><span>Score</span><span class="muted">${score}</span></div>
+      </div>`;
     }
 
     function renderZeroDte(sym) {
@@ -2421,7 +2449,7 @@
       box.classList.toggle("map-hidden", activeTab === "0dte" && !paneOpen.map);
       box.classList.toggle("tab-scan", activeTab === "7dte");
       if (activeTab === "0dte") {
-        const mapHtml = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
+        const mapHtml = zeroView === "TRINITY" ? renderTrinity() : (zeroView === "VIX" ? renderVixCrush() : "") + renderZeroDte(zeroView);
         if (!chartTicker) {
           box.innerHTML = mapHtml + `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`;
         } else if (chartObj && chartObj.key === `${chartTicker}|${chartTf}` && document.getElementById("chartBox") && document.getElementById("zeroWrap") && document.getElementById("flowWrap")) {
@@ -3005,7 +3033,7 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.28 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.29 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
