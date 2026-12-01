@@ -500,7 +500,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.29</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.30</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -974,18 +974,21 @@
       if (!v) return "";
       if (!v.ok) return `<div class="vc"><div class="vc-h">VIX CRUSH<span>${v.why || "waiting"}</span></div></div>`;
       const pct = x => x == null ? "—" : Math.round(100 * x) + "%";
-      const p = v.proj || [], lab = ["1d", "5d", `To exp ${String(v.expiry || "").slice(5)}`];
+      const p = v.proj || [];
+      const lab = q => q.exp ? `${q.h}d · VIX exp ${String(v.expiry || "").slice(5)}` : `${q.h}d`;
       const rng = q => q ? `<b>${q.mid.toFixed(2)}</b> (${q.lo != null ? q.lo.toFixed(1) : "—"}–${q.hi != null ? q.hi.toFixed(1) : "—"})` : "—";
-      const o = v.odds || {}, o1 = o["1"] || {}, o5 = o["5"] || {}, o20 = o["20"] || {};
+      const o = v.odds || {}, o1 = o["1"] || {};
+      const odds = ["1", "3", "5", "7"].filter(h => o[h]).map(h => `${h}d <b>${pct(o[h].p_down)}</b>`).join(" · ");
       const term = v.term == null ? "—" : `${v.term < 1 ? "Contango" : "Backwardation"} ${v.term.toFixed(2)}`;
       const sc = (v.score || {})["1d"], sc5 = (v.score || {})["5d"];
-      const score = sc ? `band ${pct(sc.band_cover)} (aim 80%) · MAE ${sc.mae} vs ${sc.mae_no_change}${sc.brier != null ? ` · Brier ${sc.brier} vs ${sc.brier_base}` : ""} · n ${sc.n}${sc5 ? ` · 5d n ${sc5.n}` : ""}`
+      const score = sc ? `1d band ${pct(sc.band_cover)} (aim 80%) · MAE ${sc.mae} vs ${sc.mae_no_change}${sc.brier != null ? ` · Brier ${sc.brier} vs ${sc.brier_base}` : ""} · n ${sc.n}${sc5 ? ` · 5d n ${sc5.n}` : ""}`
         : "collecting (first score after 2 sessions)";
       return `<div class="vc">
         <div class="vc-h">VIX CRUSH<span>VIX-eq ${v.vix.toFixed(2)} · UW</span></div>
         <div class="vc-r"><span>Regime</span><span>${term} · VVIX-iv ${pct(v.vvix_pct)} · ${v.oe_minus_1 ? "<b>OE−1</b>" : "OE−" + v.to_expiry_days}${(v.events || []).length ? " · " + v.events.join("/") + " next" : ""}</span></div>
-        ${p.map((q, i) => `<div class="vc-r"><span>${lab[i]}</span><span>${rng(q)}</span></div>`).join("")}
-        <div class="vc-r"><span>Crush odds</span><span>1d <b>${pct(o1.p_down)}</b> · 5d <b>${pct(o5.p_down)}</b> · 20d ${pct(o20.p_down)} <span class="muted">(${v.basis}, n ${o1.n || 0})</span></span></div>
+        ${p.map(q => `<div class="vc-r"><span>${lab(q)}</span><span>${rng(q)}</span></div>`).join("")}
+        <div class="vc-r"><span>Crush odds</span><span>${odds || "—"}</span></div>
+        <div class="vc-r"><span>Basis</span><span class="muted">${v.basis} · n ${o1.n || 0}</span></div>
         ${(v.active || []).length ? `<div class="vc-r"><span>Active</span><span>${v.active.join(" · ")}</span></div>` : ""}
         <div class="vc-r"><span>Score</span><span class="muted">${score}</span></div>
       </div>`;
@@ -3033,7 +3036,7 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.29 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.30 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
