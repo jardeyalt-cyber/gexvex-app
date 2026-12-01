@@ -1,6 +1,6 @@
 {
- "updated": "Tue 2026-12-01 11:10 AM ET",
- "next": "Tue 2026-12-01 3:00 PM ET (EOD ROLLDOWN)",
+ "updated": "Tue 2026-12-01 10:15 AM ET",
+ "next": "Tue 2026-12-01 10:20 AM ET (10AM TREND, running late)",
  "days": [
   {
    "date": "2026-11-30",
@@ -481,7 +481,7 @@
    "checkins": [
     {
      "time": "Note",
-     "note": "9:20 and 10:00 check-ins were missed: the test moved to the new Claude account today. Restarts at 3:00 PM EOD; 4:20 grades today plus Monday's open 2DAY/SWING calls.",
+     "note": "9:20 PREMARKET was missed: the test moved to the new Claude account this morning. 10 AM trend runs late (~10:20); 3:00 EOD and 4:20 grading as usual.",
      "calls": []
     }
    ]
