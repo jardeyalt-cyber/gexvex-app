@@ -1,6 +1,6 @@
 {
- "updated": "Mon 2026-11-30 4:30 PM ET",
- "next": "Tue 2026-12-01 9:20 AM ET (PREMARKET)",
+ "updated": "Tue 2026-12-01 11:10 AM ET",
+ "next": "Tue 2026-12-01 3:00 PM ET (EOD ROLLDOWN)",
  "days": [
   {
    "date": "2026-11-30",
@@ -474,6 +474,17 @@
      }
     ]
    }
+  },
+  {
+   "date": "2026-12-01",
+   "title": "Test week day 2 · SPY / SPX / QQQ",
+   "checkins": [
+    {
+     "time": "Note",
+     "note": "9:20 and 10:00 check-ins were missed: the test moved to the new Claude account today. Restarts at 3:00 PM EOD; 4:20 grades today plus Monday's open 2DAY/SWING calls.",
+     "calls": []
+    }
+   ]
   }
  ]
 }
