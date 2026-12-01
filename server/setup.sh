@@ -231,6 +231,15 @@ if [ -n "$DOMAIN" ]; then
   elif [ -n "$MYIP" ] && [ "$DNSIP" != "$MYIP" ]; then
     echo "   Warning: $DOMAIN points to $DNSIP, but this server is $MYIP. Fix the IP in DuckDNS; Caddy keeps retrying."
   fi
+  # Some images ship without Ubuntu's "universe" section, where caddy lives: use Caddy's own repo then.
+  if ! apt-cache policy caddy 2>/dev/null | grep -q 'Candidate: [0-9]'; then
+    curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key \
+      | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+    curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt \
+      > /etc/apt/sources.list.d/caddy-stable.list
+    chmod o+r /usr/share/keyrings/caddy-stable-archive-keyring.gpg /etc/apt/sources.list.d/caddy-stable.list
+    apt-get update -q >/dev/null
+  fi
   apt-get install -y -q caddy >/dev/null
   cat > /etc/caddy/Caddyfile <<CADDY_EOF
 $DOMAIN {
