@@ -1,6 +1,6 @@
 {
- "updated": "Tue 2026-12-01 10:38 AM ET",
- "next": "Tue 2026-12-01 3:00 PM ET (EOD ROLLDOWN)",
+ "updated": "Tue 2026-12-01 3:14 PM ET",
+ "next": "Tue 2026-12-01 4:20 PM ET (GRADE)",
  "days": [
   {
    "date": "2026-11-30",
@@ -498,13 +498,14 @@
        "rule": "UW map: spot 736.6 over flip 734.59 and king 735 (+$311M). 737 (+$243M *) is the next node, then 740 (+$300M *, VEX king) with 738-741 all positive. +γ pin regime, so expect magnet behavior; 735 king is a pin that can hold price 735-737. Trinity B bull but SPY map neutral. Needs acceptance over 737. Est. contract ~$3.29 at trigger.",
        "conf": "2/5",
        "play": "10AM",
-       "status": "OPEN",
+       "status": "HIT",
        "contract": "SPY261202C00737000 (Wed 12/2)",
        "mid": "3.07 (3.05/3.08)",
        "delta": "0.49",
        "opt_stop": "2.50",
        "opt_target": "4.06 / 4.99",
-       "flow": "Tradytics SPY+QQQ net premium since the open is flat (~+$0.0M) and net delta -$360M, but the last 15 min (10:25-10:40) flipped to +$1.05B net delta as price reclaimed. SPY 0DTE 735-737 strikes: calls sold, puts bought (net about -$4.5M). Mixed: recent net delta confirms long, 0DTE strike flow is against."
+       "flow": "Tradytics SPY+QQQ net premium since the open is flat (~+$0.0M) and net delta -$360M, but the last 15 min (10:25-10:40) flipped to +$1.05B net delta as price reclaimed. SPY 0DTE 735-737 strikes: calls sold, puts bought (net about -$4.5M). Mixed: recent net delta confirms long, 0DTE strike flow is against.",
+       "result": "3:00 check: triggered ~10:40 ET over 737.10, T1 738.5 hit 10:45-11:00 ET (high 739.50), invalid 735.4 never hit after trigger (low 737.21). T2 740 not reached (HOD 739.63). 737C 3.07 -> 3.90 now (+27%)."
       },
       {
        "sym": "QQQ",
@@ -516,13 +517,14 @@
        "rule": "UW map: spot 663.4 just under flip 664.0 in −γ trend, so a flip reclaim should carry. King 665 (+$268M) is the first stop, then 668 (+$120M *) and VEX king 670. Below, 662/660 are positive support and 659 is the put wall. Trinity QQQ bull. Est. contract ~$4.04 at trigger.",
        "conf": "3/5",
        "play": "10AM",
-       "status": "OPEN",
+       "status": "HIT",
        "contract": "QQQ261202C00665000 (Wed 12/2)",
        "mid": "3.81 (3.79/3.82)",
        "delta": "0.46",
        "opt_stop": "3.16",
        "opt_target": "5.25 / 6.07",
-       "flow": "Tradytics SPY+QQQ net premium since the open is flat (~+$0.0M) and net delta -$360M, but the last 15 min (10:25-10:40) flipped to +$1.05B net delta as price reclaimed. SPY 0DTE 735-737 strikes: calls sold, puts bought (net about -$4.5M). Recent 15m net delta confirms long; since-open totals are flat."
+       "flow": "Tradytics SPY+QQQ net premium since the open is flat (~+$0.0M) and net delta -$360M, but the last 15 min (10:25-10:40) flipped to +$1.05B net delta as price reclaimed. SPY 0DTE 735-737 strikes: calls sold, puts bought (net about -$4.5M). Recent 15m net delta confirms long; since-open totals are flat.",
+       "result": "3:00 check: triggered ~10:40 ET over 664.30, T1 666.6 by 11:00 ET (high 667.93), T2 668 at 11:45-12:00 ET (668.39); invalid 662.3 never hit after trigger (low 665.06). Now 669.6. 665C 3.81 -> 6.52 now (+71%)."
       },
       {
        "sym": "SPX",
@@ -534,13 +536,74 @@
        "rule": "UW map: spot 7380 on the flip 7378.41, +γ pin. King 7400 is huge (+$1.52B, also VEX king) and 7405 (+$802M *) next to it, so 7400 is the magnet; 7420 (+$548M) above. Put wall 7350, 7340 (−$626M) below. Trinity band up to 7400. Est. contract ~$31.0 at trigger.",
        "conf": "3/5",
        "play": "10AM",
-       "status": "OPEN",
+       "status": "HIT",
        "contract": "SPXW261202C07390000 (Wed 12/2)",
        "mid": "28.45 (28.30/28.60)",
        "delta": "0.46",
        "opt_stop": "23.0",
        "opt_target": "38.3 / 50.4",
-       "flow": "Tradytics SPY+QQQ net premium since the open is flat (~+$0.0M) and net delta -$360M, but the last 15 min (10:25-10:40) flipped to +$1.05B net delta as price reclaimed. SPY 0DTE 735-737 strikes: calls sold, puts bought (net about -$4.5M). Mixed, leaning confirm (recent delta positive)."
+       "flow": "Tradytics SPY+QQQ net premium since the open is flat (~+$0.0M) and net delta -$360M, but the last 15 min (10:25-10:40) flipped to +$1.05B net delta as price reclaimed. SPY 0DTE 735-737 strikes: calls sold, puts bought (net about -$4.5M). Mixed, leaning confirm (recent delta positive).",
+       "result": "3:00 check: triggered ~10:40 ET over 7386, T1 7400 by 11:00 ET (high 7411.30); invalid 7368 never hit (low 7368.18 was before trigger, 7387.16 after). T2 7420 not reached (HOD 7412.22). 7390C 28.45 -> 35.20 now (+24%)."
+      }
+     ]
+    },
+    {
+     "time": "3:00 PM ET · EOD ROLLDOWN",
+     "note": "Live UW 0DTE maps at 3:09:30 ET (age_sec 22): all three in a +gamma PIN sitting on their kings. SPY 739.2 (king/call wall/VEX king 740 +$1.07B just above, 739 +$682M, put wall 737, flip 736.09), SPX 7407.4 (king 7400 +$4.62B just below, 7405 +$3.18B FAST GAIN, 7410-7420 +$1.4-1.7B above), QQQ 669.6 (king and both walls at 670 +$585M, VEX king 668). No roll-down: the king strikes are still building on 1h (SPY 740 +27%, SPX 7400 +31%, QQQ 670 +45%) while strikes 1%+ away are decaying, so expect a pin into 4:00. Air pockets only on a break: SPY under 734 (negative GEX to 726), QQQ under 664 (thin to 659), SPX under 7370 flip. Trinity bear but agree 1 (SPX bear, SPY+QQQ bull), band SPX 7390-7405: the maps conflict around 7400-7415, so only SPY gets a small long to the 740 magnet; QQQ and SPX are pin no-trades (B5). Today's 10AM longs all hit (SPY T1, QQQ T2, SPX T1). Day-1 2DAY shorts (SPY <731.5, QQQ <657) never triggered and price is above both invalids (735.5 / 661); graded Wed close. Graded at 4:00 close.",
+     "calls": [
+      {
+       "sym": "SPY",
+       "dir": "LONG",
+       "entry": "739.25 (hold over 739 node)",
+       "invalid": 738.4,
+       "target": "740 then 741",
+       "rr": "0.9 / 2.1",
+       "rule": "King/call wall/VEX king 740 (+$1.07B, crown) is 0.8 above spot in a +gamma pin and still building (+27% 1h); 739 (+$682M) under spot is the floor; 741/742 (+$303M/+$204M) next. Magnet pull into 4:00 (B3). Small size: trinity agree 1 and SPX king 7400 sits below (B2). Invalid = lose 738.4 (back under 739/738 nodes toward SPX 7400 equivalent).",
+       "conf": "2/5",
+       "play": "EOD",
+       "status": "OPEN",
+       "contract": "SPY261202C00740000 (Wed 12/2)",
+       "mid": "2.10 (2.09/2.11)",
+       "delta": "0.46",
+       "opt_stop": "1.70",
+       "opt_target": "2.45 / 3.00",
+       "flow": "Tradytics SPY+QQQ since open: net premium +$31.8M, net delta +$3.74B; last 2 hours +$3.6M / +$2.81B delta (bullish). Confirms the long."
+      },
+      {
+       "sym": "QQQ",
+       "dir": "NONE",
+       "entry": "pin 669-671",
+       "invalid": "",
+       "target": "close 669-671",
+       "rr": "",
+       "rule": "King, call wall and put wall all at 670 (+$585M, +45% 1h) with spot 669.6 on it; 668 VEX king and 672 (+$175M) bracket it. Pure pin, no edge (B5). Only a loss of 667 would open the 665/664 air pocket.",
+       "conf": "",
+       "play": "EOD",
+       "status": "PASS",
+       "contract": "",
+       "mid": "",
+       "delta": "",
+       "opt_stop": "",
+       "opt_target": "",
+       "flow": "Tradytics SPY+QQQ since open: net premium +$31.8M, net delta +$3.74B; last 2 hours +$3.6M / +$2.81B delta (bullish). Leans up, but price is already on the king."
+      },
+      {
+       "sym": "SPX",
+       "dir": "NONE",
+       "entry": "pin 7400-7412",
+       "invalid": "",
+       "target": "close 7400-7412",
+       "rr": "",
+       "rule": "King 7400 (+$4.62B, VEX king) 7 below and 7405 (+$3.18B, FAST GAIN) under spot, with 7410-7420 (+$1.4-1.7B) above: positive gamma on both sides, so pin 7400-7412 (B5). Map/trinity lean down to 7400 conflicts with SPY's 740 magnet and bullish flow: no trade.",
+       "conf": "",
+       "play": "EOD",
+       "status": "PASS",
+       "contract": "",
+       "mid": "",
+       "delta": "",
+       "opt_stop": "",
+       "opt_target": "",
+       "flow": "Tradytics SPY+QQQ since open: net premium +$31.8M, net delta +$3.74B; last 2 hours +$3.6M / +$2.81B delta (bullish). Against the map's down lean."
       }
      ]
     }
