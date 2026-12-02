@@ -513,7 +513,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.37</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.38</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -762,7 +762,7 @@
     }
 
     function setTab(tab) {
-      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.37; its net flow lives in TERMINAL › FLOW
+      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.38; its net flow lives in TERMINAL › FLOW
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
       ["0dte", "7dte", "weekly", "ghost", "claude"].forEach(t => {
@@ -1752,7 +1752,7 @@
     // phone has seen today (one every 30s while the app is open), kept in localStorage per
     // trading day. Lines: GEX king and flip over time (step lines), plus the current call
     // wall, put wall, all-expiry magnet and expected move as horizontal lines.
-    const CHART_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "TSLA", "AAPL", "NVDA"];
+    const CHART_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA"];  // VIX: candles from its spot; no king/flip until its map has rows
     const CHART_LIB = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
     const CHART_KEEP_DAYS = 3;
     // The chart sits on top of the 0DTE map and follows its ticker (Trinity shows SPY; VIX has no chart).
@@ -1850,7 +1850,7 @@
       local.forEach(r => { if (!byT.has(r.t)) byT.set(r.t, r); });
       const samples = [...byT.values()].sort((a, b) => a.t - b.t);
       // a flip or king more than 3% from price is a bad print (or no flip in range): leave it out
-      const near = (v, p) => v && Math.abs(v / p - 1) <= 0.03 ? v : null;
+      const tol = sym === "VIX" ? 0.15 : 0.03, near = (v, p) => v && Math.abs(v / p - 1) <= tol ? v : null;  // VIX strikes sit far apart in %
       const bars = [], king = [], flip = [];
       samples.forEach(s => {
         s = { ...s, k: near(s.k, s.p), f: near(s.f, s.p) };
@@ -2543,7 +2543,7 @@
       }
       const S = chartSeries(sym);
       const L = chartLevels(sym);
-      chartObj.keepVisible = [L.cw, L.pw, L.magnet].filter(v => v && L.spot && Math.abs(v / L.spot - 1) <= 0.015);  // far levels would squash the candles
+      chartObj.keepVisible = [L.cw, L.pw, L.magnet].filter(v => v && L.spot && Math.abs(v / L.spot - 1) <= (sym === "VIX" ? 0.1 : 0.015));  // far levels would squash the candles
       chartObj.candles.setData(S.bars);
       chartObj.king.setData(S.king);
       chartObj.flip.setData(S.flip);
@@ -3463,7 +3463,7 @@
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
           "Untick a panel to remove it from that tab. Removed panels aren't drawn at all; tick to bring them back.")}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW + PANELS</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.37 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.38 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
