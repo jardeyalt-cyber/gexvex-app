@@ -479,6 +479,8 @@
     .g-bar s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 7.5px; color: #cbd5e1; }
     .g-row .rr { text-align: center; font-size: 9px; font-weight: 700; color: #cbd5e1; } .g-row .rr.hi { color: #4ade80; }
     .g-row .c { text-align: center; color: #cbd5e1; font-size: 9px; }
+    .z40l .g-hdr, .z40l .g-row { grid-template-columns: 17px 28px 44px 1fr 24px 15px 27px 22px; }
+    .z40l .g-row .c b { font-size: 8.5px; letter-spacing: -.3px; }
     .g-more { display: block; width: 100%; text-align: center; font: inherit; font-size: 10px; font-weight: 800; color: var(--yellow); padding: 9px; background: none; border: 0; border-bottom: 1px solid #111827; cursor: pointer; }
     .g-drop { font-size: 9px; color: var(--muted); padding: 4px 10px; } .g-drop b { color: #cbd5e1; }
     .g-hid { margin: 2px 10px 6px; font-size: 9px; color: var(--muted); border-left: 2px solid #334155; padding: 2px 6px; } .g-hid b { color: #cbd5e1; }
@@ -500,7 +502,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.32</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.33</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -2648,7 +2650,7 @@
         return true;
       });
     }
-    function ghostRow(r, far) {
+    function ghostRow(r, far, attrs = "") {
       const mv = r.mv === "NEW" ? `<span class="mv new">NEW</span>` : r.mv === "RE" ? `<span class="mv re">RE</span>`
         : r.mv > 0 ? `<span class="mv u">▲${r.mv}</span>` : r.mv < 0 ? `<span class="mv d">▼${-r.mv}</span>` : `<span class="mv s">=</span>`;
       const s = r.s === null || r.s === undefined ? null : r.s;
@@ -2656,12 +2658,12 @@
       const [cr, cg, cb] = viridis(0.15 + 0.8 * (w / 100));
       const pk = r.pk && r.pk < r.rank ? `<u style="left:${Math.max(2, 100 - (r.pk - 1) * 4)}%"></u>` : "";
       const sub = s === null ? `size ${Math.round(100 * r.sz)}% of king` : `${gPct(ghostMode === "VEX" ? r.v : r.g)} · OI ${gPct(r.o)}`;
-      return `<div class="g-row ${r.rank === 1 ? "one" : ""}">
+      return `<div class="g-row ${r.rank === 1 ? "one" : ""}" ${attrs}>
         <span class="rk">${r.rank}</span>${mv}${r.bullet ? "" : ""}
         <span class="k ${far ? "far" : ""}"><span class="fd ${r.flip ? "" : "off"}"></span>${r.k}${r.bullet ? ` <span style="color:var(--yellow)">●</span>` : ""}${r.x > 1 ? ` <span style="color:var(--yellow);font-weight:700;font-size:10px">×${r.x}</span>` : ""}<small>${gMoney(r.d)}</small></span>
         <span class="g-bar"><i style="width:${w}%;background:linear-gradient(90deg,#3b528b,rgb(${cr},${cg},${cb}))"></i>${pk}<em>${s === null ? "" : s}</em><s>${sub}</s></span>
         <span class="rr ${r.rr >= 3 ? "hi" : ""}">${r.rr}</span>
-        <span class="c">${r.lw || "—"}</span><span class="c">${r.pk || "—"}</span><span class="c">${r.wk || 1}</span></div>`;
+        <span class="c">${r.lw || "—"}</span><span class="c">${r.ramp ? `<b style="color:var(--yellow)">${r.ramp.t}</b>` : r.pk || "—"}</span><span class="c">${r.wk || 1}</span></div>`;
     }
     function ghostNote(n) {
       const ln = (lab, txt, cls = "") => txt ? `<div class="ln"><b class="${cls}">${lab}</b><span>${txt}</span></div>` : "";
@@ -2802,6 +2804,7 @@
       const g = sum("g"), net = g.reduce((a, c) => a + c, 0);
       return { ...exps[0], exp: "ALL", lab: "ALL", k: ks, g, v: sum("v"), oi: sum("oi"), poi: sum("poi"), lag,
                x: ks.map(k => Math.max(0, ...exps.map(e => at(e, e.x || [], k)))), pk: {},
+               ramp: ks.map(k => exps.map(e => { const i = e.k.indexOf(k); return i < 0 ? null : e.ramp?.[i]; }).filter(Boolean).sort((a, c) => a.t < c.t ? -1 : 1)[0] || null),
                king: ks[g.reduce((bi, c, i) => Math.abs(c) > Math.abs(g[bi]) ? i : bi, 0)], flip: null, gamma: net >= 0 ? "+" : "-" };
     }
     function z40Blk(sym) {
@@ -2832,7 +2835,7 @@
         const o = b.poi[i] ? Math.round(100 * (b.oi[i] - b.poi[i]) / b.poi[i]) : null;
         const gp = Math.round(100 * gr[i]) || 0;  // || 0 turns -0 into 0
         return { k, d, s: score[i], g: gp, v: gp, o, mv, x: b.x?.[i] || 0, rr: risk ? +(Math.abs(d) / risk).toFixed(1) : "—",
-                 lw: r10 ? r10[i] : null, pk: b.pk?.[mode]?.[i] || null, wk: kFmt(b.oi[i]), sz: cur[i] / top,
+                 lw: r10 ? r10[i] : null, pk: b.pk?.[mode]?.[i] || null, ramp: b.ramp?.[i] || null, wk: kFmt(b.oi[i]), sz: cur[i] / top,
                  flip: b.flip != null && (k - b.flip) * (b.spot - b.flip) < 0 };
       }).sort((a, c) => c.s - a.s).map((r, j) => Object.assign(r, { rank: j + 1 }));
     }
@@ -2862,6 +2865,143 @@
       };
       const g = z.groups || {};
       return `<div class="g-movers">${col("INDEX 0DTE", g.INDEX)}${col("MY LIST ★", g.MINE, true)}${col("STOCKS", g.STOCKS)}</div>`;
+    }
+    // ---- RAMP TIMELINE (bot ramp_tracker.py, live API /api/ghost_series): tap a 0DTE 40 row to open ----
+    // Ramp = the strike's 5-min volume hits 3x its normal AND its GEX grows 5%+ within 15 min (all UW).
+    let z40Open = null, z40PMode = pref("gexvex_z40_pmode", "GV");
+    const Z40S = {};
+    function z40Toggle(key) { z40Open = z40Open === key ? null : key; renderView(); }
+    function z40PSet(m) { z40PMode = m; savePref("gexvex_z40_pmode", m); renderView(); }
+    function z40Fetch(key, sym, exp, k) {
+      const c = Z40S[key] = Z40S[key] || {};
+      if (c.busy || (c.at && Date.now() - c.at < 60000)) return;
+      c.busy = true;
+      fetch(apiUrl("/api/ghost_series", `&symbol=${sym}&strike=${k}&exp=${exp}`), { cache: "no-store" })
+        .then(r => r.ok ? r.json() : Promise.reject(r.status === 404 ? "no history on the server yet" : `HTTP ${r.status}`))
+        .then(d => { c.data = d; c.err = null; })
+        .catch(e => { c.err = String(e); })
+        .finally(() => { c.busy = false; c.at = Date.now(); if (z40Open === key) renderView(); });
+    }
+    const rMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+    const rClock = t => { const [h, m] = t.split(":").map(Number); return `${h > 12 ? h - 12 : h}:${String(m).padStart(2, "0")}`; };
+    const rUsd = n => { const a = Math.abs(n || 0), sg = n < 0 ? "−" : ""; return `${sg}$${a >= 1e9 ? (a / 1e9).toFixed(1) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? Math.round(a / 1e3) + "K" : Math.round(a)}`; };
+    const rMed = a => { const s = a.filter(v => v != null).sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
+    const R_EXPC = ["#5b2a86", "#31688e", "#21918c", "#5ec962"];
+    function z40Chart(d, ev0, pushes) {
+      const W = 370, H = 222, L = 34, R = 34, T = 14, LB = 128, VT = 150, VB = 196;
+      const x = t => L + (rMin(t) - 570) / 390 * (W - L - R);
+      const n = d.t.length, mode = z40PMode;
+      const cum = []; d.prem.reduce((a, v, i) => (cum[i] = a + (v || 0)), 0);
+      const line = mode === "VV" ? d.vex : mode === "PR" ? cum : d.gex;
+      const line2 = mode === "GV" || mode === "VV" ? cum : null;
+      const bars = mode === "PR" ? d.prem : d.vol;
+      const yr = arr => { const lo = Math.min(...arr), hi = Math.max(...arr); return [lo, hi === lo ? lo + 1 : hi]; };
+      const [l0, l1] = yr(line), y = v => LB - (v - l0) / (l1 - l0) * (LB - T);
+      const path = (arr, yf) => arr.map((v, i) => `${i ? "L" : "M"}${x(d.t[i]).toFixed(1)} ${yf(v).toFixed(1)}`).join(" ");
+      const rampAt = ev0 ? ev0.t_start : null;
+      const pre = rampAt ? bars.filter((_, i) => d.t[i] < rampAt) : bars;
+      const norm = rMed(pre.length >= 3 ? pre : bars) || 1, bmax = Math.max(...bars, norm * 3, 1);
+      const bw = Math.max(1.5, (W - L - R) / 78 - 1.2);
+      let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`;
+      ["10:00", "11:00", "12:00", "13:00", "14:00", "15:00"].forEach(t => { s += `<line x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${VB}" stroke="#1d283b"/><text x="${x(t)}" y="${H - 6}" font-size="8" fill="#94a3b8" text-anchor="middle">${rClock(t)}</text>`; });
+      if (rampAt) {
+        const xe = Math.min(x("16:00"), x(rampAt) + 60 / 390 * (W - L - R));
+        s += `<rect x="${x(rampAt)}" y="${T}" width="${xe - x(rampAt)}" height="${VB - T}" fill="#facc15" opacity=".07"/>`;
+        s += `<text x="${x(rampAt) + 3}" y="${T + 7}" font-size="7.5" fill="#facc15">build window 60m</text>`;
+      }
+      bars.forEach((v, i) => {
+        const h = (v || 0) / bmax * (VB - VT), hot = (v || 0) >= 3 * norm;
+        const col = mode === "CP" ? null : hot ? "#facc15" : rampAt && d.t[i] >= rampAt ? "#21918c" : "#31446b";
+        const bx = x(d.t[i]) - bw / 2;
+        if (mode === "CP") {
+          const c = (d.call_vol[i] || 0) / bmax * (VB - VT), p = (d.put_vol[i] || 0) / bmax * (VB - VT);
+          s += `<rect x="${bx}" y="${VB - c}" width="${bw}" height="${c}" fill="#4ade80"/><rect x="${bx}" y="${VB - c - p}" width="${bw}" height="${p}" fill="#f87171"/>`;
+        } else s += `<rect x="${bx}" y="${VB - h}" width="${bw}" height="${h}" fill="${col}"/>`;
+      });
+      const ya = VB - norm / bmax * (VB - VT);
+      s += `<line x1="${L}" x2="${W - R}" y1="${ya}" y2="${ya}" stroke="#94a3b8" stroke-dasharray="1.5 2" stroke-width=".8"/><text x="${W - R + 3}" y="${ya + 3}" font-size="7.5" fill="#94a3b8">avg</text>`;
+      s += `<text x="2" y="${VT + 6}" font-size="7.5" fill="#94a3b8">${mode === "PR" ? "PREM" : mode === "CP" ? "C/P" : "VOL"}</text>`;
+      if (n) {
+        s += `<path d="${path(line, y)} L${x(d.t[n - 1]).toFixed(1)} ${LB} L${x(d.t[0]).toFixed(1)} ${LB}Z" fill="#4ade80" opacity=".08"/>`;
+        s += `<path d="${path(line, y)}" fill="none" stroke="${mode === "PR" ? "#c084fc" : mode === "VV" ? "#38bdf8" : "#4ade80"}" stroke-width="1.8"/>`;
+        if (line2) { const [a0, a1] = yr(line2); s += `<path d="${path(line2, v => LB - (v - a0) / (a1 - a0) * (LB - T))}" fill="none" stroke="#c084fc" stroke-width="1.2" stroke-dasharray="3 2"/><text x="${W - R + 3}" y="${T + 6}" font-size="7.5" fill="#c084fc">PREM</text><text x="${W - R + 3}" y="${T + 15}" font-size="7.5" fill="#c084fc">${rUsd(a1)}</text>`; }
+        s += `<text x="2" y="${T + 6}" font-size="7.5" fill="${mode === "PR" ? "#c084fc" : "#4ade80"}">${mode === "VV" ? "VEX" : mode === "PR" ? "PREM" : "GEX"}</text><text x="2" y="${T + 15}" font-size="7.5" fill="#94a3b8">${rUsd(l1)}</text><text x="2" y="${LB}" font-size="7.5" fill="#94a3b8">${rUsd(l0)}</text>`;
+        pushes.forEach(p => { const i = d.t.indexOf(p.t_start); if (i < 0) return; s += `<circle cx="${x(p.t_start)}" cy="${y(line[i])}" r="3" fill="#fff"/><text x="${x(p.t_start)}" y="${y(line[i]) - 6}" font-size="8" fill="#fff" text-anchor="middle">push ${rClock(p.t_start)}</text>`; });
+      }
+      if (rampAt) {
+        s += `<line x1="${x(rampAt)}" x2="${x(rampAt)}" y1="${T}" y2="${VB}" stroke="#facc15" stroke-dasharray="3 2" stroke-width="1.2"/>`;
+        const lx = Math.min(W - R - 60, Math.max(L, x(rampAt) - 30)), i = d.t.indexOf(rampAt), ly = i >= 0 ? Math.min(LB - 4, y(line[i]) - 2) : LB - 4;
+        s += `<rect x="${lx}" y="${ly - 10}" width="60" height="13" rx="2" fill="#facc15"/><text x="${lx + 30}" y="${ly}" font-size="8.5" font-weight="700" fill="#111" text-anchor="middle">RAMP ${rClock(rampAt)}</text>`;
+      }
+      return s + `</svg>`;
+    }
+    function z40Panel(r, b, tb) {
+      const sym = z40Ticker, exp = b.exp, key = `${sym}|${exp}|${r.k}`;
+      const wrap = h => `<div onclick="event.stopPropagation()" style="border-left:3px solid var(--yellow);background:#0b1220;padding:7px 8px 9px;margin:0 0 6px;font-size:11px">${h}</div>`;
+      if (!srvUrl() || !srvKey()) return wrap(`<div class="g-foot">The ramp timeline reads the live server: open the server link once on this phone.</div>`);
+      z40Fetch(key, sym, exp, r.k);
+      const c = Z40S[key];
+      if (!c?.data) return wrap(`<div class="g-foot">${c?.err ? "Ramp timeline: " + c.err : "Loading the ramp timeline…"}</div>`);
+      const d = c.data, ev0 = (d.events || []).find(e => e.kind === "ramp"), pushes = (d.events || []).filter(e => e.kind === "push");
+      const xN = Math.max(r.x || 0, (d.by_exp || []).length);
+      const tab = (m, l) => `<button class="${z40PMode === m ? "on" : ""}" onclick="z40PSet('${m}')">${l}</button>`;
+      const iR = ev0 ? d.t.indexOf(ev0.t_start) : -1, n = d.t.length;
+      const g0 = iR >= 0 ? d.gex[iR] : null, gNow = n ? d.gex[n - 1] : null;
+      const since = g0 ? Math.round(100 * (Math.abs(gNow) - Math.abs(g0)) / Math.abs(g0)) : null;
+      const cs = iR >= 0 ? d.call_vol.slice(iR).reduce((a, v) => a + (v || 0), 0) : 0, ps = iR >= 0 ? d.put_vol.slice(iR).reduce((a, v) => a + (v || 0), 0) : 0;
+      const cp = cs + ps ? Math.round(100 * cs / (cs + ps)) : null;
+      const st = (t, v, u = "", col = "") => `<div style="flex:1 1 0;min-width:0;border:1px solid #1d283b;border-radius:5px;padding:3px 5px"><div style="font-size:8px;color:#94a3b8">${t}</div><div style="font-weight:700;font-size:13px;${col}">${v}<small style="font-size:9px;color:#94a3b8;font-weight:400">${u}</small></div></div>`;
+      const stats = `<div style="display:flex;gap:4px;margin:5px 0">${st("RAMP START", ev0 ? rClock(ev0.t_start) : "—", "", "color:var(--yellow)")}${st("VOL AT RAMP", ev0 ? ev0.vol_x.toFixed(1) + "×" : "—", ev0 ? " avg" : "")}${st("GEX SINCE", since == null ? "—" : (since > 0 ? "+" : "") + since + "%", "", since > 0 ? "color:#4ade80" : since < 0 ? "color:#f87171" : "")}${st("CALLS / PUTS", cp == null ? "—" : cp, cp == null ? "" : `/${100 - cp}%`)}</div>`;
+      const exps = z40Exps(tb), lastT = n ? d.t[n - 1] : "16:00";
+      const xb = t => Math.max(0, Math.min(100, (rMin(t) - 570) / 390 * 100));
+      const strips = exps.slice(0, 4).map(e => {
+        const h = (d.by_exp || []).find(q => q.exp === e.exp);
+        const dt = e.dte ?? "?";
+        const bar = h ? `<i style="position:absolute;left:${xb(h.t)}%;width:${Math.max(1, xb(lastT) - xb(h.t))}%;top:0;bottom:0;background:linear-gradient(90deg,#5ec962,#1d283b);border-left:2px solid #d9f99d"></i>` : "";
+        return `<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><span style="width:20px;color:#94a3b8">${dt}D</span><span style="position:relative;flex:1;height:10px;background:#111a2b;border-radius:2px;overflow:hidden">${bar}</span><b style="width:34px;color:var(--yellow);text-align:right">${h ? rClock(h.t) : "—"}</b><span style="width:34px;text-align:right;color:#4ade80">${h && h.gex_pct != null ? "+" + Math.round(h.gex_pct) + "%" : ""}</span></div>`;
+      }).join("");
+      // daily OI: official (overnight) by expiry, today = estimate from volume
+      const today = d.date, hist = (d.oi_daily || []).filter(o => o.date < today).slice(-10);
+      const tot = o => Object.values(o.by_exp || {}).reduce((a, v) => a + (v || 0), 0);
+      const offToday = (d.oi_daily || []).find(o => o.date === today);
+      const est = d.oi_est_today ?? (offToday ? tot(offToday) : null);
+      const omax = Math.max(1, est || 0, ...hist.map(tot));
+      let step = null; hist.forEach((o, i) => { const p = i ? tot(hist[i - 1]) : 0; if (p >= 100 && tot(o) >= 1.5 * p && !step) step = { date: o.date, pct: Math.round(100 * (tot(o) / p - 1)) }; });
+      const oW = 340, oH = 104, bw = oW / 11 - 8;
+      let og = `<svg viewBox="0 0 ${oW + 20} ${oH + 16}" width="100%" style="display:block">`;
+      const col = (o, i, isT) => {
+        const bx = 4 + i * (oW / 11), t = isT ? est || 0 : tot(o), h = t / omax * (oH - 16);
+        let yy = oH, seg = "";
+        const parts = Object.entries((isT ? offToday : o)?.by_exp || {}).sort();
+        const sum = parts.reduce((a, [, v]) => a + (v || 0), 0) || 1;
+        (parts.length ? parts : [["", t]]).forEach(([, v], j) => { const hh = (isT ? h * (v || 0) / sum : (v || 0) / omax * (oH - 16)); yy -= hh; seg += `<rect x="${bx}" y="${yy}" width="${bw}" height="${hh}" fill="${R_EXPC[j % 4]}"/>`; });
+        if (isT) seg += `<rect x="${bx}" y="${oH - h}" width="${bw}" height="${h}" fill="none" stroke="#facc15" stroke-dasharray="3 2"/>`;
+        return seg + `<text x="${bx + bw / 2}" y="${oH - h - 3}" font-size="8" fill="${isT ? "#facc15" : "#e2e8f0"}" text-anchor="middle">${kFmt(t)}${isT ? "*" : ""}</text><text x="${bx + bw / 2}" y="${oH + 12}" font-size="7.5" fill="${isT ? "#facc15" : "#94a3b8"}" text-anchor="middle">${isT ? "TODAY" : o.date.slice(5)}</text>`;
+      };
+      hist.forEach((o, i) => { og += col(o, i, false); });
+      if (est != null) og += col(null, 10, true);
+      if (step) og += `<text x="${oW - 60}" y="${30}" font-size="8" fill="#4ade80" text-anchor="end">${step.date.slice(5)} step +${step.pct}%</text>`;
+      og += `</svg>`;
+      const legend = Object.keys(offToday?.by_exp || hist[hist.length - 1]?.by_exp || {}).sort().slice(0, 4).map((e, j) => `<span style="color:#94a3b8"><i style="display:inline-block;width:8px;height:6px;background:${R_EXPC[j]};margin-right:2px"></i>${e.slice(5)}</span>`).join(" ");
+      // read line
+      const lastOff = hist.length ? tot(hist[hist.length - 1]) : 0;
+      const bits = [];
+      if (step) { const qi = hist.findIndex(o => o.date === step.date); bits.push(`${qi > 0 ? `quiet for ${qi} days, ` : ""}first real OI step ${step.date.slice(5)} (+${step.pct}%)`); }
+      if (est != null && lastOff) bits.push(`today est. ${est >= lastOff ? "+" : ""}${Math.round(100 * (est / lastOff - 1))}%`);
+      const be = d.by_exp || [];
+      if (ev0) bits.push(`today's ramp started ${rClock(ev0.t_start)}${be.length > 1 ? ` on ${(exps.find(e => e.exp === be[0].exp)?.dte ?? "?")}DTE and rolled out to later expiries over ${Math.max(...be.map(q => rMin(q.t))) - Math.min(...be.map(q => rMin(q.t)))} min` : ""}${pushes.length ? `, ${pushes.length} push${pushes.length > 1 ? "es" : ""} since` : ""}`);
+      else bits.push("no ramp on this strike yet today");
+      const read = bits.join(", ").replace(/^./, m => m.toUpperCase()) + ". Official OI only updates overnight, so today's bar is an estimate and is confirmed tomorrow morning.";
+      return wrap(`<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="color:var(--yellow);font-size:12px">${r.k}${xN > 1 ? ` ×${xN}` : ""} <span style="color:#e2e8f0;font-weight:400">· RAMP TIMELINE · TODAY</span></b><span style="color:#94a3b8;font-size:9px">${exp === "ALL" ? "all expiries · " : ""}5m steps</span></div>
+        <div class="g-modes" style="grid-template-columns:repeat(4,1fr);padding:0;margin:5px 0">${tab("GV", "GEX+VOL")}${tab("VV", "VEX+VOL")}${tab("PR", "PREMIUM")}${tab("CP", "CALL/PUT")}</div>
+        ${stats}
+        ${n ? z40Chart(d, ev0, pushes) : `<div class="g-foot">No 5-min bars for this strike yet today (the ramp log polls every 5 min during market hours).</div>`}
+        <div style="display:flex;justify-content:space-between;margin-top:6px;font-weight:700;font-size:10px"><span>RAMP BY EXPIRY · 15m GEX since ramp</span><span style="color:#94a3b8;font-weight:400">9:30 → ${rClock(lastT)}</span></div>
+        ${strips || `<div class="g-foot">No expiries.</div>`}
+        <div style="display:flex;justify-content:space-between;margin-top:7px;font-weight:700;font-size:10px"><span>DAILY OI · OFFICIAL (overnight)</span><span style="color:#94a3b8;font-weight:400">${hist.length} sessions</span></div>
+        <div style="font-size:9px;margin:2px 0">${legend} <span style="color:var(--yellow)">* today = estimate from volume</span></div>
+        ${hist.length || est != null ? og : `<div class="g-foot">Daily OI starts logging tomorrow morning.</div>`}
+        <div class="g-foot" style="padding:4px 0 0">Read: ${read}</div>`);
     }
     function renderZ40() {
       const z = liveData?.zero40;
@@ -2905,9 +3045,10 @@
         ${multiBox}
         <div class="g-fil">${Z40_FILS.map(([k, l]) => btn(k === z40Fil, `setZ40('fil','${k}')`, l)).join("")}</div>
         ${ready ? "" : `<div class="g-foot">${b !== exps[0] && ["5m", "10m", "1h"].includes(z40Tf) ? `Later expiries carry 15m and TODAY only: pick one of those.` : `The ${z40Tf} comparison needs an earlier snapshot, so rows are ranked mostly by size for now. 5m fills in after 5 min, 15m after 15, 1h after an hour.`}</div>`}
-        <div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI</span><span>R:R</span><span>10m</span><span>PK</span><span>OI</span></div>
-        ${shown.map(r => ghostRow(r, Math.abs(r.d) > far)).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}
-        <div class="g-foot">${has0 ? "" : `${z40Ticker} has no 0DTE today. `}Up to 4 expiries: 0DTE when listed, then the next ones; later expiries carry 15m and TODAY only. ×N = GEX up 5%+ in 15m on N expiries at once. UW maps every 2 min. MOVE and 10m = size rank change; PK = best 15m rank today; R:R = distance to the node ÷ distance to the biggest node on the other side of spot.
+        <div class="z40l"><div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>
+        ${shown.map(r => { const key = `${z40Ticker}|${b.exp}|${r.k}`, open = z40Open === key;
+          return ghostRow(r, Math.abs(r.d) > far, `onclick="z40Toggle('${key}')" style="cursor:pointer${open ? ";background:#1a2333" : ""}"`) + (open ? z40Panel(r, b, tb) : ""); }).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}</div>
+        <div class="g-foot">${has0 ? "" : `${z40Ticker} has no 0DTE today. `}Up to 4 expiries: 0DTE when listed, then the next ones; later expiries carry 15m and TODAY only. ×N = GEX up 5%+ in 15m on N expiries at once. UW maps every 2 min. MOVE and 10m = size rank change; RAMP = time the strike's volume first hit 3× normal with GEX +5% in 15m (— = no ramp yet). Tap a row for its ramp timeline; R:R = distance to the node ÷ distance to the biggest node on the other side of spot.
         Scorecard: the 15m №1 strike was touched by the close ${sc.hit ?? 0}/${sc.n ?? 0} times vs ${sc.base ?? 0}/${sc.n ?? 0} for the mirror strike (same distance, other side)${sc.today ? `, ${sc.today} open today` : ""}.</div>`;
     }
     function renderGhost() {
@@ -3190,7 +3331,7 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.32 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.33 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
