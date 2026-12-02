@@ -555,7 +555,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.43</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.44</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -2304,6 +2304,27 @@
           + `<div class="row3"><span class="l see">YOU SEE</span><span>${m.see}</span><span class="l play">PLAY</span><span>${m.play}</span><span class="l skip">SKIP WHEN</span><span>${m.skip}</span></div></div></div>`).join("")
         + `</div>`;
     }
+    // GHOST tab help (moved out of the tab into the manual, 12-02)
+    const MAN_GHOST = [
+      ["GHOST 25 · ALL EXPIRY", [
+        "Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far from spot. Tap a column to open that list.",
+        "Node notes are written from the numbers every 15 min: HOURS = today, DAYS = last 5 sessions, WEEKS = last 4 weeks, built on the WEEK chart once it is ready.",
+        "Scorecard: the backfill is 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026. It shows the % of events where price touches the strike within 2 weeks vs ordinary strikes the same distance away; lift is in points and only counts if it shows in both periods (* = fewer than 30 cases in 2026). LIVE grades every logged event after 10 sessions and is the real test."]],
+      ["0DTE 40 · top cards and movers", [
+        "Movers: top movers per group on the chosen timeframe, NEW debuts first, then the biggest climbs. Tap one, or a ticker in the bar, to open it.",
+        "№1 = highest Ghost score in the window (▲ = places moved up, $ = distance from spot). GREATEST GAINER = biggest GEX growth, with OI change vs yesterday. HOT DEBUT = a strike that just entered the list and the rank it came in at.",
+        "γ chip: +γ = dealers net long gamma at spot (pins, mean reversion); −γ = net short (moves run). FLIP = price where net gamma changes sign; ▼ = flip below spot, ▲ = above."]],
+      ["0DTE 40 · each row", [
+        "Up to 4 expiries: 0DTE when listed, then the next ones. Later expiries carry 15m and TODAY only. UW maps update every 2 min.",
+        "# rank · MOVE rank change (NEW = just entered) · dot: hollow = same side of the flip as spot, filled = past the flip (moves speed up there) · +/− = sign of the strike's GEX: green + = wall, purple − = accelerant · ×N = GEX up 5%+ in 15m on N expiries at once.",
+        "Ghost score bar 0–100 = 60% node size + 40% growth; under it the GEX growth for the window and OI change vs yesterday. A white tick = its best rank earlier today.",
+        "R:R = distance to the node ÷ distance to the biggest node on the other side of spot (green at 3+). 10m = rank 10 minutes ago. RAMP = time the strike's volume first hit 3× normal with GEX +5% in 15m (a plain number = best rank today, no ramp yet). Last column = open interest.",
+        "Tap a row for its ramp timeline (needs the server link on this phone)."]],
+      ["0DTE 40 · building on multiple expiries", [
+        "At the bottom of the page. A strike is listed when its GEX grows 5%+ in 15 min on 2+ expiries and is at least 10% of that expiry's king.",
+        "Ladder = spot (white), king (♛) and each building strike. Heat cells = 15m growth per expiry (0D/1D/2D/3D). GEX · KING = size and share of the king. SINCE = when it started building, then minutes building or ⚡ ramp time.",
+        "Scorecards on this page count clean days only (from Dec 3): touched by the close vs the mirror strike (same distance, other side of spot)."]],
+    ];
     function renderManual() {
       const sec = m => `<div class="man-sec" id="man-${m.id}"><h4>${m.title.toUpperCase()}${m.sub ? ` <span>· ${m.sub}</span>` : ""}</h4>`
         + `<figure class="man-fig" style="margin:0"><img src="manual/${m.img}.jpg" loading="lazy" alt="${m.cap}"><figcaption>${m.cap} · sample data</figcaption></figure>`
@@ -2312,9 +2333,10 @@
         + (m.warn ? `<div class="man-tip warn"><b>Note.</b> ${m.warn}</div>` : "") + `</div>`;
       const key = ZERO_LEGEND.replace('<div class="man-key">', "").replace(/<\/div>$/, "").split(" · ").map(x => `<li>${x.replace("♔", '<span class="crown ghost-tag">♔</span>')}</li>`).join("");
       return `<div class="man"><div class="man-intro">How to read the Terminal. Each picture has numbered spots that match the notes under it. Pictures use sample data, not live numbers.</div>`
-        + `<div class="man-toc">${[...MAN_SECTIONS.map(m => [m.id, m.title]), ["plays", "Heat map playbook"], ["day", "Daily routine"], ["key", "Symbol key"]]
+        + `<div class="man-toc">${[...MAN_SECTIONS.map(m => [m.id, m.title]), ["plays", "Heat map playbook"], ["ghost", "GHOST tab"], ["day", "Daily routine"], ["key", "Symbol key"]]
             .map(([id, t]) => `<a href="#" onclick="event.preventDefault();document.getElementById('man-${id}').scrollIntoView({behavior:'smooth'})">${t}</a>`).join("")}</div>`
         + MAN_SECTIONS.map(m => sec(m) + (m.id === "map" ? renderPlays() : "")).join("")
+        + `<div class="man-sec" id="man-ghost"><h4>GHOST TAB <span>· every column and card</span></h4>${MAN_GHOST.map(([t, xs]) => `<div class="man-tip"><b>${t}.</b></div><ol class="man-steps">${xs.map(x => `<li>${x}</li>`).join("")}</ol>`).join("")}</div>`
         + `<div class="man-sec" id="man-day"><h4>DAILY ROUTINE</h4><div class="man-day">${MAN_DAY.map(([t, x]) => `<span class="t">${t}</span><span>${x}</span>`).join("")}</div>`
         + `<div class="man-tip warn"><b>Remember.</b> These are reading rules, not proven edges. The bot logs them to the Signal History sheet so they can be scored.</div></div>`
         + `<div class="man-sec" id="man-key"><h4>SYMBOL KEY <span>· every mark on the map</span></h4><ul class="man-key">${key}</ul></div></div>`;
@@ -2955,7 +2977,7 @@
     function renderGhostNotes(g) {
       const notes = g.notes || [];
       return `<div class="section-head">📝 NODE NOTES · TOP 3</div>
-        <div class="g-foot">Auto-written from the numbers every 15 min. Hours = today, days = last 5 sessions, weeks = last 4 weeks. Built on the ${ghostMode === "ALL" ? "" : ghostMode + " "}WEEK chart once it is ready.</div>
+
         ${notes.length ? notes.map(ghostNote).join("") : `<div class="empty-msg">Notes appear with the first chart.</div>`}`;
     }
     function renderGhostScore() {
@@ -2970,7 +2992,7 @@
       }).join("")).join("");
       return `<div class="section-head">SCORECARD · DOES PRICE REACH THE NODE? (WEEK CHART)</div>
         <div style="padding:0 6px"><table class="g-score"><tr><th>EVENT</th><th>24-25 LIFT</th><th>2026 hit/base</th><th>LIFT</th><th>n</th><th>LIVE hit/base</th></tr>${rows}</table></div>
-        <div class="g-foot">Backfill = 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026, % of events where price touches the strike within 2 weeks vs ordinary strikes the same distance away. Lift is in points; only a lift that shows up in both periods counts. * fewer than 30 cases in 2026. The backfill ranks by closing size; the live chart ranks by growth, so LIVE is the real test: it grades every logged event after ${sc.horizon || 10} sessions${sc.pending ? ` (${sc.pending} waiting)` : ""}.</div>`;
+`;
     }
     // A list's view of the ticker block: ALL is the block itself, GEX / VEX swap in that list's tfs, notes and run.
     function ghostView(b, mode) {
@@ -2996,7 +3018,7 @@
       })();
       return `<div class="section-head">🔥 HOT MOVERS · ${ghostTf} · ALL THREE LISTS</div>
         <div class="g-movers">${GHOST_MODES.map(([m, l]) => col(m, l)).join("")}</div>
-        <div class="g-foot">${both.length ? `On both the GEX and VEX top 10 (nearest first): <b style="color:var(--yellow)">${both.join(", ")}</b>. ` : ""}Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far. Tap a column to open that list.</div>`;
+        <div class="g-foot">${both.length ? `On both the GEX and VEX top 10 (nearest first): <b style="color:var(--yellow)">${both.join(", ")}</b>. ` : ""}</div>`;
     }
     // ---- ⚡ 0DTE 40 (bot zero40.py): GHOST-style node charts for the top 40 tickers by OI (UW) ----
     // Nearest expiry per ticker (0DTE for index tickers, next expiry for the rest, incl. my list).
@@ -3084,7 +3106,7 @@
         + (above && !below ? " A wall building over spot pins while it grows; a close through the nearest one turns it into a ladder." : below && !above ? " A floor building under spot holds while it grows; losing the nearest one opens the air below." : "");
       const sc = z?.score?.by || {}, f = (l, c) => c && c.n ? `${l} ${c.hit}/${c.n} vs ${c.base}/${c.n}` : `${l} —`;
       return `<div class="mx-box">${head}${hdr}${rows}<div class="mx-read"><b>Read:</b> ${read}</div>
-        <div class="mx-score">Touched by close vs mirror (clean days, from Dec 3): ${f("×2", sc.MULTI2)} · ${f("×3+", sc.MULTI3)} · ⚡ = ramped · tap a strike for its ramp timeline</div></div>`;
+        <div class="mx-score">vs mirror: ${f("×2", sc.MULTI2)} · ${f("×3+", sc.MULTI3)}</div></div>`;
     }
     function z40Rows(b, tf, mode) {
       const n = b.k.length, lag = b.lag?.[tf], l10 = b.lag?.["10m"];
@@ -3287,7 +3309,7 @@
       const movers = `<div class="section-head">⚡ 0DTE 40 · HOT MOVERS · ${z40Tf} · ALL TICKERS</div>
         <div class="g-modes">${btn(z40List === "TOP", "setZ40('list','TOP')", `TOP ${(z.order || []).length} BY OI`)}${btn(z40List === "MINE", "setZ40('list','MINE')", "★MY LIST")}</div>
         ${z40Movers(z)}
-        <div class="g-foot">Top movers per group on the ${z40Tf} ${z40Mode} chart: NEW debuts first, then the biggest climbs. Tap one, or a ticker in the bar above, to open its chart.</div>`;
+`;
       if (!b) return movers + `<div class="empty-msg">No tickers yet.</div>`;
       const wd = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
       const dteOf = e => e.dte ?? (e.lab === "0DTE" ? 0 : null);
@@ -3320,14 +3342,14 @@
         <div class="z40l"><div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>
         ${shown.map(r => { const key = `${z40Ticker}|${b.exp}|${r.k}`, open = z40Open === key;
           return ghostRow(r, Math.abs(r.d) > far, `onclick="z40Toggle('${key}')" style="cursor:pointer${open ? ";background:#1a2333" : ""}"`) + (open ? z40Panel(r, b, tb) : ""); }).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}</div>
-        <div class="g-foot">${has0 ? "" : `${z40Ticker} has no 0DTE today. `}Up to 4 expiries: 0DTE when listed, then the next ones; later expiries carry 15m and TODAY only. ×N = GEX up 5%+ in 15m on N expiries at once. UW maps every 2 min. MOVE and 10m = size rank change; RAMP = time the strike's volume first hit 3× normal with GEX +5% in 15m (— = no ramp yet). Tap a row for its ramp timeline; R:R = distance to the node ÷ distance to the biggest node on the other side of spot.
-        Scorecard (from Dec 3; touched by the close vs the mirror strike, same distance other side): ${(() => {
+        <div class="g-foot">${has0 ? "" : `${z40Ticker} has no 0DTE today. `}
+        Scorecard vs mirror: ${(() => {
           const by = sc.by || {}, f = (l, c) => c && c.n ? `${l} ${c.hit}/${c.n} vs ${c.base}/${c.n}` : `${l} —`;
           const rs = z.ramp_score || {}, r = rs.ALL;
           return [f("№1", by.NO1), f("×2", by.MULTI2), f("×3+", by.MULTI3)].join(" · ")
-            + (r && r.n ? ` · RAMP touched ${r.touched}/${r.n} vs mirror ${r.mirror}/${r.n}, held ${r.held}` : " · RAMP grading starts at today's close")
+            + (r && r.n ? ` · RAMP ${r.touched}/${r.n} vs ${r.mirror}/${r.n}, held ${r.held}` : "")
             + (sc.today ? ` · ${sc.today} open today` : "");
-        })()}. Nov 30–Dec 2 (server shakedown) is kept out.</div>
+        })()}</div>
         ${multiBox}`;  // multi-expiry panel sits at the very bottom of the page (Jardey, 12-02)
     }
     function renderGhost() {
