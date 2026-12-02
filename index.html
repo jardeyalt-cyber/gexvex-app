@@ -509,7 +509,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.34</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.35</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -744,7 +744,7 @@
     }
 
     function setTab(tab) {
-      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.34; its net flow lives in TERMINAL › FLOW
+      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.35; its net flow lives in TERMINAL › FLOW
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
       ["0dte", "7dte", "weekly", "ghost", "claude"].forEach(t => {
@@ -1807,11 +1807,35 @@
       } catch (e) { console.warn("Chart samples not saved:", e); }
     }
 
+    // Server history for the chart (live API /api/levels: every bot update, about every 30s, all day),
+    // held in memory per ticker and day and refreshed at most once a minute. Merged with this phone's samples.
+    const CH_SRV = {};
+    function chartSrv(sym, day) {
+      if (!serverOn()) return null;
+      const key = `${sym}|${day}`, c = CH_SRV[key] = CH_SRV[key] || { rows: [] };
+      if (!c.busy && !(c.at && Date.now() - c.at < 60000)) {
+        c.busy = true;
+        fetch(apiUrl("/api/levels", `&symbol=${encodeURIComponent(sym)}&date=${day}`), { cache: "no-store" })
+          .then(r => r.ok ? r.json() : Promise.reject(`HTTP ${r.status}`))
+          .then(j => { c.rows = (j.rows || []).map(r => ({ t: Number(r.ts), p: Number(r.spot), k: Number(r.gex_king) || null, f: Number(r.flip) || null }))
+                                               .filter(r => r.t > 0 && r.p > 0); c.err = null; })
+          .catch(e => { c.err = String(e); })
+          .finally(() => { c.busy = false; c.at = Date.now(); if (activeTab === "0dte" && chartTicker === sym) drawChart(); });
+      }
+      return c;
+    }
     function chartSeries(sym) {
       const ts = Number(liveData?.server_ts) || Date.now() / 1000;
-      const samples = (loadSamples(etDay(ts))[sym] || []).slice().sort((a, b) => a.t - b.t);
+      const day = etDay(ts), local = loadSamples(day)[sym] || [], srv = chartSrv(sym, day);
+      const byT = new Map();
+      (srv?.rows || []).forEach(r => byT.set(r.t, r));
+      local.forEach(r => { if (!byT.has(r.t)) byT.set(r.t, r); });
+      const samples = [...byT.values()].sort((a, b) => a.t - b.t);
+      // a flip or king more than 3% from price is a bad print (or no flip in range): leave it out
+      const near = (v, p) => v && Math.abs(v / p - 1) <= 0.03 ? v : null;
       const bars = [], king = [], flip = [];
       samples.forEach(s => {
+        s = { ...s, k: near(s.k, s.p), f: near(s.f, s.p) };
         const b = s.t - (s.t % chartTf);
         const last = bars[bars.length - 1];
         if (last && last.time === b) {
@@ -1825,7 +1849,7 @@
         };
         put(king, s.k); put(flip, s.f);
       });
-      return { bars, king, flip, n: samples.length };
+      return { bars, king, flip, n: samples.length, srv: srv ? (srv.err ? `server error ${srv.err}` : `${srv.rows.length} from server`) : "server not linked" };
     }
 
     function chartLevels(sym) {
@@ -2493,14 +2517,15 @@
           },
         });
         const step = LC.LineType.WithSteps;
-        const king = chart.addLineSeries({ color: CHART_COLORS.king, lineWidth: 2, lineType: step, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-        const flip = chart.addLineSeries({ color: CHART_COLORS.flip, lineWidth: 1, lineStyle: LC.LineStyle.Dashed, lineType: step, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        const noScale = { autoscaleInfoProvider: () => null };  // the axis follows price, walls and magnet only
+        const king = chart.addLineSeries({ color: CHART_COLORS.king, lineWidth: 2, lineType: step, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, ...noScale });
+        const flip = chart.addLineSeries({ color: CHART_COLORS.flip, lineWidth: 1, lineStyle: LC.LineStyle.Dashed, lineType: step, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, ...noScale });
         chartObj = { key, chart, candles, king, flip, lines: [], el: box.firstChild, fitted: false };
         chart.timeScale().subscribeVisibleTimeRangeChange(() => { if (dfObj) dfSyncFrom(chart); });
       }
       const S = chartSeries(sym);
       const L = chartLevels(sym);
-      chartObj.keepVisible = [L.cw, L.pw, L.magnet].filter(v => v);
+      chartObj.keepVisible = [L.cw, L.pw, L.magnet].filter(v => v && L.spot && Math.abs(v / L.spot - 1) <= 0.015);  // far levels would squash the candles
       chartObj.candles.setData(S.bars);
       chartObj.king.setData(S.king);
       chartObj.flip.setData(S.flip);
@@ -2515,13 +2540,13 @@
         chartObj.candles.createPriceLine({ price, color, title, lineStyle, lineWidth: 1, axisLabelVisible: true }));
       if (!chartObj.fitted && S.bars.length) { chartObj.chart.timeScale().fitContent(); chartObj.fitted = true; }
       const note = document.getElementById("chartNote");
-      if (note) note.textContent = S.n ? `${S.n} samples today · ${etTime(S.bars[0].time)}–${etTime(S.bars[S.bars.length - 1].time)} ET`
-        : "no samples yet today";
+      if (note) note.textContent = S.n ? `${S.n} pts · ${S.srv} · ${etTime(S.bars[0].time)}–${etTime(S.bars[S.bars.length - 1].time)} ET`
+        : `no samples yet today · ${S.srv}`;
       if (!S.bars.length && !box.querySelector(".chart-empty")) {
         const msg = document.createElement("div");
         msg.className = "empty-msg chart-empty";
         msg.style.cssText = "position:absolute;top:120px;left:0;right:0;text-align:center;border:none;pointer-events:none;";
-        msg.textContent = "Candles build up while the app is open during market hours (one sample per bot update, every 30s).";
+        msg.textContent = serverOn() ? "Loading today's candles from the server…" : "Candles build up while the app is open. Open the server link once on this phone to load the whole session.";
         box.style.position = "relative"; box.appendChild(msg);
       } else if (S.bars.length) {
         box.querySelector(".chart-empty")?.remove();
@@ -3226,6 +3251,7 @@
     // Full-day candles: merge the server's level series for today into this phone's samples,
     // so the chart covers the whole session even if the app was closed all morning.
     async function backfillChart() {
+      return;  // replaced by chartSrv(): the chart reads /api/levels directly
       const tick = liveData?.zero_dte?.tickers;
       if (!serverOn() || !tick) return;
       const day = etDay(Number(liveData.server_ts) || Date.now() / 1000);
@@ -3412,7 +3438,7 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.34 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.35 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
