@@ -364,7 +364,7 @@
     nav {
       position: fixed; bottom: 0; left: 0; right: 0; height: 42px;
       background: var(--panel); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(6, 1fr); z-index: 30;
+      display: grid; grid-template-columns: repeat(5, 1fr); z-index: 30;
     }
     nav button {
       background: none; border: none; color: var(--muted); font-size: 11px; padding: 0 2px; white-space: nowrap; letter-spacing: -0.3px;
@@ -479,6 +479,13 @@
     .g-bar s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 7.5px; color: #cbd5e1; }
     .g-row .rr { text-align: center; font-size: 9px; font-weight: 700; color: #cbd5e1; } .g-row .rr.hi { color: #4ade80; }
     .g-row .c { text-align: center; color: #cbd5e1; font-size: 9px; }
+    .sd-head { display: flex; align-items: center; gap: 6px; padding: 5px 8px 2px; font-size: 10px; white-space: nowrap; }
+    .sd-head b { color: #c4b5fd; margin-right: auto; }
+    .sd-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+    .sd-seg button { background: #0f172a; color: #94a3b8; border: 0; font: inherit; font-size: 8.5px; font-weight: 700; padding: 2px 5px; }
+    .sd-seg button.on { background: var(--yellow); color: #111; }
+    .sd-sum { display: flex; gap: 8px; padding: 0 8px 2px; font-size: 9px; color: #94a3b8; white-space: nowrap; overflow: hidden; }
+    .sd-sum .k { margin-left: auto; font-size: 8px; } .sd-sum i { font-style: normal; }
     .z40l .g-hdr, .z40l .g-row { grid-template-columns: 17px 28px 44px 1fr 24px 15px 27px 22px; }
     .z40l .g-row .c b { font-size: 8.5px; letter-spacing: -.3px; }
     .g-more { display: block; width: 100%; text-align: center; font: inherit; font-size: 10px; font-weight: 800; color: var(--yellow); padding: 9px; background: none; border: 0; border-bottom: 1px solid #111827; cursor: pointer; }
@@ -502,7 +509,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.33</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.34</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -524,7 +531,6 @@
     <button id="tab-7dte" onclick="setTab('7dte')">SCANNERS</button>
     <button id="tab-weekly" onclick="setTab('weekly')">HEATMAP</button>
     <button id="tab-ghost" onclick="setTab('ghost')">GHOST</button>
-    <button id="tab-flow" onclick="setTab('flow')">FLOW</button>
     <button id="tab-claude" onclick="setTab('claude')">CLAUDE</button>
   </nav>
 
@@ -738,9 +744,10 @@
     }
 
     function setTab(tab) {
+      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.34; its net flow lives in TERMINAL › FLOW
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
-      ["0dte", "7dte", "weekly", "ghost", "flow", "claude"].forEach(t => {
+      ["0dte", "7dte", "weekly", "ghost", "claude"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
       });
       renderPills();
@@ -2254,8 +2261,82 @@
         + `<i class="${n.c >= 0 ? "up" : "dn"}">${n.c >= 9.99 ? "NEW" : n.c <= -0.9 ? "GONE" : `${n.c >= 0 ? "+" : ""}${Math.round(n.c * 100)}%`}</i></span>`).join("")}</div>`;
     }
 
+    // TODAY = the 0DTE delta / net flow charts; WEEK and MONTH = the ticker's net call vs put premium
+    // (bot net_flow payload: UW net premium ticks, all prints, when the bot's source is "uw").
+    let dfView = pref("gexvex_df_view", "TODAY");
+    function setDfView(v) { dfView = v; savePref("gexvex_df_view", v); killFlow(); renderView(); }
+    function nfBlock(sym, view) {
+      const net = liveData?.flow?.net;
+      let s = net?.tickers?.[sym]?.[view];
+      const srcTxt = net?.source === "uw" ? "Unusual Whales, all prints" : net?.source === "summary" ? "Tradytics, all prints" : "bot's $25K+ prints";
+      const head = `<div class="df-head"><div class="r1"><b>${view === "week" ? "Net Flow · Week" : "Net Flow · 30 Days"}</b><span class="sub">${sym} · ${srcTxt} · ${String(net?.updated_at || "").replace(/[<>&]/g, "")}</span></div></div>`;
+      if (!s || !s.t || !s.t.length) return head + `<div class="nf-box"><div class="nf-note">No ${view === "month" ? "30-day" : "weekly"} net flow for ${sym} yet.</div></div>`;
+      const tot = s.total || {}, bars = false;
+      if (view === "month") {  // the bot sends per-day values for 30D: run them up so MONTH reads like WEEK
+        const run = arr => { let a = 0; return (arr || []).map(v => (a += Number(v) || 0)); };
+        const call = run(s.call), put = run(s.put);
+        s = Object.assign({}, s, { call, put, net: call.map((c, i) => c - put[i]) });
+      }
+      const totals = `<div class="nf-tot"><div><span>Net call </span><b style="color:${nfColor(tot.call)}">${fmtUsdShort(tot.call || 0)}</b></div>`
+        + `<div><span>Net put </span><b style="color:${nfColor(-(tot.put || 0))}">${fmtUsdShort(tot.put || 0)}</b></div>`
+        + `<div><span>Call − put </span><b style="color:${nfColor(tot.net)}">${fmtUsdShort(tot.net || 0)}</b></div></div>`;
+      const legend = `Green: net call premium. Red: net put premium (cumulative, ${view === "month" ? "daily" : "hourly"}). White line: ${view === "month" ? "close" : "price"}. Green above red leans bullish.`;
+      return head + `<div class="nf-box">${totals}${nfChart(s, bars)}<div class="nf-note">${legend}</div></div>`;
+    }
+    // BUY/SELL: calls/puts premium bought (ask) vs sold (bid), 5 sessions (UW). LINES = cumulative hourly,
+    // BARS = one bar per day (up: calls bought + puts sold, down: puts bought + calls sold). ALL / 0DTE expiries.
+    let sdChart = pref("gexvex_sd_chart", "L"), sdExp = pref("gexvex_sd_exp", "all");
+    function setSd(k, v) { if (k === "c") { sdChart = v; savePref("gexvex_sd_chart", v); } else { sdExp = v; savePref("gexvex_sd_exp", v); } renderView(); }
+    function sidesLines(d) {
+      const L = [["cb", "#22c55e", ""], ["cs", "#22c55e", "3 2"], ["pb", "#f87171", ""], ["ps", "#f87171", "3 2"]];
+      const W = 370, H = 150, l = 2, r = 54, T = 6, B = 14, n = d.t.length;
+      const max = Math.max(1, ...L.map(([k]) => d[k][n - 1] || 0));
+      const x = i => l + (n === 1 ? (W - l - r) / 2 : i * (W - l - r) / (n - 1)), y = v => T + (1 - v / max) * (H - T - B);
+      let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`, prev = null;
+      d.t.forEach((t, i) => { const dd = t.slice(0, 5); if (dd !== prev) { prev = dd; g += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="#1d283b"/><text x="${x(i) + 2}" y="${H - 3}" font-size="7.5" fill="#64748b">${dd}</text>`; } });
+      const lab = [];
+      L.forEach(([k, c, dash]) => {
+        g += `<path d="${d[k].map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="${c}" stroke-width="${dash ? 1.3 : 1.9}" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
+        lab.push([y(d[k][n - 1]), k, c]);
+      });
+      lab.sort((a, b) => a[0] - b[0]).forEach((q, i, a) => { if (i && q[0] - a[i - 1][0] < 9) q[0] = a[i - 1][0] + 9; g += `<text x="${W - r + 3}" y="${q[0] + 3}" font-size="7.5" font-weight="700" fill="${q[2]}">${q[1].toUpperCase()} ${fmtUsdShort(d[q[1]][n - 1])}</text>`; });
+      return g + `</svg>`;
+    }
+    function sidesBars(d) {
+      const days = Object.entries(d.days || {}).slice(-5);
+      const W = 370, H = 160, T = 12, B = 14, mid = T + (H - T - B) / 2, half = (H - T - B) / 2;
+      const max = Math.max(1, ...days.flatMap(([, v]) => [v.cb + v.ps, v.pb + v.cs]));
+      const gw = (W - 8) / Math.max(1, days.length), bw = Math.min(44, gw * 0.46), h = v => v / max * half;
+      let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block"><line x1="4" x2="${W - 4}" y1="${mid}" y2="${mid}" stroke="#334155"/>`;
+      days.forEach(([dd, v], i) => {
+        const x = 4 + i * gw + (gw - bw) / 2, a = h(v.cb), b = h(v.ps), c = h(v.pb), e = h(v.cs), net = v.cb + v.ps - v.pb - v.cs;
+        g += `<rect x="${x}" y="${mid - a}" width="${bw}" height="${a}" fill="#22c55e"/><rect x="${x}" y="${mid - a - b}" width="${bw}" height="${b}" fill="#86efac"/>`
+          + `<rect x="${x}" y="${mid}" width="${bw}" height="${c}" fill="#ef4444"/><rect x="${x}" y="${mid + c}" width="${bw}" height="${e}" fill="#fca5a5"/>`
+          + `<text x="${x + bw / 2}" y="${mid - a - b - 2}" font-size="7.5" font-weight="700" fill="${nfColor(net)}" text-anchor="middle">${fmtUsdShort(net)}</text>`
+          + `<text x="${x + bw / 2}" y="${H - 1}" font-size="7.5" fill="#64748b" text-anchor="middle">${dd.slice(5)}</text>`;
+      });
+      return g + `</svg>`;
+    }
+    function sidesBlock(sym) {
+      const all = liveData?.flow?.net?.tickers?.[sym]?.sides;
+      const pack = all && all.all ? all : all ? { all } : null;  // v1 payload had the series at .sides
+      const d = pack?.[sdExp] || null;
+      const seg = (k, v, l, on) => `<button class="${on ? "on" : ""}" onclick="setSd('${k}','${v}')">${l}</button>`;
+      const ctl = `<span class="sd-seg">${seg("c", "L", "LINES", sdChart === "L")}${seg("c", "B", "BARS", sdChart === "B")}</span><span class="sd-seg">${seg("e", "all", "ALL EXP", sdExp === "all")}${seg("e", "zero", "0DTE", sdExp === "zero")}</span>`;
+      const head = `<div class="sd-head"><b>BOUGHT vs SOLD · 5D</b>${ctl}</div>`;
+      if (!d || !(d.t || []).length) return head + `<div class="nf-note" style="padding:4px 8px">${sdExp === "zero" ? "0DTE bought/sold builds from the bot's log; it fills in over the next sessions." : `No bought/sold premium for ${sym} yet.`}</div>`;
+      const tot = d.total || {}, nc = (tot.cb || 0) - (tot.cs || 0), np = (tot.pb || 0) - (tot.ps || 0);
+      const sum = `<div class="sd-sum"><span>calls net <b style="color:${nfColor(nc)}">${fmtUsdShort(nc)}</b></span><span>puts net <b style="color:${nfColor(-np)}">${fmtUsdShort(np)}</b></span><span class="k">${sdChart === "L"
+        ? `<i style="color:#22c55e">━</i>bought <i style="color:#22c55e">┄</i>sold · <i style="color:#22c55e">C</i>/<i style="color:#f87171">P</i>`
+        : `<i style="color:#22c55e">■</i>C buy <i style="color:#86efac">■</i>P sell ▲ <i style="color:#ef4444">■</i>P buy <i style="color:#fca5a5">■</i>C sell ▼`}</span></div>`;
+      return head + sum + `<div style="padding:0 6px 4px">${sdChart === "L" ? sidesLines(d) : sidesBars(d)}</div>`;
+    }
     function renderFlowShell(sym) {
-      return DF_KINDS.map(k => `<div class="df-sub"><div class="df-head" id="dfHead-${k}">${dfHeadHtml(sym, k, dfData(sym, k))}</div><div class="df-box" id="dfBox-${k}"></div></div>`).join("")
+      const chips = `<div class="nf-chips" style="padding:6px 8px 0">${[["TODAY", "TODAY"], ["week", "WEEK"], ["month", "MONTH"], ["sides", "BUY/SELL"]].map(([k, l]) =>
+        `<button class="flow-chip ${dfView === k ? "on" : ""}" onclick="setDfView('${k}')">${l}</button>`).join("")}</div>`;
+      if (dfView === "sides") return chips + sidesBlock(sym) + `<div class="df-sub" id="dfWatch">${renderWatchBars(sym)}</div>`;
+      if (dfView !== "TODAY") return chips + nfBlock(sym, dfView) + `<div class="df-sub" id="dfWatch">${renderWatchBars(sym)}</div>`;
+      return chips + DF_KINDS.map(k => `<div class="df-sub"><div class="df-head" id="dfHead-${k}">${dfHeadHtml(sym, k, dfData(sym, k))}</div><div class="df-box" id="dfBox-${k}"></div></div>`).join("")
         + `<div class="df-sub" id="dfWatch">${renderWatchBars(sym)}</div>`;
     }
 
@@ -3314,7 +3395,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["flow", "FLOW"], ["claude", "CLAUDE"]];
+      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["claude", "CLAUDE"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
@@ -3331,14 +3412,14 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.33 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.34 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
     applySettings();
     if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
       const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
-      if (["0dte", "7dte", "weekly", "ghost", "flow", "claude"].includes(t0) && t0 !== activeTab) setTab(t0);
+      if (["0dte", "7dte", "weekly", "ghost", "claude"].includes(t0) && t0 !== activeTab) setTab(t0);
     }
     renderPills();
     captureServerLink();
