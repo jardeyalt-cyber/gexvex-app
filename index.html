@@ -2259,16 +2259,21 @@
     let dfView = pref("gexvex_df_view", "TODAY");
     function setDfView(v) { dfView = v; savePref("gexvex_df_view", v); killFlow(); renderView(); }
     function nfBlock(sym, view) {
-      const net = liveData?.flow?.net, s = net?.tickers?.[sym]?.[view];
+      const net = liveData?.flow?.net;
+      let s = net?.tickers?.[sym]?.[view];
       const srcTxt = net?.source === "uw" ? "Unusual Whales, all prints" : net?.source === "summary" ? "Tradytics, all prints" : "bot's $25K+ prints";
       const head = `<div class="df-head"><div class="r1"><b>${view === "week" ? "Net Flow · Week" : "Net Flow · 30 Days"}</b><span class="sub">${sym} · ${srcTxt} · ${String(net?.updated_at || "").replace(/[<>&]/g, "")}</span></div></div>`;
       if (!s || !s.t || !s.t.length) return head + `<div class="nf-box"><div class="nf-note">No ${view === "month" ? "30-day" : "weekly"} net flow for ${sym} yet.</div></div>`;
-      const tot = s.total || {}, bars = view === "month";
+      const tot = s.total || {}, bars = false;
+      if (view === "month") {  // the bot sends per-day values for 30D: run them up so MONTH reads like WEEK
+        const run = arr => { let a = 0; return (arr || []).map(v => (a += Number(v) || 0)); };
+        const call = run(s.call), put = run(s.put);
+        s = Object.assign({}, s, { call, put, net: call.map((c, i) => c - put[i]) });
+      }
       const totals = `<div class="nf-tot"><div><span>Net call </span><b style="color:${nfColor(tot.call)}">${fmtUsdShort(tot.call || 0)}</b></div>`
         + `<div><span>Net put </span><b style="color:${nfColor(-(tot.put || 0))}">${fmtUsdShort(tot.put || 0)}</b></div>`
         + `<div><span>Call − put </span><b style="color:${nfColor(tot.net)}">${fmtUsdShort(tot.net || 0)}</b></div></div>`;
-      const legend = bars ? "Bars: net call minus net put premium per day (green bullish, red bearish). White line: close."
-        : "Green: net call premium. Red: net put premium (cumulative, hourly). White line: price. Green above red leans bullish.";
+      const legend = `Green: net call premium. Red: net put premium (cumulative, ${view === "month" ? "daily" : "hourly"}). White line: ${view === "month" ? "close" : "price"}. Green above red leans bullish.`;
       return head + `<div class="nf-box">${totals}${nfChart(s, bars)}<div class="nf-note">${legend}</div></div>`;
     }
     function renderFlowShell(sym) {
