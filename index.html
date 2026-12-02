@@ -483,6 +483,28 @@
     .set-pan > span { width: 100%; color: var(--muted); font-size: 9px; font-weight: 700; }
     .set-pan label { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
     .set-pan input { accent-color: var(--yellow); width: 14px; height: 14px; margin: 0; }
+    .g-row .sg { font-size: 8px; margin-right: 0; vertical-align: 2px; } .sg.pos, .mx-sz .pos { color: #4ade80; } .sg.neg, .mx-sz .neg { color: #c084fc; }
+    .mx-box { margin: 6px 8px; border: 1.5px solid var(--yellow); border-radius: 8px; padding: 6px 7px 5px; background: #05070c; }
+    .mx-h { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; } .mx-h b { color: var(--yellow); font-size: 10.5px; } .mx-h span { margin-left: auto; color: #94a3b8; font-size: 8.5px; }
+    .mx-sum { display: flex; gap: 5px; margin: 4px 0 2px; font-size: 8.5px; white-space: nowrap; overflow: hidden; }
+    .mx-sum span { background: #111a2b; border-radius: 3px; padding: 1px 5px; color: #cbd5e1; } .mx-sum b { color: var(--yellow); }
+    .mx-lad { position: relative; height: 20px; margin: 12px 6px 4px; border-top: 1px solid #1d283b; }
+    .mx-lad i { position: absolute; transform: translateX(-50%); } .mx-lad .sp { top: -7px; width: 2px; height: 14px; background: #fff; }
+    .mx-lad .kg { top: -15px; font-size: 9px; font-style: normal; } .mx-lad .pt { top: -5px; width: 9px; height: 9px; border-radius: 50%; }
+    .mx-lad s { position: absolute; top: 4px; transform: translateX(-50%); font-size: 7px; color: #64748b; text-decoration: none; }
+    .mx-r { display: grid; grid-template-columns: 44px 20px 1fr 54px 40px; gap: 4px; align-items: center; padding: 3px 0; border-bottom: 1px solid #0f172a; cursor: pointer; }
+    .mx-hd { font-size: 7.5px; color: #64748b; cursor: default; padding: 1px 0; } .mx-hd .mx-cs span { text-align: center; font-weight: 700; color: #94a3b8; }
+    .mx-cs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+    .mx-c { height: 16px; border-radius: 2px; font-size: 8px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .mx-c.no { background: #111a2b; color: #334155; font-weight: 400; }
+    .mx-k { font-weight: 700; font-size: 11.5px; white-space: nowrap; } .mx-k small { display: block; font-size: 7.5px; color: #94a3b8; font-weight: 400; }
+    .mx-k i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; border: 1.2px solid #94a3b8; margin-right: 3px; vertical-align: 1px; } .mx-k i.on { background: #3b82f6; border-color: #3b82f6; }
+    .mx-x { color: var(--yellow); font-weight: 700; font-size: 10.5px; }
+    .mx-sz { font-size: 9px; text-align: right; white-space: nowrap; } .mx-sz small { display: block; color: #94a3b8; font-size: 7px; }
+    .mx-sz em { display: block; height: 3px; background: #111a2b; border-radius: 2px; margin-top: 1px; } .mx-sz em i { display: block; height: 3px; background: #5ec962; border-radius: 2px; }
+    .mx-t { font-size: 7.5px; text-align: right; color: #94a3b8; white-space: nowrap; } .mx-t b { display: block; color: var(--yellow); font-size: 8.5px; }
+    .mx-read { font-size: 8.5px; color: #cbd5e1; margin-top: 4px; line-height: 1.35; } .mx-read b { color: var(--yellow); }
+    .mx-score { font-size: 7.5px; color: #64748b; margin-top: 2px; }
     .tr-head { display: flex; justify-content: space-between; padding: 5px 8px 0; font-size: 8.5px; white-space: nowrap; gap: 6px; }
     .tr-vix { display: flex; align-items: center; gap: 4px; margin: 5px 8px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; font-size: 10px; white-space: nowrap; overflow: hidden; }
     .tr-vix .tr-c { flex: 0 0 auto; padding: 1px 4px; }
@@ -533,7 +555,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.42</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.43</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -2869,7 +2891,7 @@
       const sub = s === null ? `size ${Math.round(100 * r.sz)}% of king` : `${gPct(ghostMode === "VEX" ? r.v : r.g)} · OI ${gPct(r.o)}`;
       return `<div class="g-row ${r.rank === 1 ? "one" : ""}" ${attrs}>
         <span class="rk">${r.rank}</span>${mv}${r.bullet ? "" : ""}
-        <span class="k ${far ? "far" : ""}"><span class="fd ${r.flip ? "" : "off"}"></span>${r.k}${r.bullet ? ` <span style="color:var(--yellow)">●</span>` : ""}${r.x > 1 ? ` <span style="color:var(--yellow);font-weight:700;font-size:10px">×${r.x}</span>` : ""}<small>${gMoney(r.d)}</small></span>
+        <span class="k ${far ? "far" : ""}"><span class="fd ${r.flip ? "" : "off"}"></span>${r.sg ? `<b class="sg ${r.sg > 0 ? "pos" : "neg"}">${r.sg > 0 ? "+" : "−"}</b>` : ""}${r.k}${r.bullet ? ` <span style="color:var(--yellow)">●</span>` : ""}${r.x > 1 ? ` <span style="color:var(--yellow);font-weight:700;font-size:10px">×${r.x}</span>` : ""}<small>${gMoney(r.d)}</small></span>
         <span class="g-bar"><i style="width:${w}%;background:linear-gradient(90deg,#3b528b,rgb(${cr},${cg},${cb}))"></i>${pk}<em>${s === null ? "" : s}</em><s>${sub}</s></span>
         <span class="rr ${r.rr >= 3 ? "hi" : ""}">${r.rr}</span>
         <span class="c">${r.lw || "—"}</span><span class="c">${r.ramp ? `<b style="color:var(--yellow)">${r.ramp.t}</b>` : r.pk || "—"}</span><span class="c">${r.wk || 1}</span></div>`;
@@ -3024,6 +3046,46 @@
       if (z40Exp === "ALL") return exps.length > 1 ? z40Combine(exps) : exps[0];
       return exps[Math.min(+z40Exp || 0, exps.length - 1)];
     }
+    // Expanded BUILDING ON MULTIPLE EXPIRIES panel: ladder, per-expiry heat cells, size vs king, since/streak, read line.
+    function z40MultiPanel(multi, tb, z) {
+      const exps = (tb?.exps || []).slice(0, 4), spot = exps[0]?.spot;
+      if (!multi.length || !exps.length || !spot) return "";
+      const comb = z40Combine(exps), gAt = k => { const i = comb.k.indexOf(k); return i < 0 ? 0 : comb.g[i] || 0; };
+      const king = Math.max(...comb.g.map(Math.abs), 1), kingK = comb.k[comb.g.map(Math.abs).indexOf(king)];
+      const above = multi.filter(m => m.k > spot).length, below = multi.length - above;
+      const ks = multi.map(m => m.k), lo = Math.min(...ks), hi = Math.max(...ks);
+      const building = multi.reduce((t, m) => t + Math.abs(gAt(m.k)), 0);
+      const money = v => { const a = Math.abs(v); return `${v < 0 ? "−" : ""}$${a >= 1e9 ? (a / 1e9).toFixed(1) + "B" : a >= 1e6 ? Math.round(a / 1e6) + "M" : Math.round(a / 1e3) + "K"}`; };
+      // ladder: spot, king and each building strike on one price line
+      const L0 = Math.min(lo, spot, kingK ?? spot), L1 = Math.max(hi, spot, kingK ?? spot), span = (L1 - L0) || 1;
+      const xp = v => (100 * (v - L0) / span).toFixed(1);
+      const cell = (h) => { if (!h) return `<span class="mx-c no">·</span>`; const [r, g, b] = viridis(0.25 + 0.7 * Math.min(1, h.g / 60)); return `<span class="mx-c" style="background:rgb(${r},${g},${b});color:${h.g >= 25 ? "#0b1020" : "#e2e8f0"}">+${h.g}</span>`; };
+      const dte = e => e.dte ?? "?";
+      const head = `<div class="mx-h"><b>🔁 BUILDING ON MULTIPLE EXPIRIES · 15m</b><span>${multi.length} strikes${z?.updated_at ? " · " + String(z.updated_at).slice(0, 5) : ""}</span></div>
+        <div class="mx-sum"><span><b>${above}</b> above spot · ${below} below</span><span>range <b>${lo === hi ? lo : lo + "–" + hi}</b></span><span>≈ ${money(building)} building</span></div>
+        <div class="mx-lad"><i class="sp" style="left:${xp(spot)}%"></i>${kingK != null ? `<i class="kg" style="left:${xp(kingK)}%">♛</i>` : ""}
+          ${multi.map(m => { const [r, g, b] = viridis(m.n >= 3 ? 0.95 : 0.6); return `<i class="pt" style="left:${xp(m.k)}%;background:rgb(${r},${g},${b})"></i>`; }).join("")}
+          <s style="left:0">${L0}</s><s style="left:100%">${L1}</s></div>`;
+      const hdr = `<div class="mx-r mx-hd"><span>STRIKE</span><span>×N</span><span class="mx-cs">${exps.map(e => `<span>${dte(e)}D</span>`).join("")}</span><span>GEX · KING</span><span>SINCE</span></div>`;
+      const rows = multi.map(m => {
+        const g = gAt(m.k), share = Math.round(100 * Math.abs(g) / king), by = Object.fromEntries(m.by.map(h => [h.exp, h]));
+        const ramp = exps.map(e => { const i = e.k.indexOf(m.k); return i < 0 ? null : e.ramp?.[i]; }).find(Boolean);
+        const past = exps[0].flip != null && (m.k - exps[0].flip) * (spot - exps[0].flip) < 0;
+        return `<div class="mx-r" onclick="z40Toggle('${z40Ticker}|${exps[0].exp}|${m.k}')"><span class="mx-k"><i class="${past ? "on" : ""}"></i>${m.k}<small>${gMoney(+(m.k - spot).toFixed(2))}</small></span>
+          <span class="mx-x">×${m.n}</span><span class="mx-cs">${exps.map(e => cell(by[e.exp])).join("")}</span>
+          <span class="mx-sz"><b class="${g < 0 ? "neg" : "pos"}">${g < 0 ? "−" : "+"}</b>${money(Math.abs(g))}<small>${share}% of king</small><em><i style="width:${Math.min(100, share)}%"></i></em></span>
+          <span class="mx-t">${m.since ? `<b>${m.since}</b>` : "—"}${ramp ? `⚡ ${ramp.t}` : m.mins != null ? `${m.mins}m` : ""}</span></div>`;
+      }).join("");
+      const lead = multi[0], neg = multi.filter(m => gAt(m.k) < 0).length;
+      const side = above && !below ? "above spot" : below && !above ? "below spot" : "on both sides of spot";
+      const kind = neg > multi.length / 2 ? "negative-gamma nodes (accelerants)" : "positive-gamma nodes (walls)";
+      const later = multi.filter(m => !m.by.some(h => h.exp === exps[0].exp)).length;
+      const read = `GEX stacking ${lo === hi ? lo : lo + "–" + hi} ${side}, mostly ${kind}${later ? `, ${later} of them building on later expiries only (rolling out)` : ""}. Strongest: ${lead.k} ×${lead.n}.`
+        + (above && !below ? " A wall building over spot pins while it grows; a close through the nearest one turns it into a ladder." : below && !above ? " A floor building under spot holds while it grows; losing the nearest one opens the air below." : "");
+      const sc = z?.score?.by || {}, f = (l, c) => c && c.n ? `${l} ${c.hit}/${c.n} vs ${c.base}/${c.n}` : `${l} —`;
+      return `<div class="mx-box">${head}${hdr}${rows}<div class="mx-read"><b>Read:</b> ${read}</div>
+        <div class="mx-score">Touched by close vs mirror (clean days, from Dec 3): ${f("×2", sc.MULTI2)} · ${f("×3+", sc.MULTI3)} · ⚡ = ramped · tap a strike for its ramp timeline</div></div>`;
+    }
     function z40Rows(b, tf, mode) {
       const n = b.k.length, lag = b.lag?.[tf], l10 = b.lag?.["10m"];
       const pick = (src, i) => mode === "OI" ? null : Math.abs((mode === "GEX" ? src.g : src.v)[i]);
@@ -3047,7 +3109,8 @@
         const gp = Math.round(100 * gr[i]) || 0;  // || 0 turns -0 into 0
         return { k, d, s: score[i], g: gp, v: gp, o, mv, x: b.x?.[i] || 0, rr: risk ? +(Math.abs(d) / risk).toFixed(1) : "—",
                  lw: r10 ? r10[i] : null, pk: b.pk?.[mode]?.[i] || null, ramp: b.ramp?.[i] || null, wk: kFmt(b.oi[i]), sz: cur[i] / top,
-                 flip: b.flip != null && (k - b.flip) * (b.spot - b.flip) < 0 };
+                 flip: b.flip != null && (k - b.flip) * (b.spot - b.flip) < 0,
+                 sg: mode === "OI" ? 0 : Math.sign((mode === "VEX" ? b.v : b.g)[i] || 0) };
       }).sort((a, c) => c.s - a.s).map((r, j) => Object.assign(r, { rank: j + 1 }));
     }
     function z40Filter(rows, b) {
@@ -3236,8 +3299,7 @@
         + exps.map((e, i) => chip2(z40Exp === String(i), `setZ40('exp',${i})`, `${dteOf(e) ?? "?"}DTE`, `${wd(e.exp)} ${e.exp.slice(5)}`)).join("")
         + (exps.length > 1 ? chip2(z40Exp === "ALL", "setZ40('exp','ALL')", "ALL", "COMBINED") : "");
       const multi = (tb && tb.multi) || [];
-      const multiBox = multi.length ? `<div class="g-foot" style="border:1px solid var(--yellow);border-radius:6px;margin:6px 8px;padding:6px 8px;color:var(--text)">
-          <b style="color:var(--yellow)">🔁 BUILDING ON MULTIPLE EXPIRIES · 15m</b>${multi.map(m => `<br><b>${m.k}</b> <span style="color:var(--yellow)">×${m.n}</span> ${m.by.map(h => `${h.exp.slice(5)} ${gPct(h.g)}`).join(" · ")}`).join("")}</div>` : "";
+      const multiBox = z40MultiPanel(multi, tb, z);
       const rows = z40Rows(b, z40Tf, z40Mode), shown = z40Filter(rows, b);
       const ready = z40Mode === "OI" || !!b.lag?.[z40Tf];
       const aw = (cls, t, r, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${r ? v(r) : "—"}</div><div class="d">${r ? d(r) : "none yet"}</div></div>`;
