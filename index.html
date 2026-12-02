@@ -3315,7 +3315,6 @@
         <div class="g-tfs">${Z40_TFS.map(t => (b.lag?.[t] || z40Mode === "OI") ? btn(t === z40Tf, `setZ40('tf','${t}')`, t) : `<button disabled style="opacity:.35">${t}</button>`).join("")}</div>
         <div class="g-sub"><span class="g-chip ${b.gamma === "+" ? "pg" : "ng"}">${b.gamma}γ</span>${b.flip ? `<span class="g-chip fl">flip ${b.flip} ${b.spot >= b.flip ? "▼" : "▲"}</span>` : ""}<span>spot ${b.spot} · king ${b.king} · ${z.updated_at || ""}</span></div>
         <div class="g-aw">${aw("gold", `№1 · ${z40Tf}`, no1, r => `${r.k} ♛`, r => `${typeof r.mv === "number" && r.mv ? (r.mv > 0 ? "▲" : "▼") + Math.abs(r.mv) : r.mv === "NEW" ? "new" : "held"} · ${gMoney(r.d)}`)}${aw("hot", "GREATEST GAINER", gain, r => `${r.k} ▲`, r => `${gPct(r.g)} · OI ${gPct(r.o)}`)}${aw("deb", "HOT DEBUT", deb, r => `${r.k} NEW`, r => `entered at №${r.rank} · ${gMoney(r.d)}`)}</div>
-        ${multiBox}
         <div class="g-fil">${Z40_FILS.map(([k, l]) => btn(k === z40Fil, `setZ40('fil','${k}')`, l)).join("")}</div>
         ${ready ? "" : `<div class="g-foot">${b !== exps[0] && ["5m", "10m", "1h"].includes(z40Tf) ? `Later expiries carry 15m and TODAY only: pick one of those.` : `The ${z40Tf} comparison needs an earlier snapshot, so rows are ranked mostly by size for now. 5m fills in after 5 min, 15m after 15, 1h after an hour.`}</div>`}
         <div class="z40l"><div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>
@@ -3328,7 +3327,8 @@
           return [f("№1", by.NO1), f("×2", by.MULTI2), f("×3+", by.MULTI3)].join(" · ")
             + (r && r.n ? ` · RAMP touched ${r.touched}/${r.n} vs mirror ${r.mirror}/${r.n}, held ${r.held}` : " · RAMP grading starts at today's close")
             + (sc.today ? ` · ${sc.today} open today` : "");
-        })()}. Nov 30–Dec 2 (server shakedown) is kept out.</div>`;
+        })()}. Nov 30–Dec 2 (server shakedown) is kept out.</div>
+        ${multiBox}`;  // multi-expiry panel sits at the very bottom of the page (Jardey, 12-02)
     }
     function renderGhost() {
       const g25 = secShown("ghostsub", "g25"), z40 = secShown("ghostsub", "z40");
