@@ -479,6 +479,8 @@
     .g-bar s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 7.5px; color: #cbd5e1; }
     .g-row .rr { text-align: center; font-size: 9px; font-weight: 700; color: #cbd5e1; } .g-row .rr.hi { color: #4ade80; }
     .g-row .c { text-align: center; color: #cbd5e1; font-size: 9px; }
+    .sd-t { width: 100%; font-size: 9px; border-collapse: collapse; text-align: right; margin-top: 4px; }
+    .sd-t td { padding: 1px 3px; border: 0; line-height: 1.35; }
     .z40l .g-hdr, .z40l .g-row { grid-template-columns: 17px 28px 44px 1fr 24px 15px 27px 22px; }
     .z40l .g-row .c b { font-size: 8.5px; letter-spacing: -.3px; }
     .g-more { display: block; width: 100%; text-align: center; font: inherit; font-size: 10px; font-weight: 800; color: var(--yellow); padding: 9px; background: none; border: 0; border-bottom: 1px solid #111827; cursor: pointer; }
@@ -2276,9 +2278,36 @@
       const legend = `Green: net call premium. Red: net put premium (cumulative, ${view === "month" ? "daily" : "hourly"}). White line: ${view === "month" ? "close" : "price"}. Green above red leans bullish.`;
       return head + `<div class="nf-box">${totals}${nfChart(s, bars)}<div class="nf-note">${legend}</div></div>`;
     }
+    // BUY/SELL: calls and puts premium bought (ask side) vs sold (bid side), cumulative over 5 sessions (UW).
+    function sidesBlock(sym) {
+      const net = liveData?.flow?.net, d = net?.tickers?.[sym]?.sides;
+      const head = `<div class="df-head"><div class="r1"><b>Premium Bought vs Sold · 5 Days</b><span class="sub">${sym} · Unusual Whales · ask = bought, bid = sold</span></div></div>`;
+      if (!d || !(d.t || []).length) return head + `<div class="nf-box"><div class="nf-note">No bought/sold premium for ${sym} yet. It appears once the bot update runs.</div></div>`;
+      const L = [["cb", "Calls bought", "#22c55e", ""], ["cs", "Calls sold", "#22c55e", "4 3"], ["pb", "Puts bought", "#f87171", ""], ["ps", "Puts sold", "#f87171", "4 3"]];
+      const W = 370, H = 190, l = 4, r = 50, T = 10, B = 20, n = d.t.length;
+      const max = Math.max(1, ...L.map(([k]) => d[k][n - 1] || 0));
+      const x = i => l + (n === 1 ? 0 : i * (W - l - r) / (n - 1)), y = v => T + (1 - v / max) * (H - T - B);
+      let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`;
+      let prev = null;
+      d.t.forEach((t, i) => { const day = t.slice(0, 5); if (day !== prev) { prev = day; g += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="#1d283b"/><text x="${x(i) + 2}" y="${H - 6}" font-size="8" fill="#94a3b8">${day}</text>`; } });
+      const lab = [];
+      L.forEach(([k, , c, dash]) => {
+        g += `<path d="${d[k].map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="${c}" stroke-width="${dash ? 1.4 : 2}" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
+        lab.push([y(d[k][n - 1]), k, c]);
+      });
+      lab.sort((a, b) => a[0] - b[0]).forEach((q, i, arr) => { if (i && q[0] - arr[i - 1][0] < 9) q[0] = arr[i - 1][0] + 9; g += `<text x="${W - r + 3}" y="${q[0] + 3}" font-size="8" font-weight="700" fill="${q[2]}">${q[1].toUpperCase()} ${fmtUsdShort(d[q[1]][n - 1])}</text>`; });
+      g += `</svg>`;
+      const tot = d.total || {}, nc = (tot.cb || 0) - (tot.cs || 0), np = (tot.pb || 0) - (tot.ps || 0);
+      const totals = `<div class="nf-tot"><div><span>Calls net bought </span><b style="color:${nfColor(nc)}">${fmtUsdShort(nc)}</b></div><div><span>Puts net bought </span><b style="color:${nfColor(-np)}">${fmtUsdShort(np)}</b></div></div>`;
+      const legend = `<div class="nf-note">${L.map(([, t, c, dash]) => `<span style="color:${c}">${dash ? "┄" : "━"} ${t}</span>`).join(" · ")}. Each line is cumulative since ${d.t[0].slice(0, 5)}. Calls bought over calls sold and puts sold over puts bought lean bullish.</div>`;
+      const days = Object.entries(d.days || {}).slice(-5).map(([dd, v]) => `<tr><td>${dd.slice(5)}</td><td style="color:#22c55e">${fmtUsdShort(v.cb)}</td><td style="color:#86efac">${fmtUsdShort(v.cs)}</td><td style="color:#f87171">${fmtUsdShort(v.pb)}</td><td style="color:#fca5a5">${fmtUsdShort(v.ps)}</td></tr>`).join("");
+      const tbl = `<table class="sd-t"><tr style="color:#94a3b8"><td style="text-align:left">DAY</td><td>C BOUGHT</td><td>C SOLD</td><td>P BOUGHT</td><td>P SOLD</td></tr>${days}</table>`;
+      return head + `<div class="nf-box">${totals}${g}${legend}${tbl}</div>`;
+    }
     function renderFlowShell(sym) {
-      const chips = `<div class="nf-chips" style="padding:6px 8px 0">${[["TODAY", "TODAY"], ["week", "WEEK"], ["month", "MONTH"]].map(([k, l]) =>
+      const chips = `<div class="nf-chips" style="padding:6px 8px 0">${[["TODAY", "TODAY"], ["week", "WEEK"], ["month", "MONTH"], ["sides", "BUY/SELL"]].map(([k, l]) =>
         `<button class="flow-chip ${dfView === k ? "on" : ""}" onclick="setDfView('${k}')">${l}</button>`).join("")}</div>`;
+      if (dfView === "sides") return chips + sidesBlock(sym) + `<div class="df-sub" id="dfWatch">${renderWatchBars(sym)}</div>`;
       if (dfView !== "TODAY") return chips + nfBlock(sym, dfView) + `<div class="df-sub" id="dfWatch">${renderWatchBars(sym)}</div>`;
       return chips + DF_KINDS.map(k => `<div class="df-sub"><div class="df-head" id="dfHead-${k}">${dfHeadHtml(sym, k, dfData(sym, k))}</div><div class="df-box" id="dfBox-${k}"></div></div>`).join("")
         + `<div class="df-sub" id="dfWatch">${renderWatchBars(sym)}</div>`;
