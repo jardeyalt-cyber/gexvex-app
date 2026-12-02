@@ -533,7 +533,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.39</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.40</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -579,7 +579,7 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["setups", "magnets", "growth", "conf7", "top7", "manual"],
-      terminal: ["structure", "trend", "flow", "map", "manual"],  // "trend" replaced the candle chart (v3.39)
+      terminal: ["structure", "trend", "flow", "map", "manual"],  // "trend" replaced the candle chart (v3.40)
       ghost: ["chart", "notes", "run", "score", "movers"],
     };
     function secOrder(tab) {
@@ -608,13 +608,20 @@
     function secAfterChange(tab) {
       if (tab === "terminal" && typeof chartObj !== "undefined" && chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; }
       if (tab === "terminal" && typeof killFlow === "function") killFlow();
+      if (tab === "terminal") { const vc = document.getElementById("viewContainer"); if (vc) delete vc.dataset.term; }  // force a rebuild in the new order
       renderView();
     }
     function secMove(tab, key, dir) {
       const o = secOrder(tab), i = o.indexOf(key), j = i + dir;
       if (i < 0 || j < 0 || j >= o.length) return;
-      [o[i], o[j]] = [o[j], o[i]];
-      savePref(`gexvex_order_${tab}`, JSON.stringify(o));
+      // swap within the full saved order so panels removed in Settings keep their place
+      let full = [];
+      try { full = JSON.parse(pref(`gexvex_order_${tab}`, "[]")); } catch (e) {}
+      full = (Array.isArray(full) ? full : []).map(k => k === "chart" && tab === "terminal" ? "trend" : k).filter(k => SECTIONS[tab].includes(k));
+      SECTIONS[tab].forEach(k => { if (!full.includes(k)) full.push(k); });
+      const a = full.indexOf(o[i]), b = full.indexOf(o[j]);
+      [full[a], full[b]] = [full[b], full[a]];
+      savePref(`gexvex_order_${tab}`, JSON.stringify(full));
       secAfterChange(tab);
     }
     function secToggle(tab, key) {
@@ -782,7 +789,7 @@
     }
 
     function setTab(tab) {
-      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.39; its net flow lives in TERMINAL › FLOW
+      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.40; its net flow lives in TERMINAL › FLOW
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
       ["0dte", "7dte", "weekly", "ghost", "claude"].forEach(t => {
@@ -3539,7 +3546,7 @@
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
           "Untick a panel to remove it from that tab. Removed panels aren't drawn at all; tick to bring them back.")}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW + PANELS</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.39 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.40 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
