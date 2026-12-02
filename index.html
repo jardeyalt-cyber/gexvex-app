@@ -559,12 +559,12 @@
   </nav>
 
   <script>
-    const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA"];
+    const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
     let activeTab = "0dte";
     let activeTicker = "SPY";
     let weeklyMode = "gex";
-    const WEEKLY_TICKERS = ["SPY", "QQQ", "SPX", "SMH", "TSLA", "AAPL", "NVDA", "VIX"];
-    const ZERO_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA"];
+    const WEEKLY_TICKERS = ["SPY", "QQQ", "SPX", "SMH", "TSLA", "AAPL", "NVDA", "MSFT", "VIX"];
+    const ZERO_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
     const TRINITY = ["SPY", "SPX", "QQQ"];
     const pref = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } };
     const savePref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -782,7 +782,7 @@
         : activeTab === "weekly" ? weeklyTickers() : z40 ? z40Tickers() : activeTab === "ghost" ? GHOST_TICKERS : TICKERS;
       const cur = activeTab === "0dte" ? zeroView : activeTab === "weekly" ? weeklyTicker
         : z40 ? z40Ticker : activeTab === "ghost" ? ghostTicker : activeTicker;
-      const mine = (liveData?.zero40?.mine) || ["NVDA", "TSLA", "AAPL", "SMH"];
+      const mine = (liveData?.zero40?.mine) || ["NVDA", "TSLA", "AAPL", "SMH", "MSFT"];
       el.innerHTML = list.map(t =>
         `<button class="pill ${t === cur ? 'active' : ''}" onclick="setTicker('${t}')">${z40 && mine.includes(t) ? "★" : ""}${t}</button>`
       ).join("");
@@ -1779,7 +1779,7 @@
     // phone has seen today (one every 30s while the app is open), kept in localStorage per
     // trading day. Lines: GEX king and flip over time (step lines), plus the current call
     // wall, put wall, all-expiry magnet and expected move as horizontal lines.
-    const CHART_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA"];  // VIX: candles from its spot; no king/flip until its map has rows
+    const CHART_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];  // VIX: candles from its spot; no king/flip until its map has rows
     const CHART_LIB = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
     const CHART_KEEP_DAYS = 3;
     // The chart sits on top of the 0DTE map and follows its ticker (Trinity shows SPY; VIX has no chart).
@@ -2790,7 +2790,7 @@
 
     // ---------- GHOST tab: GHOST 25 OTM node chart (bot file gexvex_ghost.json, fetched only while this tab is open) ----------
     const GHOST_FILE = "gexvex_ghost.json";
-    const GHOST_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "TSLA", "AAPL", "NVDA"];
+    const GHOST_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "TSLA", "AAPL", "NVDA", "MSFT"];
     const GHOST_TFS = ["15m", "1h", "TODAY", "1D", "5D", "WEEK", "MONTH"];
     let ghostData = null, ghostErr = "", ghostFetchedAt = 0, ghostFetchedSym = "";
     const ghostBlocks = {};   // per-ticker files (gexvex_ghost_<SYM>.json); the index file holds the scorecard
@@ -2996,7 +2996,7 @@
     }
     function z40Tickers() {
       const z = liveData?.zero40;
-      if (!z) return ["SPY", "QQQ", "SPX", "NVDA", "TSLA", "AAPL", "SMH"];
+      if (!z) return ["SPY", "QQQ", "SPX", "NVDA", "TSLA", "AAPL", "SMH", "MSFT"];
       return z40List === "MINE" ? (z.mine || []).filter(t => z.blocks?.[t]) : (z.order || []);
     }
     const kFmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n || 0);
