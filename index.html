@@ -2325,6 +2325,30 @@
         "Ladder = spot (white), king (♛) and each building strike. Heat cells = 15m growth per expiry (0D/1D/2D/3D). GEX · KING = size and share of the king. SINCE = when it started building, then minutes building or ⚡ ramp time.",
         "Scorecards on this page count clean days only (from Dec 3): touched by the close vs the mirror strike (same distance, other side of spot)."]],
     ];
+    // GHOST USER MANUAL: collapsed panel at the bottom of the GHOST tab (same text as the TERMINAL manual's GHOST section)
+    let gmanOpen = pref("gexvex_pane_gman", "0") === "1";
+    function gmanToggle() { gmanOpen = !gmanOpen; savePref("gexvex_pane_gman", gmanOpen ? "1" : "0"); renderView(); }
+    function ghostManual() { return pageManual("gman", "GHOST USER MANUAL", gmanOpen, "gmanToggle", MAN_GHOST); }
+    // HEATMAP USER MANUAL: collapsed panel at the bottom of HEATMAP
+    const MAN_HEAT = [
+      ["What it is", [
+        "Dealer GEX (or VEX) by strike (rows) and expiry (columns) for the next 14 trading days, from Unusual Whales. Today's column updates live from the 0DTE map; later columns refresh every 1–5 min.",
+        "GEX HEATMAP / VEX HEATMAP switch the measure. The ticker bar picks the symbol. VIX has no heatmap (UW serves no VIX greeks on this plan)."]],
+      ["Reading the cells", [
+        "Colour: bright yellow-green = large positive (dealer long gamma: walls that pin), dark purple = large negative (accelerants: moves run through), mid teal = near zero.",
+        "👑 = the expiry's king (largest node). The highlighted row is spot.",
+        "A strike bright across several columns is a wall that holds for days; one bright only in the nearest column is today's pin and fades after expiry."]],
+      ["How to use it", [
+        "Swing and 2–3 DTE ideas: aim at nodes that are bright in the target expiry's column, not only today's.",
+        "A king that moves strike from one expiry to the next shows where dealers expect price to drift (e.g. 740 today, 745 Friday).",
+        "Purple between spot and a bright node = air pocket: price can travel fast through it."]],
+    ];
+    let hmanOpen = pref("gexvex_pane_hman", "0") === "1";
+    function hmanToggle() { hmanOpen = !hmanOpen; savePref("gexvex_pane_hman", hmanOpen ? "1" : "0"); renderView(); }
+    function pageManual(id, label, open, toggle, sections) {
+      return `<div class="pane-head" id="paneHead-${id}" onclick="${toggle}()"><b>${label}</b><span class="sec-ctl"><button class="fold ${open ? "" : "show"}" onclick="event.stopPropagation();${toggle}()">${open ? "HIDE" : "SHOW"}</button></span></div>`
+        + (open ? `<div class="man">${sections.map(([t, xs]) => `<div class="man-tip"><b>${t}.</b></div><ol class="man-steps">${xs.map(x => `<li>${x}</li>`).join("")}</ol>`).join("")}</div>` : "");
+    }
     function renderManual() {
       const sec = m => `<div class="man-sec" id="man-${m.id}"><h4>${m.title.toUpperCase()}${m.sub ? ` <span>· ${m.sub}</span>` : ""}</h4>`
         + `<figure class="man-fig" style="margin:0"><img src="manual/${m.img}.jpg" loading="lazy" alt="${m.cap}"><figcaption>${m.cap} · sample data</figcaption></figure>`
@@ -2768,7 +2792,7 @@
             : !(liveData.weekly || {}).by_symbol && weeklyTicker !== "SPY"
               ? `${weeklyTicker} appears after the updated bot's next weekly run (every 5 min in market hours).`
               : `The weekly ${weeklyMode.toUpperCase()} matrix for ${weeklyTicker} is empty in gexvex_live.json.`;
-          box.innerHTML = `${toggleHeader}<div class="empty-msg">${why}</div>`;
+          box.innerHTML = `${toggleHeader}<div class="empty-msg">${why}</div>` + pageManual("hman", "HEATMAP USER MANUAL", hmanOpen, "hmanToggle", MAN_HEAT);
           return;
         }
 
@@ -2822,7 +2846,7 @@
                 }).join("")}
               </tbody>
             </table>
-          </div>`;
+          </div>` + pageManual("hman", "HEATMAP USER MANUAL", hmanOpen, "hmanToggle", MAN_HEAT);
         const mb = box.querySelector(".matrix-box");
         if (mb) {
           if (keep) { mb.scrollTop = keep.t; mb.scrollLeft = keep.l; }
@@ -3354,9 +3378,9 @@
     }
     function renderGhost() {
       const g25 = secShown("ghostsub", "g25"), z40 = secShown("ghostsub", "z40");
-      if (g25 !== z40) { z40Fix(); return z40 ? renderZ40() : renderGhostMain(); }  // only one view left: no switch
+      if (g25 !== z40) { z40Fix(); return (z40 ? renderZ40() : renderGhostMain()) + ghostManual(); }  // only one view left: no switch
       const sw = `<div class="g-modes"><button class="${z40On ? "" : "on"}" onclick="setZ40('sub','GHOST')">GHOST 25 · ALL EXPIRY</button><button class="${z40On ? "on" : ""}" onclick="setZ40('sub','Z40')">⚡ 0DTE 40</button></div>`;
-      return sw + (z40On ? renderZ40() : renderGhostMain());
+      return sw + (z40On ? renderZ40() : renderGhostMain()) + ghostManual();
     }
     function renderGhostMain() {
       fetchGhost();
