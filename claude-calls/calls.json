@@ -1,6 +1,6 @@
 {
- "updated": "Tue 2026-12-01 4:27 PM ET",
- "next": "Wed 2026-12-02 9:20 AM ET (PREMARKET)",
+ "updated": "Wed 2026-12-02 9:24 AM ET",
+ "next": "Wed 2026-12-02 10:00 AM ET (10AM TREND)",
  "days": [
   {
    "date": "2026-11-30",
@@ -905,6 +905,132 @@
      }
     ]
    }
+  },
+  {
+   "date": "2026-12-02",
+   "title": "Test week \u00b7 SPY / SPX / QQQ",
+   "checkins": [
+    {
+     "time": "9:20 AM ET \u00b7 PREMARKET",
+     "note": "Pre-market 9:24: SPY 739.07 (flat, PM range 736.60-741.19), QQQ 666.57 (-0.5%, PM range 662.05-668.48), SPX ~7404 implied. The bot's map is Tuesday's close (age ~17h), so levels come from it plus the SPY weekly grid and 7DTE magnets (SPY 740/745/747, SPX 7450/7500, QQQ 675/650). Break levels are triggers, not entries: each needs a hold beyond the level (B6); inside the pre-market range = no trade (B5). +gamma pin at SPY 740 / QQQ 670 is the base case. Lean: QQQ short is the cleanest break (empty gamma 661-664). Contracts are Thu 12/3 expiry (1 DTE); option stop/target estimated from delta+gamma at the underlying invalid/target.",
+     "calls": [
+      {
+       "sym": "SPY",
+       "dir": "LONG",
+       "entry": "741.25 (hold above PM high 741.19)",
+       "invalid": 739.5,
+       "target": "743 then 745",
+       "rr": "1.0 / 2.1",
+       "rule": "Tue-close map (age 17h): 740 king (+$2.5B) pins in +gamma; 741 node (+$486M) is the lid, then 742-744 thin out to 745 (+$537M, VEX king; Wed-expiry +$259M) and the 7DTE magnet 747. Break needs a 5-min hold above 741.25, not the first poke (B6). Between 736.6 and 741.2 = pin zone, no trade (B5). Est. contract ~3.38 at trigger.",
+       "conf": "2/5",
+       "play": "PREMARKET",
+       "status": "WAITING",
+       "contract": "SPY261203C00741000 (Thu 12/3)",
+       "mid": "2.37 (2.33/2.40)",
+       "delta": "0.41",
+       "opt_stop": "2.55",
+       "opt_target": "4.36 / 5.67",
+       "flow": "Confirms (mild): Tue (last session) SPY+QQQ net premium +$15M, net delta +$4.7B (bullish lean); SPY 0DTE 739C/740C bought (+$2.3M/+$1.3M). Last 2 hours turned to put buying (net -$22M) while delta stayed positive. No options trade pre-market.",
+       "posted": "9:24 AM ET"
+      },
+      {
+       "sym": "SPY",
+       "dir": "SHORT",
+       "entry": "736.50 (hold below PM low 736.60)",
+       "invalid": 738.2,
+       "target": "734 then 730.5",
+       "rr": "1.5 / 3.5",
+       "rule": "Below 736.6 price is under the 735.92 flip: 735/734 are small +gamma shelves (+$110M/+$128M), 733-731 are nearly empty, and 730 is negative gamma (weekly -$268M), an accelerant (B8). Overlaps the open 2DAY short <731.5. Needs acceptance below 736.5 (B6). Est. contract ~3.64 at trigger.",
+       "conf": "2/5",
+       "play": "PREMARKET",
+       "status": "WAITING",
+       "contract": "SPY261203P00737000 (Thu 12/3)",
+       "mid": "2.47 (2.44/2.50)",
+       "delta": "-0.40",
+       "opt_stop": "2.83",
+       "opt_target": "5.06 / 7.52",
+       "flow": "Against: Tue (last session) SPY+QQQ net premium +$15M, net delta +$4.7B (bullish lean); SPY 0DTE 739C/740C bought (+$2.3M/+$1.3M). Last 2 hours turned to put buying (net -$22M) while delta stayed positive. No options trade pre-market.",
+       "posted": "9:24 AM ET"
+      },
+      {
+       "sym": "SPX",
+       "dir": "LONG",
+       "entry": "7425 (hold above, = SPY 741.2)",
+       "invalid": 7408,
+       "target": "7450 then 7465",
+       "rr": "1.5 / 2.4",
+       "rule": "SPX 0DTE map is Tuesday's (expired, king 7405/7400). Using SPY weekly x10.02 and the SPX 7DTE nodes: 7450 (+$147M) then 7465 (-$143M, accelerant) toward the 7500 7DTE magnet (+$422M). Hold above 7425 needed (B6). *SPX quotes are Tue close (no pre-market SPX options), about 10 pts of theta since; reprice at the open. Est. ~45.7 at trigger.",
+       "conf": "2/5",
+       "play": "PREMARKET",
+       "status": "WAITING",
+       "contract": "SPXW261203C07410000 (Thu 12/3)",
+       "mid": "35.12*",
+       "delta": "~0.45",
+       "opt_stop": "37.0",
+       "opt_target": "61 / 72",
+       "flow": "Confirms (mild): Tue (last session) SPY+QQQ net premium +$15M, net delta +$4.7B (bullish lean); SPY 0DTE 739C/740C bought (+$2.3M/+$1.3M). Last 2 hours turned to put buying (net -$22M) while delta stayed positive. No options trade pre-market.",
+       "posted": "9:24 AM ET"
+      },
+      {
+       "sym": "SPX",
+       "dir": "SHORT",
+       "entry": "7380 (hold below, = SPY 736.6)",
+       "invalid": 7397,
+       "target": "7360 then 7320",
+       "rr": "1.2 / 3.5",
+       "rule": "Below 7380 the SPY-equivalent flip (~7373) gives way; first support is the 7DTE put node 7360 (+$154M), then air to ~7320 (SPY 730.5 negative gamma). Acceptance below 7380 needed (B6). *Tue close quote, reprice at the open. Est. ~45.7 at trigger.",
+       "conf": "2/5",
+       "play": "PREMARKET",
+       "status": "WAITING",
+       "contract": "SPXW261203P07400000 (Thu 12/3)",
+       "mid": "33.00*",
+       "delta": "~-0.47",
+       "opt_stop": "36.4",
+       "opt_target": "58 / 90",
+       "flow": "Against: Tue (last session) SPY+QQQ net premium +$15M, net delta +$4.7B (bullish lean); SPY 0DTE 739C/740C bought (+$2.3M/+$1.3M). Last 2 hours turned to put buying (net -$22M) while delta stayed positive. No options trade pre-market.",
+       "posted": "9:24 AM ET"
+      },
+      {
+       "sym": "QQQ",
+       "dir": "LONG",
+       "entry": "668.50 (reclaim PM high 668.48)",
+       "invalid": 666.5,
+       "target": "670 then 672",
+       "rr": "0.8 / 1.8",
+       "rule": "QQQ gapped -0.5% to 666.6 but stays over the 664.87 flip. Reclaiming 668.5 puts it back into the 670 king (+$1.3B) pull, with 671/672 (+$327M/+$198M) above; 7DTE call magnet 675. Gap-fill long, small R to T1 since 670 pins (B8). Needs a hold over 668.5 (B6). Est. contract ~5.14 at trigger.",
+       "conf": "2/5",
+       "play": "PREMARKET",
+       "status": "WAITING",
+       "contract": "QQQ261203C00668000 (Thu 12/3)",
+       "mid": "4.20 (4.11/4.28)",
+       "delta": "0.46",
+       "opt_stop": "4.16",
+       "opt_target": "5.97 / 7.18",
+       "flow": "Mixed: Tue SPY+QQQ net delta +$4.7B (bullish lean), but QQQ 660P Dec-18 bought (-$2.9M net) and QQQ gapped -0.5% pre-market against it; one bullish $16.5M QQQ 715C Dec-31. No options trade pre-market.",
+       "posted": "9:24 AM ET"
+      },
+      {
+       "sym": "QQQ",
+       "dir": "SHORT",
+       "entry": "662.00 (lose PM low 662.05)",
+       "invalid": 664.0,
+       "target": "660 then 657",
+       "rr": "1.0 / 2.5",
+       "rule": "Below the 664.87 flip and the 665 shelf (+$157M), 663-661 hold almost no gamma, so losing the 662 PM low opens 660 (+$72M) then 657, with the 650 put wall and 7DTE put magnets 650/640 beyond (B8). Acceptance below 662 needed (B6). Est. contract ~6.58 at trigger.",
+       "conf": "3/5",
+       "play": "PREMARKET",
+       "status": "WAITING",
+       "contract": "QQQ261203P00665000 (Thu 12/3)",
+       "mid": "4.23 (4.16/4.29)",
+       "delta": "-0.44",
+       "opt_stop": "5.47",
+       "opt_target": "7.82 / 9.91",
+       "flow": "Mixed: Tue SPY+QQQ net delta +$4.7B (bullish lean), but QQQ 660P Dec-18 bought (-$2.9M net) and QQQ gapped -0.5% pre-market against it; one bullish $16.5M QQQ 715C Dec-31. No options trade pre-market.",
+       "posted": "9:24 AM ET"
+      }
+     ]
+    }
+   ]
   }
  ]
 }
