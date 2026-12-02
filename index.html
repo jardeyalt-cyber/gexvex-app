@@ -436,6 +436,18 @@
     .g-mcol .mvr .re { color: #94a3b8; font-weight: 700; font-size: 8px; }
     .g-mcol .mvr i { color: var(--muted); font-style: normal; font-size: 8px; }
     .g-mcol .mvx { color: var(--muted); font-size: 8.5px; padding: 4px 0; }
+    .g-mcol .mh { cursor: pointer; display: flex; justify-content: space-between; } .g-mcol .mh i { font-style: normal; color: var(--muted); font-weight: 600; }
+    .g-mcol .mvr2 { padding: 2px 0 3px; border-top: 1px dashed #16202f; cursor: pointer; } .g-mcol .mvr2:first-of-type { border-top: 0; }
+    .g-mcol .mvr2 .l1 { display: grid; grid-template-columns: 1fr auto auto; gap: 3px; font-size: 9.5px; align-items: baseline; }
+    .g-mcol .mvr2 .l1 b { color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .g-mcol .mvr2 .l1 b.far { color: #c084fc; }
+    .g-mcol .mvr2 .u { color: #4ade80; font-weight: 700; } .g-mcol .mvr2 .new { color: #f472b6; font-weight: 700; font-size: 8px; } .g-mcol .mvr2 .re { color: #94a3b8; font-weight: 700; font-size: 8px; }
+    .g-mcol .mvr2 .l1 i { color: var(--muted); font-style: normal; font-size: 8px; }
+    .g-mcol .mvr2 .l2 { display: flex; align-items: center; gap: 3px; font-size: 7.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+    .g-mcol .mvr2 .cp { font-weight: 800; padding: 0 2px; border-radius: 2px; font-size: 7px; } .g-mcol .mvr2 .cp.c { color: #052e16; background: #4ade80; } .g-mcol .mvr2 .cp.p { color: #450a0a; background: #f87171; }
+    .g-mcol .mvr2 .md { color: #38bdf8; font-weight: 700; } .g-mcol .mvr2 .bo { color: var(--yellow); } .g-mcol .mvr2 .xx { color: var(--yellow); font-weight: 800; }
+    .g-mcol .mvr2 .mvs { width: 22px; height: 9px; margin-left: auto; flex: 0 0 auto; }
+    .z40-call { margin: 4px 6px 2px; border: 1px solid #a16207; background: #171204; border-radius: 6px; padding: 5px 7px; font-size: 9.5px; line-height: 1.5; color: #e2e8f0; }
+    .z40-call b { color: var(--yellow); }
     .g-score tr.grp td { color: var(--yellow); font-weight: 700; font-size: 8.5px; text-align: left; padding-top: 6px; }
     .g-score tr.grp.on td { color: #fff; }
     .g-tfs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 6px 10px; border-bottom: 1px solid #111827; }
@@ -555,7 +567,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.43</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.45</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -2304,6 +2316,54 @@
           + `<div class="row3"><span class="l see">YOU SEE</span><span>${m.see}</span><span class="l play">PLAY</span><span>${m.play}</span><span class="l skip">SKIP WHEN</span><span>${m.skip}</span></div></div></div>`).join("")
         + `</div>`;
     }
+    // GHOST tab help (moved out of the tab into the manual, 12-02)
+    const MAN_GHOST = [
+      ["GHOST 25 · ALL EXPIRY", [
+        "Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far from spot. Tap a column to open that list.",
+        "Node notes are written from the numbers every 15 min: HOURS = today, DAYS = last 5 sessions, WEEKS = last 4 weeks, built on the WEEK chart once it is ready.",
+        "Scorecard: the backfill is 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026. It shows the % of events where price touches the strike within 2 weeks vs ordinary strikes the same distance away; lift is in points and only counts if it shows in both periods (* = fewer than 30 cases in 2026). LIVE grades every logged event after 10 sessions and is the real test."]],
+      ["0DTE 40 · top cards and movers", [
+        "Movers: top 5 per group (INDEX 0DTE, MY LIST, STOCKS) on the chosen timeframe and measure, up to 2 strikes per ticker. Order: NEW debuts, then the biggest climbs ▲, then re-entries RE (back in the top 25 after dropping out since the open). Tap a row, or a ticker in the bar, to open its chart; tap a column name to switch the ticker bar between TOP BY OI and MY LIST.",
+        "Movers controls: 5m / 15m / 1h / TODAY set the window (shared with the chart below). GEX / VEX pick the list; BOTH merges them (a blue G or V marks which one the row came from).",
+        "Movers rows: line 1 = ticker, strike (purple = far from spot), tag and rank №. Line 2 = C/P (strike above or below spot), the strike's GEX (or VEX) in $, distance from spot in %, ◆ = also in that ticker's GEX and VEX top 10, ×N = building on N expiries, and a small line of its rank from the open → 1h → 15m → 5m → now (green = climbing, red = slipping, pink = new).",
+        "Movers cards: №1 MOVER = the strongest debut or climb on the whole list, GREATEST GAINER = biggest GEX growth on a node at least 5% of its ticker's king, HOT DEBUT = the highest-scoring NEW strike. The yellow box lists the ◆ nodes nearest spot first, and the top mover.",
+        "№1 = highest Ghost score in the window (▲ = places moved up, $ = distance from spot). GREATEST GAINER = biggest GEX growth, with OI change vs yesterday. HOT DEBUT = a strike that just entered the list and the rank it came in at.",
+        "γ chip: +γ = dealers net long gamma at spot (pins, mean reversion); −γ = net short (moves run). FLIP = price where net gamma changes sign; ▼ = flip below spot, ▲ = above."]],
+      ["0DTE 40 · each row", [
+        "Up to 4 expiries: 0DTE when listed, then the next ones. Later expiries carry 15m and TODAY only. UW maps update every 2 min.",
+        "# rank · MOVE rank change (NEW = just entered) · dot: hollow = same side of the flip as spot, filled = past the flip (moves speed up there) · +/− = sign of the strike's GEX: green + = wall, purple − = accelerant · ×N = GEX up 5%+ in 15m on N expiries at once.",
+        "Ghost score bar 0–100 = 60% node size + 40% growth; under it the GEX growth for the window and OI change vs yesterday. A white tick = its best rank earlier today.",
+        "R:R = distance to the node ÷ distance to the biggest node on the other side of spot (green at 3+). 10m = rank 10 minutes ago. RAMP = time the strike's volume first hit 3× normal with GEX +5% in 15m (a plain number = best rank today, no ramp yet). Last column = open interest.",
+        "Tap a row for its ramp timeline (needs the server link on this phone)."]],
+      ["0DTE 40 · building on multiple expiries", [
+        "At the bottom of the page. A strike is listed when its GEX grows 5%+ in 15 min on 2+ expiries and is at least 10% of that expiry's king.",
+        "Ladder = spot (white), king (♛) and each building strike. Heat cells = 15m growth per expiry (0D/1D/2D/3D). GEX · KING = size and share of the king. SINCE = when it started building, then minutes building or ⚡ ramp time.",
+        "Scorecards on this page count clean days only (from Dec 3): touched by the close vs the mirror strike (same distance, other side of spot)."]],
+    ];
+    // GHOST USER MANUAL: collapsed panel at the bottom of the GHOST tab (same text as the TERMINAL manual's GHOST section)
+    let gmanOpen = pref("gexvex_pane_gman", "0") === "1";
+    function gmanToggle() { gmanOpen = !gmanOpen; savePref("gexvex_pane_gman", gmanOpen ? "1" : "0"); renderView(); }
+    function ghostManual() { return pageManual("gman", "GHOST USER MANUAL", gmanOpen, "gmanToggle", MAN_GHOST); }
+    // HEATMAP USER MANUAL: collapsed panel at the bottom of HEATMAP
+    const MAN_HEAT = [
+      ["What it is", [
+        "Dealer GEX (or VEX) by strike (rows) and expiry (columns) for the next 14 trading days, from Unusual Whales. Today's column updates live from the 0DTE map; later columns refresh every 1–5 min.",
+        "GEX HEATMAP / VEX HEATMAP switch the measure. The ticker bar picks the symbol. VIX has no heatmap (UW serves no VIX greeks on this plan)."]],
+      ["Reading the cells", [
+        "Colour: bright yellow-green = large positive (dealer long gamma: walls that pin), dark purple = large negative (accelerants: moves run through), mid teal = near zero.",
+        "👑 = the expiry's king (largest node). The highlighted row is spot.",
+        "A strike bright across several columns is a wall that holds for days; one bright only in the nearest column is today's pin and fades after expiry."]],
+      ["How to use it", [
+        "Swing and 2–3 DTE ideas: aim at nodes that are bright in the target expiry's column, not only today's.",
+        "A king that moves strike from one expiry to the next shows where dealers expect price to drift (e.g. 740 today, 745 Friday).",
+        "Purple between spot and a bright node = air pocket: price can travel fast through it."]],
+    ];
+    let hmanOpen = pref("gexvex_pane_hman", "0") === "1";
+    function hmanToggle() { hmanOpen = !hmanOpen; savePref("gexvex_pane_hman", hmanOpen ? "1" : "0"); renderView(); }
+    function pageManual(id, label, open, toggle, sections) {
+      return `<div class="pane-head" id="paneHead-${id}" onclick="${toggle}()"><b>${label}</b><span class="sec-ctl"><button class="fold ${open ? "" : "show"}" onclick="event.stopPropagation();${toggle}()">${open ? "HIDE" : "SHOW"}</button></span></div>`
+        + (open ? `<div class="man">${sections.map(([t, xs]) => `<div class="man-tip"><b>${t}.</b></div><ol class="man-steps">${xs.map(x => `<li>${x}</li>`).join("")}</ol>`).join("")}</div>` : "");
+    }
     function renderManual() {
       const sec = m => `<div class="man-sec" id="man-${m.id}"><h4>${m.title.toUpperCase()}${m.sub ? ` <span>· ${m.sub}</span>` : ""}</h4>`
         + `<figure class="man-fig" style="margin:0"><img src="manual/${m.img}.jpg" loading="lazy" alt="${m.cap}"><figcaption>${m.cap} · sample data</figcaption></figure>`
@@ -2312,9 +2372,10 @@
         + (m.warn ? `<div class="man-tip warn"><b>Note.</b> ${m.warn}</div>` : "") + `</div>`;
       const key = ZERO_LEGEND.replace('<div class="man-key">', "").replace(/<\/div>$/, "").split(" · ").map(x => `<li>${x.replace("♔", '<span class="crown ghost-tag">♔</span>')}</li>`).join("");
       return `<div class="man"><div class="man-intro">How to read the Terminal. Each picture has numbered spots that match the notes under it. Pictures use sample data, not live numbers.</div>`
-        + `<div class="man-toc">${[...MAN_SECTIONS.map(m => [m.id, m.title]), ["plays", "Heat map playbook"], ["day", "Daily routine"], ["key", "Symbol key"]]
+        + `<div class="man-toc">${[...MAN_SECTIONS.map(m => [m.id, m.title]), ["plays", "Heat map playbook"], ["ghost", "GHOST tab"], ["day", "Daily routine"], ["key", "Symbol key"]]
             .map(([id, t]) => `<a href="#" onclick="event.preventDefault();document.getElementById('man-${id}').scrollIntoView({behavior:'smooth'})">${t}</a>`).join("")}</div>`
         + MAN_SECTIONS.map(m => sec(m) + (m.id === "map" ? renderPlays() : "")).join("")
+        + `<div class="man-sec" id="man-ghost"><h4>GHOST TAB <span>· every column and card</span></h4>${MAN_GHOST.map(([t, xs]) => `<div class="man-tip"><b>${t}.</b></div><ol class="man-steps">${xs.map(x => `<li>${x}</li>`).join("")}</ol>`).join("")}</div>`
         + `<div class="man-sec" id="man-day"><h4>DAILY ROUTINE</h4><div class="man-day">${MAN_DAY.map(([t, x]) => `<span class="t">${t}</span><span>${x}</span>`).join("")}</div>`
         + `<div class="man-tip warn"><b>Remember.</b> These are reading rules, not proven edges. The bot logs them to the Signal History sheet so they can be scored.</div></div>`
         + `<div class="man-sec" id="man-key"><h4>SYMBOL KEY <span>· every mark on the map</span></h4><ul class="man-key">${key}</ul></div></div>`;
@@ -2746,7 +2807,7 @@
             : !(liveData.weekly || {}).by_symbol && weeklyTicker !== "SPY"
               ? `${weeklyTicker} appears after the updated bot's next weekly run (every 5 min in market hours).`
               : `The weekly ${weeklyMode.toUpperCase()} matrix for ${weeklyTicker} is empty in gexvex_live.json.`;
-          box.innerHTML = `${toggleHeader}<div class="empty-msg">${why}</div>`;
+          box.innerHTML = `${toggleHeader}<div class="empty-msg">${why}</div>` + pageManual("hman", "HEATMAP USER MANUAL", hmanOpen, "hmanToggle", MAN_HEAT);
           return;
         }
 
@@ -2800,7 +2861,7 @@
                 }).join("")}
               </tbody>
             </table>
-          </div>`;
+          </div>` + pageManual("hman", "HEATMAP USER MANUAL", hmanOpen, "hmanToggle", MAN_HEAT);
         const mb = box.querySelector(".matrix-box");
         if (mb) {
           if (keep) { mb.scrollTop = keep.t; mb.scrollLeft = keep.l; }
@@ -2955,7 +3016,7 @@
     function renderGhostNotes(g) {
       const notes = g.notes || [];
       return `<div class="section-head">📝 NODE NOTES · TOP 3</div>
-        <div class="g-foot">Auto-written from the numbers every 15 min. Hours = today, days = last 5 sessions, weeks = last 4 weeks. Built on the ${ghostMode === "ALL" ? "" : ghostMode + " "}WEEK chart once it is ready.</div>
+
         ${notes.length ? notes.map(ghostNote).join("") : `<div class="empty-msg">Notes appear with the first chart.</div>`}`;
     }
     function renderGhostScore() {
@@ -2970,7 +3031,7 @@
       }).join("")).join("");
       return `<div class="section-head">SCORECARD · DOES PRICE REACH THE NODE? (WEEK CHART)</div>
         <div style="padding:0 6px"><table class="g-score"><tr><th>EVENT</th><th>24-25 LIFT</th><th>2026 hit/base</th><th>LIFT</th><th>n</th><th>LIVE hit/base</th></tr>${rows}</table></div>
-        <div class="g-foot">Backfill = 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026, % of events where price touches the strike within 2 weeks vs ordinary strikes the same distance away. Lift is in points; only a lift that shows up in both periods counts. * fewer than 30 cases in 2026. The backfill ranks by closing size; the live chart ranks by growth, so LIVE is the real test: it grades every logged event after ${sc.horizon || 10} sessions${sc.pending ? ` (${sc.pending} waiting)` : ""}.</div>`;
+`;
     }
     // A list's view of the ticker block: ALL is the block itself, GEX / VEX swap in that list's tfs, notes and run.
     function ghostView(b, mode) {
@@ -2996,7 +3057,7 @@
       })();
       return `<div class="section-head">🔥 HOT MOVERS · ${ghostTf} · ALL THREE LISTS</div>
         <div class="g-movers">${GHOST_MODES.map(([m, l]) => col(m, l)).join("")}</div>
-        <div class="g-foot">${both.length ? `On both the GEX and VEX top 10 (nearest first): <b style="color:var(--yellow)">${both.join(", ")}</b>. ` : ""}Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far. Tap a column to open that list.</div>`;
+        <div class="g-foot">${both.length ? `On both the GEX and VEX top 10 (nearest first): <b style="color:var(--yellow)">${both.join(", ")}</b>. ` : ""}</div>`;
     }
     // ---- ⚡ 0DTE 40 (bot zero40.py): GHOST-style node charts for the top 40 tickers by OI (UW) ----
     // Nearest expiry per ticker (0DTE for index tickers, next expiry for the rest, incl. my list).
@@ -3016,6 +3077,7 @@
       if (k === "list") { z40List = v; savePref("gexvex_z40_list", v); renderPills(); }
       if (k === "ticker") { z40Ticker = v; savePref("gexvex_z40_ticker", v); renderPills(); }
       if (k === "exp") { z40Exp = String(v); savePref("gexvex_z40_exp", String(v)); }
+      if (k === "mvmode") { z40MvMode = v; savePref("gexvex_z40_mvmode", v); }
       renderView();
     }
     function z40Tickers() {
@@ -3084,7 +3146,7 @@
         + (above && !below ? " A wall building over spot pins while it grows; a close through the nearest one turns it into a ladder." : below && !above ? " A floor building under spot holds while it grows; losing the nearest one opens the air below." : "");
       const sc = z?.score?.by || {}, f = (l, c) => c && c.n ? `${l} ${c.hit}/${c.n} vs ${c.base}/${c.n}` : `${l} —`;
       return `<div class="mx-box">${head}${hdr}${rows}<div class="mx-read"><b>Read:</b> ${read}</div>
-        <div class="mx-score">Touched by close vs mirror (clean days, from Dec 3): ${f("×2", sc.MULTI2)} · ${f("×3+", sc.MULTI3)} · ⚡ = ramped · tap a strike for its ramp timeline</div></div>`;
+        <div class="mx-score">vs mirror: ${f("×2", sc.MULTI2)} · ${f("×3+", sc.MULTI3)}</div></div>`;
     }
     function z40Rows(b, tf, mode) {
       const n = b.k.length, lag = b.lag?.[tf], l10 = b.lag?.["10m"];
@@ -3124,21 +3186,65 @@
       }
       return rows;
     }
-    function z40Movers(z) {
-      const col = (lab, syms, on) => {
-        const hot = [];
-        (syms || []).forEach(sym => {
-          const b = z40Exps(z.blocks?.[sym])[0]; if (!b) return;
-          const rows = z40Rows(b, z40Tf, z40Mode).slice(0, 25);
-          const best = rows.filter(r => r.mv === "NEW").sort((a, c) => c.s - a.s)[0] || rows.filter(r => r.mv > 0).sort((a, c) => c.mv - a.mv)[0];
-          if (best) hot.push({ sym, r: best, sc: best.mv === "NEW" ? 1000 + best.s : best.mv });
+    // HOT MOVERS (0DTE 40), built like GHOST 25's: top 5 per group, up to 2 nodes per ticker, award cards,
+    // C/P side + size + distance + rank trail on each row, RE re-entries, purple far strikes, ◆ = on both the GEX and VEX top 10.
+    let z40MvMode = pref("gexvex_z40_mvmode", "GEX");  // GEX / VEX / BOTH (movers panel only)
+    const z40SizeRank = arr => { const o = arr.map((v, i) => [v || 0, i]).sort((a, c) => c[0] - a[0]); const r = []; o.forEach(([, i], j) => r[i] = j + 1); return r; };
+    const z40Money = v => { const a = Math.abs(v || 0); return `${v < 0 ? "−" : "+"}$${a >= 1e9 ? (a / 1e9).toFixed(1) + "B" : a >= 1e6 ? (a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "M" : Math.round(a / 1e3) + "K"}`; };
+    function z40Spark(ranks, isNew) {
+      const pts = ranks.filter(r => r != null);
+      if (pts.length < 2) return "";
+      const y = r => (0.8 + (Math.min(r, 25) - 1) / 24 * 8.4).toFixed(1), dx = 26 / (pts.length - 1);
+      const col = isNew ? "#f472b6" : pts[pts.length - 1] <= pts[0] ? "#4ade80" : "#f87171";
+      return `<svg class="mvs" viewBox="0 0 26 10"><polyline points="${pts.map((r, i) => `${(i * dx).toFixed(1)},${y(r)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="1.4"/></svg>`;
+    }
+    function z40MoverPool(z) {
+      // every candidate node per ticker (nearest expiry), scored; also each ticker's GEX/VEX top 10 for the ◆ mark
+      const pool = {};
+      Object.keys(z.blocks || {}).forEach(sym => {
+        const b = z40Exps(z.blocks[sym])[0]; if (!b || !b.k?.length) return;
+        const modes = z40MvMode === "BOTH" ? ["GEX", "VEX"] : [z40MvMode];
+        const top10 = m => new Set(z40Rows(b, z40Tf, m).slice(0, 10).map(r => r.k));
+        const gT = top10("GEX"), vT = top10("VEX");
+        const pick = (src, m) => b.k.map((_, i) => Math.abs(((m === "VEX" ? src.v : src.g) || [])[i] || 0));
+        const lags = ["TODAY", "1h", "15m", "5m"].filter(t => b.lag?.[t]);
+        const far = ghostBands(sym, b.spot)[1];
+        const best = {};
+        modes.forEach(m => {
+          const trail = [...lags.map(t => z40SizeRank(pick(b.lag[t], m))), z40SizeRank(pick(b, m))];
+          const open = z40Tf !== "TODAY" && b.lag?.TODAY ? trail[0] : null;
+          z40Rows(b, z40Tf, m).slice(0, 25).forEach(r => {
+            const i = b.k.indexOf(r.k);
+            const mv = r.mv === "NEW" && open && open[i] <= 25 ? "RE" : r.mv;
+            const sc = mv === "NEW" ? 1000 + r.s : typeof mv === "number" && mv > 0 ? mv : mv === "RE" ? 0.5 - r.rank / 100 : -1;
+            if (sc <= 0 || (best[r.k] && best[r.k].sc >= sc)) return;
+            best[r.k] = { sym, m, r, mv, sc, both: gT.has(r.k) && vT.has(r.k), far: Math.abs(r.d) > far,
+                          val: ((m === "VEX" ? b.v : b.g) || [])[i] || 0, pct: 100 * r.d / b.spot, trail: trail.map(t => t[i]) };
+          });
         });
-        const li = hot.sort((a, c) => c.sc - a.sc).slice(0, 4).map(({ sym, r }) =>
-          `<div class="mvr" onclick="event.stopPropagation();setZ40('ticker','${sym}')"><b>${sym} ${r.k}${r.x > 1 ? ` <span style="color:var(--yellow);font-size:9px">×${r.x}</span>` : ""}</b>${r.mv === "NEW" ? `<span class="new">NEW</span>` : `<span class="u">▲${r.mv}</span>`}<i>№${r.rank}</i></div>`).join("");
-        return `<div class="g-mcol ${on ? "on" : ""}"><div class="mh">${lab}</div>${li || `<div class="mvx">no climbers yet</div>`}</div>`;
+        pool[sym] = Object.values(best).sort((a, c) => c.sc - a.sc).slice(0, 2);
+      });
+      return pool;
+    }
+    function z40Movers(z) {
+      const pool = z40MoverPool(z), g = z.groups || {};
+      const row = h => `<div class="mvr2" onclick="event.stopPropagation();setZ40('ticker','${h.sym}')">
+          <div class="l1"><b class="${h.far ? "far" : ""}">${h.sym} ${h.r.k}</b>${h.mv === "NEW" ? `<span class="new">NEW</span>` : h.mv === "RE" ? `<span class="re">RE</span>` : `<span class="u">▲${h.mv}</span>`}<i>№${h.r.rank}</i></div>
+          <div class="l2"><span class="cp ${h.r.d >= 0 ? "c" : "p"}">${h.r.d >= 0 ? "C" : "P"}</span>${z40MvMode === "BOTH" ? `<span class="md">${h.m[0]}</span>` : ""}${z40Money(h.val)} · ${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}%${h.both ? `<span class="bo">◆</span>` : ""}${h.r.x > 1 ? `<span class="xx">×${h.r.x}</span>` : ""}${z40Spark(h.trail, h.mv === "NEW")}</div></div>`;
+      const col = (lab, syms, list, on) => {
+        const hot = (syms || []).flatMap(s => pool[s] || []).sort((a, c) => c.sc - a.sc).slice(0, 5);
+        return `<div class="g-mcol ${on ? "on" : ""}"><div class="mh" onclick="setZ40('list','${list}')">${lab}<i>${(syms || []).length}</i></div>${hot.map(row).join("") || `<div class="mvx">no climbers yet</div>`}</div>`;
       };
-      const g = z.groups || {};
-      return `<div class="g-movers">${col("INDEX 0DTE", g.INDEX)}${col("MY LIST ★", g.MINE, true)}${col("STOCKS", g.STOCKS)}</div>`;
+      const all = Object.values(pool).flat();
+      const top = [...all].sort((a, c) => c.sc - a.sc)[0];
+      const gain = all.filter(h => h.r.g > 0 && h.r.sz >= 0.05).sort((a, c) => c.r.g - a.r.g)[0];
+      const deb = all.filter(h => h.mv === "NEW").sort((a, c) => c.r.s - a.r.s)[0];
+      const tagOf = h => h.mv === "NEW" ? "NEW" : h.mv === "RE" ? "RE" : `▲${h.mv}`;
+      const aw = (cls, t, h, v, d) => `<div class="${cls}"${h ? ` onclick="setZ40('ticker','${h.sym}')"` : ""}><div class="t">${t}</div><div class="v">${h ? v(h) : "—"}</div><div class="d">${h ? d(h) : "none yet"}</div></div>`;
+      const both = all.filter(h => h.both).sort((a, c) => Math.abs(a.pct) - Math.abs(c.pct)).slice(0, 5);
+      return `<div class="g-aw">${aw("gold", `№1 MOVER · ${z40Tf}`, top, h => `${h.sym} ${h.r.k} ${tagOf(h)}`, h => `№${h.r.rank} · ${z40Money(h.val)}`)}${aw("hot", "GREATEST GAINER", gain, h => `${h.sym} ${h.r.k}`, h => `${gPct(h.r.g)} · OI ${gPct(h.r.o)}`)}${aw("deb", "HOT DEBUT", deb, h => `${h.sym} ${h.r.k}`, h => `in at №${h.r.rank} · ${h.r.d >= 0 ? "call" : "put"} side`)}</div>
+        <div class="g-movers">${col("INDEX 0DTE", g.INDEX, "TOP", false)}${col("MY LIST ★", g.MINE, "MINE", true)}${col("STOCKS", g.STOCKS, "TOP", false)}</div>
+        ${both.length || top ? `<div class="z40-call">${both.length ? `◆ <b>GEX + VEX top 10:</b> ${both.map(h => `<b>${h.sym} ${h.r.k}</b>`).join(", ")}` : ""}${both.length && top ? "<br>" : ""}${top ? `Top ${z40Tf} mover: <b>${top.sym} ${top.r.k} ${tagOf(top)}</b> · ${top.r.d >= 0 ? "call" : "put"} side ${top.pct > 0 ? "+" : ""}${top.pct.toFixed(1)}% from spot · №${top.r.rank}` : ""}</div>` : ""}`;
     }
     // ---- RAMP TIMELINE (bot ramp_tracker.py, live API /api/ghost_series): tap a 0DTE 40 row to open ----
     // Ramp = the strike's 5-min volume hits 3x its normal AND its GEX grows 5%+ within 15 min (all UW).
@@ -3284,10 +3390,10 @@
       if (!z.blocks[z40Ticker]) z40Ticker = (z.order || [])[0];
       const tb = z.blocks[z40Ticker], exps = z40Exps(tb);
       const b = z40Blk(z40Ticker);
-      const movers = `<div class="section-head">⚡ 0DTE 40 · HOT MOVERS · ${z40Tf} · ALL TICKERS</div>
-        <div class="g-modes">${btn(z40List === "TOP", "setZ40('list','TOP')", `TOP ${(z.order || []).length} BY OI`)}${btn(z40List === "MINE", "setZ40('list','MINE')", "★MY LIST")}</div>
-        ${z40Movers(z)}
-        <div class="g-foot">Top movers per group on the ${z40Tf} ${z40Mode} chart: NEW debuts first, then the biggest climbs. Tap one, or a ticker in the bar above, to open its chart.</div>`;
+      const movers = `<div class="section-head">⚡ 0DTE 40 · HOT MOVERS <span style="font-size:9px;color:var(--muted);font-weight:600">· ${z40Tf} · ${z40MvMode}${z.updated_at ? " · " + z.updated_at : ""}</span></div>
+        <div class="g-modes" style="grid-template-columns:1fr 1fr">${btn(z40List === "TOP", "setZ40('list','TOP')", `TOP ${(z.order || []).length} BY OI`)}${btn(z40List === "MINE", "setZ40('list','MINE')", "★MY LIST")}</div>
+        <div class="g-tfs" style="grid-template-columns:repeat(4,1fr) 6px repeat(3,1fr);border-bottom:0">${Z40_TFS.map(t => btn(t === z40Tf, `setZ40('tf','${t}')`, t)).join("")}<span></span>${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>
+        ${z40Movers(z)}`;
       if (!b) return movers + `<div class="empty-msg">No tickers yet.</div>`;
       const wd = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
       const dteOf = e => e.dte ?? (e.lab === "0DTE" ? 0 : null);
@@ -3320,21 +3426,21 @@
         <div class="z40l"><div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>
         ${shown.map(r => { const key = `${z40Ticker}|${b.exp}|${r.k}`, open = z40Open === key;
           return ghostRow(r, Math.abs(r.d) > far, `onclick="z40Toggle('${key}')" style="cursor:pointer${open ? ";background:#1a2333" : ""}"`) + (open ? z40Panel(r, b, tb) : ""); }).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}</div>
-        <div class="g-foot">${has0 ? "" : `${z40Ticker} has no 0DTE today. `}Up to 4 expiries: 0DTE when listed, then the next ones; later expiries carry 15m and TODAY only. ×N = GEX up 5%+ in 15m on N expiries at once. UW maps every 2 min. MOVE and 10m = size rank change; RAMP = time the strike's volume first hit 3× normal with GEX +5% in 15m (— = no ramp yet). Tap a row for its ramp timeline; R:R = distance to the node ÷ distance to the biggest node on the other side of spot.
-        Scorecard (from Dec 3; touched by the close vs the mirror strike, same distance other side): ${(() => {
+        <div class="g-foot">${has0 ? "" : `${z40Ticker} has no 0DTE today. `}
+        Scorecard vs mirror: ${(() => {
           const by = sc.by || {}, f = (l, c) => c && c.n ? `${l} ${c.hit}/${c.n} vs ${c.base}/${c.n}` : `${l} —`;
           const rs = z.ramp_score || {}, r = rs.ALL;
           return [f("№1", by.NO1), f("×2", by.MULTI2), f("×3+", by.MULTI3)].join(" · ")
-            + (r && r.n ? ` · RAMP touched ${r.touched}/${r.n} vs mirror ${r.mirror}/${r.n}, held ${r.held}` : " · RAMP grading starts at today's close")
+            + (r && r.n ? ` · RAMP ${r.touched}/${r.n} vs ${r.mirror}/${r.n}, held ${r.held}` : "")
             + (sc.today ? ` · ${sc.today} open today` : "");
-        })()}. Nov 30–Dec 2 (server shakedown) is kept out.</div>
+        })()}</div>
         ${multiBox}`;  // multi-expiry panel sits at the very bottom of the page (Jardey, 12-02)
     }
     function renderGhost() {
       const g25 = secShown("ghostsub", "g25"), z40 = secShown("ghostsub", "z40");
-      if (g25 !== z40) { z40Fix(); return z40 ? renderZ40() : renderGhostMain(); }  // only one view left: no switch
+      if (g25 !== z40) { z40Fix(); return (z40 ? renderZ40() : renderGhostMain()) + ghostManual(); }  // only one view left: no switch
       const sw = `<div class="g-modes"><button class="${z40On ? "" : "on"}" onclick="setZ40('sub','GHOST')">GHOST 25 · ALL EXPIRY</button><button class="${z40On ? "on" : ""}" onclick="setZ40('sub','Z40')">⚡ 0DTE 40</button></div>`;
-      return sw + (z40On ? renderZ40() : renderGhostMain());
+      return sw + (z40On ? renderZ40() : renderGhostMain()) + ghostManual();
     }
     function renderGhostMain() {
       fetchGhost();
