@@ -1,6 +1,6 @@
 {
- "updated": "Wed 2026-12-02 10:10 AM ET",
- "next": "Wed 2026-12-02 3:00 PM ET (EOD ROLLDOWN)",
+ "updated": "Wed 2026-12-02 3:10 PM ET",
+ "next": "Wed 2026-12-02 4:20 PM ET (GRADE)",
  "days": [
   {
    "date": "2026-11-30",
@@ -932,8 +932,8 @@
        "opt_target": "4.36 / 5.67",
        "flow": "Confirms (mild): Tue (last session) SPY+QQQ net premium +$15M, net delta +$4.7B (bullish lean); SPY 0DTE 739C/740C bought (+$2.3M/+$1.3M). Last 2 hours turned to put buying (net -$22M) while delta stayed positive. No options trade pre-market.",
        "posted": "9:24 AM ET",
-       "mid_now": "2.41 (2.40/2.42) at 10:08",
-       "update": "10:08: not triggered. HOD 741.18 at 9:56 (just under 741.25), back to 740. Still a +\u03b3 lid at 741-742 under the 741.95 flip."
+       "mid_now": "2.085 (2.08/2.09) at 3:05",
+       "update": "3:05: still not triggered. Day high 741.18 (9:56), afternoon high 741.12 at 12:57; never held 741.25. Now 740.4 pinned on the 740 king. NO TRIGGER at 4:00 unless it holds above 741.25."
       },
       {
        "sym": "SPY",
@@ -953,8 +953,8 @@
        "opt_target": "5.06 / 7.52",
        "flow": "Against: Tue (last session) SPY+QQQ net premium +$15M, net delta +$4.7B (bullish lean); SPY 0DTE 739C/740C bought (+$2.3M/+$1.3M). Last 2 hours turned to put buying (net -$22M) while delta stayed positive. No options trade pre-market.",
        "posted": "9:24 AM ET",
-       "mid_now": "1.96 (1.95/1.97) at 10:08",
-       "update": "10:08: not triggered. Opening low 736.87 at 9:40 held above 736.5."
+       "mid_now": "1.095 (1.09/1.10) at 3:05",
+       "update": "3:05: not triggered. Low of day 737.19 at 10:25, above 736.5."
       },
       {
        "sym": "SPX",
@@ -974,8 +974,8 @@
        "opt_target": "61 / 72",
        "flow": "Confirms (mild): Tue (last session) SPY+QQQ net premium +$15M, net delta +$4.7B (bullish lean); SPY 0DTE 739C/740C bought (+$2.3M/+$1.3M). Last 2 hours turned to put buying (net -$22M) while delta stayed positive. No options trade pre-market.",
        "posted": "9:24 AM ET",
-       "mid_now": "31.55 (31.4/31.7) at 10:08",
-       "update": "10:08: poked 7427.36 at 9:56 (1m close 7425.68) but no 5-min hold (9:55 bar closed 7413.11), so not triggered (B6). Now 7414."
+       "mid_now": "28.65 (28.6/28.7) at 3:05",
+       "update": "3:05: not triggered. High 7425.85 at 12:55 but the 5-min bar closed 7420.94, no hold above 7425 (B6). Now 7418."
       },
       {
        "sym": "SPX",
@@ -995,8 +995,8 @@
        "opt_target": "58 / 90",
        "flow": "Against: Tue (last session) SPY+QQQ net premium +$15M, net delta +$4.7B (bullish lean); SPY 0DTE 739C/740C bought (+$2.3M/+$1.3M). Last 2 hours turned to put buying (net -$22M) while delta stayed positive. No options trade pre-market.",
        "posted": "9:24 AM ET",
-       "mid_now": "25.4 (25.3/25.5) at 10:08",
-       "update": "10:08: not triggered. Opening low 7381.75 at 9:40, just above 7380."
+       "mid_now": "15.1 (15.0/15.2) at 3:05",
+       "update": "3:05: not triggered. Low 7385.41 at 10:25, above 7380."
       },
       {
        "sym": "QQQ",
@@ -1017,7 +1017,7 @@
        "flow": "Mixed: Tue SPY+QQQ net delta +$4.7B (bullish lean), but QQQ 660P Dec-18 bought (-$2.9M net) and QQQ gapped -0.5% pre-market against it; one bullish $16.5M QQQ 715C Dec-31. No options trade pre-market.",
        "posted": "9:24 AM ET",
        "status_at": "10:01 AM ET",
-       "mid_now": "3.67 (3.65/3.69) at 10:08",
+       "mid_now": "4.14 (4.13/4.15) at 3:05",
        "update": "Triggered 9:50 (1m close 668.70, 5m bar closed 668.52), high 669.47 at 9:56 (T1 670 missed), then lost 666.5 at 10:01 (low 666.17). INVALID. -1R. 668C now 3.67."
       },
       {
@@ -1038,8 +1038,8 @@
        "opt_target": "7.82 / 9.91",
        "flow": "Mixed: Tue SPY+QQQ net delta +$4.7B (bullish lean), but QQQ 660P Dec-18 bought (-$2.9M net) and QQQ gapped -0.5% pre-market against it; one bullish $16.5M QQQ 715C Dec-31. No options trade pre-market.",
        "posted": "9:24 AM ET",
-       "mid_now": "3.605 (3.59/3.62) at 10:08",
-       "update": "10:08: not triggered. Opening low 663.45 at 9:40, above 662."
+       "mid_now": "2.06 (2.05/2.07) at 3:05",
+       "update": "3:05: not triggered. Low 662.15 at 10:25 (1m close 662.35), no acceptance below 662."
       }
      ]
     },
@@ -1057,14 +1057,17 @@
        "rule": "0DTE map \u2212\u03b3 from 669 down: 668 -$26M, 666-663 about -$40M each, 660 -$61M (put node, * marker), and no positive strike until 657. Rejected at the 670 call wall (+$57M) at 9:56. Below 666 the dealers sell into it (B8). Invalid above 667.6 (10:05 high 667.3 plus the 667 empty strike). Est. contract ~3.79 at trigger.",
        "conf": "3/5",
        "play": "10AM",
-       "status": "WAITING",
+       "status": "HIT",
        "contract": "QQQ261203P00665000 (Thu 12/3)",
        "mid": "3.605 (3.59/3.62)",
        "delta": "-0.44",
        "opt_stop": "3.10",
        "opt_target": "5.31 / 7.18",
        "flow": "Confirms: Tradytics SPY+QQQ net premium since the open about -$8M, almost all after 9:50: 9:50-10:08 net -$10.7M, net delta about -$750M (puts bought, calls sold into the 741/669 highs). SPY 0DTE 741C/740C sold (-$1.5M/-$1.1M), QQQ 0DTE 667C sold / puts bought (-$1.4M), 668P/666P bought.",
-       "posted": "10:10 AM ET"
+       "posted": "10:10 AM ET",
+       "mid_now": "2.06 (2.05/2.07) at 3:05",
+       "status_at": "10:24 AM ET",
+       "update": "Triggered 10:16 (1m close 665.33). T1 663 HIT at 10:24 (low 662.50), low 662.15 at 10:25; T2 660 missed. Then back up through the invalid at 12:33 (667.6) to 668.6 now. Graded HIT at T1 (+1.6R). 665P now 2.06."
       },
       {
        "sym": "SPY",
@@ -1076,14 +1079,17 @@
        "rule": "Spot 740 sits on the 740 call wall (+$275M) under the 741.95 flip, failed at 741.18. 739 is thin (+$45M); 738 put wall turns negative (-$90M) and 738-735 is a \u2212\u03b3 pocket (736 -$171M) to the 735 shelf. The +\u03b3 block 740-747 above is the risk: a pin at 740 is possible, hence 2/5. Est. contract ~2.95 at trigger.",
        "conf": "2/5",
        "play": "10AM",
-       "status": "WAITING",
+       "status": "OPEN",
        "contract": "SPY261203P00739000 (Thu 12/3)",
        "mid": "2.69 (2.68/2.70)",
        "delta": "-0.44",
        "opt_stop": "2.28",
        "opt_target": "4.33 / 5.60",
        "flow": "Confirms: Tradytics SPY+QQQ net premium since the open about -$8M, almost all after 9:50: 9:50-10:08 net -$10.7M, net delta about -$750M (puts bought, calls sold into the 741/669 highs). SPY 0DTE 741C/740C sold (-$1.5M/-$1.1M), QQQ 0DTE 667C sold / puts bought (-$1.4M), 668P/666P bought.",
-       "posted": "10:10 AM ET"
+       "posted": "10:10 AM ET",
+       "mid_now": "1.665 (1.66/1.67) at 3:05",
+       "status_at": "10:14 AM ET",
+       "update": "Triggered 10:14 (1m close 739.16). Low 737.19 at 10:25, T1 737 missed by 0.19. Recovered to the 740 king; high 741.12 at 12:57, invalid 741.2 not hit. Now 740.4, about -0.55R open; grade at 4:00 close."
       },
       {
        "sym": "SPX",
@@ -1095,17 +1101,83 @@
        "rule": "SPX 0DTE is +\u03b3 from 7400 up to the 7450 king (+$1.24B), so above 7400 it should chop/pin. Below 7400 gamma goes negative: 7380 -$120M, 7370 -$157M, 7360 -$188M, 7350 -$305M. Only take it on a 5-min hold below 7398 (B6). Same move as the SPY short (7398 \u2248 SPY 738.3). Est. contract ~33 at trigger.",
        "conf": "2/5",
        "play": "10AM",
-       "status": "WAITING",
+       "status": "INVALID",
        "contract": "SPXW261203P07400000 (Thu 12/3)",
        "mid": "25.4 (25.3/25.5)",
        "delta": "-0.41",
        "opt_stop": "25.7",
        "opt_target": "43.7 / 56.3",
        "flow": "Confirms (mild): SPX/SPXW net premium since the open about -$27M (9:40 bar -$23M of puts), net delta negative every bar 9:40-10:05. Tradytics SPY+QQQ net premium since the open about -$8M, almost all after 9:50: 9:50-10:08 net -$10.",
-       "posted": "10:10 AM ET"
+       "posted": "10:10 AM ET",
+       "mid_now": "15.1 (15.0/15.2) at 3:05",
+       "status_at": "11:11 AM ET",
+       "update": "Triggered on the 10:15 5-min close 7396.38 (10:20). Low 7385.41 at 10:25, T1 7380 missed by 5.4. Tagged invalid 7416 at 11:11 (high 7416.09). INVALID, -1R. 7400P now 15.1."
       }
      ],
      "posted": "10:10 AM ET"
+    },
+    {
+     "time": "3:00 PM ET \u00b7 EOD ROLLDOWN",
+     "note": "Map 3:03:48 ET (age 35 s, UW). SPY 740.36 +\u03b3 pin on the 740 king (+$874M), flip 739.35; SPX 7418 +\u03b3, king 7425 (+$1.05B), flip 7406; QQQ 668.62 \u2212\u03b3 under the 672 flip, king 670 building. Trinity bull grade A (3/3), roll up SPX+SPY, band 7420-7434, slingshot SPY 740 down. Walls rolling up on all three (741-743, 7420-7430, 670-672 gaining 45-70% in 1h). EOD lean: pin pulls up into the 742 / 7425 / 670 kings. Earlier calls: QQQ 10AM short HIT T1 663 at 10:24; SPX 10AM short INVALID 11:11; SPY 10AM short still open (-0.55R); pre-market breaks all untriggered. Magnet map: SPY 7DTE magnet flipped to 740 (was 775), 750 challenger. Graded at 4:00.",
+     "calls": [
+      {
+       "sym": "SPY",
+       "dir": "LONG",
+       "entry": "740.50 (hold above the 740 king)",
+       "invalid": 739.3,
+       "target": "742 then 743",
+       "rr": "1.3 / 2.1",
+       "rule": "3:04 0DTE map: +\u03b3 pin, flip 739.35, 740 king +$874M. Walls rolling UP: 741 +$329M (+60% 1h), 742 +$386M VEX king (+58% 1h), 743 +$190M (+50%), while 739/738 shrink (738-735 is \u2212\u03b3). Trinity A bull, roll up (SPX, SPY). EOD read: pinned at 740 with the pull drifting to 741-742 into 4:00. Needs a 5-min hold above 740.5 (B6); a pure 740 pin is the main risk, hence 2/5. Invalid under the flip. Est. contract ~2.16 at entry.",
+       "conf": "2/5",
+       "play": "EOD",
+       "status": "WAITING",
+       "contract": "SPY261203C00741000 (Thu 12/3)",
+       "mid": "2.085 (2.08/2.09)",
+       "delta": "0.46",
+       "opt_stop": "1.62",
+       "opt_target": "2.90 / 3.50",
+       "flow": "Mixed: SPY net premium on the day about +$16M (12-1 PM +$32M of calls/puts sold), but 2-3 PM -$3.9M with net delta +$260M. SPX/SPY/QQQ combined last hour -$42M premium yet net delta +$2.0B: puts bought as hedges, not a delta short.",
+       "posted": "3:10 PM ET"
+      },
+      {
+       "sym": "SPX",
+       "dir": "LONG",
+       "entry": "7413 (dip into the 7415/7410 +\u03b3 shelf)",
+       "invalid": 7404,
+       "target": "7425 then 7435",
+       "rr": "1.3 / 2.4",
+       "rule": "3:04 SPX 0DTE: +\u03b3 pin, flip 7406, king 7425 +$1.05B (+69% 1h) = call wall, 7420 +$732M, 7430 +$656M, 7435 +$420M; 7405/7400 shrinking (\u221226%/\u221243% 1h) = walls rolling up. Trinity band 7420-7434 up. Pin pulls toward 7425 into 4:00. Buy the dip to 7413 (afternoon range 7409-7423), invalid below the 7405 node/flip. Same move as the SPY long. Est. contract ~17.9 at entry.",
+       "conf": "2/5",
+       "play": "EOD",
+       "status": "WAITING",
+       "contract": "SPXW261203C07425000 (Thu 12/3)",
+       "mid": "19.9 (19.8/20.0)",
+       "delta": "0.46",
+       "opt_stop": "13.9",
+       "opt_target": "23.5 / 28.9",
+       "flow": "Mixed/confirms on delta: SPX net premium on the day about +$93M (12-1 PM +$68M), 2-3 PM -$18.6M premium but net delta +$1.94B.",
+       "posted": "3:10 PM ET"
+      },
+      {
+       "sym": "QQQ",
+       "dir": "LONG",
+       "entry": "668.70 (hold above)",
+       "invalid": 667.7,
+       "target": "670 then 671",
+       "rr": "1.3 / 2.3",
+       "rule": "3:04 QQQ 0DTE: \u2212\u03b3 (trend) under the 672 flip, but the 670 king/call wall +$165M is building (+61% 1h), 671 +$72M (+44%), 672 +74% in 10m: roll-up. 669 (-$17M) and 668 put wall (-$71M) are thin \u2212\u03b3, so a hold above 668.7 can run to the 670 king (B8). Trinity says QQQ bull. Flow is against in the last hour, hence 2/5. Est. contract ~3.08 at entry.",
+       "conf": "2/5",
+       "play": "EOD",
+       "status": "WAITING",
+       "contract": "QQQ261203C00670000 (Thu 12/3)",
+       "mid": "3.06 (3.05/3.07)",
+       "delta": "0.45",
+       "opt_stop": "2.58",
+       "opt_target": "3.70 / 4.23",
+       "flow": "Against (last hour): QQQ 2-3 PM net -$19.4M ($14.7M puts bought), net delta -$208M. Day total still about +$5M and 12-2 PM +$12M bullish.",
+       "posted": "3:10 PM ET"
+      }
+     ]
     }
    ]
   }
