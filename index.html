@@ -479,8 +479,13 @@
     .g-bar s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 7.5px; color: #cbd5e1; }
     .g-row .rr { text-align: center; font-size: 9px; font-weight: 700; color: #cbd5e1; } .g-row .rr.hi { color: #4ade80; }
     .g-row .c { text-align: center; color: #cbd5e1; font-size: 9px; }
-    .sd-t { width: 100%; font-size: 9px; border-collapse: collapse; text-align: right; margin-top: 4px; }
-    .sd-t td { padding: 1px 3px; border: 0; line-height: 1.35; }
+    .sd-head { display: flex; align-items: center; gap: 6px; padding: 5px 8px 2px; font-size: 10px; white-space: nowrap; }
+    .sd-head b { color: #c4b5fd; margin-right: auto; }
+    .sd-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+    .sd-seg button { background: #0f172a; color: #94a3b8; border: 0; font: inherit; font-size: 8.5px; font-weight: 700; padding: 2px 5px; }
+    .sd-seg button.on { background: var(--yellow); color: #111; }
+    .sd-sum { display: flex; gap: 8px; padding: 0 8px 2px; font-size: 9px; color: #94a3b8; white-space: nowrap; overflow: hidden; }
+    .sd-sum .k { margin-left: auto; font-size: 8px; } .sd-sum i { font-style: normal; }
     .z40l .g-hdr, .z40l .g-row { grid-template-columns: 17px 28px 44px 1fr 24px 15px 27px 22px; }
     .z40l .g-row .c b { font-size: 8.5px; letter-spacing: -.3px; }
     .g-more { display: block; width: 100%; text-align: center; font: inherit; font-size: 10px; font-weight: 800; color: var(--yellow); padding: 9px; background: none; border: 0; border-bottom: 1px solid #111827; cursor: pointer; }
@@ -2278,31 +2283,53 @@
       const legend = `Green: net call premium. Red: net put premium (cumulative, ${view === "month" ? "daily" : "hourly"}). White line: ${view === "month" ? "close" : "price"}. Green above red leans bullish.`;
       return head + `<div class="nf-box">${totals}${nfChart(s, bars)}<div class="nf-note">${legend}</div></div>`;
     }
-    // BUY/SELL: calls and puts premium bought (ask side) vs sold (bid side), cumulative over 5 sessions (UW).
-    function sidesBlock(sym) {
-      const net = liveData?.flow?.net, d = net?.tickers?.[sym]?.sides;
-      const head = `<div class="df-head"><div class="r1"><b>Premium Bought vs Sold · 5 Days</b><span class="sub">${sym} · Unusual Whales · ask = bought, bid = sold</span></div></div>`;
-      if (!d || !(d.t || []).length) return head + `<div class="nf-box"><div class="nf-note">No bought/sold premium for ${sym} yet. It appears once the bot update runs.</div></div>`;
-      const L = [["cb", "Calls bought", "#22c55e", ""], ["cs", "Calls sold", "#22c55e", "4 3"], ["pb", "Puts bought", "#f87171", ""], ["ps", "Puts sold", "#f87171", "4 3"]];
-      const W = 370, H = 190, l = 4, r = 50, T = 10, B = 20, n = d.t.length;
+    // BUY/SELL: calls/puts premium bought (ask) vs sold (bid), 5 sessions (UW). LINES = cumulative hourly,
+    // BARS = one bar per day (up: calls bought + puts sold, down: puts bought + calls sold). ALL / 0DTE expiries.
+    let sdChart = pref("gexvex_sd_chart", "L"), sdExp = pref("gexvex_sd_exp", "all");
+    function setSd(k, v) { if (k === "c") { sdChart = v; savePref("gexvex_sd_chart", v); } else { sdExp = v; savePref("gexvex_sd_exp", v); } renderView(); }
+    function sidesLines(d) {
+      const L = [["cb", "#22c55e", ""], ["cs", "#22c55e", "3 2"], ["pb", "#f87171", ""], ["ps", "#f87171", "3 2"]];
+      const W = 370, H = 150, l = 2, r = 54, T = 6, B = 14, n = d.t.length;
       const max = Math.max(1, ...L.map(([k]) => d[k][n - 1] || 0));
-      const x = i => l + (n === 1 ? 0 : i * (W - l - r) / (n - 1)), y = v => T + (1 - v / max) * (H - T - B);
-      let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`;
-      let prev = null;
-      d.t.forEach((t, i) => { const day = t.slice(0, 5); if (day !== prev) { prev = day; g += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="#1d283b"/><text x="${x(i) + 2}" y="${H - 6}" font-size="8" fill="#94a3b8">${day}</text>`; } });
+      const x = i => l + (n === 1 ? (W - l - r) / 2 : i * (W - l - r) / (n - 1)), y = v => T + (1 - v / max) * (H - T - B);
+      let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`, prev = null;
+      d.t.forEach((t, i) => { const dd = t.slice(0, 5); if (dd !== prev) { prev = dd; g += `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="#1d283b"/><text x="${x(i) + 2}" y="${H - 3}" font-size="7.5" fill="#64748b">${dd}</text>`; } });
       const lab = [];
-      L.forEach(([k, , c, dash]) => {
-        g += `<path d="${d[k].map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="${c}" stroke-width="${dash ? 1.4 : 2}" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
+      L.forEach(([k, c, dash]) => {
+        g += `<path d="${d[k].map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="${c}" stroke-width="${dash ? 1.3 : 1.9}" ${dash ? `stroke-dasharray="${dash}"` : ""}/>`;
         lab.push([y(d[k][n - 1]), k, c]);
       });
-      lab.sort((a, b) => a[0] - b[0]).forEach((q, i, arr) => { if (i && q[0] - arr[i - 1][0] < 9) q[0] = arr[i - 1][0] + 9; g += `<text x="${W - r + 3}" y="${q[0] + 3}" font-size="8" font-weight="700" fill="${q[2]}">${q[1].toUpperCase()} ${fmtUsdShort(d[q[1]][n - 1])}</text>`; });
-      g += `</svg>`;
+      lab.sort((a, b) => a[0] - b[0]).forEach((q, i, a) => { if (i && q[0] - a[i - 1][0] < 9) q[0] = a[i - 1][0] + 9; g += `<text x="${W - r + 3}" y="${q[0] + 3}" font-size="7.5" font-weight="700" fill="${q[2]}">${q[1].toUpperCase()} ${fmtUsdShort(d[q[1]][n - 1])}</text>`; });
+      return g + `</svg>`;
+    }
+    function sidesBars(d) {
+      const days = Object.entries(d.days || {}).slice(-5);
+      const W = 370, H = 160, T = 12, B = 14, mid = T + (H - T - B) / 2, half = (H - T - B) / 2;
+      const max = Math.max(1, ...days.flatMap(([, v]) => [v.cb + v.ps, v.pb + v.cs]));
+      const gw = (W - 8) / Math.max(1, days.length), bw = Math.min(44, gw * 0.46), h = v => v / max * half;
+      let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block"><line x1="4" x2="${W - 4}" y1="${mid}" y2="${mid}" stroke="#334155"/>`;
+      days.forEach(([dd, v], i) => {
+        const x = 4 + i * gw + (gw - bw) / 2, a = h(v.cb), b = h(v.ps), c = h(v.pb), e = h(v.cs), net = v.cb + v.ps - v.pb - v.cs;
+        g += `<rect x="${x}" y="${mid - a}" width="${bw}" height="${a}" fill="#22c55e"/><rect x="${x}" y="${mid - a - b}" width="${bw}" height="${b}" fill="#86efac"/>`
+          + `<rect x="${x}" y="${mid}" width="${bw}" height="${c}" fill="#ef4444"/><rect x="${x}" y="${mid + c}" width="${bw}" height="${e}" fill="#fca5a5"/>`
+          + `<text x="${x + bw / 2}" y="${mid - a - b - 2}" font-size="7.5" font-weight="700" fill="${nfColor(net)}" text-anchor="middle">${fmtUsdShort(net)}</text>`
+          + `<text x="${x + bw / 2}" y="${H - 1}" font-size="7.5" fill="#64748b" text-anchor="middle">${dd.slice(5)}</text>`;
+      });
+      return g + `</svg>`;
+    }
+    function sidesBlock(sym) {
+      const all = liveData?.flow?.net?.tickers?.[sym]?.sides;
+      const pack = all && all.all ? all : all ? { all } : null;  // v1 payload had the series at .sides
+      const d = pack?.[sdExp] || null;
+      const seg = (k, v, l, on) => `<button class="${on ? "on" : ""}" onclick="setSd('${k}','${v}')">${l}</button>`;
+      const ctl = `<span class="sd-seg">${seg("c", "L", "LINES", sdChart === "L")}${seg("c", "B", "BARS", sdChart === "B")}</span><span class="sd-seg">${seg("e", "all", "ALL EXP", sdExp === "all")}${seg("e", "zero", "0DTE", sdExp === "zero")}</span>`;
+      const head = `<div class="sd-head"><b>BOUGHT vs SOLD · 5D</b>${ctl}</div>`;
+      if (!d || !(d.t || []).length) return head + `<div class="nf-note" style="padding:4px 8px">${sdExp === "zero" ? "0DTE bought/sold builds from the bot's log; it fills in over the next sessions." : `No bought/sold premium for ${sym} yet.`}</div>`;
       const tot = d.total || {}, nc = (tot.cb || 0) - (tot.cs || 0), np = (tot.pb || 0) - (tot.ps || 0);
-      const totals = `<div class="nf-tot"><div><span>Calls net bought </span><b style="color:${nfColor(nc)}">${fmtUsdShort(nc)}</b></div><div><span>Puts net bought </span><b style="color:${nfColor(-np)}">${fmtUsdShort(np)}</b></div></div>`;
-      const legend = `<div class="nf-note">${L.map(([, t, c, dash]) => `<span style="color:${c}">${dash ? "┄" : "━"} ${t}</span>`).join(" · ")}. Each line is cumulative since ${d.t[0].slice(0, 5)}. Calls bought over calls sold and puts sold over puts bought lean bullish.</div>`;
-      const days = Object.entries(d.days || {}).slice(-5).map(([dd, v]) => `<tr><td>${dd.slice(5)}</td><td style="color:#22c55e">${fmtUsdShort(v.cb)}</td><td style="color:#86efac">${fmtUsdShort(v.cs)}</td><td style="color:#f87171">${fmtUsdShort(v.pb)}</td><td style="color:#fca5a5">${fmtUsdShort(v.ps)}</td></tr>`).join("");
-      const tbl = `<table class="sd-t"><tr style="color:#94a3b8"><td style="text-align:left">DAY</td><td>C BOUGHT</td><td>C SOLD</td><td>P BOUGHT</td><td>P SOLD</td></tr>${days}</table>`;
-      return head + `<div class="nf-box">${totals}${g}${legend}${tbl}</div>`;
+      const sum = `<div class="sd-sum"><span>calls net <b style="color:${nfColor(nc)}">${fmtUsdShort(nc)}</b></span><span>puts net <b style="color:${nfColor(-np)}">${fmtUsdShort(np)}</b></span><span class="k">${sdChart === "L"
+        ? `<i style="color:#22c55e">━</i>bought <i style="color:#22c55e">┄</i>sold · <i style="color:#22c55e">C</i>/<i style="color:#f87171">P</i>`
+        : `<i style="color:#22c55e">■</i>C buy <i style="color:#86efac">■</i>P sell ▲ <i style="color:#ef4444">■</i>P buy <i style="color:#fca5a5">■</i>C sell ▼`}</span></div>`;
+      return head + sum + `<div style="padding:0 6px 4px">${sdChart === "L" ? sidesLines(d) : sidesBars(d)}</div>`;
     }
     function renderFlowShell(sym) {
       const chips = `<div class="nf-chips" style="padding:6px 8px 0">${[["TODAY", "TODAY"], ["week", "WEEK"], ["month", "MONTH"], ["sides", "BUY/SELL"]].map(([k, l]) =>
