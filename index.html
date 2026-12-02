@@ -513,7 +513,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.36</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.37</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -762,7 +762,7 @@
     }
 
     function setTab(tab) {
-      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.36; its net flow lives in TERMINAL › FLOW
+      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.37; its net flow lives in TERMINAL › FLOW
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
       ["0dte", "7dte", "weekly", "ghost", "claude"].forEach(t => {
@@ -869,7 +869,7 @@
       return `<td class="node${king ? ' king-cell' : ''}" style="${heatCellStyle(val, mn, mx, king)}"><div class="nc">${deltaBadge(delta, short)}<span class="nv">${short ? fmtUsdShort(val) : fmtUsd(val)}${king ? (short ? '★' : ' ★') : ''}</span></div></td>`;
     }
 
-    // Heatmap-read study: POP / VANISH badge from the bot's node velocity tracker, plus rug, gatekeeper
+    // Heatmap-read study: NEW / WALL+ / MAG+ / GONE badge (bot type POP / VANISH) from the bot's node velocity tracker, plus rug, gatekeeper
     // and stubborn marks on their strike. Visual only.
     function velBadge(z, k, small) {
       const v = z.d.patterns?.velocity?.[String(k)];
@@ -877,7 +877,7 @@
       const pop = v.type === "POP";
       const where = v.where === "WALL" ? 'wall, not a magnet: a ceiling or floor getting stronger next to spot' : v.where === "MAGNET" ? 'magnet across an air pocket' : 'node';
       const title = pop ? `Node popped to ${Math.round(v.share * 100)}% of the map in ${v.minutes} min (${where})` : `Node lost most of its value in ${v.minutes} min: the side it held is gone`;
-      const txt = pop ? (small ? '↑' : (v.where === "WALL" ? 'POP·W' : v.where === "MAGNET" ? 'POP·M' : 'POP')) : (small ? '↓' : 'GONE');
+      const txt = pop ? (small ? '↑' : (v.where === "WALL" ? 'WALL+' : v.where === "MAGNET" ? 'MAG+' : 'NEW')) : (small ? '↓' : 'GONE');
       return ` <span class="vel ${pop ? 'pop' : 'vanish'}${v.where === 'WALL' ? ' wall' : ''}" title="${title}">${txt}</span>`;
     }
     function patMarks(z, k, small) {
@@ -944,7 +944,7 @@
       return `<span class="seg"><button class="${deltaTf === '10m' ? 'on' : ''}" onclick="setDeltaTf('10m')">10m</button><button class="${deltaTf === '1h' ? 'on' : ''}" onclick="setDeltaTf('1h')">1h</button></span>`;
     }
 
-    const ZERO_LEGEND = `<div class="man-key">★ 0DTE king · ♔ all-expiry magnet · DP = big dark pool level or today's top print (hover for size), <span class="dp-tag dp-node">DP+</span> = also within 0.1% of a top-6 GEX node · <span class="lvl-flip">blue line</span> = 0γ flip · <span class="lvl-em">purple dashes</span> = expected move · grey / <span style="color:#fbbf24;">amber dots</span> = ±1σ / ±2σ session bands from the open · <span class="heat-tag extreme">EXTREME</span> = past 2σ next to a lit +gamma node (don't fade into it) · ⇡/⇣ on CW/PW = ceiling or floor rolled in the last 30 min · badges = % size change over the chosen timeframe (1% or more) · OI = built from open interest at the live price (shown when the Tradytics feed is on a stale price) · ▲/▼ = map bias (king side + which side is gaining GEX) · <span class="heat-tag chop">CHOP</span> = king node oversized, expect pinning · ⇧/⇩ = king reshuffled in the last 30 min · Trinity A/B = SPY and QQQ agree with SPX · <span class="vel pop">POP</span> = node at least doubled and held (·W next to spot = a wall getting stronger, not a magnet; ·M = magnet across an air pocket) · <span class="vel vanish">GONE</span> = a big node lost most of its value · RUG / RR / GK / S on a strike = rug pair, gatekeeper, stubborn node · regime chips: TREND, RANGE, PIN, WHIPSAW, <span class="heat-tag reg-RAINBOW">RAINBOW</span> (stand aside) · PRESS = |GEX| below vs above spot · Trinity ROLL / KING ✓ / BAND / SLING = walls rolling on 2 of 3 maps, SPX reshuffle confirmed, next nodes in SPX points, stubborn node snap-back. · VIX chip (top of STRUCTURE) = VIX map regime: red = VIX −γ above its flip (vol expansion risk, SPY lean ▼), green = VIX +γ or below flip (SPY lean ▲); Ripster levels = whole numbers around VIX; nodes line = biggest VIX strikes that grew or shrank 3%+ over the 10m/1h switch (yellow +γ, blue −γ; NEW / GONE); lean is unproven (11 of 14 days in Nov).</div>`;
+    const ZERO_LEGEND = `<div class="man-key">★ 0DTE king · ♔ all-expiry magnet · DP = big dark pool level or today's top print (hover for size), <span class="dp-tag dp-node">DP+</span> = also within 0.1% of a top-6 GEX node · <span class="lvl-flip">blue line</span> = 0γ flip · <span class="lvl-em">purple dashes</span> = expected move · grey / <span style="color:#fbbf24;">amber dots</span> = ±1σ / ±2σ session bands from the open · <span class="heat-tag extreme">EXTREME</span> = past 2σ next to a lit +gamma node (don't fade into it) · ⇡/⇣ on CW/PW = ceiling or floor rolled in the last 30 min · badges = % size change over the chosen timeframe (1% or more) · OI = built from open interest at the live price (shown when the Tradytics feed is on a stale price) · ▲/▼ = map bias (king side + which side is gaining GEX) · <span class="heat-tag chop">CHOP</span> = king node oversized, expect pinning · ⇧/⇩ = king reshuffled in the last 30 min · Trinity A/B = SPY and QQQ agree with SPX · <span class="vel pop">NEW</span> = node at least doubled and held · <span class="vel pop">WALL+</span> = a wall next to spot getting stronger (pin, not a target) · <span class="vel pop">MAG+</span> = magnet across an air pocket · <span class="vel vanish">GONE</span> = a big node lost most of its value · RUG / RR / GK / S on a strike = rug pair, gatekeeper, stubborn node · regime chips: TREND, RANGE, PIN, WHIPSAW, <span class="heat-tag reg-RAINBOW">RAINBOW</span> (stand aside) · PRESS = |GEX| below vs above spot · Trinity ROLL / KING ✓ / BAND / SLING = walls rolling on 2 of 3 maps, SPX reshuffle confirmed, next nodes in SPX points, stubborn node snap-back. · VIX chip (top of STRUCTURE) = VIX map regime: red = VIX −γ above its flip (vol expansion risk, SPY lean ▼), green = VIX +γ or below flip (SPY lean ▲); Ripster levels = whole numbers around VIX; nodes line = biggest VIX strikes that grew or shrank 3%+ over the 10m/1h switch (yellow +γ, blue −γ; NEW / GONE); lean is unproven (11 of 14 days in Nov).</div>`;
 
     // FlowbyBobby rules from the bot: bias arrow, chop guard, recent king reshuffle.
     function heatTags(h) {
@@ -1114,7 +1114,7 @@
 
     // ---- Talon-style setup cards and their scorecard (bot grades every card; nothing here alerts) ----
     const SETUP_NAMES = { KING_PATH: "Gatekeeper → king", RANGE_FADE: "Range edge fade", RUG_FADE: "Rug fade",
-                          REV_RUG: "Reverse rug", POP_RUN: "Pop run", TALON: "Weekly Talon card",
+                          REV_RUG: "Reverse rug", POP_RUN: "New-node run", TALON: "Weekly Talon card",
                           KING_RECLAIM: "King overshoot reclaim", KING_RECLAIM_VEL: "King reclaim + velocity" };
     function setupCard(c) {
       const up = c.direction === "up";
@@ -2230,11 +2230,11 @@
         see: "GK 685 → ★689 AIR POCKET in the level row.",
         play: "Wait for the gatekeeper to break and hold, then ride the air pocket to the king.",
         skip: "Price rejects at the gatekeeper twice, or the king starts shrinking." },
-      { img: "pop", title: "POP / GONE", sub: "nodes appearing and vanishing",
-        marks: ["<b>POP</b>: a node doubled and held. ·M = a magnet across open space; ·W = a wall next to spot.", "<b>GONE</b>: a big node lost most of its value."],
+      { img: "pop", title: "NEW / WALL+ / MAG+ / GONE", sub: "nodes appearing and vanishing",
+        marks: ["<b>NEW</b>: a node doubled and held. <b>MAG+</b> = a magnet across open space; <b>WALL+</b> = a wall next to spot getting stronger.", "<b>GONE</b>: a big node lost most of its value."],
         see: "A new bright cell with a big green badge, or a cell that went dark with a red one.",
-        play: "A POP·M is the new target. A GONE on your target means exit: the reason for the trade left.",
-        skip: "A POP·W right next to spot is a wall getting stronger, not a target." },
+        play: "A MAG+ is the new target. A GONE on your target means exit: the reason for the trade left.",
+        skip: "A WALL+ right next to spot is a wall getting stronger, not a target." },
       { img: "chop", title: "CHOP + RESHUFFLE", sub: "oversized king, king moved",
         marks: ["<b>Oversized king</b>: holds most of the map, so price gets stuck around it.", "<b>CHOP</b> chip, and ⇧684→687 = the king just reshuffled."],
         see: "One giant cell, everything else small. A reshuffle arrow when the king jumps strikes.",
@@ -3463,7 +3463,7 @@
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
           "Untick a panel to remove it from that tab. Removed panels aren't drawn at all; tick to bring them back.")}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW + PANELS</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.36 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.37 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
