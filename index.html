@@ -479,6 +479,10 @@
     .g-bar s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 7.5px; color: #cbd5e1; }
     .g-row .rr { text-align: center; font-size: 9px; font-weight: 700; color: #cbd5e1; } .g-row .rr.hi { color: #4ade80; }
     .g-row .c { text-align: center; color: #cbd5e1; font-size: 9px; }
+    .set-pan { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 6px; font-size: 10px; align-items: center; }
+    .set-pan > span { width: 100%; color: var(--muted); font-size: 9px; font-weight: 700; }
+    .set-pan label { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
+    .set-pan input { accent-color: var(--yellow); width: 14px; height: 14px; margin: 0; }
     .sd-head { display: flex; align-items: center; gap: 6px; padding: 5px 8px 2px; font-size: 10px; white-space: nowrap; }
     .sd-head b { color: #c4b5fd; margin-right: auto; }
     .sd-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
@@ -509,7 +513,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.35</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.36</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -564,7 +568,21 @@
       try { saved = JSON.parse(pref(`gexvex_order_${tab}`, "[]")); } catch (e) {}
       const out = (Array.isArray(saved) ? saved : []).filter((k, i, a) => known.includes(k) && a.indexOf(k) === i);
       known.forEach(k => { if (!out.includes(k)) out.push(k); });
-      return out;
+      return out.filter(k => secShown(tab, k));
+    }
+    // Panels can be removed in Settings (unticked = not built at all); saved per phone as gexvex_off_<tab>_<key>.
+    const secShown = (tab, key) => pref(`gexvex_off_${tab}_${key}`, "0") !== "1";
+    const SEC_NAMES = {
+      terminal: { structure: "Structure", chart: "Chart", flow: "Flow", map: "0DTE map", manual: "User manual" },
+      scanners: { setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
+      ghost: { chart: "Ghost chart", movers: "Hot movers", notes: "Node notes", run: "Chart run", score: "Scorecard" },
+      ghostsub: { g25: "GHOST 25 · all expiry", z40: "⚡ 0DTE 40" },
+    };
+    function setPanel(tab, key, on) {
+      savePref(`gexvex_off_${tab}_${key}`, on ? "0" : "1");
+      if (tab === "ghostsub") { z40Fix(); renderPills(); renderView(); renderSettings(); return; }
+      secAfterChange(tab);
+      renderSettings();
     }
     const secOpen = (tab, key) => pref(`gexvex_sec_${tab}_${key}`, key === "manual" ? "0" : "1") === "1";  // manuals start folded
     function secAfterChange(tab) {
@@ -744,7 +762,7 @@
     }
 
     function setTab(tab) {
-      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.35; its net flow lives in TERMINAL › FLOW
+      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.36; its net flow lives in TERMINAL › FLOW
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
       ["0dte", "7dte", "weekly", "ghost", "claude"].forEach(t => {
@@ -2877,6 +2895,8 @@
     // Nearest expiry per ticker (0DTE for index tickers, next expiry for the rest, incl. my list).
     // Ghost score = 60% size vs the biggest strike + 40% growth rank over the timeframe (same as the bot).
     let z40On = pref("gexvex_ghost_sub", "GHOST") === "Z40";
+    function z40Fix() { const a = secShown("ghostsub", "g25"), b = secShown("ghostsub", "z40"); if (a !== b) z40On = b; }  // one view removed in Settings
+    z40Fix();
     let z40Ticker = pref("gexvex_z40_ticker", "SPY"), z40Mode = pref("gexvex_z40_mode", "GEX");
     let z40Tf = pref("gexvex_z40_tf", "15m"), z40Fil = pref("gexvex_z40_fil", "STR5"), z40List = pref("gexvex_z40_list", "TOP");
     let z40Exp = pref("gexvex_z40_exp", "0");  // index into the ticker's expiries, or "ALL"
@@ -3158,6 +3178,8 @@
         Scorecard: the 15m №1 strike was touched by the close ${sc.hit ?? 0}/${sc.n ?? 0} times vs ${sc.base ?? 0}/${sc.n ?? 0} for the mirror strike (same distance, other side)${sc.today ? `, ${sc.today} open today` : ""}.</div>`;
     }
     function renderGhost() {
+      const g25 = secShown("ghostsub", "g25"), z40 = secShown("ghostsub", "z40");
+      if (g25 !== z40) { z40Fix(); return z40 ? renderZ40() : renderGhostMain(); }  // only one view left: no switch
       const sw = `<div class="g-modes"><button class="${z40On ? "" : "on"}" onclick="setZ40('sub','GHOST')">GHOST 25 · ALL EXPIRY</button><button class="${z40On ? "on" : ""}" onclick="setZ40('sub','Z40')">⚡ 0DTE 40</button></div>`;
       return sw + (z40On ? renderZ40() : renderGhostMain());
     }
@@ -3410,7 +3432,7 @@
     }
     function settingsClear(kind) {
       try {
-        const pre = kind === "layout" ? ["gexvex_order_", "gexvex_sec_"] : ["gexvex_chart_"];
+        const pre = kind === "layout" ? ["gexvex_order_", "gexvex_sec_", "gexvex_off_"] : ["gexvex_chart_"];
         Object.keys(localStorage).filter(k => pre.some(p => k.startsWith(p))).forEach(k => localStorage.removeItem(k));
       } catch (e) {}
       if (typeof chartObj !== "undefined" && chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; }
@@ -3437,8 +3459,11 @@
         ${row("LIVE SERVER (PUSH)", `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
-        ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.35 · settings are saved on this phone only.</div>`;
+        ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
+            `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
+          "Untick a panel to remove it from that tab. Removed panels aren't drawn at all; tick to bring them back.")}
+        ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW + PANELS</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
+        <div class="set-foot">GexVex v3.36 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
