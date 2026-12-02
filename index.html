@@ -533,7 +533,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.40</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.41</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -579,7 +579,7 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["setups", "magnets", "growth", "conf7", "top7", "manual"],
-      terminal: ["structure", "trend", "flow", "map", "manual"],  // "trend" replaced the candle chart (v3.40)
+      terminal: ["structure", "trend", "flow", "map", "manual"],  // "trend" replaced the candle chart (v3.41)
       ghost: ["chart", "notes", "run", "score", "movers"],
     };
     function secOrder(tab) {
@@ -789,7 +789,7 @@
     }
 
     function setTab(tab) {
-      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.40; its net flow lives in TERMINAL › FLOW
+      if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
       ["0dte", "7dte", "weekly", "ghost", "claude"].forEach(t => {
@@ -3258,7 +3258,13 @@
         ${shown.map(r => { const key = `${z40Ticker}|${b.exp}|${r.k}`, open = z40Open === key;
           return ghostRow(r, Math.abs(r.d) > far, `onclick="z40Toggle('${key}')" style="cursor:pointer${open ? ";background:#1a2333" : ""}"`) + (open ? z40Panel(r, b, tb) : ""); }).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}</div>
         <div class="g-foot">${has0 ? "" : `${z40Ticker} has no 0DTE today. `}Up to 4 expiries: 0DTE when listed, then the next ones; later expiries carry 15m and TODAY only. ×N = GEX up 5%+ in 15m on N expiries at once. UW maps every 2 min. MOVE and 10m = size rank change; RAMP = time the strike's volume first hit 3× normal with GEX +5% in 15m (— = no ramp yet). Tap a row for its ramp timeline; R:R = distance to the node ÷ distance to the biggest node on the other side of spot.
-        Scorecard: the 15m №1 strike was touched by the close ${sc.hit ?? 0}/${sc.n ?? 0} times vs ${sc.base ?? 0}/${sc.n ?? 0} for the mirror strike (same distance, other side)${sc.today ? `, ${sc.today} open today` : ""}.</div>`;
+        Scorecard (from Dec 3; touched by the close vs the mirror strike, same distance other side): ${(() => {
+          const by = sc.by || {}, f = (l, c) => c && c.n ? `${l} ${c.hit}/${c.n} vs ${c.base}/${c.n}` : `${l} —`;
+          const rs = z.ramp_score || {}, r = rs.ALL;
+          return [f("№1", by.NO1), f("×2", by.MULTI2), f("×3+", by.MULTI3)].join(" · ")
+            + (r && r.n ? ` · RAMP touched ${r.touched}/${r.n} vs mirror ${r.mirror}/${r.n}, held ${r.held}` : " · RAMP grading starts at today's close")
+            + (sc.today ? ` · ${sc.today} open today` : "");
+        })()}. Nov 30–Dec 2 (server shakedown) is kept out.</div>`;
     }
     function renderGhost() {
       const g25 = secShown("ghostsub", "g25"), z40 = secShown("ghostsub", "z40");
@@ -3546,7 +3552,7 @@
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
           "Untick a panel to remove it from that tab. Removed panels aren't drawn at all; tick to bring them back.")}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW + PANELS</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.40 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex v3.41 · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
