@@ -533,7 +533,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.40</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.41</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -2333,7 +2333,9 @@
     // TODAY = the 0DTE delta / net flow charts; WEEK and MONTH = the ticker's net call vs put premium
     // (bot net_flow payload: UW net premium ticks, all prints, when the bot's source is "uw").
     let dfView = pref("gexvex_df_view", "TODAY");
-    function setDfView(v) { dfView = v; savePref("gexvex_df_view", v); killFlow(); renderView(); }
+    // TERMINAL refreshes in place (keeps the flow charts); a change to what the flow pane shows needs a rebuild
+    function termRebuild() { const vc = document.getElementById("viewContainer"); if (vc) delete vc.dataset.term; }
+    function setDfView(v) { dfView = v; savePref("gexvex_df_view", v); killFlow(); termRebuild(); renderView(); }
     function nfBlock(sym, view) {
       const net = liveData?.flow?.net;
       let s = net?.tickers?.[sym]?.[view];
@@ -2355,7 +2357,7 @@
     // BUY/SELL: calls/puts premium bought (ask) vs sold (bid), 5 sessions (UW). LINES = cumulative hourly,
     // BARS = one bar per day (up: calls bought + puts sold, down: puts bought + calls sold). ALL / 0DTE expiries.
     let sdChart = pref("gexvex_sd_chart", "L"), sdExp = pref("gexvex_sd_exp", "all");
-    function setSd(k, v) { if (k === "c") { sdChart = v; savePref("gexvex_sd_chart", v); } else { sdExp = v; savePref("gexvex_sd_exp", v); } renderView(); }
+    function setSd(k, v) { if (k === "c") { sdChart = v; savePref("gexvex_sd_chart", v); } else { sdExp = v; savePref("gexvex_sd_exp", v); } termRebuild(); renderView(); }
     function sidesLines(d) {
       const L = [["cb", "#22c55e", ""], ["cs", "#22c55e", "3 2"], ["pb", "#f87171", ""], ["ps", "#f87171", "3 2"]];
       const W = 370, H = 150, l = 2, r = 54, T = 6, B = 14, n = d.t.length;
