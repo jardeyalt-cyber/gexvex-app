@@ -448,6 +448,20 @@
     .g-mcol .mvr2 .mvs { width: 22px; height: 9px; margin-left: auto; flex: 0 0 auto; }
     .z40-call { margin: 4px 6px 2px; border: 1px solid #a16207; background: #171204; border-radius: 6px; padding: 5px 7px; font-size: 9.5px; line-height: 1.5; color: #e2e8f0; }
     .z40-call b { color: var(--yellow); }
+    .tn-hdr, .tn-row { display: grid; grid-template-columns: 17px 30px 50px 1fr 46px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+    .tn-hdr { font-size: 7.5px; color: var(--muted); font-weight: 700; height: 16px; }
+    .tn-row { font-size: 9.5px; height: 25px; border-bottom: 1px solid #0d1320; }
+    .tn-row.one { background: linear-gradient(90deg, rgba(192,132,252,.13), rgba(192,132,252,0) 70%); }
+    .tn-row .rk { font-weight: 800; color: #fff; text-align: right; }
+    .tn-row .k { font-weight: 800; color: #fff; display: flex; flex-direction: column; line-height: 1.05; } .tn-row .k small { font-size: 7.5px; color: var(--muted); font-weight: 400; }
+    .vd { font-size: 7.5px; font-weight: 800; border-radius: 3px; text-align: center; padding: 2px 0; }
+    .vd.go { background: #22c55e; color: #04210f; } .vd.wt { background: #a16207; color: #fff7d6; } .vd.sk { background: #1e293b; color: #94a3b8; }
+    .g-grade { display: inline-block; margin-top: 2px; font-size: 7.5px; font-weight: 800; border-radius: 3px; padding: 0 3px; }
+    .g-grade.y { color: #4ade80; border: 1px solid #22c55e; background: #052e16; } .g-grade.n { color: #64748b; border: 1px solid #1f2937; }
+    .g-aw > div.noedge .v { opacity: .55; }
+    .g-tn { margin: 4px 10px 2px; border-radius: 5px; padding: 4px 7px; font-size: 9px; line-height: 1.45; border: 1px solid #334155; color: #cbd5e1; }
+    .g-tn.neg { border-color: #a855f7; background: rgba(192,132,252,.08); color: #e9d5ff; } .g-tn b { color: #fff; }
+    .g-note .idea.skip { color: #64748b; } .g-note .idea.skip em { color: #94a3b8; }
     .g-score tr.grp td { color: var(--yellow); font-weight: 700; font-size: 8.5px; text-align: left; padding-top: 6px; }
     .g-score tr.grp.on td { color: #fff; }
     .g-tfs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 6px 10px; border-bottom: 1px solid #111827; }
@@ -575,7 +589,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.46</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.47</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -622,14 +636,15 @@
     const SECTIONS = {
       scanners: ["setups", "magnets", "growth", "conf7", "top7", "manual"],
       terminal: ["structure", "trend", "flow", "map", "manual"],  // "trend" replaced the candle chart (v3.41)
-      ghost: ["chart", "notes", "run", "score", "movers"],
+      ghost: ["tonight", "chart", "notes", "run", "score", "movers"],
     };
+    const SEC_NEW_FIRST = { ghost: ["tonight"] };   // panels added later that should open at the top on phones with a saved order
     function secOrder(tab) {
       const known = SECTIONS[tab];
       let saved = [];
       try { saved = JSON.parse(pref(`gexvex_order_${tab}`, "[]")); } catch (e) {}
       const out = (Array.isArray(saved) ? saved : []).map(k => k === "chart" ? "trend" : k).filter((k, i, a) => known.includes(k) && a.indexOf(k) === i);
-      known.forEach(k => { if (!out.includes(k)) out.push(k); });
+      known.forEach(k => { if (!out.includes(k)) out[(SEC_NEW_FIRST[tab] || []).includes(k) ? "unshift" : "push"](k); });
       return out.filter(k => secShown(tab, k));
     }
     // Panels can be removed in Settings (unticked = not built at all); saved per phone as gexvex_off_<tab>_<key>.
@@ -637,7 +652,7 @@
     const SEC_NAMES = {
       terminal: { structure: "Structure", trend: "Trend", flow: "Flow", map: "0DTE map", manual: "User manual" },
       scanners: { setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
-      ghost: { chart: "Ghost chart", movers: "Hot movers", notes: "Node notes", run: "Chart run", score: "Scorecard" },
+      ghost: { tonight: "Tonight · γ at close", chart: "Ghost chart", movers: "Hot movers", notes: "Node notes", run: "Chart run", score: "Scorecard" },
       ghostsub: { g25: "GHOST 25 · all expiry", z40: "⚡ 0DTE 40" },
     };
     function setPanel(tab, key, on) {
@@ -660,7 +675,7 @@
       let full = [];
       try { full = JSON.parse(pref(`gexvex_order_${tab}`, "[]")); } catch (e) {}
       full = (Array.isArray(full) ? full : []).map(k => k === "chart" && tab === "terminal" ? "trend" : k).filter(k => SECTIONS[tab].includes(k));
-      SECTIONS[tab].forEach(k => { if (!full.includes(k)) full.push(k); });
+      SECTIONS[tab].forEach(k => { if (!full.includes(k)) full[(SEC_NEW_FIRST[tab] || []).includes(k) ? "unshift" : "push"](k); });
       const a = full.indexOf(o[i]), b = full.indexOf(o[j]);
       [full[a], full[b]] = [full[b], full[a]];
       savePref(`gexvex_order_${tab}`, JSON.stringify(full));
@@ -2326,6 +2341,13 @@
     }
     // GHOST tab help (moved out of the tab into the manual, 12-02)
     const MAN_GHOST = [
+      ["🌙 TONIGHT · γ at close", [
+        "For buying a 1-7 DTE call or put near the close. Each ticker's net GEX across all expiries: −γ (dealers short gamma) means moves tend to run, which is what a long option needs; +γ means moves get damped. Your study: −γ at the close came before more 1.5%+ days, and ghost buys in +γ lost about 13% a trade.",
+        "LONG OK = −γ and nothing in the way. WATCH = −γ but a dampener ◆ (a strike within 1% where GEX and VEX both grew 10%+ since yesterday; next-day range ran 25-35% smaller). SKIP = +γ. MOVE score = how short-gamma the ticker is (100 = all negative). Tap a row to open that ticker's GHOST chart.",
+        "It doesn't pick calls or puts: the direction comes from the GHOST chart. Every close is logged and graded next session (did it move 1.5%+, gap to the next open). Nov 30-Dec 2 was the shakedown week and isn't scored."]],
+      ["Award card grades", [
+        "Each award card is one event from the 2-year backfill: №1 = NO1, GREATEST GAINER = BULLET, HOT DEBUT = DEBUT_TOP10. The tag under it is that event's record on the list you're viewing: green ✓ = price reached the strike at least 5 points more often than ordinary strikes the same distance away; grey 'no edge' = about a coin flip, so the card is dimmed.",
+        "Contract ideas in the node notes only show on −γ nights. On +γ nights they read 'none tonight' (the contract is still named, greyed)."]],
       ["GHOST 25 · ALL EXPIRY", [
         "Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far from spot. Tap a column to open that list.",
         "Node notes are written from the numbers every 15 min: HOURS = today, DAYS = last 5 sessions, WEEKS = last 4 weeks, built on the WEEK chart once it is ready.",
@@ -2964,11 +2986,13 @@
         <span class="rr ${r.rr >= 3 ? "hi" : ""}">${r.rr}</span>
         <span class="c">${r.lw || "—"}</span><span class="c">${r.ramp ? `<b style="color:var(--yellow)">${r.ramp.t}</b>` : r.pk || "—"}</span><span class="c">${r.wk || 1}</span></div>`;
     }
-    function ghostNote(n) {
+    // Long calls/puts only: on +γ nights the ghost-direction buy lost about 13% a trade in the backtest,
+    // so the contract idea is shown greyed as "none tonight" (the would-be contract stays visible).
+    function ghostNote(n, gamma) {
       const ln = (lab, txt, cls = "") => txt ? `<div class="ln"><b class="${cls}">${lab}</b><span>${txt}</span></div>` : "";
       return `<div class="g-note"><div class="nh"><b>${n.k}</b>${n.rank ? `<span class="no">№${n.rank}</span>` : ""}<span>${gMoney(n.d)} · ${n.side}${n.flip ? " · flip side" : ""}</span><span class="sc">${n.s ?? "—"} · R:R ${n.rr}</span></div>
         ${ln("HOURS", n.hours)}${ln("DAYS", n.days)}${ln("WEEKS", n.weeks)}${ln("READ", n.read, "rd")}${ln("WATCH", n.watch, "wt")}
-        ${n.idea ? `<div class="idea">Contract idea: <em>${n.idea}</em></div>` : ""}</div>`;
+        ${n.idea ? (gamma === "+" ? `<div class="idea skip">Contract idea: <em>none tonight</em> · +γ, moves get damped (would be ${n.idea.split(" · ").slice(0, 2).join(" ")})</div>` : `<div class="idea">Contract idea: <em>${n.idea}</em></div>`) : ""}</div>`;
     }
     function ghostRun(run) {
       const labels = run?.labels || [], series = run?.series || {};
@@ -2997,7 +3021,15 @@
       const lab = v => sym === "SPY" ? `$${Math.round(v)}` : `${(100 * v / spot).toFixed(1)}%`;
       const fils = [["ALL", `ALL ±${lab(fB)}`], ["NEAR", `NEAR ±${lab(nB)}`], ["MID", `MID ${lab(nB)}–${lab(mB)}`], ["FAR", `FAR ${lab(mB)}+`], ["FLIP", "FLIP SIDE"], ["CALLS", "CALLS"], ["PUTS", "PUTS"]]
         .map(([k, l]) => `<button class="${ghostFilter === k ? "on" : ""}" onclick="setGhost('filter','${k}')">${l}</button>`).join("");
-      const aw = (cls, title, r, d) => `<div class="${cls}"><div class="t">${title}</div><div class="v">${r ? r.k : "—"}${r && cls === "gold" ? " ♛" : ""}${r && cls === "hot" ? ` ▲${r.mv}` : ""}${r && cls === "deb" ? " NEW" : ""}</div><div class="d">${r ? d(r) : "none yet"}</div></div>`;
+      // Each award card is one of the backfilled events: its grade (2026 hit vs same-distance base, this list)
+      // says whether that event has beaten chance. Green = lift >= 5 pts; grey = about a coin flip.
+      const ev = { gold: "NO1", hot: "BULLET", deb: "DEBUT_TOP10" };
+      const grade = cls => { const b = GHOST_BACKFILL[ghostMode]?.[ev[cls]]; if (!b) return ""; const lift = b[0] - b[1];
+        return lift >= 5 ? `<span class="g-grade y">✓ ${b[0]}% vs ${b[1]}%${b[2] < 30 ? " · small n" : ""}</span>` : `<span class="g-grade n">no edge · ${b[0]}% vs ${b[1]}%</span>`; };
+      const noEdge = cls => { const b = GHOST_BACKFILL[ghostMode]?.[ev[cls]]; return b && b[0] - b[1] < 5 ? " noedge" : ""; };
+      const aw = (cls, title, r, d) => `<div class="${cls}${noEdge(cls)}"><div class="t">${title}</div><div class="v">${r ? r.k : "—"}${r && cls === "gold" ? " ♛" : ""}${r && cls === "hot" ? ` ▲${r.mv}` : ""}${r && cls === "deb" ? " NEW" : ""}</div><div class="d">${r ? d(r) : "none yet"}</div>${grade(cls)}</div>`;
+      const tn = (ghostData?.tonight?.rows || []).find(x => x.sym === sym);
+      const tnLine = tn ? `<div class="g-tn ${tn.gamma === "-" ? "neg" : ""}">🌙 <b>${sym} ${tn.gamma}γ tonight</b> · ${tn.verdict === "LONG OK" ? "dealers short gamma: a move has room to run, a long call/put can work" : tn.verdict === "WATCH" ? `−γ, but a dampener node sits at ${tn.damp.map(d => d.k).join(", ")}: moves may stall there` : "moves get damped: skip long buys (−13%/trade in your backtest)"}</div>` : "";
       const rulesN = t.hidden_n || 0;
       const rules = Object.entries(t.hidden || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<b>${GHOST_RULE[k] || k} <i>${n}</i></b>`).join("");
       const rows = ghostFilterRows(t.rows || [], sym, spot);
@@ -3013,6 +3045,7 @@
         <div class="g-modes">${modeBtns}</div>
         <div class="g-tfs">${tfBtns}</div>
         <div class="g-sub"><span class="g-chip ${g.gamma === "+" ? "pg" : "ng"}">${g.gamma}γ</span>${g.flip ? `<span class="g-chip fl">flip ${g.flip} ${spot >= g.flip ? "▼" : "▲"}</span>` : ""}<span>spot ${spot} · king ${g.king} · ${ghostData.updated_at || ""}</span></div>
+        ${tnLine}
         <div class="g-aw">${aw("gold", `№1 · ${ghostTf}`, t.no1, r => `${r.lw ? "from №" + r.lw : r.mv === "NEW" ? "new" : "re-entry"} · ${gMoney(r.d)}`)}${aw("hot", "GREATEST GAINER", t.gainer, r => `${gPct(r.g)} · OI ${gPct(r.o)}`)}${aw("deb", "HOT DEBUT", t.debut, r => `entered at №${r.rank} · ${gMoney(r.d)}`)}</div>
         <div class="g-rules"><div class="t">CHART RULES · OTM ONLY<span>${rulesN} hidden</span></div><div class="rc">${rules || "<b>nothing hidden</b>"}</div></div>
         <div class="g-fil">${fils}</div>${notReady}
@@ -3020,11 +3053,42 @@
         ${rows.length > 25 ? `<button class="g-more" onclick="setGhost('all')">${ghostAll ? "SHOW TOP 25 ▴" : `SHOW ALL ${rows.length} ELIGIBLE ▾`}</button>` : ""}
         ${drop}${hid}`;
     }
+    // 🌙 TONIGHT · γ at close (bot tonight.py, in the GHOST index): which tickers suit a long 1-7 DTE call/put
+    // bought near the close. No direction call; that comes from the GHOST read below.
+    function renderTonight() {
+      const tn = ghostData?.tonight;
+      const head = `<div class="section-head">🌙 TONIGHT · γ AT CLOSE · LONG CALLS/PUTS</div>`;
+      if (!tn?.rows?.length) return head + `<div class="empty-msg">Tonight's read starts with the updated bot's next GHOST run (every 15 min in market hours).</div>`;
+      const rows = tn.rows, money = v => `${v >= 0 ? "+" : "−"}$${Math.abs(v) >= 1e9 ? (Math.abs(v) / 1e9).toFixed(1) + "B" : (Math.abs(v) / 1e6).toFixed(0) + "M"}`;
+      const go = rows.filter(r => r.verdict === "LONG OK"), wt = rows.filter(r => r.verdict === "WATCH"), sk = rows.filter(r => r.verdict === "SKIP");
+      const top = go[0] || wt[0];
+      const damp = rows.filter(r => r.damp?.length).sort((a, b) => (b.damp[0].g + b.damp[0].v) - (a.damp[0].g + a.damp[0].v))[0];
+      const flipNear = rows.filter(r => r.flip_dist !== null && r.flip_dist !== undefined && Math.abs(r.flip_dist) <= 10).sort((a, b) => Math.abs(a.flip_dist) - Math.abs(b.flip_dist))[0];
+      const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+      const vd = v => v === "LONG OK" ? `<span class="vd go">LONG OK</span>` : v === "WATCH" ? `<span class="vd wt">WATCH</span>` : `<span class="vd sk">SKIP</span>`;
+      const row = (r, i) => {
+        const [c1, c2, c3] = viridis(0.15 + 0.8 * r.score / 100);
+        const col = r.gamma === "-" ? "#c084fc" : `rgb(${c1},${c2},${c3})`;
+        const sub = `${r.gamma === "-" ? "short γ" : "long γ"}${r.flip && Math.abs(r.flip_dist) <= 10 ? ` · flip ${r.flip} (${r.flip_dist > 0 ? "+" : ""}${r.flip_dist}%)` : ""}${r.damp?.length ? ` · ◆ ${r.damp[0].k}` : ""}`;
+        return `<div class="tn-row ${i === 0 && r.gamma === "-" ? "one" : ""}" onclick="ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()">
+          <span class="rk">${i + 1}</span><span class="g-chip ${r.gamma === "+" ? "pg" : "ng"}" style="text-align:center;padding:0">${r.gamma}γ</span>
+          <span class="k">${r.sym}<small>${money(r.net)}</small></span>
+          <span class="g-bar"><i style="width:${Math.max(3, r.score)}%;background:linear-gradient(90deg,#3b528b,${col})"></i><em>${r.score}</em><s>${sub}</s></span>${vd(r.verdict)}</div>`;
+      };
+      const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.big}% (n ${o.n})` : "—";
+      const scLine = sc.ALL?.n ? `Scorecard since ${(sc.since || "").slice(5)}: next-day 1.5%+ move · LONG OK ${f(sc["LONG OK"])} · SKIP ${f(sc.SKIP)} · all ${f(sc.ALL)}` : `Scorecard: logging each close from Dec 3 (this week is a shakedown and isn't scored); grades show after the first two clean sessions.`;
+      return head + `<div class="g-sub"><span class="g-chip ng">${go.length + wt.length} −γ</span><span class="g-chip pg">${sk.length} +γ</span><span>all-expiry net GEX · ${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
+        <div class="g-aw">${card("gold", "BEST FOR A LONG", top ? `${top.sym} ${top.gamma}γ` : "none", top ? `move score ${top.score}${top.verdict === "WATCH" ? " · dampener" : ""}` : "all +γ: sit out")}${card("hot", "NEAREST FLIP", flipNear ? flipNear.sym : "—", flipNear ? `${flipNear.flip} · ${flipNear.flip_dist > 0 ? "+" : ""}${flipNear.flip_dist}% away` : "—")}${card("deb", "DAMPENER ◆", damp ? `${damp.sym} ${damp.damp[0].k}` : "none", damp ? `G+${damp.damp[0].g}% V+${damp.damp[0].v}% · range shrinks` : "no both-building node ≤1%")}</div>
+        <div class="z40-call">${go.length ? `<b>Long OK:</b> ${go.map(r => r.sym).join(", ")} (−γ: moves tend to run). ` : ""}${wt.length ? `<b>Watch:</b> ${wt.map(r => r.sym).join(", ")} (−γ but a dampener nearby). ` : ""}${sk.length ? `<b>Skip:</b> ${sk.map(r => r.sym).join(", ")} (+γ). ` : ""}Pick the direction from the GHOST chart.</div>
+        <div class="tn-hdr"><span>#</span><span>γ</span><span>TICKER</span><span>MOVE SCORE · FLIP · DAMPENER</span><span>TONIGHT</span></div>
+        ${rows.map(row).join("")}
+        <div class="g-foot">${scLine}</div>`;
+    }
     function renderGhostNotes(g) {
       const notes = g.notes || [];
       return `<div class="section-head">📝 NODE NOTES · TOP 3</div>
 
-        ${notes.length ? notes.map(ghostNote).join("") : `<div class="empty-msg">Notes appear with the first chart.</div>`}`;
+        ${notes.length ? notes.map(n => ghostNote(n, g.gamma)).join("") : `<div class="empty-msg">Notes appear with the first chart.</div>`}`;
     }
     function renderGhostScore() {
       const sc = ghostData?.scorecard || {}, ev = sc.events || {};
@@ -3455,7 +3519,7 @@
       const base = ghostBlocks[ghostTicker];
       if (!base) return `<div class="empty-msg">${ghostFetchedSym === ghostTicker && !(ghostData.symbols || Object.keys(ghostData.tickers || {})).includes(ghostTicker) ? `No GHOST chart for ${ghostTicker} yet.` : `Loading ${ghostTicker}...`}</div>`;
       const g = ghostView(base, ghostMode);
-      const build = { chart: () => renderGhostChart(g, ghostTicker), movers: () => renderGhostMovers(base), notes: () => renderGhostNotes(g),
+      const build = { tonight: renderTonight, chart: () => renderGhostChart(g, ghostTicker), movers: () => renderGhostMovers(base), notes: () => renderGhostNotes(g),
                       run: () => `<div class="section-head">CHART RUN · TOP 5 · LAST 8 WEEKS</div>${ghostRun(g.run)}`, score: renderGhostScore };
       return secOrder("ghost").map(k => secBlock("ghost", k, build[k]())).join("");
     }
