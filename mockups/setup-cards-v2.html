@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GexVex · Setup cards v2 (mockup)</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* MOCKUP ONLY: not linked from index.html. Sample data matches card_view.py's view_card / day_stats / panel_rows. */
+  :root { --bg:#000; --panel:#0a0e13; --border:#1d283b; --text:#e5e7eb; --muted:#94a3b8; --yellow:#facc15;
+          --up:#4ade80; --down:#fb7185; --blue:#60a5fa; }
+  * { box-sizing:border-box; margin:0; padding:0; font-family:'Roboto Mono', monospace; }
+  body { background:var(--bg); color:var(--text); padding:12px; font-size:11px; }
+  .note { color:var(--muted); font-size:10px; margin-bottom:10px; }
+  .bar-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--panel); border:1px solid var(--border); padding:8px 10px; }
+  .bar-top b { color:#fff; font-size:12px; letter-spacing:.5px; }
+  .pill { border:1px solid var(--border); padding:2px 7px; color:var(--muted); font-size:10px; font-weight:700; }
+  .pill.on { background:var(--blue); color:#000; border-color:var(--blue); }
+  .pill.live { background:#14532d; color:var(--up); border-color:#14532d; }
+  .grow { flex:1; }
+  .head { margin:14px 0 6px; font-size:10px; letter-spacing:2px; color:var(--muted); display:flex; gap:8px; align-items:center; }
+  .head::after { content:""; flex:1; border-top:1px solid var(--border); }
+  .row { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+  .card { min-width:270px; max-width:290px; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:12px; }
+  .card .top { display:flex; align-items:center; gap:6px; }
+  .card .sym { font-size:15px; font-weight:700; color:#fff; }
+  .tag { border:1px solid var(--border); border-radius:5px; padding:1px 6px; font-size:9px; font-weight:700; color:var(--muted); }
+  .tag.up { color:var(--up); border-color:#14532d; } .tag.down { color:var(--down); border-color:#7f1d1d; }
+  .tag.conf { color:var(--yellow); border-color:#713f12; }
+  .ring { margin-left:auto; width:38px; height:38px; }
+  .ring text { font-size:12px; font-weight:700; fill:#fff; }
+  .lvl { margin-top:8px; display:flex; justify-content:space-between; font-size:12px; }
+  .lvl .k { color:var(--blue); font-weight:700; }
+  .res { margin-top:4px; color:var(--muted); font-size:10px; }
+  .res b.up { color:var(--up); } .res b.down { color:var(--down); }
+  .rr { margin:10px 0 6px; display:flex; align-items:center; gap:8px; }
+  .track { position:relative; flex:1; height:12px; }
+  .track .line { position:absolute; top:5px; left:0; right:0; height:2px; background:#334155; }
+  .track .risk { position:absolute; top:5px; height:2px; background:var(--down); }
+  .track .tick { position:absolute; top:1px; width:2px; height:10px; background:#cbd5e1; }
+  .track .tick.t { background:var(--up); }
+  .track .dot { position:absolute; top:1px; width:10px; height:10px; border-radius:50%; background:var(--blue); margin-left:-5px; box-shadow:0 0 6px var(--blue); }
+  .rr .ratio { font-weight:700; color:#fff; font-size:12px; }
+  .foot { display:flex; gap:6px; color:var(--muted); font-size:10px; }
+  .foot .st { margin-left:auto; font-weight:700; }
+  .st.OPEN { color:var(--yellow); } .st.HIT { color:var(--up); } .st.INVALID { color:var(--down); }
+  .st.WATCH { color:var(--blue); } .st.EXPIRED, .st.GONE { color:var(--muted); }
+  .why { margin-top:6px; color:var(--muted); font-size:10px; line-height:1.4; }
+  .stats { margin-top:10px; background:var(--panel); border:1px solid var(--border); padding:8px 10px; line-height:1.9; }
+  .stats b { color:#fff; } .stats .up { color:var(--up); } .stats .down { color:var(--down); }
+  .stats .book { border:1px solid var(--blue); color:var(--blue); padding:1px 6px; font-weight:700; margin-right:6px; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--border); }
+  th, td { padding:5px 8px; text-align:right; border-bottom:1px solid var(--border); font-size:10px; }
+  th:first-child, td:first-child { text-align:left; } th { color:var(--muted); font-weight:600; }
+  .up { color:var(--up); } .down { color:var(--down); }
+  .receipt { margin-top:8px; max-width:520px; background:var(--panel); border:1px solid var(--border); border-left:4px solid var(--up); border-radius:6px; padding:10px 12px; line-height:1.7; }
+  .receipt .t { font-weight:700; color:#fff; }
+  .receipt .big { font-size:14px; font-weight:700; }
+  .chip { background:#111827; border:1px solid var(--border); padding:0 4px; border-radius:3px; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="note">MOCKUP · Setup cards v2 · sample data · not linked from the app</div>
+
+<div class="bar-top">
+  <b>SETUPS v2</b><span class="pill live">● LIVE</span>
+  <span class="grow"></span>
+  <span class="pill">ALL</span><span class="pill on">SPX</span><span class="pill">SPY</span><span class="pill">QQQ</span>
+  <span class="pill">STATUS ▾</span><span class="pill">DATE ▾</span>
+</div>
+
+<div class="head">SURFACED NOW</div>
+<div class="row" id="live"></div>
+
+<div class="stats" id="stats"></div>
+
+<div class="head">SCORE PANEL · BY SETUP</div>
+<table id="panel"><thead><tr><th>Setup</th><th>Cards</th><th>Hit T1</th><th>Half way</th><th>Best</th><th>Avg max</th><th>Book avg</th></tr></thead><tbody></tbody></table>
+
+<div class="head">CLOSE RECEIPT · 16:05 ET</div>
+<div class="receipt" id="receipt"></div>
+
+<script>
+const NAMES = { KING_PATH:"Gatekeeper → king", RANGE_FADE:"Range edge fade", RUG_FADE:"Rug fade", REV_RUG:"Reverse rug",
+  KING_RECLAIM:"King reclaim", KING_RECLAIM_VEL:"King reclaim + velocity", POP_RUN:"New-node run", TALON:"Weekly Talon card" };
+
+// Shape = card_view.view_card(...)
+const cards = [
+  { kind:"KING_RECLAIM_VEL", symbol:"SPX", direction:"down", entry:7400, stop:7407.5, targets:[7380], rr:2.67, status:"OPEN",
+    created_ts:"10:42", score:88, confirms:["SPY RECLAIM"], bar:{stop:0, entry:0.273, targets:[1], spot:0.52},
+    max_pct:0.149, managed_pct:null, target_pct:0.27, why:"overshot king 7400 to 7409 and reclaimed in 6 min, node velocity on the poke side" },
+  { kind:"KING_PATH", symbol:"SPX", direction:"up", entry:7400, stop:7395, targets:[7430], rr:6, status:"HIT",
+    created_ts:"09:46", score:75, confirms:[], bar:{stop:0, entry:0.143, targets:[1], spot:1},
+    max_pct:0.419, managed_pct:0.405, target_pct:0.405, why:"accepted above gatekeeper 7400, air pocket to king 7430" },
+  { kind:"RANGE_FADE", symbol:"SPX", direction:"down", entry:7420, stop:7425, targets:[7400, 7390], rr:4, size:"half", status:"INVALID",
+    created_ts:"11:15", score:46, confirms:[], bar:{stop:0, entry:0.143, targets:[0.714, 1], spot:0},
+    max_pct:0.067, managed_pct:-0.067, target_pct:0.27, why:"pin edge 7420, touch 2" },
+  { kind:"REV_RUG", symbol:"SPX", direction:"up", entry:7380, stop:7375, targets:[7400], rr:4, status:"EXPIRED",
+    created_ts:"14:05", score:61, confirms:["QQQ RUG"], bar:{stop:0, entry:0.2, targets:[1], spot:0.4},
+    max_pct:0.136, managed_pct:0.068, target_pct:0.271, why:"reverse rug 7385 over 7380, destination 7400" },
+];
+const stats = { n:4, reached_t1:1, reached_half:2, best_pct:0.419, avg_max_pct:0.193, book_n:3, book_avg_pct:0.135 };
+const panel = {
+  KING_PATH:{ n:9, reached_t1:6, reached_half:8, best_pct:0.52, avg_max_pct:0.31, book_avg_pct:0.18 },
+  KING_RECLAIM_VEL:{ n:4, reached_t1:3, reached_half:4, best_pct:0.44, avg_max_pct:0.29, book_avg_pct:0.21 },
+  RANGE_FADE:{ n:14, reached_t1:6, reached_half:9, best_pct:0.33, avg_max_pct:0.17, book_avg_pct:-0.02 },
+  REV_RUG:{ n:5, reached_t1:2, reached_half:3, best_pct:0.38, avg_max_pct:0.2, book_avg_pct:0.04 },
+  RUG_FADE:{ n:6, reached_t1:3, reached_half:4, best_pct:0.41, avg_max_pct:0.22, book_avg_pct:0.07 },
+  POP_RUN:{ n:3, reached_t1:0, reached_half:1, best_pct:0.12, avg_max_pct:0.06, book_avg_pct:-0.07 },
+  TALON:{ n:2, reached_t1:1, reached_half:2, best_pct:9.8, avg_max_pct:6.1, book_avg_pct:4.2 },
+};
+
+const sgn = v => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2) + "%";
+const cls = v => v == null ? "" : v >= 0 ? "up" : "down";
+
+function ring(score) {
+  const r = 15, c = 2 * Math.PI * r, col = score >= 80 ? "#4ade80" : score >= 60 ? "#60a5fa" : "#94a3b8";
+  return `<svg class="ring" viewBox="0 0 38 38"><circle cx="19" cy="19" r="${r}" fill="none" stroke="#1e293b" stroke-width="3"/>
+    <circle cx="19" cy="19" r="${r}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"
+      stroke-dasharray="${c * score / 100} ${c}" transform="rotate(-90 19 19)"/>
+    <text x="19" y="23" text-anchor="middle">${score}</text></svg>`;
+}
+
+function track(b) {
+  const pct = x => (x * 100).toFixed(1) + "%";
+  return `<div class="track"><div class="line"></div><div class="risk" style="left:0;width:${pct(b.entry)}"></div>
+    <div class="tick" style="left:0"></div><div class="tick" style="left:${pct(b.entry)}"></div>
+    ${b.targets.map(t => `<div class="tick t" style="left:calc(${pct(t)} - 2px)"></div>`).join("")}
+    ${b.spot != null ? `<div class="dot" style="left:${pct(b.spot)}"></div>` : ""}</div>`;
+}
+
+function card(c) {
+  const up = c.direction === "up";
+  return `<div class="card">
+    <div class="top"><span class="sym">${c.symbol}</span><span class="tag ${up ? "up" : "down"}">${up ? "LONG" : "SHORT"}</span>
+      ${c.confirms.map(t => `<span class="tag conf">${t} +1</span>`).join("")}${c.size === "half" ? `<span class="tag">HALF</span>` : ""}${ring(c.score)}</div>
+    <div class="lvl"><span class="k">${up ? "▲" : "▼"} ${c.entry} → ${c.targets.join(" / ")}</span><span class="muted">stop ${c.stop}</span></div>
+    <div class="res">max <b class="up">${sgn(c.max_pct)}</b> &nbsp; managed <b class="${cls(c.managed_pct)}">${sgn(c.managed_pct)}</b> &nbsp; T1 ${sgn(c.target_pct)}</div>
+    <div class="rr">${track(c.bar)}<span class="ratio">1 : ${c.rr}</span></div>
+    <div class="foot"><span>${NAMES[c.kind]}</span><span>· ${c.created_ts}</span><span class="st ${c.status}">${c.status}</span></div>
+    <div class="why">${c.why}</div></div>`;
+}
+
+document.getElementById("live").innerHTML = cards.map(card).join("");
+document.getElementById("stats").innerHTML =
+  `<b>${stats.n}</b> cards · reached T1 <b>${stats.reached_t1}/${stats.n}</b> · half way <b>${stats.reached_half}/${stats.n}</b> ·
+   best <span class="up">${sgn(stats.best_pct)}</span> · avg max <span class="up">${sgn(stats.avg_max_pct)}</span><br>
+   <span class="book">BOOK · TAKE EVERY CARD</span> ${stats.book_n} closed · avg <b class="${cls(stats.book_avg_pct)}">${sgn(stats.book_avg_pct)}</b>
+   <span class="muted"> · managed = card's own stop / target / exit, underlying %</span>`;
+document.querySelector("#panel tbody").innerHTML = Object.entries(panel).map(([k, s]) =>
+  `<tr><td>${NAMES[k]}</td><td>${s.n}</td><td>${s.reached_t1} <span class="muted">(${Math.round(100 * s.reached_t1 / s.n)}%)</span></td>
+   <td>${s.reached_half}</td><td class="up">${sgn(s.best_pct)}</td><td>${sgn(s.avg_max_pct)}</td>
+   <td><b class="${cls(s.book_avg_pct)}">${sgn(s.book_avg_pct)}</b></td></tr>`).join("");
+document.getElementById("receipt").innerHTML =
+  `<div class="t">📋 GEXVEX SETUPS · CLOSE RECEIPT (2026-12-03)</div>
+   <div class="big">BOOK <span class="${cls(stats.book_avg_pct)}">${sgn(stats.book_avg_pct)}</span> · ${stats.book_n} closed · best ${sgn(stats.best_pct)}</div>
+   ${cards.map(c => `<div>${c.direction === "up" ? "🟢" : "🔴"} <span class="chip">${c.symbol} ${c.entry}→${c.targets[0]}</span>
+     ${NAMES[c.kind]} · <b class="st ${c.status}">${c.status}</b> · max <span class="up">${sgn(c.max_pct)}</span> · managed
+     <b class="${cls(c.managed_pct)}">${sgn(c.managed_pct)}</b></div>`).join("")}
+   <div class="muted">Every card listed, losers included · levels from the GEX map · not financial advice</div>`;
+</script>
+</body>
+</html>
