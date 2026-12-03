@@ -61,12 +61,12 @@
 </style>
 </head>
 <body>
-<div class="note">MOCKUP · Setup cards v2 · sample data · not linked from the app</div>
+<div class="note">MOCKUP · Setup cards v2 · SPY · sample data · not linked from the app</div>
 
 <div class="bar-top">
   <b>SETUPS v2</b><span class="pill live">● LIVE</span>
   <span class="grow"></span>
-  <span class="pill">ALL</span><span class="pill on">SPX</span><span class="pill">SPY</span><span class="pill">QQQ</span>
+  <span class="pill">ALL</span><span class="pill">SPX</span><span class="pill on">SPY</span><span class="pill">QQQ</span>
   <span class="pill">STATUS ▾</span><span class="pill">DATE ▾</span>
 </div>
 
@@ -87,28 +87,28 @@ const NAMES = { KING_PATH:"Gatekeeper → king", RANGE_FADE:"Range edge fade", R
 
 // Shape = card_view.view_card(...)
 const cards = [
-  { kind:"KING_RECLAIM_VEL", symbol:"SPX", direction:"down", entry:7400, stop:7407.5, targets:[7380], rr:2.67, status:"OPEN",
-    created_ts:"10:42", score:88, confirms:["SPY RECLAIM"], bar:{stop:0, entry:0.273, targets:[1], spot:0.52},
-    max_pct:0.149, managed_pct:null, target_pct:0.27, why:"overshot king 7400 to 7409 and reclaimed in 6 min, node velocity on the poke side" },
-  { kind:"KING_PATH", symbol:"SPX", direction:"up", entry:7400, stop:7395, targets:[7430], rr:6, status:"HIT",
+  { kind:"KING_RECLAIM_VEL", symbol:"SPY", direction:"down", entry:740, stop:741.5, targets:[736], rr:2, status:"OPEN",
+    created_ts:"10:42", score:83, confirms:["SPX RECLAIM"], bar:{stop:0, entry:0.273, targets:[1], spot:0.45},
+    max_pct:0.149, managed_pct:null, target_pct:0.541, why:"overshot king 740 to 741.8 and reclaimed in 6 min, node velocity on the poke side" },
+  { kind:"KING_PATH", symbol:"SPY", direction:"up", entry:740, stop:739, targets:[746], rr:6, status:"HIT",
     created_ts:"09:46", score:75, confirms:[], bar:{stop:0, entry:0.143, targets:[1], spot:1},
-    max_pct:0.419, managed_pct:0.405, target_pct:0.405, why:"accepted above gatekeeper 7400, air pocket to king 7430" },
-  { kind:"RANGE_FADE", symbol:"SPX", direction:"down", entry:7420, stop:7425, targets:[7400, 7390], rr:4, size:"half", status:"INVALID",
+    max_pct:0.838, managed_pct:0.811, target_pct:0.811, why:"accepted above gatekeeper 740, air pocket to king 746" },
+  { kind:"RANGE_FADE", symbol:"SPY", direction:"down", entry:744, stop:745, targets:[740, 738], rr:4, size:"half", status:"INVALID",
     created_ts:"11:15", score:46, confirms:[], bar:{stop:0, entry:0.143, targets:[0.714, 1], spot:0},
-    max_pct:0.067, managed_pct:-0.067, target_pct:0.27, why:"pin edge 7420, touch 2" },
-  { kind:"REV_RUG", symbol:"SPX", direction:"up", entry:7380, stop:7375, targets:[7400], rr:4, status:"EXPIRED",
+    max_pct:0.134, managed_pct:-0.134, target_pct:0.538, why:"pin edge 744, touch 2" },
+  { kind:"REV_RUG", symbol:"SPY", direction:"up", entry:736, stop:735, targets:[740], rr:4, status:"EXPIRED",
     created_ts:"14:05", score:61, confirms:["QQQ RUG"], bar:{stop:0, entry:0.2, targets:[1], spot:0.4},
-    max_pct:0.136, managed_pct:0.068, target_pct:0.271, why:"reverse rug 7385 over 7380, destination 7400" },
+    max_pct:0.272, managed_pct:0.136, target_pct:0.543, why:"reverse rug 737 over 736, destination 740" },
 ];
-const stats = { n:4, reached_t1:1, reached_half:2, best_pct:0.419, avg_max_pct:0.193, book_n:3, book_avg_pct:0.135 };
+const stats = { n:4, reached_t1:1, reached_half:2, best_pct:0.838, avg_max_pct:0.348, book_n:3, book_avg_pct:0.271 };
 const panel = {
-  KING_PATH:{ n:9, reached_t1:6, reached_half:8, best_pct:0.52, avg_max_pct:0.31, book_avg_pct:0.18 },
-  KING_RECLAIM_VEL:{ n:4, reached_t1:3, reached_half:4, best_pct:0.44, avg_max_pct:0.29, book_avg_pct:0.21 },
-  RANGE_FADE:{ n:14, reached_t1:6, reached_half:9, best_pct:0.33, avg_max_pct:0.17, book_avg_pct:-0.02 },
-  REV_RUG:{ n:5, reached_t1:2, reached_half:3, best_pct:0.38, avg_max_pct:0.2, book_avg_pct:0.04 },
-  RUG_FADE:{ n:6, reached_t1:3, reached_half:4, best_pct:0.41, avg_max_pct:0.22, book_avg_pct:0.07 },
-  POP_RUN:{ n:3, reached_t1:0, reached_half:1, best_pct:0.12, avg_max_pct:0.06, book_avg_pct:-0.07 },
-  TALON:{ n:2, reached_t1:1, reached_half:2, best_pct:9.8, avg_max_pct:6.1, book_avg_pct:4.2 },
+  KING_PATH:{ n:9, reached_t1:6, reached_half:8, best_pct:1.04, avg_max_pct:0.62, book_avg_pct:0.36 },
+  KING_RECLAIM_VEL:{ n:4, reached_t1:3, reached_half:4, best_pct:0.88, avg_max_pct:0.58, book_avg_pct:0.41 },
+  RANGE_FADE:{ n:14, reached_t1:6, reached_half:9, best_pct:0.66, avg_max_pct:0.34, book_avg_pct:-0.04 },
+  REV_RUG:{ n:5, reached_t1:2, reached_half:3, best_pct:0.76, avg_max_pct:0.40, book_avg_pct:0.08 },
+  RUG_FADE:{ n:6, reached_t1:3, reached_half:4, best_pct:0.82, avg_max_pct:0.44, book_avg_pct:0.14 },
+  POP_RUN:{ n:3, reached_t1:0, reached_half:1, best_pct:0.24, avg_max_pct:0.12, book_avg_pct:-0.13 },
+  TALON:{ n:2, reached_t1:1, reached_half:2, best_pct:1.42, avg_max_pct:0.95, book_avg_pct:0.52 },
 };
 
 const sgn = v => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(2) + "%";
