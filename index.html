@@ -682,7 +682,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.55</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.56</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -3718,7 +3718,7 @@
     // 🌐 MARKET SCANNER (SCANNERS tab): the 0DTE 40 top-by-OI hot movers. Tap a row to open it on GHOST › 0DTE 40.
     function z40Go(sym) { z40On = true; dampOn = false; savePref("gexvex_ghost_sub", "Z40"); z40Ticker = sym; savePref("gexvex_z40_ticker", sym); setTab("ghost"); }
     function renderMarketScanner() {
-      // Stocks only (12-03): index ETFs and anything on your lists are left out; one full-width list, up to 25 rows.
+      // Stocks only (12-03): index ETFs and anything on your lists are left out; one full-width list, up to 40 rows.
       const z = liveData?.zero40;
       const head = `<div class="section-head">🌐 MARKET SCANNER · STOCKS<span class="sub">${z40Tf} · ${z40MvMode}${z?.updated_at ? " · " + z.updated_at : ""}</span></div>`;
       if (!z || !z.blocks) return head + `<div class="empty-msg">Starts when the bot runs during market hours.</div>`;
@@ -3734,7 +3734,7 @@
       return head + `<div class="g-tfs" style="grid-template-columns:repeat(4,1fr) 6px repeat(3,1fr);border-bottom:0">${Z40_TFS.map(tf => btn(tf === z40Tf, `setZ40('tf','${tf}')`, tf)).join("")}<span></span>${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>`
         + `<div class="g-aw">${aw("gold", `№1 MOVER · ${z40Tf}`, top, h => `${h.sym} ${h.r.k}`, h => `${h.mv === "NEW" ? "NEW" : h.mv === "RE" ? "RE" : "▲" + h.mv} · №${h.r.rank} · ${z40Money(h.val)}`)}${aw("hot", "GREATEST GAINER", gain, h => `${h.sym} ${h.r.k}`, h => `${gPct(h.r.g)} · OI ${gPct(h.r.o)}`)}${aw("deb", "HOT DEBUT", deb, h => `${h.sym} ${h.r.k}`, h => `in at №${h.r.rank} · ${h.r.d >= 0 ? "call" : "put"} side`)}</div>`
         + `<div class="ms-hdr"><span>#</span><span>TICKER</span><span>STRIKE</span><span>MOVE</span><span>RANK</span><span>SIZE · FROM SPOT</span><span>TRAIL</span></div>`
-        + (all.slice(0, 25).map(row).join("") || `<div class="empty-msg">No climbers yet for ${z40Tf}.</div>`)
+        + (all.slice(0, 40).map(row).join("") || `<div class="empty-msg">No climbers yet for ${z40Tf}.</div>`)
         + `<div class="g-foot">${syms.length} stocks from today's top by open interest, minus index ETFs and your lists. Up to 2 strikes per ticker; ◆ = on both the GEX and VEX top 10; purple = far strike. Tap a row to open it on GHOST › 0DTE 40.</div>`;
     }
     // HOT MOVERS (0DTE 40), built like GHOST 25's: top 5 per group, up to 2 nodes per ticker, award cards,
