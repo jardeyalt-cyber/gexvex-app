@@ -390,13 +390,23 @@
     nav {
       position: fixed; bottom: 0; left: 0; right: 0; height: 42px;
       background: var(--panel); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(5, 1fr); z-index: 30;
+      display: grid; grid-template-columns: repeat(6, 1fr); z-index: 30;
     }
     nav button {
       background: none; border: none; color: var(--muted); font-size: 11px; padding: 0 2px; white-space: nowrap; letter-spacing: -0.3px;
       font-weight: 700; cursor: pointer; border-right: 1px solid var(--border);
     }
     nav button.active { color: var(--yellow); background: #111827; }
+    .sc-hdr, .sc-row { display: grid; grid-template-columns: 17px 128px 1fr 40px; gap: 5px; align-items: center; padding: 0 10px; white-space: nowrap; }
+    .sc-hdr { font-size: 7.5px; color: var(--muted); font-weight: 700; height: 16px; }
+    .sc-row { height: 30px; border-bottom: 1px solid #0d1320; font-size: 9.5px; }
+    .sc-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); }
+    .sc-row .rk { font-weight: 800; color: #fff; text-align: right; } .sc-row .nm { display: flex; flex-direction: column; line-height: 1.1; color: #fff; font-weight: 700; font-size: 9px; overflow: hidden; text-overflow: ellipsis; } .sc-row .nm small { font-size: 7.5px; color: var(--muted); font-weight: 400; }
+    .sc-row .lift { position: relative; height: 22px; background: #0f172a; border-radius: 2px; overflow: hidden; }
+    .sc-row .lift u { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #475569; }
+    .sc-row .lift i { position: absolute; top: 0; height: 11px; } .sc-row .lift s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 7.5px; color: #cbd5e1; white-space: nowrap; overflow: hidden; right: 3px; }
+    .sc-row .lift em { position: absolute; right: 3px; top: -1px; font-style: normal; font-size: 9px; font-weight: 800; color: #fff; text-shadow: 0 0 3px #000; }
+    .vd.cut { background: #f87171; color: #2a0606; }
     .flow-presets {
       display: flex; flex-wrap: wrap; gap: 4px;
       padding: 6px 10px; background: #05070a; border-bottom: 1px solid var(--border);
@@ -631,7 +641,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.50</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.51</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -653,6 +663,7 @@
     <button id="tab-7dte" onclick="setTab('7dte')">SCANNERS</button>
     <button id="tab-weekly" onclick="setTab('weekly')">HEATMAP</button>
     <button id="tab-ghost" onclick="setTab('ghost')">GHOST</button>
+    <button id="tab-scores" onclick="setTab('scores')">SCORES</button>
     <button id="tab-claude" onclick="setTab('claude')">CLAUDE</button>
   </nav>
 
@@ -878,7 +889,7 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = activeTab === "claude";
+      const hide = activeTab === "claude" || activeTab === "scores";
       el.style.display = hide ? "none" : "flex";
       const z40 = activeTab === "ghost" && z40On;
       const list = activeTab === "0dte" ? ["TRINITY", ...ZERO_TICKERS]
@@ -950,7 +961,7 @@
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
-      ["0dte", "7dte", "weekly", "ghost", "claude"].forEach(t => {
+      ["0dte", "7dte", "weekly", "ghost", "scores", "claude"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
       });
       renderPills();
@@ -1180,6 +1191,68 @@
     // 🔱 TRINITY panel (bot heatmap_rules.map_env / trinity_thesis / trinity_score; FlowbyBobby lesson 11):
     // SPX first, each map read on its own (where price sits, floor/ceiling vs 1h ago), grade + SPX veto,
     // the day's grade changes, and a 4-part thesis, or "do nothing".
+    // ---------- 📊 SCORES (v3.51): every signal's result vs its baseline, in one GHOST-style board ----------
+    // Rows come from the scorecards the bot already sends. Lift = hit − base (points). Labels: WATCH under
+    // n 30; KEEP at lift ≥ 3; CUT at lift ≤ 0 (only once n ≥ 30). The Nov 30–Dec 2 shakedown isn't scored
+    // by the newer scorers (TONIGHT, TRINITY, crosses, 0DTE 40, ramps); GHOST rows fall back to the 2-yr backfill.
+    let scoresFil = pref("gexvex_scores_fil", "ALL");
+    function setScoresFil(v) { scoresFil = v; savePref("gexvex_scores_fil", v); renderView(); }
+    function scoreRows() {
+      const out = [], pc = (a, n) => n ? Math.round(100 * a / n) : null;
+      const add = (name, grp, n, hit, base, note = "") => { if (n && hit != null && base != null) out.push({ name, grp, n, hit, base, lift: hit - base, note }); };
+      const tn = ghostData?.tonight?.scorecard;
+      if (tn?.ALL?.n) {
+        add("LONG OK → 1.5% day", "tonight", tn["LONG OK"]?.n, tn["LONG OK"]?.big, tn.ALL.big);
+        add("WATCH → 1.5% day", "tonight", tn.WATCH?.n, tn.WATCH?.big, tn.ALL.big);
+        if (tn.SKIP?.n) add("SKIP stays calm", "tonight", tn.SKIP.n, 100 - tn.SKIP.big, 100 - tn.ALL.big);
+      }
+      const tri = liveData?.zero_dte?.trinity || {}, ts = tri.scorecard || {};
+      ["A", "B"].forEach(g => ts[g] && add(`Grade ${g} → SPX 60m`, "trinity", ts[g].n, ts[g].hit, ts[g].base));
+      (tri.cross_score?.rows || []).filter(r => r.win === "60m").forEach(r =>
+        add(`${r.kind.replace("_", " ")} ${r.dir === "up" ? "▲" : "▼"} → 60m`, "cross", r.n, r.cont, r.base, r.rng != null && r.brng != null ? `range ${r.rng}% vs ${r.brng}%` : ""));
+      const ev = ghostData?.scorecard?.events || {};
+      Object.keys(GHOST_EVENT_NAME).forEach(k => {
+        const l = ev[k], b = GHOST_BACKFILL.ALL[k];
+        if (l && l.n && l.base != null) add(GHOST_EVENT_NAME[k], "ghost", l.n, l.hit, l.base, "live");
+        else if (b) add(GHOST_EVENT_NAME[k], "ghost", b[2], b[0], b[1], "2-yr backfill");
+      });
+      const z = liveData?.zero40 || {};
+      Object.entries(z.score?.by || {}).forEach(([k, c]) => c.n && add(`${k === "ALL" ? "№1" : k} touch`, "0dte40", c.n, pc(c.hit, c.n), pc(c.base, c.n), "vs mirror strike"));
+      Object.entries(z.ramp_score || {}).forEach(([k, c]) => c.n && add(`Ramp ${k} touch`, "ramp", c.n, pc(c.touched, c.n), pc(c.mirror, c.n), "vs mirror strike"));
+      Object.entries(liveData?.zero_dte?.setups?.scorecard || {}).forEach(([k, s]) => s.n && s.hit_rate != null &&
+        add(`Setup ${k.replace(/_/g, " ").toLowerCase()}`, "setups", s.n, Math.round(100 * s.hit_rate), Math.round(100 * (s.breakeven_hit_rate || 0)), "vs break-even"));
+      const tr = liveData?.trend?.score;
+      if (tr?.n) add("TREND GO", "trend", tr.n, pc(tr.hit, tr.n), pc(tr.b_hit, tr.n), "vs random");
+      out.forEach(r => r.label = r.n < 30 ? "WATCH" : r.lift >= 3 ? "KEEP" : r.lift <= 0 ? "CUT" : "WATCH");
+      return out.sort((a, b) => b.lift - a.lift || b.n - a.n);
+    }
+    function renderScores() {
+      fetchGhost();
+      const rows = scoreRows();
+      const head = `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE<button class="g-more" style="margin:0 0 0 auto;width:auto;padding:2px 8px" onclick="setTab('claude')">CLAUDE CALLS ›</button></div>`;
+      if (!rows.length) return head + `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>`;
+      const cnt = l => rows.filter(r => r.label === l).length;
+      const best = rows.filter(r => r.n >= 10)[0] || rows[0];
+      const most = [...rows].sort((a, b) => b.n - a.n)[0];
+      const worst = [...rows].filter(r => r.n >= 10).sort((a, b) => a.lift - b.lift)[0];
+      const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+      const fils = ["ALL", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND"]
+        .map(f => `<button class="${scoresFil === f ? "on" : ""}" onclick="setScoresFil('${f}')">${f}</button>`).join("");
+      const shown = rows.filter(r => scoresFil === "ALL" || r.label === scoresFil || r.grp.toUpperCase() === scoresFil);
+      const row = (r, i) => {
+        const w = Math.min(Math.abs(r.lift), 25) / 25 * 50;
+        const bar = `<span class="lift"><u></u><i style="${r.lift >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${r.lift >= 0 ? "#22c55e" : "#f87171"}"></i><em>${r.lift > 0 ? "+" : ""}${r.lift}</em><s>${r.hit}% vs ${r.base}%${r.note ? " · " + r.note : ""}</s></span>`;
+        return `<div class="sc-row ${i === 0 && r.lift > 0 ? "one" : ""}"><span class="rk">${i + 1}</span><span class="nm">${r.name}<small>${r.grp} · n ${r.n.toLocaleString()}</small></span>${bar}<span class="vd ${r.label === "KEEP" ? "go" : r.label === "CUT" ? "cut" : "sk"}">${r.label}</span></div>`;
+      };
+      const tri = liveData?.zero_dte?.trinity?.scorecard || {};
+      const nt = tri.none_move != null ? `TRINITY NO TRADE stretches: SPX moved ${tri.none_move}% an hour vs ${tri.graded_move}% when graded. ` : "";
+      return head + `<div class="g-sub"><span class="g-chip pg">${cnt("KEEP")} KEEP</span><span class="g-chip fl">${cnt("WATCH")} WATCH</span><span class="g-chip ng">${cnt("CUT")} CUT</span><span>${rows.length} signals</span></div>`
+        + `<div class="g-aw">${card("gold", "BEST EDGE · №1", best.name.replace(/ →.*$/, ""), `${best.lift > 0 ? "+" : ""}${best.lift} pts · n ${best.n}`)}${card("hot", "MOST DATA", most.name.replace(/ →.*$/, ""), `n ${most.n.toLocaleString()} · ${most.lift > 0 ? "+" : ""}${most.lift} pts`)}${card("deb", "WEAKEST", worst ? worst.name.replace(/ →.*$/, "") : "—", worst ? `${worst.lift > 0 ? "+" : ""}${worst.lift} pts · n ${worst.n}` : "needs n ≥ 10")}</div>`
+        + `<div class="g-fil">${fils}</div>`
+        + `<div class="sc-hdr"><span>#</span><span>SIGNAL</span><span>LIFT vs BASELINE (pts)</span><span>LABEL</span></div>`
+        + (shown.map(row).join("") || `<div class="empty-msg">Nothing in this filter.</div>`)
+        + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers.</div>`;
+    }
     function trinityPanel(t) {
       if (!t || !t.env) return "";
       const envCls = e => e === "ON FLOOR" ? "fl" : e === "AT CEILING" ? "ce" : e === "AIR POCKET" ? "ap" : "tp";
@@ -3005,6 +3078,8 @@
         box.innerHTML = renderFlow();
       } else if (activeTab === "claude") {
         box.innerHTML = renderClaude();
+      } else if (activeTab === "scores") {
+        box.innerHTML = renderScores();
       } else {
         const w = weeklyData(weeklyTicker) || {};
         // Drop expiries that have already passed (New York date), e.g. Friday's column over the weekend.
@@ -3133,7 +3208,7 @@
         ghostData = idx; ghostErr = "";
         if (activeTab === "ghost") renderPills();   // the picker bar shows price / γ / TONIGHT from this index
       } catch (e) { ghostErr = e.message || String(e); }
-      if (activeTab === "ghost") renderView();
+      if (activeTab === "ghost" || activeTab === "scores") renderView();
     }
     function setGhost(k, v) {
       if (k === "tf") { ghostTf = v; savePref("gexvex_ghost_tf", v); }
@@ -3965,7 +4040,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["claude", "CLAUDE"]];
+      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["scores", "SCORES"], ["claude", "CLAUDE"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
@@ -3992,7 +4067,7 @@
     applySettings();
     if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
       const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
-      if (["0dte", "7dte", "weekly", "ghost", "claude"].includes(t0) && t0 !== activeTab) setTab(t0);
+      if (["0dte", "7dte", "weekly", "ghost", "scores", "claude"].includes(t0) && t0 !== activeTab) setTab(t0);
     }
     renderPills();
     captureServerLink();
