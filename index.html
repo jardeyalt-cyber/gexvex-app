@@ -432,6 +432,12 @@
     .pl-st .n { width: 16px; height: 16px; border-radius: 50%; background: #facc15; color: #000; font-size: 9px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
     .pl-st .l { font-size: 8px; font-weight: 800; color: #94a3b8; padding-top: 2px; } .pl-st b { color: #fff; } .pl-st .g { color: #4ade80; font-weight: 800; } .pl-st .r { color: #f87171; font-weight: 800; }
     .pl-st.alt .n { background: #f87171; }
+    .dp-ex { margin: 6px 10px; border: 1px solid #334155; border-radius: 6px; padding: 7px 8px; font-size: 9.5px; line-height: 1.45; color: #cbd5e1; } .dp-ex b { color: #fff; } .dp-ex .t { font-size: 8px; font-weight: 800; color: #94a3b8; margin-bottom: 3px; }
+    .dp-hdr, .dp-row { display: grid; grid-template-columns: 17px 26px 62px 1fr 42px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+    .dp-hdr { font-size: 7.5px; color: var(--muted); font-weight: 700; height: 16px; } .dp-row { height: 27px; border-bottom: 1px solid #0d1320; font-size: 9.5px; cursor: pointer; }
+    .dp-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); } .dp-row .rk { font-weight: 800; color: #fff; text-align: right; }
+    .dp-row .k { display: flex; flex-direction: column; line-height: 1.05; font-weight: 800; color: #fff; } .dp-row .k small { font-size: 7.5px; color: var(--muted); font-weight: 400; }
+    .vd.wt { background: #a16207; color: #fff7d6; }
     .lm-row { display: grid; grid-template-columns: 46px 62px 34px 30px 1fr; gap: 5px; align-items: center; padding: 0 10px; height: 26px; border-bottom: 1px solid #0d1320; font-size: 9.5px; cursor: pointer; white-space: nowrap; }
     .lm-row b { color: #fff; } .lm-row .k { color: #fff; font-weight: 700; } .lm-row small.c { color: #4ade80; } .lm-row small.p { color: #f87171; }
     .lm-row .new { color: #f472b6; font-weight: 800; font-size: 8.5px; } .lm-row .re { color: #38bdf8; font-weight: 800; font-size: 8.5px; } .lm-row .u { color: #4ade80; font-weight: 800; }
@@ -670,7 +676,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.53</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.54</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -710,10 +716,10 @@
       try { const l = JSON.parse(pref("gexvex_lists", "null")); if (Array.isArray(l) && l.length) return l; } catch (e) {}
       return JSON.parse(JSON.stringify(LIST_DEFAULT));
     }
-    function lsSave(l) { savePref("gexvex_lists", JSON.stringify(l)); }
+    function lsSave(l) { savePref("gexvex_lists", JSON.stringify(l)); savePref("gexvex_lists_ts", String(Date.now())); setTimeout(lsPush, 0); }
     let lsActive = null, lsMenuOn = false, lsEdit = null, lsQ = "";   // lsActive read lazily: pref() is defined further down
     function lsCur() { if (lsActive === null) lsActive = pref("gexvex_list_active", "CORE"); const l = lsGet(); return l.find(x => x.name === lsActive) || l[0]; }
-    function lsPick(n) { lsActive = n; savePref("gexvex_list_active", n); lsMenuOn = false; lsMenuRender(); renderPills(); renderView(); }
+    function lsPick(n) { lsActive = n; savePref("gexvex_list_active", n); savePref("gexvex_lists_ts", String(Date.now())); setTimeout(lsPush, 0); lsMenuOn = false; lsMenuRender(); renderPills(); renderView(); }
     function lsMenu(ev) { if (ev) ev.stopPropagation(); lsMenuOn = !lsMenuOn; lsMenuRender(); }
     function lsMenuRender() {
       let m = document.getElementById("lsMenu");
@@ -743,6 +749,33 @@
     }
     function lsRemove(name) { const l = lsGet(); if (l.length < 2) return; lsSave(l.filter(x => x.name !== name)); if (lsActive === name) lsActive = lsGet()[0].name; lsEdit = null; renderPills(); renderView(); }
     function lsOrder(name, d) { lsMut(l => { const i = l.findIndex(x => x.name === name), j = i + d; if (i < 0 || j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; }); }
+    // ---- List sync with the bot (v3.54): with a live server link, lists are saved to the server (/api/lists) and the
+    // bot collects every list ticker (LIGHT tier, cap 30). The newer copy wins (ts); without a link they stay on this phone.
+    let lsSync = { state: "", at: null };
+    function lsPush() {
+      if (!(srvUrl() && srvKey())) { lsSync = { state: "local", at: null }; return; }
+      const body = { lists: lsGet(), active: lsCur().name, ts: +pref("gexvex_lists_ts", "0") || Date.now() };
+      lsSync.state = "saving";
+      fetch(apiUrl("/api/lists"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+        .then(r => r.ok ? r.json() : r.json().then(j => Promise.reject(j.error || r.status)))
+        .then(() => { lsSync = { state: "ok", at: new Date() }; if (activeTab === "lists") renderView(); })
+        .catch(e => { lsSync = { state: "err:" + e, at: null }; if (activeTab === "lists") renderView(); });
+    }
+    function lsPull() {
+      if (!(srvUrl() && srvKey())) { lsSync = { state: "local", at: null }; return; }
+      fetch(apiUrl("/api/lists"), { cache: "no-store" }).then(r => r.ok ? r.json() : null).then(d => {
+        if (!d || !Array.isArray(d.lists)) { if (pref("gexvex_lists", "")) lsPush(); return; }   // server has none yet: send ours
+        const mine = +pref("gexvex_lists_ts", "0");
+        if ((d.ts || 0) > mine) {
+          savePref("gexvex_lists", JSON.stringify(d.lists)); savePref("gexvex_lists_ts", String(d.ts));
+          if (d.active) { lsActive = d.active; savePref("gexvex_list_active", d.active); }
+          renderPills(); renderView();
+        } else if (mine > (d.ts || 0)) lsPush();
+        lsSync = { state: "ok", at: new Date() };
+        if (activeTab === "lists") renderView();
+      }).catch(() => {});
+    }
+    setTimeout(lsPull, 1500);
     function renderLists() {
       const lists = lsGet(), cov = lsCovered(), act = lsCur().name;
       const tier = t => TICKERS.includes(t) ? "f" : cov.includes(t) ? "l" : "n";
@@ -753,19 +786,19 @@
         const sugg = ed && q ? [...cov.filter(t => t.startsWith(q) && !x.t.includes(t)).slice(0, 6), ...(cov.includes(q) || x.t.includes(q) || !/^[A-Z.]{1,6}$/.test(q) ? [] : [q])] : [];
         const editor = ed ? `<div class="ls-ed">
             <input class="ls-name" value="${esc(x.name)}" onchange="lsRename('${x.name}', this.value)" maxlength="16">
-            ${x.t.map(t => `<div class="ls-row"><b>${t}</b><span class="lsx">${tier(t) === "f" ? "FULL" : tier(t) === "l" ? "LIGHT" : "not collected yet"}</span><button onclick="lsMove('${x.name}','${t}',-1)">▲</button><button onclick="lsMove('${x.name}','${t}',1)">▼</button><button onclick="lsDel('${x.name}','${t}')">✕</button></div>`).join("")}
+            ${x.t.map(t => `<div class="ls-row"><b>${t}</b><span class="lsx">${tier(t) === "f" ? "FULL" : tier(t) === "l" ? "LIGHT" : srvKey() ? "LIGHT · starts within 15 min" : "not collected yet"}</span><button onclick="lsMove('${x.name}','${t}',-1)">▲</button><button onclick="lsMove('${x.name}','${t}',1)">▼</button><button onclick="lsDel('${x.name}','${t}')">✕</button></div>`).join("")}
             <input id="lsQ" class="ls-q" placeholder="🔍 add a symbol" value="${esc(lsQ)}" oninput="lsQ=this.value;renderView()" autocomplete="off">
-            ${sugg.map(t => `<div class="ls-row add" onclick="lsAdd('${x.name}','${t}')"><b>＋ ${t}</b><span class="lsx">${cov.includes(t) ? (TICKERS.includes(t) ? "FULL" : "collected") : "not collected yet: ask Claude to add it to the bot"}</span></div>`).join("")}
+            ${sugg.map(t => `<div class="ls-row add" onclick="lsAdd('${x.name}','${t}')"><b>＋ ${t}</b><span class="lsx">${cov.includes(t) ? (TICKERS.includes(t) ? "FULL" : "collected") : srvKey() ? "new: the bot starts collecting it within 15 min" : "not collected yet: needs the live server link"}</span></div>`).join("")}
             <div class="ls-btns"><button onclick="lsOrder('${x.name}',-1)">▲ LIST UP</button><button onclick="lsOrder('${x.name}',1)">▼ DOWN</button>${lists.length > 1 ? `<button class="rm" onclick="lsRemove('${x.name}')">DELETE</button>` : ""}<button class="y" onclick="lsEdit=null;lsQ='';renderView()">DONE</button></div></div>` : "";
         return `<div class="ls ${x.name === act ? "on" : ""}"><div class="t">📋 ${esc(x.name)}${x.name === act ? " ✓" : ""}<span>${x.t.length}${x.name === act ? "" : ` · <a onclick="lsPick('${x.name}')">USE</a>`} · <a onclick="lsEdit=${ed ? "null" : `'${x.name}'`};lsQ='';renderView()">${ed ? "close" : "edit"} ›</a></span></div><div class="chips">${chips}</div>${editor}</div>`;
       };
       const all = [...new Set(lists.flatMap(x => x.t))];
       const out = `<div class="section-head">📋 LISTS · YOUR WATCHLISTS<span class="sub">pick one in the 📋 ▾ on any tab</span></div>
-        <div class="ls-meter">${all.filter(t => TICKERS.includes(t)).length} FULL · ${all.filter(t => tier(t) === "l").length} LIGHT${all.some(t => tier(t) === "n") ? ` · <b>${all.filter(t => tier(t) === "n").length} not collected yet</b>` : ""}</div>
+        <div class="ls-meter">${all.filter(t => TICKERS.includes(t)).length} FULL · ${all.filter(t => !TICKERS.includes(t)).length} LIGHT of 30${all.some(t => tier(t) === "n") ? ` · <b>${all.filter(t => tier(t) === "n").length} new</b>` : ""} · ${lsSync.state === "ok" ? `☁ synced with the bot${lsSync.at ? " " + lsSync.at.toTimeString().slice(0, 5) : ""}` : lsSync.state === "saving" ? "☁ saving…" : lsSync.state.startsWith("err") ? `<b>sync failed: ${esc(lsSync.state.slice(4))}</b>` : "on this phone only (add the live server link in ⚙ to sync)"}</div>
         ${lists.map(card).join("")}
         <div class="ls mac"><div class="t">🌐 MACRO · background only<span>${MACRO_TICKERS.length} · locked</span></div><div class="chips">${MACRO_TICKERS.map(t => `<i>${t}</i>`).join("")}</div><div class="lsx" style="margin-top:4px">Logged once a day at the close for market studies. Never in alerts, scans, movers or pickers.</div></div>
         <div class="ls-btns" style="margin:6px 10px"><button class="y" onclick="lsNew()">＋ NEW LIST</button></div>
-        <div class="g-foot">FULL = maps, heatmap, GHOST, TONIGHT and 0DTE 40. LIGHT = GHOST, TONIGHT and 0DTE 40. Gold chips are FULL; grey are LIGHT; dashed are not collected yet (Claude adds them to the bot). Lists and their order are saved on this phone.</div>`;
+        <div class="g-foot">FULL = maps, heatmap, GHOST, TONIGHT and 0DTE 40. LIGHT = GHOST, TONIGHT and 0DTE 40 (up to 30 tickers). Gold chips are FULL, grey LIGHT, dashed new. With the live server link, lists sync to the bot and to your other devices; a new ticker's history starts the day you add it. MACRO stays background only.</div>`;
       setTimeout(() => { const i = document.getElementById("lsQ"); if (i && lsEdit && lsQ) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0);
       return out;
     }
@@ -806,7 +839,7 @@
       terminal: { structure: "Structure", trend: "Trend", flow: "Flow", map: "0DTE map", manual: "User manual" },
       scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
       ghost: { tonight: "Tonight · γ at close", chart: "Ghost chart", movers: "Hot movers", notes: "Node notes", run: "Chart run", score: "Scorecard" },
-      ghostsub: { g25: "GHOST 25 · all expiry", z40: "⚡ 0DTE 40" },
+      ghostsub: { g25: "GHOST 25 · all expiry", z40: "⚡ 0DTE 40", damp: "🛑 Dampeners" },
     };
     function setPanel(tab, key, on) {
       savePref(`gexvex_off_${tab}_${key}`, on ? "0" : "1");
@@ -3500,7 +3533,7 @@
     // ---- ⚡ 0DTE 40 (bot zero40.py): GHOST-style node charts for the top 40 tickers by OI (UW) ----
     // Nearest expiry per ticker (0DTE for index tickers, next expiry for the rest, incl. my list).
     // Ghost score = 60% size vs the biggest strike + 40% growth rank over the timeframe (same as the bot).
-    let z40On = pref("gexvex_ghost_sub", "GHOST") === "Z40";
+    let z40On = pref("gexvex_ghost_sub", "GHOST") === "Z40", dampOn = pref("gexvex_ghost_sub", "GHOST") === "DAMP";
     function z40Fix() { const a = secShown("ghostsub", "g25"), b = secShown("ghostsub", "z40"); if (a !== b) z40On = b; }  // one view removed in Settings
     z40Fix();
     let z40Ticker = pref("gexvex_z40_ticker", "SPY"), z40Mode = pref("gexvex_z40_mode", "GEX");
@@ -3508,7 +3541,7 @@
     let z40Exp = pref("gexvex_z40_exp", "0");  // index into the ticker's expiries, or "ALL"
     const Z40_TFS = ["5m", "15m", "1h", "TODAY"], Z40_FILS = [["STR5", "±5 STRIKES"], ["USD10", "±$10"], ["TOPOI", "TOP OI"], ["CALLS", "CALLS"], ["PUTS", "PUTS"], ["ALL", "ALL"]];
     function setZ40(k, v) {
-      if (k === "sub") { z40On = v === "Z40"; savePref("gexvex_ghost_sub", v); renderPills(); }
+      if (k === "sub") { z40On = v === "Z40"; dampOn = v === "DAMP"; savePref("gexvex_ghost_sub", v); renderPills(); }
       if (k === "mode") { z40Mode = v; savePref("gexvex_z40_mode", v); }
       if (k === "tf") { z40Tf = v; savePref("gexvex_z40_tf", v); }
       if (k === "fil") { z40Fil = v; savePref("gexvex_z40_fil", v); }
@@ -3677,7 +3710,7 @@
         ${hot.map(h => `<div class="lm-row" onclick="setZ40('ticker','${h.sym}')"><b>${h.sym}</b><span class="k">${h.r.k} <small class="${h.r.d >= 0 ? "c" : "p"}">${h.r.d >= 0 ? "C" : "P"}</small></span>${tag(h)}<span class="nr">№${h.r.rank}</span><span class="mo">${z40Money(h.val)} · ${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}%${h.both ? " ◆" : ""}</span></div>`).join("") || `<div class="empty-msg">No climbers on your list yet for ${z40Tf}.</div>`}`;
     }
     // 🌐 MARKET SCANNER (SCANNERS tab): the 0DTE 40 top-by-OI hot movers. Tap a row to open it on GHOST › 0DTE 40.
-    function z40Go(sym) { z40On = true; savePref("gexvex_ghost_sub", "Z40"); z40Ticker = sym; savePref("gexvex_z40_ticker", sym); setTab("ghost"); }
+    function z40Go(sym) { z40On = true; dampOn = false; savePref("gexvex_ghost_sub", "Z40"); z40Ticker = sym; savePref("gexvex_z40_ticker", sym); setTab("ghost"); }
     function renderMarketScanner() {
       const z = liveData?.zero40;
       const head = `<div class="section-head">🌐 MARKET SCANNER · TOP ${(z?.order || []).length || 40} BY OI<span class="sub">${z40Tf} · ${z40MvMode}${z?.updated_at ? " · " + z.updated_at : ""}</span></div>`;
@@ -3934,10 +3967,42 @@
         ${multiBox}${z40ListMovers(z)}`;  // multi-expiry panel, then the list's hot movers, at the bottom (Jardey, 12-02)
     }
     function renderGhost() {
-      const g25 = secShown("ghostsub", "g25"), z40 = secShown("ghostsub", "z40");
-      if (g25 !== z40) { z40Fix(); return (z40 ? renderZ40() : renderGhostMain()) + ghostManual(); }  // only one view left: no switch
-      const sw = `<div class="g-modes"><button class="${z40On ? "" : "on"}" onclick="setZ40('sub','GHOST')">GHOST 25 · ALL EXPIRY</button><button class="${z40On ? "on" : ""}" onclick="setZ40('sub','Z40')">⚡ 0DTE 40</button></div>`;
-      return sw + (z40On ? renderZ40() : renderGhostMain()) + ghostManual();
+      const g25 = secShown("ghostsub", "g25"), z40 = secShown("ghostsub", "z40"), dmp = secShown("ghostsub", "damp");
+      const views = [["GHOST", "GHOST 25", g25], ["Z40", "⚡ 0DTE 40", z40], ["DAMP", "🛑 DAMPENERS", dmp]].filter(v => v[2]);
+      const cur = dampOn && dmp ? "DAMP" : z40On && z40 ? "Z40" : g25 ? "GHOST" : views[0]?.[0];
+      const body = cur === "DAMP" ? renderDampeners() : cur === "Z40" ? renderZ40() : renderGhostMain();
+      const sw = views.length > 1 ? `<div class="g-modes" style="grid-template-columns:repeat(${views.length},1fr)">${views.map(([k, l]) => `<button class="${cur === k ? "on" : ""}" onclick="setZ40('sub','${k}')">${l}</button>`).join("")}</div>` : "";
+      return sw + body + ghostManual();
+    }
+    // 🛑 DAMPENERS (v3.54): both-building nodes within 1% of price (GEX and VEX both up 10%+ vs yesterday's close),
+    // from the TONIGHT rows the bot sends in the GHOST index. Study: next-day range 25-35% smaller = chop for a long.
+    function renderDampeners() {
+      fetchGhost();
+      const head = `<div class="section-head">🛑 DAMPENERS · ${esc(lsCur().name)}<span class="sub">both-building nodes within 1% · vs yesterday's close</span></div>`;
+      const intro = `<div class="dp-ex"><div class="t">WHAT IT IS</div>A strike right next to price where dealers added <b>both</b> gamma (GEX) and vanna (VEX) since yesterday. It acts like a <b>shock absorber</b>: in your 2-year test the next day's range came out <b>25–35% smaller</b>. That's chop, and chop eats long calls and puts.</div>`;
+      const rowsT = ghostData?.tonight?.rows;
+      if (!rowsT) return head + intro + `<div class="empty-msg">${ghostData ? "Fills with the bot's next GHOST run in market hours." : "Loading..."}</div>`;
+      const L = lsCur().t;
+      const hits = rowsT.filter(r => L.includes(r.sym) && r.damp?.length).flatMap(r => r.damp.map((d, i) => ({ r, d, i })))
+        .map(x => ({ ...x, dist: 100 * (x.d.k / x.r.spot - 1), str: x.d.g + x.d.v }))
+        .map(x => ({ ...x, score: Math.max(1, Math.min(100, Math.round(x.str * (1 - Math.min(Math.abs(x.dist), 1) * 0.5)))) }))
+        .sort((a, b) => b.score - a.score);
+      const per = {}; hits.forEach(h => per[h.r.sym] = (per[h.r.sym] || 0) + 1);
+      const boxed = Object.entries(per).sort((a, b) => b[1] - a[1])[0];
+      const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+      const top = hits[0], near = [...hits].sort((a, b) => Math.abs(a.dist) - Math.abs(b.dist))[0];
+      const fk = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
+      const sc = ghostData.tonight.scorecard?.damp || {};
+      const vd = h => h.r.gamma === "+" ? `<span class="vd cut">SKIP</span>` : `<span class="vd wt">WATCH</span>`;
+      const rows = hits.slice(0, 25).map((h, i) => `<div class="dp-row ${i === 0 ? "one" : ""}" onclick="ghostTicker='${h.r.sym}';savePref('gexvex_ghost_ticker','${h.r.sym}');setZ40('sub','GHOST')"><span class="rk">${i + 1}</span><span class="g-chip ${h.r.gamma === "+" ? "pg" : "ng"}" style="padding:0;text-align:center">${h.r.gamma}γ</span><span class="k">${h.r.sym}<small>${fk(h.d.k)} ◆</small></span><span class="g-bar"><i style="width:${Math.max(3, h.score)}%;background:linear-gradient(90deg,#3b528b,#facc15)"></i><em>${h.score}</em><s>G +${h.d.g}% · V +${h.d.v}% · ${h.dist >= 0 ? "+" : ""}${h.dist.toFixed(1)}% from price</s></span>${vd(h)}</div>`).join("");
+      const clean = L.filter(s => rowsT.some(r => r.sym === s) && !per[s]);
+      return head + intro
+        + `<div class="g-aw">${card("gold", "STRONGEST", top ? `${top.r.sym} ${fk(top.d.k)}` : "none", top ? `G +${top.d.g}% · V +${top.d.v}%` : "no dampener on your list")}${card("hot", "CLOSEST TO PRICE", near ? `${near.r.sym} ${fk(near.d.k)}` : "—", near ? `${near.dist >= 0 ? "+" : ""}${near.dist.toFixed(2)}% away` : "—")}${card("deb", "MOST BOXED IN", boxed ? boxed[0] : "—", boxed ? `${boxed[1]} dampener${boxed[1] > 1 ? "s" : ""} within 1%` : "—")}</div>`
+        + `<div class="dp-hdr"><span>#</span><span>γ</span><span>NODE</span><span>BUILD STRENGTH · DISTANCE</span><span>TONIGHT</span></div>`
+        + (rows || `<div class="empty-msg">No dampeners near price on ${esc(lsCur().name)} right now: room to move.</div>`)
+        + (clean.length ? `<div class="dp-ex"><div class="t">NO SHOCK ABSORBER NEAR PRICE</div>${clean.join(" · ")}</div>` : "")
+        + `<div class="dp-ex"><div class="t">HOW TO USE IT</div><b>SKIP</b> (dampener + positive gamma): don't buy calls or puts tonight. <b>WATCH</b> (dampener + negative gamma): only if price breaks clear of the node, smaller size. Tap a row to open its GHOST chart.</div>`
+        + `<div class="g-foot">Scorer: next-day max move from the close · dampener nights ${sc.n ? `${sc.move}% (n ${sc.n})` : "—"} vs clean nights ${sc.clean_n ? `${sc.clean_move}% (n ${sc.clean_n})` : "—"} · clean from Dec 3</div>`;
     }
     function renderGhostMain() {
       fetchGhost();
