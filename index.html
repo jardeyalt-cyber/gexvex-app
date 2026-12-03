@@ -682,7 +682,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.56</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.57</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -1357,8 +1357,21 @@
       Object.entries(z.ramp_score || {}).forEach(([k, c]) => c.n && add(`Ramp ${k} touch`, "ramp", c.n, pc(c.touched, c.n), pc(c.mirror, c.n), "vs mirror strike"));
       Object.entries(liveData?.zero_dte?.setups?.scorecard || {}).forEach(([k, s]) => s.n && s.hit_rate != null &&
         add(`Setup ${k.replace(/_/g, " ").toLowerCase()}`, "setups", s.n, Math.round(100 * s.hit_rate), Math.round(100 * (s.breakeven_hit_rate || 0)), "vs break-even"));
-      const tr = liveData?.trend?.score;
-      if (tr?.n) add("TREND GO", "trend", tr.n, pc(tr.hit, tr.n), pc(tr.b_hit, tr.n), "vs random");
+      const tr = liveData?.trend?.score, rr = v => v == null ? "—" : `${v > 0 ? "+" : ""}${v}R`;
+      if (tr?.n) add("TREND GO", "trend", tr.n, pc(tr.hit, tr.n), pc(tr.b_hit, tr.n), `vs random · avg ${rr(tr.avg_r)} vs ${rr(tr.b_avg_r)}`);
+      const tst = tr?.stats || {};
+      const DIM = { side: "", size: "size", c1h: "1h", regime: "", vix: "VIX", tod: "", rr: "R:R", used: "ATR used", sym: "" };
+      Object.entries(tst.by || {}).forEach(([dim, bk]) => Object.entries(bk).forEach(([b, s]) => {
+        if (!s.n || (dim === "sym" && s.n < 5)) return;
+        add(`TREND GO · ${DIM[dim] ? DIM[dim] + " " : ""}${b}`, "trend", s.n, pc(s.hit, s.n), pc(s.b_hit, s.bn), `avg ${rr(s.avg_r)} · MFE ${s.avg_mfe_r ?? "—"}R MAE ${s.avg_mae_r ?? "—"}R`);
+      }));
+      const WHY = { chop: "inside 34/50", disagree: "clouds disagree", "1h_against": "1h against", no_room: "past ATR room", rr_low: "R:R under 1", no_node: "no node" };
+      Object.entries(tst.shadow?.by?.why || {}).forEach(([k, s]) => s.n &&
+        s.bn && add(`TREND filter · ${WHY[k] || k}`, "trend", s.n, 100 - pc(s.hit, s.n), 100 - pc(s.b_hit, s.bn), `skipped trades hit ${pc(s.hit, s.n)}% vs random ${pc(s.b_hit, s.bn)}% · avg ${rr(s.avg_r)} if taken`));
+      const sig = tri.signal_score || {}, fired = sig.fired || {};
+      (sig.rows || []).filter(r => r.win === "60m" && r.tn).forEach(r =>
+        add(`${r.signal.replace(/_/g, " ")} → level 60m`, "signals", r.tn, r.touch, r.base,
+          `toward ${r.tw > 0 ? "+" : ""}${r.tw}%${r.med_min != null ? ` · ${r.med_min}m` : ""}${fired[r.signal] > r.n ? ` · fired ${fired[r.signal]}×` : ""}`));
       out.forEach(r => r.label = r.n < 30 ? "WATCH" : r.lift >= 3 ? "KEEP" : r.lift <= 0 ? "CUT" : "WATCH");
       return out.sort((a, b) => b.lift - a.lift || b.n - a.n);
     }
@@ -1373,7 +1386,7 @@
       const most = [...rows].sort((a, b) => b.n - a.n)[0];
       const worst = [...rows].filter(r => r.n >= 10).sort((a, b) => a.lift - b.lift)[0];
       const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-      const fils = ["ALL", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND"]
+      const fils = ["ALL", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "SIGNALS"]
         .map(f => `<button class="${scoresFil === f ? "on" : ""}" onclick="setScoresFil('${f}')">${f}</button>`).join("");
       const shown = rows.filter(r => scoresFil === "ALL" || r.label === scoresFil || r.grp.toUpperCase() === scoresFil);
       const row = (r, i) => {
@@ -1388,7 +1401,7 @@
         + `<div class="g-fil">${fils}</div>`
         + `<div class="sc-hdr"><span>#</span><span>SIGNAL</span><span>LIFT vs BASELINE (pts)</span><span>LABEL</span></div>`
         + (shown.map(row).join("") || `<div class="empty-msg">Nothing in this filter.</div>`)
-        + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers.</div>`;
+        + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers. SIGNALS = every Signal History event, graded on whether price reaches its level within 60 min vs how often price travels that far that way from any time that day; repeats within 30 min count once.</div>`;
     }
     function trinityPanel(t) {
       if (!t || !t.env) return "";
@@ -3060,9 +3073,9 @@
       const sc = t.score || {};
       const pct = (a, n) => n ? Math.round(100 * a / n) + "%" : "—";
       const vline = `<div class="tr-vix"><b>VIX ${v.spot != null ? fmt(v.spot) : "—"}</b>${trChip("5/12", v.c512, true)}${trChip("34/50", v.c3450, true)}${trChip("1h", v.c1h, true)}<span class="${v.backs === "longs" ? "g" : v.backs === "shorts" ? "r" : "m"}">${v.backs ? "→ backs " + v.backs : "→ no lean"}</span></div>`;
-      return `<div class="tr-head"><span class="m">10m clouds · ${esc(t.updated_at || "")}</span><span class="m">GO hit ${pct(sc.hit, sc.n)} vs random ${pct(sc.b_hit, sc.n)} · n ${sc.n || 0}</span></div>`
+      return `<div class="tr-head"><span class="m">10m clouds · ${esc(t.updated_at || "")}</span><span class="m">GO hit ${pct(sc.hit, sc.n)} vs random ${pct(sc.b_hit, sc.n)}${sc.avg_r != null ? ` · avg ${sc.avg_r > 0 ? "+" : ""}${sc.avg_r}R` : ""} · n ${sc.n || 0}</span></div>`
         + vline + order.map(s => trCard(t.cards[s], s === open)).join("")
-        + `<div class="tr-foot">GO = 5/12 and 34/50 agree, the 1h isn't against, and the next big GEX node fits in the ATR room left (R:R ≥ 1). VIX against = half size. WAIT = inside the 34/50 cloud or clouds disagree. NO TRADE = the node is past the room left. Tap a card for its cloud chart. Every GO is logged and graded at the close vs the same trade at a random time.</div>`;
+        + `<div class="tr-foot">GO = 5/12 and 34/50 agree, the 1h isn't against, and the next big GEX node fits in the ATR room left (R:R ≥ 1). VIX against = half size. WAIT = inside the 34/50 cloud or clouds disagree. NO TRADE = the node is past the room left. Tap a card for its cloud chart. Every GO is logged and graded at the close vs the same trade at a random time: outcome, R (1R = entry to stop), MFE/MAE, time to exit, 15/30/60 min and hold-to-close. WAIT and NO TRADE cards are graded too, as the trade the 5/12 alone would take, so each filter shows on SCORES whether it skips losers or winners. Repeats (same ticker, side and reason within 30 min) count once.</div>`;
     }
     function renderChartShell(sym) {
       const L = chartLevels(sym);
