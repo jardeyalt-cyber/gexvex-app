@@ -48,6 +48,26 @@
       color: var(--muted); font-size: 11px; font-weight: 700; border-radius: 4px; cursor: pointer; white-space: nowrap; flex: 0 0 auto;
     }
     .pill.active { background: #fff; color: #000; border-color: #fff; }
+    /* Watchlist picker (v3.48): one bar instead of the pill row; tap it for the list */
+    .pick { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; }
+    .pick .sel { display: flex; align-items: center; gap: 5px; background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 4px 11px; font-weight: 800; color: #fff; font-size: 12px; cursor: pointer; }
+    .pick .sel i { font-style: normal; color: #94a3b8; font-size: 9px; }
+    .pick .st { color: #facc15; font-size: 15px; cursor: pointer; padding: 0 2px; } .pick .st.off { color: #475569; }
+    .pick .px { font-weight: 800; color: #fff; font-size: 12px; } .pick .vdx { font-size: 8px; color: var(--muted); }
+    .pick .gch { margin-left: auto; }
+    .wl-dd { position: fixed; left: 6px; right: 6px; top: 84px; bottom: 50px; max-width: 520px; margin: 0 auto; background: #0b1220; border: 1px solid #334155; border-radius: 10px; box-shadow: 0 8px 30px #000; z-index: 60; display: flex; flex-direction: column; }
+    .wl-dd .srch { display: flex; gap: 6px; margin: 8px; }
+    .wl-dd .srch input { flex: 1; border: 1.5px solid #a16207; border-radius: 8px; padding: 7px 10px; color: #fff; font-size: 13px; background: #05070a; outline: none; font-family: inherit; }
+    .wl-dd .srch button { background: #111827; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; font-size: 9px; font-weight: 800; padding: 0 8px; }
+    .wl-dd .body { overflow-y: auto; flex: 1; padding-bottom: 6px; }
+    .wl-dd .grp { font-size: 8px; font-weight: 700; color: #64748b; letter-spacing: .08em; padding: 8px 12px 3px; }
+    .wl-it { display: grid; grid-template-columns: 50px 22px 56px 1fr 30px; gap: 6px; align-items: center; padding: 0 12px; height: 30px; border-bottom: 1px solid #0d1320; font-size: 10px; cursor: pointer; }
+    .wl-it.ed { grid-template-columns: 50px 22px 56px 1fr 46px; }
+    .wl-it b { color: #fff; font-size: 11.5px; } .wl-it .px { color: #cbd5e1; text-align: right; } .wl-it .tg { font-size: 8px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wl-it .s { color: #facc15; font-size: 14px; text-align: right; } .wl-it .s.off { color: #334155; }
+    .wl-it .mv { display: flex; gap: 3px; justify-content: flex-end; } .wl-it .mv button { background: #111827; border: 1px solid #334155; color: #cbd5e1; border-radius: 4px; width: 20px; height: 20px; font-size: 9px; padding: 0; }
+    .wl-it.on { background: linear-gradient(90deg, rgba(250,204,21,.12), rgba(250,204,21,0) 70%); }
+    .wl-ft { font-size: 8.5px; color: #64748b; padding: 6px 12px; line-height: 1.4; }
     .mode-switch {
       display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
       padding: 5px 10px; background: #05070a; border-bottom: 1px solid var(--border);
@@ -589,7 +609,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.47</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.48</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -616,6 +636,10 @@
 
   <script>
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
+    // Jardey's watchlist (12-02). FULL = TICKERS above (maps, heatmap, GHOST, TONIGHT); LIGHT = GHOST 25 + TONIGHT only
+    // (bot LIGHT_SYMBOLS, every 15 min). The macro ETFs (XLE, USO, XLK, XLF, XLY, XLP, XLV) live only in the bot.
+    const LIGHT_TICKERS = ["AVGO", "AMZN", "PLTR", "MSTR", "AFRM", "ARM", "IWM", "INTC", "NBIS", "RKLB", "SMCI", "RBLX"];
+    const WATCH_DEFAULT = ["SPY", "QQQ", "VIX", "NVDA", "AAPL", "SPX", "TSLA", "MSFT", "SMH", ...LIGHT_TICKERS];
     let activeTab = "0dte";
     let activeTicker = "SPY";
     let weeklyMode = "gex";
@@ -839,10 +863,65 @@
         : activeTab === "weekly" ? weeklyTickers() : z40 ? z40Tickers() : activeTab === "ghost" ? GHOST_TICKERS : TICKERS;
       const cur = activeTab === "0dte" ? zeroView : activeTab === "weekly" ? weeklyTicker
         : z40 ? z40Ticker : activeTab === "ghost" ? ghostTicker : activeTicker;
-      const mine = (liveData?.zero40?.mine) || ["NVDA", "TSLA", "AAPL", "SMH", "MSFT"];
-      el.innerHTML = list.map(t =>
-        `<button class="pill ${t === cur ? 'active' : ''}" onclick="setTicker('${t}')">${z40 && mine.includes(t) ? "★" : ""}${t}</button>`
-      ).join("");
+      if (hide) { WL.open = false; wlRender(); return; }
+      WL.list = list; WL.cur = cur;
+      const info = wlInfo(cur), starred = wlGet().includes(cur);
+      el.innerHTML = `<div class="pick"><span class="sel" onclick="wlOpen(true)">🔍 ${cur} <i>▾</i></span>`
+        + (cur === "TRINITY" ? "" : `<span class="st ${starred ? "" : "off"}" onclick="wlStar('${cur}')">★</span>`)
+        + (info.px ? `<span class="px">${info.px}</span>` : "") + (info.tag ? `<span class="vdx">${info.tag}</span>` : "")
+        + (info.g ? `<span class="g-chip ${info.g === "+" ? "pg" : "ng"} gch">${info.g}γ</span>` : "") + `</div>`;
+      if (WL.open) wlRender();
+    }
+    // ---- Watchlist picker: order and stars saved per phone (gexvex_watchlist); each tab shows its own tickers ----
+    const WL = { open: false, edit: false, q: "", list: [], cur: "" };
+    function wlGet() {
+      try { const w = JSON.parse(pref("gexvex_watchlist", "null")); if (Array.isArray(w)) return w; } catch (e) {}
+      return WATCH_DEFAULT.slice();
+    }
+    function wlSave(w) { savePref("gexvex_watchlist", JSON.stringify(w)); }
+    function wlInfo(t) {
+      const tn = (ghostData?.tonight?.rows || []).find(r => r.sym === t);
+      const z = liveData?.zero_dte?.tickers?.[t];
+      const px = tn?.spot ?? z?.spot;
+      const tag = tn ? (tn.verdict === "SKIP" ? "" : tn.verdict) + (tn.damp?.length ? ` ◆ ${tn.damp[0].k}` : "") : "";
+      return { px: px ? (+px).toFixed(2) : "", g: tn?.gamma || (z && z.flip ? (z.spot >= z.flip ? "+" : "-") : ""), tag: tag.trim() };
+    }
+    function wlOpen(on) { WL.open = on; WL.q = ""; if (!on) WL.edit = false; wlRender(); }
+    function wlStar(t) {
+      const w = wlGet(), i = w.indexOf(t);
+      if (i >= 0) w.splice(i, 1); else w.push(t);
+      wlSave(w); renderPills();
+    }
+    function wlMove(t, d) {
+      const w = wlGet(), i = w.indexOf(t), j = i + d;
+      if (i < 0 || j < 0 || j >= w.length) return;
+      [w[i], w[j]] = [w[j], w[i]]; wlSave(w); renderPills();
+    }
+    function wlPick(t) { WL.open = false; WL.edit = false; wlRender(); setTicker(t); }
+    function wlRender() {
+      let dd = document.getElementById("wlDD");
+      if (!WL.open) { if (dd) dd.remove(); return; }
+      if (!dd) { dd = document.createElement("div"); dd.id = "wlDD"; dd.className = "wl-dd"; document.body.appendChild(dd); }
+      const w = wlGet(), q = WL.q.trim().toUpperCase(), hit = t => !q || t.includes(q);
+      const avail = WL.list.filter(t => t !== "TRINITY");
+      const mine = w.filter(t => avail.includes(t) && hit(t));
+      const rest = avail.filter(t => !w.includes(t) && hit(t));
+      const row = (t, star) => {
+        const i = wlInfo(t), light = LIGHT_TICKERS.includes(t);
+        const tag = [light ? "LIGHT" : "", i.tag].filter(Boolean).join(" · ");
+        const end = WL.edit && star ? `<span class="mv"><button onclick="event.stopPropagation();wlMove('${t}',-1)">▲</button><button onclick="event.stopPropagation();wlMove('${t}',1)">▼</button></span>`
+          : `<span class="s ${star ? "" : "off"}" onclick="event.stopPropagation();wlStar('${t}')">★</span>`;
+        return `<div class="wl-it ${WL.edit && star ? "ed" : ""} ${t === WL.cur ? "on" : ""}" onclick="wlPick('${t}')"><b>${t}</b>`
+          + (i.g ? `<span class="g-chip ${i.g === "+" ? "pg" : "ng"}" style="padding:0;text-align:center">${i.g}γ</span>` : "<span></span>")
+          + `<span class="px">${i.px}</span><span class="tg">${tag}</span>${end}</div>`;
+      };
+      const tri = WL.list.includes("TRINITY") && hit("TRINITY") ? `<div class="wl-it ${WL.cur === "TRINITY" ? "on" : ""}" onclick="wlPick('TRINITY')"><b>TRINITY</b><span></span><span></span><span class="tg">SPY · SPX · QQQ side by side</span><span></span></div>` : "";
+      const focus = document.activeElement && document.activeElement.id === "wlQ";
+      dd.innerHTML = `<div class="srch"><input id="wlQ" placeholder="🔍 Search symbol" value="${WL.q}" oninput="WL.q=this.value;wlRender()" autocomplete="off"><button onclick="WL.edit=!WL.edit;wlRender()">${WL.edit ? "DONE" : "ORDER"}</button><button onclick="wlOpen(false)">✕</button></div>
+        <div class="body">${tri}<div class="grp">★ MY WATCHLIST${WL.edit ? " · ▲▼ TO REORDER" : " · TAP ★ TO REMOVE"}</div>${mine.map(t => row(t, true)).join("") || `<div class="wl-ft">No starred tickers on this tab${q ? " match" : ""}.</div>`}
+        ${rest.length ? `<div class="grp">MORE ON THIS TAB · TAP ★ TO ADD</div>${rest.map(t => row(t, false)).join("")}` : ""}
+        <div class="wl-ft">Each tab lists the tickers the bot covers there: TERMINAL / HEATMAP = full tickers; GHOST adds the LIGHT ones (GHOST + TONIGHT every 15 min). A brand-new symbol needs adding on the bot side first.</div></div>`;
+      if (focus) { const inp = document.getElementById("wlQ"); inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
     }
 
     function setTab(tab) {
@@ -2904,7 +2983,7 @@
 
     // ---------- GHOST tab: GHOST 25 OTM node chart (bot file gexvex_ghost.json, fetched only while this tab is open) ----------
     const GHOST_FILE = "gexvex_ghost.json";
-    const GHOST_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "TSLA", "AAPL", "NVDA", "MSFT"];
+    const GHOST_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "TSLA", "AAPL", "NVDA", "MSFT", ...LIGHT_TICKERS];
     const GHOST_TFS = ["15m", "1h", "TODAY", "1D", "5D", "WEEK", "MONTH"];
     let ghostData = null, ghostErr = "", ghostFetchedAt = 0, ghostFetchedSym = "";
     const ghostBlocks = {};   // per-ticker files (gexvex_ghost_<SYM>.json); the index file holds the scorecard
@@ -2940,6 +3019,7 @@
           if (r2.ok) ghostBlocks[ghostTicker] = (await r2.json()).block;
         }
         ghostData = idx; ghostErr = "";
+        if (activeTab === "ghost") renderPills();   // the picker bar shows price / γ / TONIGHT from this index
       } catch (e) { ghostErr = e.message || String(e); }
       if (activeTab === "ghost") renderView();
     }
