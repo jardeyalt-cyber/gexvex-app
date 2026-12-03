@@ -468,6 +468,22 @@
     .g-mcol .mvr2 .mvs { width: 22px; height: 9px; margin-left: auto; flex: 0 0 auto; }
     .z40-call { margin: 4px 6px 2px; border: 1px solid #a16207; background: #171204; border-radius: 6px; padding: 5px 7px; font-size: 9.5px; line-height: 1.5; color: #e2e8f0; }
     .z40-call b { color: var(--yellow); }
+    .tr-hdr, .tr-row { display: grid; grid-template-columns: 34px 72px 1fr 44px 46px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+    .tr-hdr { font-size: 7.5px; color: var(--muted); font-weight: 700; height: 16px; }
+    .tr-row { font-size: 9.5px; height: 32px; border-bottom: 1px solid #0d1320; }
+    .tr-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); }
+    .tr-row b { color: #fff; font-size: 11px; } .tr-env { font-size: 7.5px; font-weight: 800; border-radius: 3px; padding: 2px 2px; text-align: center; }
+    .tr-env.fl { background: #052e16; color: #4ade80; border: 1px solid #166534; } .tr-env.ce { background: #2a0a0a; color: #f87171; border: 1px solid #7f1d1d; }
+    .tr-env.ap { background: #1e1b4b; color: #a5b4fc; border: 1px solid #3730a3; } .tr-env.tp { background: #1f2937; color: #cbd5e1; border: 1px solid #334155; }
+    .tr-lv { display: flex; flex-direction: column; line-height: 1.25; font-size: 8.5px; color: #cbd5e1; overflow: hidden; } .tr-lv i { font-style: normal; color: #94a3b8; font-size: 7.5px; }
+    .tr-bs { font-size: 7.5px; font-weight: 800; border-radius: 3px; text-align: center; padding: 2px 0; } .tr-bs.bu { background: #22c55e; color: #04210f; } .tr-bs.be { background: #f87171; color: #2a0606; } .tr-bs.ne { background: #1e293b; color: #94a3b8; }
+    .tr-ch { font-size: 7.5px; text-align: center; color: #cbd5e1; line-height: 1.2; }
+    .tr-tl { display: flex; gap: 3px; padding: 6px 10px; } .tr-tl span { flex: 1; min-width: 0; text-align: center; font-size: 7.5px; border-radius: 3px; padding: 3px 0; border: 1px solid #1f2937; color: #94a3b8; background: #05070a; }
+    .tr-tl span b { display: block; font-size: 9px; color: #64748b; } .tr-tl .a { border-color: #22c55e; } .tr-tl .a b { color: #4ade80; } .tr-tl .b { border-color: #a16207; } .tr-tl .b b { color: #facc15; } .tr-tl .now { outline: 1px solid #fff; }
+    .tr-th { margin: 6px 10px; border: 1px solid #334155; border-radius: 6px; padding: 6px 8px; font-size: 9px; line-height: 1.5; color: #cbd5e1; }
+    .tr-th .t { font-size: 8px; font-weight: 800; color: var(--muted); margin-bottom: 2px; } .tr-th div b { display: inline-block; width: 78px; color: #facc15; font-size: 8px; } .tr-th .big { font-size: 12px; font-weight: 800; color: #fff; }
+    .tr-wl { margin: 4px 10px; padding: 4px 8px; border-left: 3px solid #22c55e; font-size: 9px; color: #bbf7d0; } .tr-wl.no { border-color: #64748b; color: #94a3b8; }
+
     .tn-hdr, .tn-row { display: grid; grid-template-columns: 17px 30px 50px 1fr 46px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
     .tn-hdr { font-size: 7.5px; color: var(--muted); font-weight: 700; height: 16px; }
     .tn-row { font-size: 9.5px; height: 25px; border-bottom: 1px solid #0d1320; }
@@ -609,7 +625,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.48</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.49</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -1155,6 +1171,49 @@
       return out.join(' ');
     }
 
+    // 🔱 TRINITY panel (bot heatmap_rules.map_env / trinity_thesis / trinity_score; FlowbyBobby lesson 11):
+    // SPX first, each map read on its own (where price sits, floor/ceiling vs 1h ago), grade + SPX veto,
+    // the day's grade changes, and a 4-part thesis, or "do nothing".
+    function trinityPanel(t) {
+      if (!t || !t.env) return "";
+      const envCls = e => e === "ON FLOOR" ? "fl" : e === "AT CEILING" ? "ce" : e === "AIR POCKET" ? "ap" : "tp";
+      const has = v => v !== null && v !== undefined;
+      const n = v => has(v) ? (+v).toLocaleString(undefined, { maximumFractionDigits: 2 }) : "—";
+      const pc = v => has(v) ? ` ${v >= 0 ? "+" : ""}${v}%` : "";
+      const mv = (now, was) => has(was) && has(now) && was !== now ? `${now > was ? " ▲" : " ▼"}` : "";
+      const row = (s, i) => {
+        const e = t.env[s] || {}, b = (t.maps || {})[s];
+        if (!e.env) return `<div class="tr-row"><b>${s}</b><span class="tr-env tp">—</span><span class="tr-lv">no map yet</span><span></span><span></span></div>`;
+        const ch = [has(e.floor_chg) ? `floor${pc(e.floor_chg)}` : "", has(e.ceiling_chg) ? `ceil${pc(e.ceiling_chg)}` : ""].filter(Boolean).join("<br>") || "—";
+        const was = [has(e.floor_was) && e.floor_was !== e.floor ? `floor was ${n(e.floor_was)}` : "", has(e.ceiling_was) && e.ceiling_was !== e.ceiling ? `ceil was ${n(e.ceiling_was)}` : ""].filter(Boolean).join(" · ");
+        return `<div class="tr-row ${i === 0 ? "one" : ""}"><b>${s}</b><span class="tr-env ${envCls(e.env)}">${e.env}</span>
+          <span class="tr-lv"><span>floor ${n(e.floor)}${mv(e.floor, e.floor_was)} · ceil ${n(e.ceiling)}${mv(e.ceiling, e.ceiling_was)}</span><i>king ${n(e.king)}${was ? " · " + was : ""}</i></span>
+          <span class="tr-ch">${ch}</span><span class="tr-bs ${b === "bull" ? "bu" : b === "bear" ? "be" : "ne"}">${b === "bull" ? "BULL ▲" : b === "bear" ? "BEAR ▼" : "NEUTRAL"}</span></div>`;
+      };
+      const up = t.bias === "bull", g = t.grade, agree = t.agree || 0, mp = t.maps || {};
+      const chip = g ? `<span class="g-chip ${up ? "pg" : "ng"}">${g} ${up ? "▲" : "▼"}</span>` : `<span class="g-chip ng">NO TRADE</span>`;
+      const spxE = t.env.SPX || {};
+      const tlA = t.timeline || [];
+      const tl = tlA.slice(-5).map((x, i, a) => `<span class="${x.grade === "A" ? "a" : x.grade === "B" ? "b" : ""} ${i === a.length - 1 ? "now" : ""}">${x.t}<b>${x.grade ? x.grade + (x.bias === "bear" ? "▼" : "▲") : "—"}</b></span>`).join("");
+      const th = t.thesis || {};
+      const thesis = th.action && th.action !== "NONE"
+        ? `<div class="tr-th"><div class="t">THESIS · ALL FOUR OR IT ISN'T FINISHED</div><div><b>DIRECTION</b>${th.direction} (${g}: ${agree}/3 with SPX)</div><div><b>TRIGGER</b>${th.trigger_txt}</div><div><b>DESTINATION</b>${th.destination ? `${n(th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)` : "no node in the window"}</div><div><b>INVALIDATION</b>${th.invalidation ? `SPX ${up ? "loses" : "reclaims"} ${n(th.invalidation)}` : "—"}</div></div>
+           <div class="tr-wl">Watchlist: long ${up ? "calls" : "puts"} OK while ${g}${up ? "▲" : "▼"} holds${th.trigger ? ` and ${th.trigger_txt}` : ""}${g === "B" ? " · B = half size" : ""}</div>`
+        : `<div class="tr-th"><div class="t">THESIS</div><div class="big">Do nothing.</div><div>${t.veto ? "SPX vetoes it: SPY and QQQ agree, but SPX doesn't." : "The maps don't agree. Trinity filters trades out; it doesn't make them."}</div></div><div class="tr-wl no">Watchlist: no new longs from Trinity until a grade comes back</div>`;
+      const sc = t.scorecard || {};
+      const f = o => o ? `${o.hit}% vs ${o.base}% (n ${o.n})` : "—";
+      const scl = sc.n ? `Scorecard since ${(sc.since || "").slice(5)}: SPX's next 60 min went the graded way · A ${f(sc.A)} · B ${f(sc.B)} · NO TRADE avg move ${sc.none_move ?? "—"}% vs graded ${sc.graded_move ?? "—"}%` : "Scorecard: logging every 5 min from Dec 3; grades show after the first full hour.";
+      const prev = tlA.length > 1 ? tlA[tlA.length - 2] : null;
+      return `<div class="section-head">🔱 TRINITY · SPX FIRST</div>
+        <div class="g-sub">${chip}<span class="g-chip fl">${t.veto ? "SPX veto" : `SPX ${mp.SPX || "—"}`}</span><span>${agree}/3 agree${t.chop_spy ? " · SPY chop guard on" : ""}</span></div>
+        <div class="g-aw"><div class="gold"><div class="t">GRADE</div><div class="v">${g ? `${g} ${up ? "▲" : "▼"} ${agree}/3` : "— no trade"}</div><div class="d">${["SPX", "SPY", "QQQ"].map(s => `${s} ${(mp[s] || "—").replace("neutral", "flat")}`).join(" · ")}</div></div>
+          <div class="hot"><div class="t">SPX SITS</div><div class="v">${spxE.env || "—"}</div><div class="d">${n(spxE.floor)} ↔ ${n(spxE.ceiling)}${has(spxE.floor_chg) ? ` · floor${pc(spxE.floor_chg)} 1h` : ""}</div></div>
+          <div class="deb"><div class="t">CHANGED</div><div class="v">${prev ? `${prev.grade || "—"} → ${g || "—"}` : "—"}</div><div class="d">${tlA.length ? `since ${tlA[tlA.length - 1].t}` : "first read today"}</div></div></div>
+        <div class="tr-hdr"><span>MAP</span><span>WHERE PRICE IS</span><span>FLOOR · CEILING · KING</span><span>vs 1h</span><span>READ</span></div>
+        ${["SPX", "SPY", "QQQ"].map(row).join("")}
+        ${tl ? `<div style="font-size:8px;font-weight:700;color:#64748b;padding:6px 10px 0">GRADE TODAY (RESHUFFLE)</div><div class="tr-tl">${tl}</div>` : ""}
+        ${thesis}<div class="g-foot">${scl}</div>`;
+    }
     function trinityTag(t) {
       if (!t || !t.maps) return '';
       if (!t.grade) return `<span class="muted" style="font-size:9px;" title="SPX ${t.maps.SPX || '—'} · SPY ${t.maps.SPY || '—'} · QQQ ${t.maps.QQQ || '—'}">TRINITY —</span>`;
@@ -1255,7 +1314,7 @@
           </tbody></table>
         </div>`;
       });
-      return `
+      return trinityPanel(((liveData && liveData.zero_dte) || {}).trinity) + `
         <div class="hs-controls">
           <span class="seg"><button class="${isG ? 'on' : ''}" onclick="setTriGreek('gex')">GEX</button><button class="${isG ? '' : 'on'}" onclick="setTriGreek('vex')">VEX</button></span>
           ${tfSwitch()}
