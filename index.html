@@ -438,6 +438,12 @@
     .dp-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); } .dp-row .rk { font-weight: 800; color: #fff; text-align: right; }
     .dp-row .k { display: flex; flex-direction: column; line-height: 1.05; font-weight: 800; color: #fff; } .dp-row .k small { font-size: 7.5px; color: var(--muted); font-weight: 400; }
     .vd.wt { background: #a16207; color: #fff7d6; }
+    .ms-hdr, .ms-row { display: grid; grid-template-columns: 17px 44px 58px 34px 30px 1fr 28px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+    .ms-hdr { font-size: 7.5px; color: var(--muted); font-weight: 700; height: 16px; } .ms-row { height: 27px; border-bottom: 1px solid #0d1320; font-size: 9.5px; cursor: pointer; }
+    .ms-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); } .ms-row .rk { font-weight: 800; color: #fff; text-align: right; } .ms-row b { color: #fff; } .ms-row b.far { color: #c084fc; }
+    .ms-row .k { color: #fff; font-weight: 700; } .ms-row small.c { color: #4ade80; } .ms-row small.p { color: #f87171; }
+    .ms-row .new { color: #f472b6; font-weight: 800; font-size: 8.5px; } .ms-row .re { color: #38bdf8; font-weight: 800; font-size: 8.5px; } .ms-row .u { color: #4ade80; font-weight: 800; }
+    .ms-row .nr { color: #94a3b8; font-size: 8.5px; } .ms-row .mo { color: #cbd5e1; font-size: 8.5px; overflow: hidden; } .ms-row svg { width: 26px; height: 10px; }
     .lm-row { display: grid; grid-template-columns: 46px 62px 34px 30px 1fr; gap: 5px; align-items: center; padding: 0 10px; height: 26px; border-bottom: 1px solid #0d1320; font-size: 9.5px; cursor: pointer; white-space: nowrap; }
     .lm-row b { color: #fff; } .lm-row .k { color: #fff; font-weight: 700; } .lm-row small.c { color: #4ade80; } .lm-row small.p { color: #f87171; }
     .lm-row .new { color: #f472b6; font-weight: 800; font-size: 8.5px; } .lm-row .re { color: #38bdf8; font-weight: 800; font-size: 8.5px; } .lm-row .u { color: #4ade80; font-weight: 800; }
@@ -676,7 +682,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.54</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.55</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -3712,12 +3718,24 @@
     // 🌐 MARKET SCANNER (SCANNERS tab): the 0DTE 40 top-by-OI hot movers. Tap a row to open it on GHOST › 0DTE 40.
     function z40Go(sym) { z40On = true; dampOn = false; savePref("gexvex_ghost_sub", "Z40"); z40Ticker = sym; savePref("gexvex_z40_ticker", sym); setTab("ghost"); }
     function renderMarketScanner() {
+      // Stocks only (12-03): index ETFs and anything on your lists are left out; one full-width list, up to 25 rows.
       const z = liveData?.zero40;
-      const head = `<div class="section-head">🌐 MARKET SCANNER · TOP ${(z?.order || []).length || 40} BY OI<span class="sub">${z40Tf} · ${z40MvMode}${z?.updated_at ? " · " + z.updated_at : ""}</span></div>`;
+      const head = `<div class="section-head">🌐 MARKET SCANNER · STOCKS<span class="sub">${z40Tf} · ${z40MvMode}${z?.updated_at ? " · " + z.updated_at : ""}</span></div>`;
       if (!z || !z.blocks) return head + `<div class="empty-msg">Starts when the bot runs during market hours.</div>`;
       const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
-      return head + `<div class="g-tfs" style="grid-template-columns:repeat(4,1fr) 6px repeat(3,1fr);border-bottom:0">${Z40_TFS.map(t => btn(t === z40Tf, `setZ40('tf','${t}')`, t)).join("")}<span></span>${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>`
-        + z40Movers(z).replace(/setZ40\('ticker','([A-Z.]+)'\)/g, "z40Go('$1')") + `<div class="g-foot">Market-wide: the 40 tickers with the most open interest today plus your lists. Tap any row to open it on GHOST › 0DTE 40.</div>`;
+      const mine = new Set(lsGet().flatMap(l => l.t)), idx = new Set([...(z.groups?.INDEX || []), "SPY", "QQQ", "SPX", "IWM", "DIA", "VIX", "XSP", "NDX", "RUT"]);
+      const syms = Object.keys(z.blocks).filter(s => !mine.has(s) && !idx.has(s) && !MACRO_TICKERS.includes(s));
+      const pool = z40MoverPool(z);
+      const all = syms.flatMap(s => pool[s] || []).sort((a, c) => c.sc - a.sc);
+      const top = all[0], gain = all.filter(h => h.r.g > 0 && h.r.sz >= 0.05).sort((a, c) => c.r.g - a.r.g)[0], deb = all.filter(h => h.mv === "NEW").sort((a, c) => c.r.s - a.r.s)[0];
+      const tag = h => h.mv === "NEW" ? `<span class="new">NEW</span>` : h.mv === "RE" ? `<span class="re">RE</span>` : `<span class="u">▲${h.mv}</span>`;
+      const aw = (cls, tt, h, v, d) => `<div class="${cls}"${h ? ` onclick="z40Go('${h.sym}')"` : ""}><div class="t">${tt}</div><div class="v">${h ? v(h) : "—"}</div><div class="d">${h ? d(h) : "none yet"}</div></div>`;
+      const row = (h, i) => `<div class="ms-row ${i === 0 ? "one" : ""}" onclick="z40Go('${h.sym}')"><span class="rk">${i + 1}</span><b class="${h.far ? "far" : ""}">${h.sym}</b><span class="k">${h.r.k} <small class="${h.r.d >= 0 ? "c" : "p"}">${h.r.d >= 0 ? "C" : "P"}</small></span>${tag(h)}<span class="nr">№${h.r.rank}</span><span class="mo">${z40Money(h.val)} · ${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}%${h.both ? " ◆" : ""}${h.r.x > 1 ? ` ×${h.r.x}` : ""}</span>${z40Spark(h.trail, h.mv === "NEW")}</div>`;
+      return head + `<div class="g-tfs" style="grid-template-columns:repeat(4,1fr) 6px repeat(3,1fr);border-bottom:0">${Z40_TFS.map(tf => btn(tf === z40Tf, `setZ40('tf','${tf}')`, tf)).join("")}<span></span>${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>`
+        + `<div class="g-aw">${aw("gold", `№1 MOVER · ${z40Tf}`, top, h => `${h.sym} ${h.r.k}`, h => `${h.mv === "NEW" ? "NEW" : h.mv === "RE" ? "RE" : "▲" + h.mv} · №${h.r.rank} · ${z40Money(h.val)}`)}${aw("hot", "GREATEST GAINER", gain, h => `${h.sym} ${h.r.k}`, h => `${gPct(h.r.g)} · OI ${gPct(h.r.o)}`)}${aw("deb", "HOT DEBUT", deb, h => `${h.sym} ${h.r.k}`, h => `in at №${h.r.rank} · ${h.r.d >= 0 ? "call" : "put"} side`)}</div>`
+        + `<div class="ms-hdr"><span>#</span><span>TICKER</span><span>STRIKE</span><span>MOVE</span><span>RANK</span><span>SIZE · FROM SPOT</span><span>TRAIL</span></div>`
+        + (all.slice(0, 25).map(row).join("") || `<div class="empty-msg">No climbers yet for ${z40Tf}.</div>`)
+        + `<div class="g-foot">${syms.length} stocks from today's top by open interest, minus index ETFs and your lists. Up to 2 strikes per ticker; ◆ = on both the GEX and VEX top 10; purple = far strike. Tap a row to open it on GHOST › 0DTE 40.</div>`;
     }
     // HOT MOVERS (0DTE 40), built like GHOST 25's: top 5 per group, up to 2 nodes per ticker, award cards,
     // C/P side + size + distance + rank trail on each row, RE re-entries, purple far strikes, ◆ = on both the GEX and VEX top 10.
