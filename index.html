@@ -328,6 +328,12 @@
     .st-ctl { display: flex; align-items: center; gap: 10px; padding: 2px 2px 0; font-size: 9px; color: var(--muted); }
     .st-ctl .lg { display: flex; flex-wrap: wrap; gap: 2px 10px; }
     .st-ctl .lg i { font-style: normal; margin-right: 3px; }
+    .sx-row { display: grid; grid-template-columns: 17px 26px 52px 1fr 48px 46px; gap: 4px; align-items: center; padding: 0 10px; height: 27px; border-bottom: 1px solid #0d1320; font-size: 9.5px; white-space: nowrap; cursor: pointer; }
+    .sx-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); } .sx-row.open { background: #0f172a; }
+    .sx-row .rk { font-weight: 800; color: #fff; text-align: right; } .sx-row .k { display: flex; flex-direction: column; line-height: 1.05; font-weight: 800; color: #fff; } .sx-row .k small { font-size: 7.5px; color: var(--muted); font-weight: 400; }
+    .sx-row .rg { font-size: 7.5px; font-weight: 800; color: #cbd5e1; text-align: center; } .sx-row .kg { font-size: 8.5px; color: #facc15; text-align: right; }
+    .sx-hdr { display: grid; grid-template-columns: 17px 26px 52px 1fr 48px 46px; gap: 4px; padding: 0 10px; height: 16px; align-items: center; font-size: 7.5px; color: var(--muted); font-weight: 700; }
+    .sx-det { padding: 6px 6px 8px; background: #0b1220; border-bottom: 1px solid #1d283b; }
     .st-card { background: #0a0e13; border: 1px solid #1d283b; border-radius: 8px; padding: 10px 12px 11px; cursor: pointer; }
     .st-card.on { border-color: #a16207; box-shadow: inset 3px 0 0 #facc15; }
     .st-top { display: flex; align-items: baseline; gap: 8px; }
@@ -625,7 +631,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.49</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.50</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -2253,7 +2259,7 @@
       return `<div class="st-otm">${head}${body}</div>`;
     }
 
-    function structRow(sym) {
+    function structRow(sym, slim) {
       const z = zeroData(sym);
       const nf = liveData?.flow?.net?.tickers?.[sym];
       const dayNet = nf?.today?.total?.net ?? nf?.zero?.total?.net;
@@ -2321,9 +2327,9 @@
         + `<div class="st-read"><em>MAP READ</em>${mapRead(z, king)}.</div>`
         + `<div class="st-grid"><div><div class="k">GROWING NODES · ${deltaTf.toUpperCase()}</div>${nodes}</div>`
         + `<div><div class="k">GHOST <span class="crown ghost-tag">♔</span></div><div class="v">${z.ok(z.ghost) ? `${fmtK(z.ghost)} <small>${Math.abs(gd) < 0.05 ? "at spot" : `${gd >= 0 ? "+" : ""}${gd.toFixed(1)}%`}</small>` : `<span class="st-empty">—</span>`}</div></div>`
-        + `<div><div class="k">NET FLOW · DAY</div><div class="v">${money(dayNet)}</div>`
-        + `<div class="k" style="margin-top:7px">NET FLOW · WEEK</div><div class="v">${money(weekNet)}</div></div></div>`
-        + otmTop(sym, spot) + ghostGrow(sym) + `</div>`;
+        + (slim ? `</div>` : `<div><div class="k">NET FLOW · DAY</div><div class="v">${money(dayNet)}</div>`
+        + `<div class="k" style="margin-top:7px">NET FLOW · WEEK</div><div class="v">${money(weekNet)}</div></div></div>`)
+        + (slim ? "" : otmTop(sym, spot)) + ghostGrow(sym) + `</div>`;
     }
 
     // ---------- SCANNERS USER MANUAL (collapsible section at the bottom of SCANNERS, folded by default) ----------
@@ -2549,11 +2555,58 @@
         + `<div class="man-sec" id="man-key"><h4>SYMBOL KEY <span>· every mark on the map</span></h4><ul class="man-key">${key}</ul></div></div>`;
     }
 
+    // STRUCTURE (v3.50, GHOST style): one ranked row per ticker (pin score, regime, king); tap a row for the full card
+    // (levels track, map read, growing nodes, ghost). Flow cells moved out (they live in FLOW); the legend is in the card.
+    const stOpen = new Set();
+    function stToggle(s) { stOpen.has(s) ? stOpen.delete(s) : stOpen.add(s); const vc = document.getElementById("viewContainer"); if (vc) delete vc.dataset.term; renderView(); }
+    function stInfo(sym) {
+      const z = zeroData(sym);
+      if (!z) return { sym, none: true, score: -1 };
+      const d = z.d, spot = z.spotNum, rows = d.rows || [];
+      let king = null, tot = 0;
+      rows.forEach(r => { const g = Number(r.gex) || 0; tot += Math.abs(g); if (!king || Math.abs(g) > Math.abs(king.g)) king = { k: Number(r.strike), g }; });
+      const share = king && tot ? Math.abs(king.g) / tot : 0;
+      const pos = d.total_gex != null ? Number(d.total_gex) > 0 : z.ok(z.flip) ? spot >= z.flip : true;
+      // PIN score 0-100: +γ = 50 + 50 × king share (pinning), −γ = 50 × king share × 0.5 (moves run)
+      const score = Math.round(pos ? 50 + 50 * share : 25 * share);
+      const reg = d.patterns?.regime?.regime;
+      const regTxt = d.heat?.chop ? "CHOP" : reg && reg !== "MIXED" ? reg + (reg === "TREND" && d.patterns.regime.direction ? (d.patterns.regime.direction === "up" ? " ▲" : " ▼") : "") : pos ? "PIN" : "OPEN";
+      const fd = z.ok(z.flip) ? (spot / z.flip - 1) * 100 : null;
+      const kd = king ? (king.k / spot - 1) * 100 : null;
+      return { sym, z, spot, king, share, pos, score, regTxt, fd, kd, rs: d.heat?.reshuffle };
+    }
     function renderStructure() {
-      return `<div class="st-wrap"><div class="st-ctl"><span class="lg"><span><i style="color:#f87171">◀</i>put wall</span><span><i>◆</i>flip</span>`
+      const order = [...wlGet().filter(s => ZERO_TICKERS.includes(s) && s !== "VIX"), ...ZERO_TICKERS.filter(s => s !== "VIX" && !wlGet().includes(s))];
+      const info = order.map(stInfo).sort((a, b) => b.score - a.score);
+      const live = info.filter(i => !i.none);
+      const pin = live.filter(i => i.pos)[0], open = live.filter(i => !i.pos).sort((a, b) => a.score - b.score)[0];
+      const moved = live.filter(i => i.rs).sort((a, b) => String(b.rs.time_et).localeCompare(String(a.rs.time_et)))[0];
+      const fk = v => Number.isInteger(v) ? String(v) : (+v).toFixed(2);
+      const card = (cls, tt, v, dd) => `<div class="${cls}"><div class="t">${tt}</div><div class="v">${v}</div><div class="d">${dd}</div></div>`;
+      const aws = `<div class="g-aw">${card("gold", "STRONGEST PIN · №1", pin ? `${pin.sym} +γ` : "—", pin ? `king ${fk(pin.king.k)} · ${Math.round(100 * pin.share)}% of GEX` : "no +γ ticker")}`
+        + card("hot", "MOVES RUN", open ? `${open.sym} −γ` : "none", open ? `${open.regTxt}${open.fd != null ? ` · ${open.fd >= 0 ? "+" : ""}${open.fd.toFixed(1)}% vs flip` : ""}` : "every ticker +γ")
+        + card("deb", "KING MOVED", moved ? `${moved.sym} ${fk(moved.rs.to)}` : "—", moved ? `was ${fk(moved.rs.from)} · ${moved.rs.time_et}` : "no reshuffle in 30 min") + `</div>`;
+      const row = (i, n) => {
+        if (i.none) return `<div class="sx-row"><span class="rk">—</span><span></span><span class="k">${i.sym}</span><span class="st-empty">no map yet</span><span></span><span></span></div>`;
+        const [c1, c2, c3] = viridis(0.15 + 0.8 * i.score / 100), col = i.pos ? `rgb(${c1},${c2},${c3})` : "#c084fc";
+        const sub = `${i.fd != null ? `flip ${i.fd >= 0 ? "+" : ""}${i.fd.toFixed(1)}%` : "no flip"}${i.king ? ` · king ${i.kd >= 0 ? "+" : ""}${i.kd.toFixed(1)}%` : ""}`;
+        const o = stOpen.has(i.sym);
+        return `<div class="sx-row ${n === 0 && i.pos ? "one" : ""} ${o ? "open" : ""}" onclick="stToggle('${i.sym}')"><span class="rk">${n + 1}</span>`
+          + `<span class="g-chip ${i.pos ? "pg" : "ng"}" style="padding:0;text-align:center">${i.pos ? "+" : "−"}γ</span>`
+          + `<span class="k">${i.sym}<small>${i.spot.toFixed(2)}</small></span>`
+          + `<span class="g-bar"><i style="width:${Math.max(3, i.score)}%;background:linear-gradient(90deg,#3b528b,${col})"></i><em>${i.score}</em><s>${sub}</s></span>`
+          + `<span class="rg">${i.regTxt}</span><span class="kg">★ ${i.king ? fk(i.king.k) : "—"}</span></div>`
+          + (o ? `<div class="sx-det">${structLegend()}${structRow(i.sym, true)}</div>` : "");
+      };
+      return `<div class="st-wrap" style="padding:0"><div class="st-ctl" style="padding:4px 10px"><span class="lg" style="font-size:8.5px;color:var(--muted)">Tap a row for its levels, map read and growing nodes</span><span style="margin-left:auto">${tfSwitch()}</span></div>`
+        + vixChip() + aws
+        + `<div class="sx-hdr"><span>#</span><span>γ</span><span>TICKER</span><span>PIN SCORE · FLIP · KING DISTANCE</span><span>REGIME</span><span>KING</span></div>`
+        + info.map(row).join("") + `</div>`;
+    }
+    function structLegend() {
+      return `<div class="st-ctl"><span class="lg"><span><i style="color:#f87171">◀</i>put wall</span><span><i>◆</i>flip</span>`
         + `<span><i style="color:#4ade80">▶</i>call wall</span><span><i style="color:#facc15">★</i>king</span><span><i class="ghost-tag">♔</i>ghost</span>`
-        + `<span><i style="color:#38bdf8">●</i>spot</span><span><i style="color:#a16207">▬</i>+γ side</span></span><span style="margin-left:auto">${tfSwitch()}</span></div>`
-        + vixChip() + ZERO_TICKERS.map(structRow).join("") + `</div>`;
+        + `<span><i style="color:#38bdf8">●</i>spot</span></span></div>`;
     }
     // VIX regime chip (Nov 2026 study: VIX -gamma with VIX above its flip = vol expansion, SPY leaned down; else SPY leaned up; 11/14 days, unproven)
     function vixChip() {
