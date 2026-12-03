@@ -407,6 +407,35 @@
     .sc-row .lift i { position: absolute; top: 0; height: 11px; } .sc-row .lift s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 7.5px; color: #cbd5e1; white-space: nowrap; overflow: hidden; right: 3px; }
     .sc-row .lift em { position: absolute; right: 3px; top: -1px; font-style: normal; font-size: 9px; font-weight: 800; color: #fff; text-shadow: 0 0 3px #000; }
     .vd.cut { background: #f87171; color: #2a0606; }
+    .lsel { flex: none; display: inline-flex; align-items: center; gap: 4px; background: #1c1405; border: 1px solid #a16207; color: #facc15; border-radius: 14px; padding: 4px 9px; font-size: 10px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .ls-menu { position: fixed; left: 8px; width: 230px; background: #0b1220; border: 1px solid #334155; border-radius: 8px; box-shadow: 0 8px 30px #000; z-index: 70; }
+    .ls-menu div { padding: 9px 11px; border-bottom: 1px solid #0d1320; font-size: 11px; color: #cbd5e1; display: flex; justify-content: space-between; cursor: pointer; }
+    .ls-menu div b { color: #fff; } .ls-menu .on { background: rgba(250,204,21,.1); } .ls-menu .on b { color: #facc15; } .ls-menu .ed { color: #facc15; font-weight: 800; }
+    .ls { margin: 6px 10px; border: 1px solid #1f2937; border-radius: 6px; padding: 7px 8px; font-size: 9.5px; color: #cbd5e1; }
+    .ls .t { display: flex; justify-content: space-between; align-items: center; font-weight: 800; color: #fff; font-size: 11px; }
+    .ls .t span { font-size: 9px; color: #94a3b8; font-weight: 600; } .ls .t a { color: #facc15; cursor: pointer; padding: 4px 2px; }
+    .ls.on { border-color: #a16207; background: rgba(250,204,21,.05); } .ls.mac { opacity: .7; border-style: dashed; }
+    .ls .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; } .ls .chips i { font-style: normal; background: #111827; border: 1px solid #334155; border-radius: 10px; padding: 1px 6px; font-size: 8.5px; color: #e5e7eb; }
+    .ls .chips i.f { border-color: #a16207; color: #facc15; } .ls .chips i.n { border-style: dashed; color: #94a3b8; }
+    .lsx { font-size: 8.5px; color: #94a3b8; } .ls-meter { margin: 4px 10px 2px; font-size: 9px; color: #94a3b8; } .ls-meter b { color: #facc15; }
+    .ls-ed { margin-top: 6px; border-top: 1px solid #1f2937; padding-top: 5px; }
+    .ls-row { display: grid; grid-template-columns: 50px 1fr 30px 30px 30px; gap: 4px; align-items: center; height: 30px; border-bottom: 1px solid #0d1320; }
+    .ls-row b { color: #fff; font-size: 11px; } .ls-row button { background: #111827; border: 1px solid #334155; color: #cbd5e1; border-radius: 4px; height: 24px; font-size: 10px; }
+    .ls-row.add { grid-template-columns: 70px 1fr; cursor: pointer; } .ls-row.add b { color: #4ade80; }
+    .ls-name, .ls-q { width: 100%; box-sizing: border-box; background: #05070a; border: 1px solid #334155; color: #fff; border-radius: 6px; padding: 7px 9px; font-size: 13px; margin: 4px 0; font-family: inherit; }
+    .ls-q { border-color: #a16207; }
+    .ls-btns { display: flex; gap: 5px; margin-top: 6px; } .ls-btns button { flex: 1; background: #111827; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 8px 0; font-size: 9.5px; font-weight: 800; }
+    .ls-btns button.y { background: #facc15; color: #000; border-color: #facc15; } .ls-btns button.rm { color: #f87171; }
+    .pl { margin: 6px 10px; border: 1px solid #334155; border-radius: 6px; overflow: hidden; }
+    .pl-h { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: #0f172a; font-size: 10px; font-weight: 800; color: #fff; } .pl-h span { font-size: 8.5px; color: #94a3b8; font-weight: 600; }
+    .pl-st { display: grid; grid-template-columns: 20px 64px 1fr; gap: 6px; padding: 6px 8px; border-top: 1px solid #111827; font-size: 9.5px; line-height: 1.45; color: #cbd5e1; align-items: start; }
+    .pl-st .n { width: 16px; height: 16px; border-radius: 50%; background: #facc15; color: #000; font-size: 9px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+    .pl-st .l { font-size: 8px; font-weight: 800; color: #94a3b8; padding-top: 2px; } .pl-st b { color: #fff; } .pl-st .g { color: #4ade80; font-weight: 800; } .pl-st .r { color: #f87171; font-weight: 800; }
+    .pl-st.alt .n { background: #f87171; }
+    .lm-row { display: grid; grid-template-columns: 46px 62px 34px 30px 1fr; gap: 5px; align-items: center; padding: 0 10px; height: 26px; border-bottom: 1px solid #0d1320; font-size: 9.5px; cursor: pointer; white-space: nowrap; }
+    .lm-row b { color: #fff; } .lm-row .k { color: #fff; font-weight: 700; } .lm-row small.c { color: #4ade80; } .lm-row small.p { color: #f87171; }
+    .lm-row .new { color: #f472b6; font-weight: 800; font-size: 8.5px; } .lm-row .re { color: #38bdf8; font-weight: 800; font-size: 8.5px; } .lm-row .u { color: #4ade80; font-weight: 800; }
+    .lm-row .nr { color: #94a3b8; font-size: 8.5px; } .lm-row .mo { color: #cbd5e1; font-size: 8.5px; text-align: right; overflow: hidden; }
     .flow-presets {
       display: flex; flex-wrap: wrap; gap: 4px;
       padding: 6px 10px; background: #05070a; border-bottom: 1px solid var(--border);
@@ -562,7 +591,7 @@
     .set-pan label { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
     .set-pan input { accent-color: var(--yellow); width: 14px; height: 14px; margin: 0; }
     .g-row .sg { font-size: 8px; margin-right: 0; vertical-align: 2px; } .sg.pos, .mx-sz .pos { color: #4ade80; } .sg.neg, .mx-sz .neg { color: #c084fc; }
-    .mx-box { margin: 6px 8px; border: 1.5px solid var(--yellow); border-radius: 8px; padding: 6px 7px 5px; background: #05070c; }
+    .mx-box { margin: 6px 0 0; border-top: 1px solid var(--border); padding: 6px 8px 5px; }
     .mx-h { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; } .mx-h b { color: var(--yellow); font-size: 10.5px; } .mx-h span { margin-left: auto; color: #94a3b8; font-size: 8.5px; }
     .mx-sum { display: flex; gap: 5px; margin: 4px 0 2px; font-size: 8.5px; white-space: nowrap; overflow: hidden; }
     .mx-sum span { background: #111a2b; border-radius: 3px; padding: 1px 5px; color: #cbd5e1; } .mx-sum b { color: var(--yellow); }
@@ -641,7 +670,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.51</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.52</span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -664,7 +693,7 @@
     <button id="tab-weekly" onclick="setTab('weekly')">HEATMAP</button>
     <button id="tab-ghost" onclick="setTab('ghost')">GHOST</button>
     <button id="tab-scores" onclick="setTab('scores')">SCORES</button>
-    <button id="tab-claude" onclick="setTab('claude')">CLAUDE</button>
+    <button id="tab-lists" onclick="setTab('lists')">LISTS</button>
   </nav>
 
   <script>
@@ -673,6 +702,73 @@
     // (bot LIGHT_SYMBOLS, every 15 min). The macro ETFs (XLE, USO, XLK, XLF, XLY, XLP, XLV) live only in the bot.
     const LIGHT_TICKERS = ["AVGO", "AMZN", "PLTR", "MSTR", "AFRM", "ARM", "IWM", "INTC", "NBIS", "RKLB", "SMCI", "RBLX"];
     const WATCH_DEFAULT = ["SPY", "QQQ", "VIX", "NVDA", "AAPL", "SPX", "TSLA", "MSFT", "SMH", ...LIGHT_TICKERS];
+    // ---- Watchlists (v3.52): named lists saved per phone (gexvex_lists), one active (gexvex_list_active).
+    // The pill row shows the active list's tickers that this tab has data for; the 📋 ▾ menu switches lists.
+    const LIST_DEFAULT = [{ name: "CORE", t: ["SPY", "QQQ", "VIX", "NVDA", "AAPL", "SPX", "TSLA", "MSFT", "SMH"] }, { name: "EXTENDED", t: LIGHT_TICKERS.slice() }];
+    const MACRO_TICKERS = ["XLE", "USO", "XLK", "XLF", "XLY", "XLP", "XLV"];   // bot-only, never shown in pickers
+    function lsGet() {
+      try { const l = JSON.parse(pref("gexvex_lists", "null")); if (Array.isArray(l) && l.length) return l; } catch (e) {}
+      return JSON.parse(JSON.stringify(LIST_DEFAULT));
+    }
+    function lsSave(l) { savePref("gexvex_lists", JSON.stringify(l)); }
+    let lsActive = null, lsMenuOn = false, lsEdit = null, lsQ = "";   // lsActive read lazily: pref() is defined further down
+    function lsCur() { if (lsActive === null) lsActive = pref("gexvex_list_active", "CORE"); const l = lsGet(); return l.find(x => x.name === lsActive) || l[0]; }
+    function lsPick(n) { lsActive = n; savePref("gexvex_list_active", n); lsMenuOn = false; lsMenuRender(); renderPills(); renderView(); }
+    function lsMenu(ev) { if (ev) ev.stopPropagation(); lsMenuOn = !lsMenuOn; lsMenuRender(); }
+    function lsMenuRender() {
+      let m = document.getElementById("lsMenu");
+      if (!lsMenuOn) { if (m) m.remove(); return; }
+      if (!m) { m = document.createElement("div"); m.id = "lsMenu"; m.className = "ls-menu"; document.body.appendChild(m); }
+      const r = document.getElementById("tickerPills").getBoundingClientRect();
+      m.style.top = (r.bottom + 2) + "px";
+      m.innerHTML = lsGet().map(l => `<div class="${l.name === lsCur().name ? "on" : ""}" onclick="lsPick('${l.name.replace(/'/g, "")}')"><b>📋 ${esc(l.name)}</b><span>${l.t.length}</span></div>`).join("")
+        + `<div class="ed" onclick="lsMenuOn=false;lsMenuRender();setTab('lists')">✎ EDIT LISTS ›</div>`;
+    }
+    document.addEventListener("click", e => { if (lsMenuOn && !e.target.closest("#lsMenu") && !e.target.closest(".lsel")) { lsMenuOn = false; lsMenuRender(); } });
+    function lsCovered() {
+      const z = liveData?.zero40 || {};
+      return [...new Set([...TICKERS, ...LIGHT_TICKERS, ...(z.order || []), ...Object.keys(z.blocks || {})])].filter(t => !MACRO_TICKERS.includes(t));
+    }
+    function lsMut(fn) { const l = lsGet(); fn(l); lsSave(l); renderView(); renderPills(); }
+    function lsAdd(name, t) { t = String(t || "").trim().toUpperCase(); if (!/^[A-Z.]{1,6}$/.test(t)) return; lsQ = ""; lsMut(l => { const x = l.find(y => y.name === name); if (x && !x.t.includes(t)) x.t.push(t); }); }
+    function lsDel(name, t) { lsMut(l => { const x = l.find(y => y.name === name); if (x) x.t = x.t.filter(y => y !== t); }); }
+    function lsMove(name, t, d) { lsMut(l => { const x = l.find(y => y.name === name); if (!x) return; const i = x.t.indexOf(t), j = i + d; if (i < 0 || j < 0 || j >= x.t.length) return; [x.t[i], x.t[j]] = [x.t[j], x.t[i]]; }); }
+    function lsNew() { const l = lsGet(); let n = 2; while (l.some(x => x.name === "LIST " + n)) n++; l.push({ name: "LIST " + n, t: [] }); lsSave(l); lsEdit = "LIST " + n; renderView(); }
+    function lsRename(old, nu) {
+      nu = String(nu || "").trim().toUpperCase().replace(/[^A-Z0-9 &+-]/g, "").slice(0, 16); if (!nu) return;
+      const l = lsGet(); if (l.some(x => x.name === nu && x.name !== old)) return;
+      const x = l.find(y => y.name === old); if (!x) return; x.name = nu; lsSave(l);
+      if (lsActive === old) { lsActive = nu; savePref("gexvex_list_active", nu); }
+      lsEdit = nu; renderPills();
+    }
+    function lsRemove(name) { const l = lsGet(); if (l.length < 2) return; lsSave(l.filter(x => x.name !== name)); if (lsActive === name) lsActive = lsGet()[0].name; lsEdit = null; renderPills(); renderView(); }
+    function lsOrder(name, d) { lsMut(l => { const i = l.findIndex(x => x.name === name), j = i + d; if (i < 0 || j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; }); }
+    function renderLists() {
+      const lists = lsGet(), cov = lsCovered(), act = lsCur().name;
+      const tier = t => TICKERS.includes(t) ? "f" : cov.includes(t) ? "l" : "n";
+      const card = (x, i) => {
+        const ed = lsEdit === x.name;
+        const chips = x.t.map(t => `<i class="${tier(t) === "f" ? "f" : tier(t) === "n" ? "n" : ""}">${t}</i>`).join("") || `<span class="lsx">empty: tap EDIT and search to add</span>`;
+        const q = lsQ.trim().toUpperCase();
+        const sugg = ed && q ? [...cov.filter(t => t.startsWith(q) && !x.t.includes(t)).slice(0, 6), ...(cov.includes(q) || x.t.includes(q) || !/^[A-Z.]{1,6}$/.test(q) ? [] : [q])] : [];
+        const editor = ed ? `<div class="ls-ed">
+            <input class="ls-name" value="${esc(x.name)}" onchange="lsRename('${x.name}', this.value)" maxlength="16">
+            ${x.t.map(t => `<div class="ls-row"><b>${t}</b><span class="lsx">${tier(t) === "f" ? "FULL" : tier(t) === "l" ? "LIGHT" : "not collected yet"}</span><button onclick="lsMove('${x.name}','${t}',-1)">▲</button><button onclick="lsMove('${x.name}','${t}',1)">▼</button><button onclick="lsDel('${x.name}','${t}')">✕</button></div>`).join("")}
+            <input id="lsQ" class="ls-q" placeholder="🔍 add a symbol" value="${esc(lsQ)}" oninput="lsQ=this.value;renderView()" autocomplete="off">
+            ${sugg.map(t => `<div class="ls-row add" onclick="lsAdd('${x.name}','${t}')"><b>＋ ${t}</b><span class="lsx">${cov.includes(t) ? (TICKERS.includes(t) ? "FULL" : "collected") : "not collected yet: ask Claude to add it to the bot"}</span></div>`).join("")}
+            <div class="ls-btns"><button onclick="lsOrder('${x.name}',-1)">▲ LIST UP</button><button onclick="lsOrder('${x.name}',1)">▼ DOWN</button>${lists.length > 1 ? `<button class="rm" onclick="lsRemove('${x.name}')">DELETE</button>` : ""}<button class="y" onclick="lsEdit=null;lsQ='';renderView()">DONE</button></div></div>` : "";
+        return `<div class="ls ${x.name === act ? "on" : ""}"><div class="t">📋 ${esc(x.name)}${x.name === act ? " ✓" : ""}<span>${x.t.length}${x.name === act ? "" : ` · <a onclick="lsPick('${x.name}')">USE</a>`} · <a onclick="lsEdit=${ed ? "null" : `'${x.name}'`};lsQ='';renderView()">${ed ? "close" : "edit"} ›</a></span></div><div class="chips">${chips}</div>${editor}</div>`;
+      };
+      const all = [...new Set(lists.flatMap(x => x.t))];
+      const out = `<div class="section-head">📋 LISTS · YOUR WATCHLISTS<span class="sub">pick one in the 📋 ▾ on any tab</span></div>
+        <div class="ls-meter">${all.filter(t => TICKERS.includes(t)).length} FULL · ${all.filter(t => tier(t) === "l").length} LIGHT${all.some(t => tier(t) === "n") ? ` · <b>${all.filter(t => tier(t) === "n").length} not collected yet</b>` : ""}</div>
+        ${lists.map(card).join("")}
+        <div class="ls mac"><div class="t">🌐 MACRO · background only<span>${MACRO_TICKERS.length} · locked</span></div><div class="chips">${MACRO_TICKERS.map(t => `<i>${t}</i>`).join("")}</div><div class="lsx" style="margin-top:4px">Logged once a day at the close for market studies. Never in alerts, scans, movers or pickers.</div></div>
+        <div class="ls-btns" style="margin:6px 10px"><button class="y" onclick="lsNew()">＋ NEW LIST</button></div>
+        <div class="g-foot">FULL = maps, heatmap, GHOST, TONIGHT and 0DTE 40. LIGHT = GHOST, TONIGHT and 0DTE 40. Gold chips are FULL; grey are LIGHT; dashed are not collected yet (Claude adds them to the bot). Lists and their order are saved on this phone.</div>`;
+      setTimeout(() => { const i = document.getElementById("lsQ"); if (i && lsEdit && lsQ) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0);
+      return out;
+    }
     let activeTab = "0dte";
     let activeTicker = "SPY";
     let weeklyMode = "gex";
@@ -691,7 +787,7 @@
     // ---------- Collapsible, reorderable sections (SCANNERS and TERMINAL tabs) ----------
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
-      scanners: ["setups", "magnets", "growth", "conf7", "top7", "manual"],
+      scanners: ["market", "setups", "manual"],   // magnet panels off the screen 12-02 (the bot still logs them)
       terminal: ["structure", "trend", "flow", "map", "manual"],  // "trend" replaced the candle chart (v3.41)
       ghost: ["tonight", "chart", "notes", "run", "score", "movers"],
     };
@@ -708,7 +804,7 @@
     const secShown = (tab, key) => pref(`gexvex_off_${tab}_${key}`, "0") !== "1";
     const SEC_NAMES = {
       terminal: { structure: "Structure", trend: "Trend", flow: "Flow", map: "0DTE map", manual: "User manual" },
-      scanners: { setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
+      scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
       ghost: { tonight: "Tonight · γ at close", chart: "Ghost chart", movers: "Hot movers", notes: "Node notes", run: "Chart run", score: "Scorecard" },
       ghostsub: { g25: "GHOST 25 · all expiry", z40: "⚡ 0DTE 40" },
     };
@@ -889,21 +985,21 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = activeTab === "claude" || activeTab === "scores";
+      const hide = activeTab === "claude" || activeTab === "scores" || activeTab === "lists";
       el.style.display = hide ? "none" : "flex";
       const z40 = activeTab === "ghost" && z40On;
       const list = activeTab === "0dte" ? ["TRINITY", ...ZERO_TICKERS]
         : activeTab === "weekly" ? weeklyTickers() : z40 ? z40Tickers() : activeTab === "ghost" ? GHOST_TICKERS : TICKERS;
       const cur = activeTab === "0dte" ? zeroView : activeTab === "weekly" ? weeklyTicker
         : z40 ? z40Ticker : activeTab === "ghost" ? ghostTicker : activeTicker;
-      if (hide) { WL.open = false; wlRender(); return; }
-      WL.list = list; WL.cur = cur;
-      const info = wlInfo(cur), starred = wlGet().includes(cur);
-      el.innerHTML = `<div class="pick"><span class="sel" onclick="wlOpen(true)">🔍 ${cur} <i>▾</i></span>`
-        + (cur === "TRINITY" ? "" : `<span class="st ${starred ? "" : "off"}" onclick="wlStar('${cur}')">★</span>`)
-        + (info.px ? `<span class="px">${info.px}</span>` : "") + (info.tag ? `<span class="vdx">${info.tag}</span>` : "")
-        + (info.g ? `<span class="g-chip ${info.g === "+" ? "pg" : "ng"} gch">${info.g}γ</span>` : "") + `</div>`;
-      if (WL.open) wlRender();
+      if (hide) { lsMenuOn = false; lsMenuRender(); return; }
+      // the active list's tickers that this tab has data for, in the list's order (TRINITY first on TERMINAL)
+      const L = lsCur().t, mineOnTab = L.filter(x => list.includes(x));
+      let pills = activeTab === "0dte" ? ["TRINITY", ...mineOnTab] : mineOnTab;
+      if (cur && !pills.includes(cur) && list.includes(cur)) pills = [...pills, cur];
+      el.innerHTML = `<span class="lsel" onclick="lsMenu(event)">📋 ${esc(lsCur().name)} ▾</span>`
+        + (pills.length ? pills.map(x => `<button class="pill ${x === cur ? 'active' : ''}" onclick="setTicker('${x}')">${x}</button>`).join("")
+          : `<span style="font-size:9.5px;color:var(--muted);white-space:nowrap">none of ${esc(lsCur().name)} is on this tab · <a style="color:#facc15" onclick="setTab('lists')">edit lists</a></span>`);
     }
     // ---- Watchlist picker: order and stars saved per phone (gexvex_watchlist); each tab shows its own tickers ----
     const WL = { open: false, edit: false, q: "", list: [], cur: "" };
@@ -961,7 +1057,7 @@
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
-      ["0dte", "7dte", "weekly", "ghost", "scores", "claude"].forEach(t => {
+      ["0dte", "7dte", "weekly", "ghost", "scores", "lists"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
       });
       renderPills();
@@ -1196,6 +1292,7 @@
     // n 30; KEEP at lift ≥ 3; CUT at lift ≤ 0 (only once n ≥ 30). The Nov 30–Dec 2 shakedown isn't scored
     // by the newer scorers (TONIGHT, TRINITY, crosses, 0DTE 40, ramps); GHOST rows fall back to the 2-yr backfill.
     let scoresFil = pref("gexvex_scores_fil", "ALL");
+    let claudeFeedOpen = pref("gexvex_claude_feed", "0") === "1";
     function setScoresFil(v) { scoresFil = v; savePref("gexvex_scores_fil", v); renderView(); }
     function scoreRows() {
       const out = [], pc = (a, n) => n ? Math.round(100 * a / n) : null;
@@ -1217,7 +1314,7 @@
         else if (b) add(GHOST_EVENT_NAME[k], "ghost", b[2], b[0], b[1], "2-yr backfill");
       });
       const z = liveData?.zero40 || {};
-      Object.entries(z.score?.by || {}).forEach(([k, c]) => c.n && add(`${k === "ALL" ? "№1" : k} touch`, "0dte40", c.n, pc(c.hit, c.n), pc(c.base, c.n), "vs mirror strike"));
+      Object.entries(z.score?.by || {}).forEach(([k, c]) => c.n && add(`${({ ALL: "№1 (all kinds)", NO1: "№1", MULTI2: "×2 expiries", MULTI3: "×3+ expiries" })[k] || k} touch`, "0dte40", c.n, pc(c.hit, c.n), pc(c.base, c.n), "vs mirror strike"));
       Object.entries(z.ramp_score || {}).forEach(([k, c]) => c.n && add(`Ramp ${k} touch`, "ramp", c.n, pc(c.touched, c.n), pc(c.mirror, c.n), "vs mirror strike"));
       Object.entries(liveData?.zero_dte?.setups?.scorecard || {}).forEach(([k, s]) => s.n && s.hit_rate != null &&
         add(`Setup ${k.replace(/_/g, " ").toLowerCase()}`, "setups", s.n, Math.round(100 * s.hit_rate), Math.round(100 * (s.breakeven_hit_rate || 0)), "vs break-even"));
@@ -1229,8 +1326,9 @@
     function renderScores() {
       fetchGhost();
       const rows = scoreRows();
-      const head = `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE<button class="g-more" style="margin:0 0 0 auto;width:auto;padding:2px 8px" onclick="setTab('claude')">CLAUDE CALLS ›</button></div>`;
-      if (!rows.length) return head + `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>`;
+      const head = `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>`;
+      const feed = `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;savePref('gexvex_claude_feed',claudeFeedOpen?'1':'0');renderView()">🤖 CLAUDE CALLS<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
+      if (!rows.length) return head + `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>` + feed;
       const cnt = l => rows.filter(r => r.label === l).length;
       const best = rows.filter(r => r.n >= 10)[0] || rows[0];
       const most = [...rows].sort((a, b) => b.n - a.n)[0];
@@ -1251,7 +1349,7 @@
         + `<div class="g-fil">${fils}</div>`
         + `<div class="sc-hdr"><span>#</span><span>SIGNAL</span><span>LIFT vs BASELINE (pts)</span><span>LABEL</span></div>`
         + (shown.map(row).join("") || `<div class="empty-msg">Nothing in this filter.</div>`)
-        + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers.</div>`;
+        + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers.</div>`;
     }
     function trinityPanel(t) {
       if (!t || !t.env) return "";
@@ -1452,7 +1550,7 @@
     let claudeCalls = null, claudeErr = "", claudeFetchedAt = 0;
     const CLAUDE_PLAYS = [["ALL", "All"], ["PREMARKET", "Pre-mkt break"], ["10AM", "10 AM trend"], ["EOD", "EOD rolldown"], ["2DAY", "2-day"], ["SWING", "1-2 wk swing"]];
     let claudePlay = pref("gexvex_claude_play", "ALL");
-    function setClaudePlay(p) { claudePlay = p; savePref("gexvex_claude_play", p); document.getElementById("viewContainer").innerHTML = renderClaude(); }
+    function setClaudePlay(p) { claudePlay = p; savePref("gexvex_claude_play", p); renderView(); }
     const playName = p => (CLAUDE_PLAYS.find(x => x[0] === p) || [p, p])[1];
     async function fetchClaudeCalls(force) {
       if (!force && Date.now() - claudeFetchedAt < 60000) return;
@@ -1462,7 +1560,7 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         claudeCalls = await res.json(); claudeErr = "";
       } catch (e) { claudeErr = e.message || String(e); }
-      if (activeTab === "claude") document.getElementById("viewContainer").innerHTML = renderClaude();
+      if (activeTab === "scores" && claudeFeedOpen) renderView();
     }
     function claudeCallCard(c, k) {
       const dir = (c.dir || "").toUpperCase();
@@ -3069,7 +3167,7 @@
           drawFlow();
         }
       } else if (activeTab === "7dte") {
-        const build = { setups: renderSetups, magnets: renderMagnetMap, growth: renderNodeGrowth,
+        const build = { market: renderMarketScanner, setups: renderSetups, magnets: renderMagnetMap, growth: renderNodeGrowth,
                         conf7: () => renderScanner7dte("conf"), top7: () => renderScanner7dte("top"), manual: renderScanManual };
         box.innerHTML = secOrder("scanners").map(k => secBlock("scanners", k, build[k]())).join("");
       } else if (activeTab === "ghost") {
@@ -3080,6 +3178,8 @@
         box.innerHTML = renderClaude();
       } else if (activeTab === "scores") {
         box.innerHTML = renderScores();
+      } else if (activeTab === "lists") {
+        box.innerHTML = renderLists();
       } else {
         const w = weeklyData(weeklyTicker) || {};
         // Drop expiries that have already passed (New York date), e.g. Friday's column over the weekend.
@@ -3421,7 +3521,7 @@
     function z40Tickers() {
       const z = liveData?.zero40;
       if (!z) return ["SPY", "QQQ", "SPX", "NVDA", "TSLA", "AAPL", "SMH", "MSFT"];
-      return z40List === "MINE" ? (z.mine || []).filter(t => z.blocks?.[t]) : (z.order || []);
+      return [...new Set([...lsCur().t.filter(t => z.blocks?.[t]), ...(z.order || [])])];
     }
     const kFmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "K" : String(n || 0);
     // Bot v2 sends blocks[sym] = {exps: [block per expiry, nearest first], multi, has0}; v1 sent one block.
@@ -3483,8 +3583,7 @@
       const read = `GEX stacking ${lo === hi ? lo : lo + "–" + hi} ${side}, mostly ${kind}${later ? `, ${later} of them building on later expiries only (rolling out)` : ""}. Strongest: ${lead.k} ×${lead.n}.`
         + (above && !below ? " A wall building over spot pins while it grows; a close through the nearest one turns it into a ladder." : below && !above ? " A floor building under spot holds while it grows; losing the nearest one opens the air below." : "");
       const sc = z?.score?.by || {}, f = (l, c) => c && c.n ? `${l} ${c.hit}/${c.n} vs ${c.base}/${c.n}` : `${l} —`;
-      return `<div class="mx-box">${head}${hdr}${rows}<div class="mx-read"><b>Read:</b> ${read}</div>
-        <div class="mx-score">vs mirror: ${f("×2", sc.MULTI2)} · ${f("×3+", sc.MULTI3)}</div></div>`;
+      return `<div class="mx-box">${head}${hdr}${rows}</div>${z40Play(multi, exps, comb, spot, sc)}`;
     }
     function z40Rows(b, tf, mode) {
       const n = b.k.length, lag = b.lag?.[tf], l10 = b.lag?.["10m"];
@@ -3523,6 +3622,69 @@
         return rows.filter(r => ks.has(r.k));
       }
       return rows;
+    }
+    // ---- THE PLAY (v3.52): the multi-expiry read as steps — what's happening, what it means, entry, targets,
+    // exit, what if it flips, track record. Levels come straight from the map: the nearest building strike under
+    // spot is the floor, over spot the ceiling; targets are the next big nodes (>= 25% of the king) past them.
+    function z40Play(multi, exps, comb, spot, sc) {
+      const sig = comb.k.filter((k, i) => Math.abs(comb.g[i] || 0) >= 0.25 * Math.max(...comb.g.map(Math.abs), 1)).sort((a, c) => a - c);
+      const below = multi.filter(m => m.k <= spot).map(m => m.k).sort((a, c) => c - a);
+      const above = multi.filter(m => m.k > spot).map(m => m.k).sort((a, c) => a - c);
+      const fl = below[0], ce = above[0], neg = (exps[0].gamma || "+") === "-";
+      const pc = v => `${v >= spot ? "+" : ""}${(100 * (v / spot - 1)).toFixed(1)}%`;
+      const nextUp = (from, n) => sig.filter(k => k > from).slice(0, n), nextDn = (from, n) => sig.filter(k => k < from).reverse().slice(0, n);
+      const later = exps.slice(1, 3).map(e => new Date(e.exp + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }) + " " + e.exp.slice(5)).join(" or ");
+      const sym = z40Ticker, st = (n, l, body, cls = "") => `<div class="pl-st ${cls}"><span class="n">${n}</span><span class="l">${l}</span><span>${body}</span></div>`;
+      const tgt = ks => ks.length ? ks.map((k, i) => `<span class="g">T${i + 1} ${k}</span> (${pc(k)})`).join(" · ") + (ks.length > 1 ? ". Take some at T1." : "") : "no big node in range: trail it";
+      const tgtR = ks => ks.length ? ks.map(k => `<span class="r">${k}</span>`).join(", then ") : "the next node down";
+      const rec = `×2 builds ${sc.MULTI2?.n ? `${sc.MULTI2.hit}/${sc.MULTI2.n} reached vs ${sc.MULTI2.base}/${sc.MULTI2.n} for the mirror strike` : "collecting"} · ×3+ ${sc.MULTI3?.n ? `${sc.MULTI3.hit}/${sc.MULTI3.n} vs ${sc.MULTI3.base}/${sc.MULTI3.n}` : "collecting"}`;
+      let steps;
+      const g = neg ? `${sym} is <b>−γ</b>: once price moves, it tends to run.` : `${sym} is <b>+γ</b>: moves get damped, so expect slower follow-through (smaller size).`;
+      if (fl != null && ce == null) {
+        const t = nextUp(Math.max(spot, fl), 2);
+        steps = st(1, "WHAT'S HAPPENING", `Dealers are stacking <b>support under price</b>: ${below.length} strike${below.length > 1 ? "s" : ""} from ${Math.min(...below)} to ${fl} growing on several expiries. Nothing is building above.`)
+          + st(2, "WHAT IT MEANS", `A <b>floor at ${fl}</b>. While it keeps growing, dips into it tend to get bought. ${g}`)
+          + st(3, "ENTRY", `<b>Calls</b> while ${sym} <b>holds above ${fl}</b> for 10 minutes.${t[0] ? ` Contract: ${sym} <b>${t[0]}C</b>${later ? `, ${later}` : ""}.` : ""}`)
+          + st(4, "TARGETS", tgt(t)) + st(5, "EXIT / STOP", `A 10-min close <b>below ${fl}</b> = the floor failed. Get out.`)
+          + st("↻", "IF IT FLIPS", `Floor lost → <b>puts</b> toward ${tgtR(below.slice(1, 3).length ? below.slice(1, 3) : nextDn(fl, 2))}.`, "alt");
+      } else if (ce != null && fl == null) {
+        const t = nextDn(Math.min(spot, ce), 2);
+        steps = st(1, "WHAT'S HAPPENING", `Dealers are stacking <b>resistance over price</b>: ${above.length} strike${above.length > 1 ? "s" : ""} from ${ce} to ${Math.max(...above)} growing on several expiries. Nothing is building below.`)
+          + st(2, "WHAT IT MEANS", `A <b>ceiling at ${ce}</b>. While it keeps growing, rallies into it tend to get sold. ${g}`)
+          + st(3, "ENTRY", `<b>Puts</b> while ${sym} <b>stays below ${ce}</b> for 10 minutes.${t[0] ? ` Contract: ${sym} <b>${t[0]}P</b>${later ? `, ${later}` : ""}.` : ""}`)
+          + st(4, "TARGETS", tgt(t)) + st(5, "EXIT / STOP", `A 10-min close <b>above ${ce}</b> = the ceiling broke. Get out.`)
+          + st("↻", "IF IT FLIPS", `Ceiling broken → <b>calls</b> toward ${(above.slice(1, 3).length ? above.slice(1, 3) : nextUp(ce, 2)).map(k => `<span class="g">${k}</span>`).join(", then ") || "the next node up"}.`, "alt");
+      } else {
+        const up = nextUp(ce, 2), dn = nextDn(fl, 2);
+        steps = st(1, "WHAT'S HAPPENING", `Building on <b>both sides</b>: a floor at <b>${fl}</b> and a ceiling at <b>${ce}</b>, price in between.`)
+          + st(2, "WHAT IT MEANS", `A <b>range</b>. Inside it there's no edge for a long option; wait for a break. ${g}`)
+          + st(3, "ENTRY", `<b>Calls</b> on a 10-min hold <b>above ${ce}</b>, or <b>puts</b> on a 10-min close <b>below ${fl}</b>. Nothing in between.`)
+          + st(4, "TARGETS", `Up: ${tgt(up)}<br>Down: ${dn.length ? dn.map((k, i) => `<span class="r">T${i + 1} ${k}</span> (${pc(k)})`).join(" · ") : "next node down"}`)
+          + st(5, "EXIT / STOP", `Back inside ${fl}–${ce} = the break failed. Get out.`);
+      }
+      return `<div class="pl"><div class="pl-h">THE PLAY · STEP BY STEP<span>long calls/puts only</span></div>${steps}${st("✓", "TRACK RECORD", rec)}</div>`;
+    }
+    // HOT MOVERS for the active list only (bottom of GHOST › 0DTE 40). The market-wide scan lives on SCANNERS.
+    function z40ListMovers(z) {
+      const L = lsCur().t.filter(t => z.blocks?.[t]);
+      if (!L.length) return "";
+      const pool = z40MoverPool(z);
+      const hot = L.flatMap(s => pool[s] || []).sort((a, c) => c.sc - a.sc).slice(0, 8);
+      const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
+      const tag = h => h.mv === "NEW" ? `<span class="new">NEW</span>` : h.mv === "RE" ? `<span class="re">RE</span>` : `<span class="u">▲${h.mv}</span>`;
+      return `<div class="section-head">🔥 HOT MOVERS · ${esc(lsCur().name)}<span class="sub">${z40Tf} · your tickers only</span></div>
+        <div class="g-tfs" style="grid-template-columns:repeat(3,1fr)">${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>
+        ${hot.map(h => `<div class="lm-row" onclick="setZ40('ticker','${h.sym}')"><b>${h.sym}</b><span class="k">${h.r.k} <small class="${h.r.d >= 0 ? "c" : "p"}">${h.r.d >= 0 ? "C" : "P"}</small></span>${tag(h)}<span class="nr">№${h.r.rank}</span><span class="mo">${z40Money(h.val)} · ${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}%${h.both ? " ◆" : ""}</span></div>`).join("") || `<div class="empty-msg">No climbers on your list yet for ${z40Tf}.</div>`}`;
+    }
+    // 🌐 MARKET SCANNER (SCANNERS tab): the 0DTE 40 top-by-OI hot movers. Tap a row to open it on GHOST › 0DTE 40.
+    function z40Go(sym) { z40On = true; savePref("gexvex_ghost_sub", "Z40"); z40Ticker = sym; savePref("gexvex_z40_ticker", sym); setTab("ghost"); }
+    function renderMarketScanner() {
+      const z = liveData?.zero40;
+      const head = `<div class="section-head">🌐 MARKET SCANNER · TOP ${(z?.order || []).length || 40} BY OI<span class="sub">${z40Tf} · ${z40MvMode}${z?.updated_at ? " · " + z.updated_at : ""}</span></div>`;
+      if (!z || !z.blocks) return head + `<div class="empty-msg">Starts when the bot runs during market hours.</div>`;
+      const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
+      return head + `<div class="g-tfs" style="grid-template-columns:repeat(4,1fr) 6px repeat(3,1fr);border-bottom:0">${Z40_TFS.map(t => btn(t === z40Tf, `setZ40('tf','${t}')`, t)).join("")}<span></span>${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>`
+        + z40Movers(z).replace(/setZ40\('ticker','([A-Z.]+)'\)/g, "z40Go('$1')") + `<div class="g-foot">Market-wide: the 40 tickers with the most open interest today plus your lists. Tap any row to open it on GHOST › 0DTE 40.</div>`;
     }
     // HOT MOVERS (0DTE 40), built like GHOST 25's: top 5 per group, up to 2 nodes per ticker, award cards,
     // C/P side + size + distance + rank trail on each row, RE re-entries, purple far strikes, ◆ = on both the GEX and VEX top 10.
@@ -3725,14 +3887,11 @@
       const z = liveData?.zero40;
       if (!z || !z.blocks) return `<div class="empty-msg">The 0DTE 40 chart starts when the updated bot runs during market hours (Unusual Whales, every 2 min).</div>`;
       const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
-      if (!z.blocks[z40Ticker]) z40Ticker = (z.order || [])[0];
+      if (!z.blocks[z40Ticker]) z40Ticker = lsCur().t.find(t => z.blocks[t]) || (z.order || [])[0];
       const tb = z.blocks[z40Ticker], exps = z40Exps(tb);
       const b = z40Blk(z40Ticker);
-      const movers = `<div class="section-head">⚡ 0DTE 40 · HOT MOVERS <span style="font-size:9px;color:var(--muted);font-weight:600">· ${z40Tf} · ${z40MvMode}${z.updated_at ? " · " + z.updated_at : ""}</span></div>
-        <div class="g-modes" style="grid-template-columns:1fr 1fr">${btn(z40List === "TOP", "setZ40('list','TOP')", `TOP ${(z.order || []).length} BY OI`)}${btn(z40List === "MINE", "setZ40('list','MINE')", "★MY LIST")}</div>
-        <div class="g-tfs" style="grid-template-columns:repeat(4,1fr) 6px repeat(3,1fr);border-bottom:0">${Z40_TFS.map(t => btn(t === z40Tf, `setZ40('tf','${t}')`, t)).join("")}<span></span>${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>
-        ${z40Movers(z)}`;
-      if (!b) return movers + `<div class="empty-msg">No tickers yet.</div>`;
+      // (the market-wide hot movers moved to SCANNERS › MARKET SCANNER; this tab keeps the list movers at the bottom)
+      if (!b) return `<div class="empty-msg">No tickers yet.</div>`;
       const wd = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
       const dteOf = e => e.dte ?? (e.lab === "0DTE" ? 0 : null);
       const expLab = b.exp === "ALL" ? `ALL ${exps.length} EXPIRIES COMBINED` : dteOf(b) === 0 ? "0DTE TODAY"
@@ -3752,7 +3911,7 @@
       const no1 = rows[0];
       const sc = z.score || {};
       const far = ghostBands(z40Ticker, b.spot)[1];
-      return movers + `
+      return `
         <div class="section-head">🏆 0DTE 40 · ${z40Ticker} · ${expLab}</div>
         <div class="g-tfs" style="display:flex;flex-wrap:nowrap;gap:4px">${expChips}</div>
         <div class="g-modes">${["GEX", "VEX", "OI"].map(m => btn(m === z40Mode, `setZ40('mode','${m}')`, m)).join("")}</div>
@@ -3772,7 +3931,7 @@
             + (r && r.n ? ` · RAMP ${r.touched}/${r.n} vs ${r.mirror}/${r.n}, held ${r.held}` : "")
             + (sc.today ? ` · ${sc.today} open today` : "");
         })()}</div>
-        ${multiBox}`;  // multi-expiry panel sits at the very bottom of the page (Jardey, 12-02)
+        ${multiBox}${z40ListMovers(z)}`;  // multi-expiry panel, then the list's hot movers, at the bottom (Jardey, 12-02)
     }
     function renderGhost() {
       const g25 = secShown("ghostsub", "g25"), z40 = secShown("ghostsub", "z40");
@@ -4040,7 +4199,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["scores", "SCORES"], ["claude", "CLAUDE"]];
+      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["scores", "SCORES"], ["lists", "LISTS"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
@@ -4067,7 +4226,7 @@
     applySettings();
     if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
       const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
-      if (["0dte", "7dte", "weekly", "ghost", "scores", "claude"].includes(t0) && t0 !== activeTab) setTab(t0);
+      if (["0dte", "7dte", "weekly", "ghost", "scores", "lists"].includes(t0) && t0 !== activeTab) setTab(t0);
     }
     renderPills();
     captureServerLink();
