@@ -799,7 +799,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.67";
+    const APP_VERSION = "v3.68";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2010,6 +2010,9 @@
       if (Math.abs(n) >= 1e4) return (n / 1e3).toFixed(1) + "K";
       return n.toLocaleString("en-US");
     }
+    // SPX stays on the back end and the heatmaps; it is kept out of every scanner list (12-05).
+    const isSpx = r => /^SPXW?$/.test(String(r?.symbol ?? r?.sym ?? r?.ticker ?? r ?? "").toUpperCase());
+    const noSpx = a => (Array.isArray(a) ? a : []).filter(r => !isSpx(r));
     function fmtContract(r, withSym = true) {
       const t = r.type === "call" ? "C" : "P";
       const exp = (r.expiry || "").slice(5).replace("-", "/");
@@ -2049,7 +2052,7 @@
 
     function renderFlowBig(fl) {
       const f = flowFilters.big;
-      const all = Array.isArray(fl.big_opening) ? fl.big_opening : [];
+      const all = noSpx(fl.big_opening);
       const rows = all.filter(r => passesBig(r, f));
       const controls = `<div class="flow-controls">
           ${flowInput("big", "minPrem", "Min prem $", "50000", 90)}
@@ -2100,7 +2103,7 @@
 
     function renderFlowAccum(fl) {
       const f = flowFilters.accum;
-      const all = Array.isArray(fl.accumulation) ? fl.accumulation : [];
+      const all = noSpx(fl.accumulation);
       const rows = all.filter(r => r.days >= f.minDays && (f.minAsk <= 0 || (r.ask_pct !== null && r.ask_pct !== undefined && r.ask_pct >= f.minAsk)));
       const sess = Array.isArray(fl.accumulation_sessions) ? fl.accumulation_sessions : [];
       const controls = `<div class="flow-controls">${flowInput("accum", "minDays", "Days in a row ≥", "1", 50)}${flowInput("accum", "minAsk", "Ask % ≥", "5", 50)}
@@ -2127,7 +2130,7 @@
 
     function renderFlowIvx(fl) {
       const f = flowFilters.ivx;
-      const all = Array.isArray(fl.iv_inflation) ? fl.iv_inflation : [];
+      const all = noSpx(fl.iv_inflation);
       const rows = all.filter(r => r.iv_x !== null && r.iv_x !== undefined
         && (!f.min || r.iv_x >= f.min) && (!f.max || r.iv_x <= f.max)
         && (f.side === "all" || r.type === f.side) && (f.sym === "ALL" || r.symbol === f.sym))
@@ -2135,7 +2138,7 @@
       const chip = (key, val, label) => `<button class="flow-chip ${f[key] === val ? 'on' : ''}" onclick="setFlowFilter('ivx','${key}','${val}')">${label}</button>`;
       const controls = `<div class="flow-controls">${flowInput("ivx", "min", "Min ×", "0.1", 50)}${flowInput("ivx", "max", "Max ×", "0.1", 50)}
           ${chip("side", "all", "Calls + puts")}${chip("side", "call", "Calls")}${chip("side", "put", "Puts")}
-          ${chip("sym", "ALL", "All")}${(fl.symbols || TICKERS).map(s => chip("sym", s, s)).join("")}
+          ${chip("sym", "ALL", "All")}${noSpx(fl.symbols || TICKERS).map(s => chip("sym", s, s)).join("")}
           <button class="flow-chip" onclick="resetFlowFilters('ivx')">Reset</button></div>`;
       const base = fl.iv_baselines || {};
       const baseLine = Object.keys(base).filter(s => base[s]?.call || base[s]?.put)
@@ -2170,7 +2173,7 @@
 
     function renderFlowCluster(fl) {
       const f = flowFilters.cluster;
-      const all = Array.isArray(fl.clustered) ? fl.clustered : [];
+      const all = noSpx(fl.clustered);
       const rows = all.filter(r => passesCluster(r, f));
       const controls = `<div class="flow-controls">
           ${flowInput("cluster", "minPrints", "Prints ≥", "1", 45)}
@@ -2204,7 +2207,7 @@
     function renderFlowWhales(fl) {
       const f = flowFilters.whales;
       const wh = fl.whales || {};
-      const all = Array.isArray(wh.rows) ? wh.rows : [];
+      const all = noSpx(wh.rows);
       const OPEN = ["new", "still in", "trimming"];
       const rows = f.show === "open" ? all.filter(w => OPEN.includes(w.status)) : all;
       const s = wh.summary || {};
@@ -3967,7 +3970,7 @@
     }
     // HOT MOVERS for the active list only (bottom of GHOST › 0DTE 40). The market-wide scan lives on SCANNERS.
     function z40ListMovers(z) {
-      const L = lsCur().t.filter(t => z.blocks?.[t]);
+      const L = lsCur().t.filter(t => z.blocks?.[t] && !isSpx(t));
       if (!L.length) return "";
       const pool = z40MoverPool(z);
       const hot = L.flatMap(s => pool[s] || []).sort((a, c) => c.sc - a.sc).slice(0, 8);
