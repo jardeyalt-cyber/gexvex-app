@@ -502,7 +502,7 @@
     .dp-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); } .dp-row .rk { font-weight: 800; color: #fff; text-align: right; }
     .dp-row .k { display: flex; flex-direction: column; line-height: 1.05; font-weight: 800; color: #fff; } .dp-row .k small { font-size: 8.5px; color: var(--muted); font-weight: 400; }
     .vd.wt { background: #a16207; color: #fff7d6; }
-    /* v3.66 MARKET SCANNER: one row per ticker, GHOST-style score bar, move pill, call/put tilt */
+    /* v3.67 MARKET SCANNER: one row per ticker, GHOST-style score bar, move pill, call/put tilt */
     .sc2-tilt { padding: 7px 10px 6px; border-bottom: 1px solid #111827; }
     .sc2-tilt .lb { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 700; margin-bottom: 4px; }
     .sc2-tilt .lb .c { color: #4ade80; } .sc2-tilt .lb .p { color: #f87171; } .sc2-tilt .lb .m { color: #e2e8f0; }
@@ -799,7 +799,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.66";
+    const APP_VERSION = "v3.67";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -924,7 +924,7 @@
       ghost: ["chart", "tonight", "notes", "run", "score", "movers"],
     };
     const SEC_NEW_FIRST = {};   // panels added later that should open at the top on phones with a saved order
-    // v3.66: the GHOST 25 chart leads its own tab; move it ahead of TONIGHT once on phones whose saved order has TONIGHT first
+    // v3.67: the GHOST 25 chart leads its own tab; move it ahead of TONIGHT once on phones whose saved order has TONIGHT first
     try { if (pref("gexvex_ghost_chart_first", "0") !== "1") { const o = JSON.parse(pref("gexvex_order_ghost", "[]")); const a = o.indexOf("chart"), b = o.indexOf("tonight"); if (a > b && b >= 0) { o.splice(a, 1); o.splice(b, 0, "chart"); savePref("gexvex_order_ghost", JSON.stringify(o)); } savePref("gexvex_ghost_chart_first", "1"); } } catch (e) {}
     function secOrder(tab) {
       const known = SECTIONS[tab];
@@ -1023,7 +1023,7 @@
       const hm = et.getHours() * 60 + et.getMinutes(), mktOpen = et.getDay() > 0 && et.getDay() < 6 && hm >= 570 && hm < 975;
       if (ts > 0 && !mktOpen && !lastError) {
         const when = new Date(ts * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
-        label = `CLOSED · ${when}`;  // v3.66: no red STALE alarm while the market is shut
+        label = `CLOSED · ${when}`;  // v3.67: no red STALE alarm while the market is shut
       } else if (ts > 0) {
         const age = Math.max(0, Math.floor(Date.now() / 1000 - ts));
         if (age > (Number(SET.staleMin) * 60 || STALE_AFTER_SEC)) {
@@ -1104,7 +1104,7 @@
 
     function heatCellStyle(val, minNeg, maxPos, king = false, greek = "gex") {
       if (king && greek === "vex") return "background-color:#22d3ee;color:#000000;font-weight:800;";
-      if (king && Number(val) < 0) return "background-color:#a855f7;color:#ffffff;font-weight:800;box-shadow:inset 0 0 0 2px #e9d5ff;";  // −γ king: bright purple (v3.66)
+      if (king && Number(val) < 0) return "background-color:#a855f7;color:#ffffff;font-weight:800;box-shadow:inset 0 0 0 2px #e9d5ff;";  // −γ king: bright purple (v3.67)
       if (king) return "background-color:#fde725;color:#000000;font-weight:800;";
       const n = Number(val) || 0;
       let x = 0.45;
@@ -1141,7 +1141,7 @@
       el.innerHTML = `<span class="lsel" onclick="lsMenu(event)">📋 ${esc(lsCur().name)} ▾</span>`
         + (pills.length ? pills.map(x => `<button class="pill ${x === cur ? 'active' : ''}" onclick="setTicker('${x}')">${x}</button>`).join("")
           : `<span style="font-size:9.5px;color:var(--muted);white-space:nowrap">none of ${esc(lsCur().name)} is on this tab · <a style="color:#facc15" onclick="setTab('lists')">edit lists</a></span>`);
-      // keep the picked ticker in view on the scrolling bar (v3.66)
+      // keep the picked ticker in view on the scrolling bar (v3.67)
       const on = el.querySelector(".pill.active");
       if (on && (on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth || on.offsetLeft < el.scrollLeft)) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
     }
@@ -2987,7 +2987,7 @@
       const why = neg ? (flip == null ? "−γ, no flip" : spot > flip ? "−γ above flip" : "−γ below flip") : "+γ";
       const lo = Math.floor(spot), hi = lo + 1;
       const f = x => x == null ? "—" : Number(x).toFixed(2).replace(/\.00$/, "");
-      return `<div class="vix-chip ${bear ? "bear" : "bull"}"><div class="vc-top"><b>VIX ${f(spot)}</b><span>${v.label || "≤7DTE"} map · ${why}</span>`
+      return `<div class="vix-chip ${bear ? "bear" : "bull"}"><div class="vc-top"><b>VIX ${f(spot)}</b><span>${v.label && v.label !== "0DTE" ? v.label : "0DTE"} map · ${why}</span>`
         + `<span class="vc-lean">${bear ? "vol expansion risk · SPY lean ▼" : "vol crush odds · SPY lean ▲"}</span></div>`
         + `<div class="vc-lv">flip ${f(flip)} · call wall ${f(v.call_wall)} · put wall ${f(v.put_wall)} · Ripster ${lo}/${hi}</div>`
         + vixNodeChanges(v) + `</div>`;
@@ -3353,10 +3353,10 @@
       return `<div class="sess-banner">No 0DTE session right now · maps show the next expiry${exp ? ` (${exp})` : ""} · flow shows the last session</div>`;
     }
 
-    // The map pane title follows the expiry the bot actually sent (≤7DTE when there is no 0DTE).
+    // The map is always one expiry (v3.67): today's 0DTE, or with no 0DTE today the next expiry (bot label e.g. "MON 12-07").
     function mapPaneLabel() {
       const t = (liveData?.zero_dte?.tickers || {})[TICKERS.includes(zeroView) ? zeroView : "SPY"] || {};
-      return t.label && t.label !== "0DTE" ? `${t.label} MAP` : PANE_LABEL.map;
+      return t.label && t.label !== "0DTE" ? `0DTE MAP · NEXT ${t.label}` : PANE_LABEL.map;
     }
 
     function renderView() {
@@ -3439,7 +3439,7 @@
           return;
         }
 
-        // v3.66: colors scale per expiry column, so one giant node doesn't wash out the rest of the sheet
+        // v3.67: colors scale per expiry column, so one giant node doesn't wash out the rest of the sheet
         const nC = exps.length, val = (r, c) => Number(matrix?.[r]?.[c]?.v) || 0;
         const colMin = [], colMax = [], colAbs = [], colKing = [];
         for (let c = 0; c < nC; c++) {
@@ -3511,7 +3511,7 @@
                     <td>${k}${isSpot ? `<small class="mx-d"><span class="mx-spot">▶ ${Number(w.spot).toFixed(Number(w.spot) >= 1000 ? 0 : 2)}</span></small>` : `<small class="mx-d">${pctTxt(pctOf(k))}</small>`}</td>
                     ${exps.map((_, c) => {
                       const v = val(rIdx, c), king = colKing[c] === rIdx;
-                      const styleAttr = heatCellStyle(v, colMin[c], colMax[c], king, weeklyMode);  // spot row keeps its colors (v3.66)
+                      const styleAttr = heatCellStyle(v, colMin[c], colMax[c], king, weeklyMode);  // spot row keeps its colors (v3.67)
                       return `<td style="${styleAttr}">${cellTxt(v, c)}</td>`;
                     }).join("")}
                   </tr>`;
@@ -3528,7 +3528,7 @@
         }
       }
     }
-    // HEATMAP helpers (v3.66): the table scrolls with the page; a floating copy of its header follows the page
+    // HEATMAP helpers (v3.67): the table scrolls with the page; a floating copy of its header follows the page
     // and the table's sideways scroll; tap a KING (or the biggest-node card) to jump to that row.
     function wkHeadBottom() { const h = document.querySelector("header"); return h ? h.getBoundingClientRect().bottom : 0; }
     function wkSyncFloat() {
