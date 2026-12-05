@@ -98,7 +98,27 @@
     th:first-child, td:first-child { text-align: left; padding-left: 10px; }
     /* The weekly matrix scrolls inside its own box (both ways), so the expiry header and the
        strike column stay pinned. A sticky header inside a horizontal scroller can't follow the page. */
-    .matrix-scroll.matrix-box { overflow: auto; max-height: calc(100vh - 215px); max-height: calc(100dvh - 215px); overscroll-behavior: contain; }
+    .matrix-scroll.matrix-box { overflow-x: auto; overflow-y: visible; overscroll-behavior-x: contain; }
+    .mx-wrap { position: relative; }
+    .mx-fade { position: absolute; top: 0; right: 0; bottom: 0; width: 26px; pointer-events: none; background: linear-gradient(90deg, rgba(5,7,10,0), rgba(5,7,10,.85)); transition: opacity .2s; }
+    .mx-float { position: fixed; left: 0; right: 0; z-index: 28; overflow: hidden; display: none; background: var(--panel); box-shadow: 0 3px 8px rgba(0,0,0,.6); }
+    .mx-float .matrix-table th { position: static; } .mx-float .matrix-table th:first-child { position: sticky; left: 0; z-index: 2; }
+    .mx-hint { display: flex; justify-content: space-between; padding: 3px 10px; font-size: 9.5px; color: var(--muted); font-weight: 700; }
+    .mx-hint #mxArrow { color: var(--yellow); }
+    .mx-key { display: flex; flex-wrap: wrap; gap: 3px 10px; padding: 5px 10px 2px; font-size: 9px; color: var(--muted); }
+    .mx-key i { display: inline-block; width: 10px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
+    .mx-key i.kg { background: #fde725; } .mx-key i.kn { background: #1f2937; box-shadow: inset 0 0 0 1.5px #fde725; }
+    .matrix-table th.mx-eh { line-height: 1.15; } .matrix-table th.mx-eh span { display: block; font-size: 8.5px; color: var(--muted); }
+    .mx-tg { display: block; font-style: normal; font-size: 8.5px; font-weight: 800; border-radius: 2px; text-align: center; margin-bottom: 1px; }
+    .mx-tg.z { background: #facc15; color: #000; } .mx-tg.o { background: #7c3aed; color: #fff; }
+    .matrix-table tr.mx-tot th { font-size: 9.5px; line-height: 1.15; background: #0b1220; border-bottom: 1px solid #334155; }
+    .matrix-table tr.mx-tot th.pos { color: #4ade80; } .matrix-table tr.mx-tot th.neg { color: #f87171; } .matrix-table tr.mx-tot th small { display: block; color: #94a3b8; font-size: 9px; }
+    .matrix-table tr.mx-king th small { display: block; }
+    .mx-dot { opacity: .45; }
+    .mx-pos { color: #4ade80; } .mx-neg { color: #f87171; }
+    .summary-bar .stat small { font-size: 9px; color: #94a3b8; font-weight: 400; }
+    @keyframes mxFlash { 0%, 60% { outline: 2px solid #facc15; outline-offset: -2px; } 100% { outline-color: transparent; } }
+    tr.mx-flash td { animation: mxFlash 1.6s ease-out; }
     .matrix-table th {
       position: sticky; top: 0; z-index: 18; background: var(--panel);
     }
@@ -479,7 +499,7 @@
     .dp-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); } .dp-row .rk { font-weight: 800; color: #fff; text-align: right; }
     .dp-row .k { display: flex; flex-direction: column; line-height: 1.05; font-weight: 800; color: #fff; } .dp-row .k small { font-size: 8.5px; color: var(--muted); font-weight: 400; }
     .vd.wt { background: #a16207; color: #fff7d6; }
-    /* v3.63 MARKET SCANNER: one row per ticker, GHOST-style score bar, move pill, call/put tilt */
+    /* v3.64 MARKET SCANNER: one row per ticker, GHOST-style score bar, move pill, call/put tilt */
     .sc2-tilt { padding: 7px 10px 6px; border-bottom: 1px solid #111827; }
     .sc2-tilt .lb { display: flex; justify-content: space-between; font-size: 9.5px; font-weight: 700; margin-bottom: 4px; }
     .sc2-tilt .lb .c { color: #4ade80; } .sc2-tilt .lb .p { color: #f87171; } .sc2-tilt .lb .m { color: #e2e8f0; }
@@ -776,7 +796,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.63";
+    const APP_VERSION = "v3.64";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -901,7 +921,7 @@
       ghost: ["chart", "tonight", "notes", "run", "score", "movers"],
     };
     const SEC_NEW_FIRST = {};   // panels added later that should open at the top on phones with a saved order
-    // v3.63: the GHOST 25 chart leads its own tab; move it ahead of TONIGHT once on phones whose saved order has TONIGHT first
+    // v3.64: the GHOST 25 chart leads its own tab; move it ahead of TONIGHT once on phones whose saved order has TONIGHT first
     try { if (pref("gexvex_ghost_chart_first", "0") !== "1") { const o = JSON.parse(pref("gexvex_order_ghost", "[]")); const a = o.indexOf("chart"), b = o.indexOf("tonight"); if (a > b && b >= 0) { o.splice(a, 1); o.splice(b, 0, "chart"); savePref("gexvex_order_ghost", JSON.stringify(o)); } savePref("gexvex_ghost_chart_first", "1"); } } catch (e) {}
     function secOrder(tab) {
       const known = SECTIONS[tab];
@@ -1000,7 +1020,7 @@
       const hm = et.getHours() * 60 + et.getMinutes(), mktOpen = et.getDay() > 0 && et.getDay() < 6 && hm >= 570 && hm < 975;
       if (ts > 0 && !mktOpen && !lastError) {
         const when = new Date(ts * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
-        label = `CLOSED · ${when}`;  // v3.63: no red STALE alarm while the market is shut
+        label = `CLOSED · ${when}`;  // v3.64: no red STALE alarm while the market is shut
       } else if (ts > 0) {
         const age = Math.max(0, Math.floor(Date.now() / 1000 - ts));
         if (age > (Number(SET.staleMin) * 60 || STALE_AFTER_SEC)) {
@@ -1118,7 +1138,7 @@
       el.innerHTML = `<span class="lsel" onclick="lsMenu(event)">📋 ${esc(lsCur().name)} ▾</span>`
         + (pills.length ? pills.map(x => `<button class="pill ${x === cur ? 'active' : ''}" onclick="setTicker('${x}')">${x}</button>`).join("")
           : `<span style="font-size:9.5px;color:var(--muted);white-space:nowrap">none of ${esc(lsCur().name)} is on this tab · <a style="color:#facc15" onclick="setTab('lists')">edit lists</a></span>`);
-      // keep the picked ticker in view on the scrolling bar (v3.63)
+      // keep the picked ticker in view on the scrolling bar (v3.64)
       const on = el.querySelector(".pill.active");
       if (on && (on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth || on.offsetLeft < el.scrollLeft)) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
     }
@@ -3416,74 +3436,134 @@
           return;
         }
 
-        let minVal = 0, maxVal = 0;
-        matrix.forEach(row => {
-          if (!Array.isArray(row)) return;
-          row.forEach(cell => {
-            const v = Number(cell?.v) || 0;
-            if (v < minVal) minVal = v;
-            if (v > maxVal) maxVal = v;
-          });
-        });
-
+        // v3.64: colors scale per expiry column, so one giant node doesn't wash out the rest of the sheet
+        const nC = exps.length, val = (r, c) => Number(matrix?.[r]?.[c]?.v) || 0;
+        const colMin = [], colMax = [], colAbs = [], colKing = [];
+        for (let c = 0; c < nC; c++) {
+          let mn = 0, mx = 0, bi = -1, bv = 0;
+          strikes.forEach((_, r) => { const v = val(r, c); if (v < mn) mn = v; if (v > mx) mx = v; if (Math.abs(v) > bv) { bv = Math.abs(v); bi = r; } });
+          colMin.push(mn); colMax.push(mx); colAbs.push(bv); colKing.push(bi);
+        }
         let spotIdx = -1, minDiff = Infinity;
         strikes.forEach((k, idx) => {
           const diff = Math.abs(Number(k) - Number(w.spot));
           if (diff < minDiff) { minDiff = diff; spotIdx = idx; }
         });
-
-        // Keep the scroll position across refreshes and GEX ↔ VEX switches (v3.58); center on spot when the ticker changes.
+        const pctOf = k => (Number(k) / Number(w.spot) - 1) * 100, pctTxt = d => `${d >= 0 ? "+" : ""}${d.toFixed(1)}%`;
+        // summary: net across the sheet, the flip (GEX: where the strike-summed net crosses zero nearest spot), biggest node
+        const rowNet = strikes.map((_, r) => { let t = 0; for (let c = 0; c < nC; c++) t += val(r, c); return t; });
+        const net = rowNet.reduce((a, c) => a + c, 0);
+        let flip = null;
+        if (weeklyMode === "gex") {
+          const ord = strikes.map((k, r) => [Number(k), r]).sort((a, c) => a[0] - c[0]);
+          let cum = 0; const cs = ord.map(([k, r]) => { cum += rowNet[r]; return [k, cum]; });
+          let best = Infinity;
+          for (let i = 1; i < cs.length; i++) if ((cs[i - 1][1] < 0) !== (cs[i][1] < 0)) {
+            const [k0, v0] = cs[i - 1], [k1, v1] = cs[i], k = k0 + (k1 - k0) * (0 - v0) / ((v1 - v0) || 1);
+            if (Math.abs(k - w.spot) < best && Math.abs(k / w.spot - 1) <= 0.05) { best = Math.abs(k - w.spot); flip = k; }
+          }
+        }
+        let bigR = -1, bigC = -1, bigV = 0;
+        for (let c = 0; c < nC; c++) if (colAbs[c] > bigV) { bigV = colAbs[c]; bigC = c; bigR = colKing[c]; }
+        const big = (v, d) => { const a = Math.abs(v); return `${v < 0 ? "−" : "+"}$${a >= 1e9 ? (a / 1e9).toFixed(1) + "B" : a >= 1e6 ? Math.round(a / 1e6) + "M" : Math.round(a / 1e3) + "K"}`; };
+        // expiry headers: weekday, plus 0DTE (today) and OPEX (monthly, third Friday)
+        const wdOf = e => new Date(String(e).slice(0, 10) + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+        const isOpex = e => { const d = new Date(String(e).slice(0, 10) + "T12:00:00"); return d.getDay() === 5 && d.getDate() >= 15 && d.getDate() <= 21; };
+        const tag = e => String(e).slice(0, 10) === todayEt ? `<em class="mx-tg z">0DTE</em>` : isOpex(e) ? `<em class="mx-tg o">OPEX</em>` : "";
+        // cell text: no decimals from $10M up; anything under 1% of its column's biggest node is a dim dot
+        const cellTxt = (v, c) => {
+          const a = Math.abs(v), sg = v < 0 ? "−" : "";
+          if (!a || a < 0.01 * colAbs[c]) return `<span class="mx-dot">·</span>`;
+          return a >= 1e9 ? `${sg}$${(a / 1e9).toFixed(2)}B` : a >= 1e7 ? `${sg}$${Math.round(a / 1e6)}M` : a >= 1e6 ? `${sg}$${(a / 1e6).toFixed(1)}M`
+            : a >= 1e4 ? `${sg}$${Math.round(a / 1e3)}K` : a >= 1e3 ? `${sg}$${(a / 1e3).toFixed(1)}K` : `${sg}$${Math.round(a)}`;
+        };
         const wkKey = weeklyTicker;
         const oldBox = box.querySelector(".matrix-box");
-        const keep = oldBox && wkLastKey === wkKey ? { t: oldBox.scrollTop, l: oldBox.scrollLeft } : null;
+        const keepL = oldBox && wkLastKey === wkKey ? oldBox.scrollLeft : null, center = wkLastKey !== wkKey;
         wkLastKey = wkKey;
+        const thead = `<thead><tr><th>Strike</th>${exps.map(e => `<th class="mx-eh">${tag(e)}<span>${wdOf(e)}</span>${String(e).slice(5, 10)}</th>`).join("")}</tr>
+                <tr class="mx-king"><th>KING<small>tap ↓</small></th>${exps.map((_, c) => {
+                  const bi = colKing[c];
+                  if (bi < 0) return "<th>—</th>";
+                  const v = val(bi, c);
+                  return `<th onclick="wkJump(${bi})" style="cursor:pointer"><b class="${v < 0 ? "neg" : "pos"}">${v < 0 ? "☆" : "★"}${strikes[bi]}</b><small>${pctTxt(pctOf(strikes[bi]))}</small></th>`;
+                }).join("")}</tr>
+                <tr class="mx-tot"><th>NET</th>${exps.map((_, c) => { let t = 0; strikes.forEach((__, r) => t += val(r, c)); return `<th class="${t < 0 ? "neg" : "pos"}">${t < 0 ? "−γ" : "+γ"}<small>${big(t)}</small></th>`; }).join("")}</tr></thead>`;
         box.innerHTML = `
           ${toggleHeader}
           <div class="summary-bar">
-            <div class="stat"><span>${weeklyTicker} SPOT</span><strong>$${Number(w.spot || 0).toFixed(2)}</strong></div>
-            <div class="stat"><span>EXPIRIES</span><strong>${exps.length}</strong></div>
-            <div class="stat"><span>MODE</span><strong>${weeklyMode.toUpperCase()} MATRIX</strong></div>
+            <div class="stat"><span>NET ${weeklyMode === "vex" ? "VEX" : "γ"} · ${nC} EXP</span><strong class="${net < 0 ? "mx-neg" : "mx-pos"}">${weeklyMode === "vex" ? "" : net < 0 ? "−γ " : "+γ "}${big(net)}</strong></div>
+            <div class="stat"><span>${weeklyMode === "vex" ? "SPOT" : "FLIP"}</span><strong>${weeklyMode === "vex" ? "$" + Number(w.spot || 0).toFixed(2) : flip == null ? "none within 5%" : `${flip.toFixed(Number(w.spot) >= 1000 ? 0 : 1)} <small>${pctTxt(pctOf(flip))}</small>`}</strong></div>
+            <div class="stat" ${bigR >= 0 ? `onclick="wkJump(${bigR})" style="cursor:pointer"` : ""}><span>BIGGEST NODE ↓</span><strong>${bigR >= 0 ? `${strikes[bigR]} <small>${String(exps[bigC]).slice(5, 10)} · ${big(val(bigR, bigC))} · ${pctTxt(pctOf(strikes[bigR]))}</small>` : "—"}</strong></div>
           </div>
-          <div class="matrix-scroll matrix-box">
+          <div class="mx-key"><span><i style="background:rgb(${viridis(0.02).join(",")})"></i>big −γ</span><span><i style="background:rgb(${viridis(0.45).join(",")})"></i>small</span><span><i style="background:rgb(${viridis(0.9).join(",")})"></i>big +γ</span><span><i class="kg"></i>★ king</span><span><i class="kn"></i>☆ −γ king</span><span>· = under 1% of its column</span></div>
+          <div class="mx-hint"><span id="mxHint">${nC} expiries</span><span id="mxArrow">swipe →</span></div>
+          <div class="mx-wrap"><div class="matrix-scroll matrix-box" onscroll="wkScroll()">
             <table class="matrix-table">
-              <thead>
-                <tr>
-                  <th>Strike</th>
-                  ${exps.map(e => `<th>${String(e).slice(5)}</th>`).join("")}
-                </tr>
-                <tr class="mx-king"><th>KING</th>${exps.map((_, cIdx) => {
-                  let bi = -1, bv = 0;
-                  strikes.forEach((k, r) => { const v = Math.abs(Number(matrix?.[r]?.[cIdx]?.v) || 0); if (v > bv) { bv = v; bi = r; } });
-                  if (bi < 0) return "<th>—</th>";
-                  const v = Number(matrix[bi][cIdx].v), d = (Number(strikes[bi]) / Number(w.spot) - 1) * 100;
-                  return `<th><b class="${v < 0 ? "neg" : "pos"}">${v < 0 ? "☆" : "★"}${strikes[bi]}</b><small>${d >= 0 ? "+" : ""}${d.toFixed(1)}%</small></th>`;
-                }).join("")}</tr>
-              </thead>
+              ${thead}
               <tbody>
                 ${strikes.map((k, rIdx) => {
                   const isSpot = rIdx === spotIdx;
-                  return `<tr class="${isSpot ? 'spot-row' : ''}">
-                    <td>$${k}<small class="mx-d">${isSpot ? "spot" : (v => (v >= 0 ? "+" : "") + v.toFixed(1) + "%")((Number(k) / Number(w.spot) - 1) * 100)}</small></td>
-                    ${exps.map((_, cIdx) => {
-                      const cell = matrix?.[rIdx]?.[cIdx] || { v: 0, b: "" };
-                      const styleAttr = isSpot ? "" : heatCellStyle(cell.v, minVal, maxVal);
-                      return `<td style="${styleAttr}" class="${cell.b === '👑' ? 'king-cell' : ''}">${cell.b ? cell.b + ' ' : ''}${fmtUsd(cell.v)}</td>`;
+                  return `<tr id="wkr${rIdx}" class="${isSpot ? 'spot-row' : ''}">
+                    <td>${k}<small class="mx-d">${isSpot ? "spot" : pctTxt(pctOf(k))}</small></td>
+                    ${exps.map((_, c) => {
+                      const v = val(rIdx, c), king = colKing[c] === rIdx;
+                      const styleAttr = isSpot ? "" : heatCellStyle(v, colMin[c], colMax[c], king, weeklyMode);
+                      return `<td style="${styleAttr}">${cellTxt(v, c)}</td>`;
                     }).join("")}
                   </tr>`;
                 }).join("")}
               </tbody>
             </table>
-          </div>` + pageManual("hman", "HEATMAP USER MANUAL", hmanOpen, "hmanToggle", MAN_HEAT);
+          </div><div class="mx-fade"></div></div>
+          <div class="mx-float" id="mxFloat"><table class="matrix-table">${thead}</table></div>` + pageManual("hman", "HEATMAP USER MANUAL", hmanOpen, "hmanToggle", MAN_HEAT);
         const mb = box.querySelector(".matrix-box");
         if (mb) {
-          if (keep) { mb.scrollTop = keep.t; mb.scrollLeft = keep.l; }
-          else {
-            const row = mb.querySelector("tr.spot-row");
-            if (row) mb.scrollTop = Math.max(0, row.offsetTop - (mb.clientHeight - row.offsetHeight) / 2);
-          }
+          if (keepL != null) mb.scrollLeft = keepL;
+          wkSyncFloat(); wkScroll();
+          if (center) { const row = document.getElementById("wkr" + spotIdx); if (row) window.scrollTo(0, Math.max(0, row.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2)); }
         }
       }
     }
+    // HEATMAP helpers (v3.64): the table scrolls with the page; a floating copy of its header follows the page
+    // and the table's sideways scroll; tap a KING (or the biggest-node card) to jump to that row.
+    function wkHeadBottom() { const h = document.querySelector("header"); return h ? h.getBoundingClientRect().bottom : 0; }
+    function wkSyncFloat() {
+      const mb = document.querySelector(".matrix-box"), fl = document.getElementById("mxFloat");
+      if (!mb || !fl) return;
+      const src = mb.querySelectorAll("thead th"), dst = fl.querySelectorAll("thead th");
+      src.forEach((th, i) => { if (dst[i]) { const w = th.getBoundingClientRect().width + "px"; dst[i].style.minWidth = w; dst[i].style.maxWidth = w; dst[i].style.width = w; } });
+      fl.querySelector("table").style.width = mb.querySelector("table").getBoundingClientRect().width + "px";
+      wkFloat();
+    }
+    function wkFloat() {
+      const mb = document.querySelector(".matrix-box"), fl = document.getElementById("mxFloat");
+      if (!mb || !fl) return;
+      const top = wkHeadBottom(), tb = mb.querySelector("table").getBoundingClientRect(), hh = mb.querySelector("thead").getBoundingClientRect().height;
+      const on = tb.top < top && tb.bottom > top + hh + 30;
+      fl.style.display = on ? "block" : "none";
+      fl.style.top = top + "px";
+      fl.scrollLeft = mb.scrollLeft;
+    }
+    function wkScroll() {
+      const mb = document.querySelector(".matrix-box"); if (!mb) return;
+      const fl = document.getElementById("mxFloat"); if (fl) fl.scrollLeft = mb.scrollLeft;
+      const ths = [...mb.querySelectorAll("thead tr:first-child th")].slice(1), first = mb.querySelector("thead th").getBoundingClientRect().width;
+      const vw = mb.clientWidth - first, colW = ths.length ? ths[0].getBoundingClientRect().width : 1;
+      const a = Math.floor(mb.scrollLeft / colW) + 1, b = Math.min(ths.length, Math.floor((mb.scrollLeft + vw) / colW + 0.05));
+      const end = mb.scrollLeft + mb.clientWidth >= mb.scrollWidth - 2, fits = mb.scrollWidth <= mb.clientWidth + 2;
+      const h = document.getElementById("mxHint"), ar = document.getElementById("mxArrow"), fd = document.querySelector(".mx-fade");
+      if (h) h.textContent = fits ? `${ths.length} expiries` : `expiries ${a}–${b} of ${ths.length}`;
+      if (ar) ar.textContent = fits ? "" : end ? "← swipe" : "swipe →";
+      if (fd) fd.style.opacity = fits || end ? 0 : 1;
+    }
+    function wkJump(r) {
+      const row = document.getElementById("wkr" + r); if (!row) return;
+      window.scrollTo({ top: Math.max(0, row.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2), behavior: "smooth" });
+      row.classList.remove("mx-flash"); void row.offsetWidth; row.classList.add("mx-flash");
+    }
+    window.addEventListener("scroll", () => { if (activeTab === "weekly") wkFloat(); }, { passive: true });
+    window.addEventListener("resize", () => { if (activeTab === "weekly") wkSyncFloat(); });
 
     // ---------- GHOST tab: GHOST 25 OTM node chart (bot file gexvex_ghost.json, fetched only while this tab is open) ----------
     const GHOST_FILE = "gexvex_ghost.json";
