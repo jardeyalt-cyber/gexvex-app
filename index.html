@@ -176,6 +176,17 @@
     .dl-track em { position: absolute; top: -9px; transform: translateX(-50%); font-style: normal; font-size: 12px; line-height: 1; } .dl-track em.neg { color: #facc15; } .dl-track em.pos { color: #f87171; }
     .dl-track em small { position: absolute; top: 13px; left: 50%; transform: translateX(-50%); font-size: 7.5px; color: #94a3b8; white-space: nowrap; }
     .dl-note { font-size: 8.5px; color: #64748b; margin-top: 4px; }
+    .thx { margin: 6px 8px; border: 1px solid #334155; border-radius: 8px; background: #0b1220; padding: 8px 10px; }
+    .thx-h { display: flex; justify-content: space-between; align-items: center; font-size: 11px; } .thx-h b { color: #fff; letter-spacing: .5px; }
+    .thx-g { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; margin-top: 7px; background: #1e293b; border: 1px solid #1e293b; border-radius: 6px; overflow: hidden; }
+    .thx-g div { background: #0f172a; padding: 6px 8px; } .thx-g i { display: block; font-style: normal; font-size: 8.5px; color: #64748b; font-weight: 700; } .thx-g b { font-size: 12px; }
+    .thx-g .u { color: #4ade80; } .thx-g .d { color: #f87171; } .thx-g .y { color: #facc15; } .thx-nt { font-size: 11px; color: #cbd5e1; margin-top: 4px; }
+    .df-box.empty { height: 0 !important; min-height: 0 !important; overflow: hidden; }
+    #tickerPills { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+    .matrix-table tr.mx-king th { top: 22px; background: #0b1220; font-size: 9px; line-height: 1.2; border-bottom: 1px solid #334155; }
+    .matrix-table tr.mx-king th b { display: block; } .matrix-table tr.mx-king th b.pos { color: #facc15; } .matrix-table tr.mx-king th b.neg { color: #c084fc; }
+    .matrix-table tr.mx-king th small { color: #64748b; font-size: 8px; }
+    .matrix-table .mx-d { display: block; font-size: 7.5px; color: #64748b; line-height: 1; }
     tr.gap-row td { text-align: center; font-size: 9px; color: #64748b; padding: 3px 0; background: #0b1220; letter-spacing: .5px; }
     tr.em-edge td { border-top: 2px dashed rgba(167, 139, 250, 0.7); }
     tr.sig1-edge td { border-top: 2px dotted rgba(148, 163, 184, 0.6); }
@@ -734,7 +745,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.58";
+    const APP_VERSION = "v3.59";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -952,7 +963,12 @@
       const ts = Number(liveData?.server_ts);
       let label, stale = false, banner = "";
 
-      if (ts > 0) {
+      const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+      const hm = et.getHours() * 60 + et.getMinutes(), mktOpen = et.getDay() > 0 && et.getDay() < 6 && hm >= 570 && hm < 975;
+      if (ts > 0 && !mktOpen && !lastError) {
+        const when = new Date(ts * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
+        label = `CLOSED · ${when}`;  // v3.59: no red STALE alarm while the market is shut
+      } else if (ts > 0) {
         const age = Math.max(0, Math.floor(Date.now() / 1000 - ts));
         if (age > (Number(SET.staleMin) * 60 || STALE_AFTER_SEC)) {
           stale = true;
@@ -1069,6 +1085,9 @@
       el.innerHTML = `<span class="lsel" onclick="lsMenu(event)">📋 ${esc(lsCur().name)} ▾</span>`
         + (pills.length ? pills.map(x => `<button class="pill ${x === cur ? 'active' : ''}" onclick="setTicker('${x}')">${x}</button>`).join("")
           : `<span style="font-size:9.5px;color:var(--muted);white-space:nowrap">none of ${esc(lsCur().name)} is on this tab · <a style="color:#facc15" onclick="setTab('lists')">edit lists</a></span>`);
+      // keep the picked ticker in view on the scrolling bar (v3.59)
+      const on = el.querySelector(".pill.active");
+      if (on && (on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth || on.offsetLeft < el.scrollLeft)) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
     }
     // ---- Watchlist picker: order and stars saved per phone (gexvex_watchlist); each tab shows its own tickers ----
     const WL = { open: false, edit: false, q: "", list: [], cur: "" };
@@ -2476,6 +2495,7 @@
       const max = Math.max(1, ...rows.filter(r => !r.none).map(r => Math.abs(r.net)));
       const w = v => `${Math.max(v > 0 ? 2 : 0, v / max * 100).toFixed(1)}%`;
       const body = !net ? `<div class="note" style="color:var(--muted);font-size:9px">No flow data yet. It appears once the bot runs during market hours.</div>`
+        : rows.every(r => r.none) ? `<div class="note" style="color:var(--muted);font-size:10px;padding:4px 0">No 0DTE prints on any watchlist ticker this session.</div>`
         : `<div class="wl-axis"><span></span><span style="text-align:right">◀ net bearish</span><span>net bullish ▶</span><span style="text-align:right">net</span></div>`
           + rows.map(r => r.none
             ? `<div class="wl-row none"><span class="sym">${r.t}</span><span class="bear"></span><span class="bull"></span><span class="net" style="color:var(--muted);font-weight:400">no 0DTE</span></div>`
@@ -3004,7 +3024,7 @@
         `<button class="flow-chip ${dfView === k ? "on" : ""}" onclick="setDfView('${k}')">${l}</button>`).join("")}</div>`;
       if (dfView === "sides") return chips + sidesBlock(sym) + `<div class="df-sub" id="dfWatch">${renderWatchBars(sym)}</div>`;
       if (dfView !== "TODAY") return chips + nfBlock(sym, dfView) + `<div class="df-sub" id="dfWatch">${renderWatchBars(sym)}</div>`;
-      return chips + DF_KINDS.map(k => `<div class="df-sub"><div class="df-head" id="dfHead-${k}">${dfHeadHtml(sym, k, dfData(sym, k))}</div><div class="df-box" id="dfBox-${k}"></div></div>`).join("")
+      return chips + DF_KINDS.map(k => `<div class="df-sub"><div class="df-head" id="dfHead-${k}">${dfHeadHtml(sym, k, dfData(sym, k))}</div><div class="df-box ${dfData(sym, k).since === null ? "empty" : ""}" id="dfBox-${k}"></div></div>`).join("")
         + `<div class="df-sub" id="dfWatch">${renderWatchBars(sym)}</div>`;
     }
 
@@ -3259,6 +3279,15 @@
       }
     }
 
+    function thesisTop() {
+      const t = liveData?.zero_dte?.trinity || {}, th = t.thesis || {};
+      const n = v => v == null ? "—" : (+v).toLocaleString(undefined, { maximumFractionDigits: 2 });
+      if (!th.action || th.action === "NONE") return `<div class="thx none"><div class="thx-h"><b>TRINITY · SPX FIRST</b><span class="g-chip ng">NO TRADE</span></div><div class="thx-nt">Do nothing: ${t.veto ? "SPX vetoes it." : "the maps don't agree."}</div></div>`;
+      const up = th.direction === "up";
+      return `<div class="thx"><div class="thx-h"><b>TRINITY · SPX FIRST THESIS</b><span class="g-chip ${up ? "pg" : "ng"}">${t.grade} ${up ? "▲" : "▼"} ${t.agree}/3${t.grade === "B" ? " · ½ size" : ""}</span></div>
+        <div class="thx-g"><div><i>DIRECTION</i><b class="${up ? "u" : "d"}">${up ? "UP · long calls" : "DOWN · long puts"}</b></div><div><i>TRIGGER</i><b class="y">${th.trigger_txt || "—"}</b></div>
+        <div><i>DESTINATION</i><b class="u">${th.destination ? `${n(th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)` : "no node"}</b></div><div><i>INVALIDATION</i><b class="d">${th.invalidation ? `SPX ${up ? "loses" : "reclaims"} ${n(th.invalidation)}` : "—"}</b></div></div></div>`;
+    }
     // One line instead of "no 0DTE" in every pane (v3.58): weekends, holidays, tickers with no 0DTE today.
     function sessionBanner() {
       const t = liveData?.zero_dte?.tickers || {};
@@ -3288,7 +3317,7 @@
       if (activeTab === "0dte") {
         const mapHtml = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
         // v3.58: with VIX picked, VIX CRUSH leads the TERMINAL (above every pane).
-        const vixTop = sessionBanner() + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "");
+        const vixTop = sessionBanner() + (zeroView === "TRINITY" ? thesisTop() : "") + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "");
         if (!chartTicker) {
           box.innerHTML = vixTop + mapHtml + `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`;
         } else if (box.dataset.term === chartTicker && document.getElementById("zeroWrap") && document.getElementById("flowWrap")) {
@@ -3389,12 +3418,19 @@
                   <th>Strike</th>
                   ${exps.map(e => `<th>${String(e).slice(5)}</th>`).join("")}
                 </tr>
+                <tr class="mx-king"><th>KING</th>${exps.map((_, cIdx) => {
+                  let bi = -1, bv = 0;
+                  strikes.forEach((k, r) => { const v = Math.abs(Number(matrix?.[r]?.[cIdx]?.v) || 0); if (v > bv) { bv = v; bi = r; } });
+                  if (bi < 0) return "<th>—</th>";
+                  const v = Number(matrix[bi][cIdx].v), d = (Number(strikes[bi]) / Number(w.spot) - 1) * 100;
+                  return `<th><b class="${v < 0 ? "neg" : "pos"}">${v < 0 ? "☆" : "★"}${strikes[bi]}</b><small>${d >= 0 ? "+" : ""}${d.toFixed(1)}%</small></th>`;
+                }).join("")}</tr>
               </thead>
               <tbody>
                 ${strikes.map((k, rIdx) => {
                   const isSpot = rIdx === spotIdx;
                   return `<tr class="${isSpot ? 'spot-row' : ''}">
-                    <td>$${k}</td>
+                    <td>$${k}<small class="mx-d">${isSpot ? "spot" : (v => (v >= 0 ? "+" : "") + v.toFixed(1) + "%")((Number(k) / Number(w.spot) - 1) * 100)}</small></td>
                     ${exps.map((_, cIdx) => {
                       const cell = matrix?.[rIdx]?.[cIdx] || { v: 0, b: "" };
                       const styleAttr = isSpot ? "" : heatCellStyle(cell.v, minVal, maxVal);
