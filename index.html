@@ -818,6 +818,9 @@
     .dv-chart svg { display: block; width: 100%; height: auto; }
     .dv-ch { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 10px 0; font-size: 10px; color: #94a3b8; }
     .dv-ch b { color: #fff; font-size: 12.5px; }
+    .dv-pj { display: inline-block; margin-top: 3px; font-size: 10px; font-family: "Roboto Mono", monospace; padding: 1px 5px; border-radius: 4px; border: 1px dashed currentColor; }
+    .dv-bk, .dv-row .mid .dv-bk { color: #22d3ee; } .dv-cp, .dv-row .mid .dv-cp { color: #f59e0b; } .dv-ap, .dv-row .mid .dv-ap { color: #a78bfa; } .dv-nn, .dv-row .mid .dv-nn { color: #94a3b8; }
+    .dv-pjl { display: flex; flex-direction: column; gap: 2px; padding: 0 10px 6px; } .dv-pjl small { color: #94a3b8; font-size: 10px; }
     .dv-row { display: grid; grid-template-columns: 46px 1fr 92px; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #0d1320; cursor: pointer; }
     .dv-row.on { background: #0f172a; } .dv-row b { color: #fff; font-size: 12px; } .dv-row small { display: block; font-size: 8.5px; color: #94a3b8; }
     .dv-row .mid { font-size: 9.5px; color: #e2e8f0; line-height: 1.35; min-width: 0; } .dv-row .mid span { color: #94a3b8; }
@@ -1556,6 +1559,9 @@
         const c = dvs[sd]?.[cl], all = dvs[sd]?.all; if (c?.n && all) add(nm, "darvas", c.n, c[what], all[what], `vs all ${sd === "top" ? "top" : "bottom"} visits (n ${all.n})`);
       });
       if (dvs.break?.beyond?.n) add("Darvas breakout with a node → ½ box", "darvas", dvs.break.beyond.n, dvs.break.beyond.hit, dvs.break.all.hit, "vs all breakouts");
+      [["BACKED", "Darvas projection backed → step"], ["CAPPED", "Darvas projection capped → step"], ["AIR POCKET", "Darvas projection air pocket → step"]].forEach(([v, nm]) => {
+        const c = dvs.proj?.[v]; if (c?.n && dvs.proj.all) add(nm, "darvas", c.n, c.hit, dvs.proj.all.hit, `vs all projections (n ${dvs.proj.all.n})`);
+      });
       const rd = liveData?.ripster?.days?.score || {};
       [["day1", "Day 1 breakout → +1 ATR"], ["day2", "Day 2 continue → +1 ATR"], ["day3", "Day 3 dip buy → +1 ATR"]].forEach(([k, nm]) => {
         const c = rd[k]; if (c?.n && c.base?.hit != null) add(nm, "ripster", c.n, c.hit, c.base.hit, `vs whole board · avg ${rr(c.avg_r)}`);
@@ -4258,25 +4264,40 @@
         if (activeTab === "darvas") renderView();
       } catch (e) {}
     }
+    const DV_VERD = { "BACKED": ["#22d3ee", "dv-bk"], "CAPPED": ["#f59e0b", "dv-cp"], "AIR POCKET": ["#a78bfa", "dv-ap"], "NO NODES": ["#94a3b8", "dv-nn"] };
     function darvasSvg(ch) {
-      const n = ch.t.length, W = 360, H = 200, pad = 6, R = 40, step = (W - R) / n;
-      const lo0 = Math.min(...ch.l), hi0 = Math.max(...ch.h);
-      const lo = Math.min(lo0, ...ch.boxes.map(b => b[3]).filter(v => v > lo0 - (hi0 - lo0))), hi = Math.max(hi0, ...ch.boxes.map(b => b[2]).filter(v => v < hi0 + (hi0 - lo0)));
+      // candles + boxes only. Run boxes (a break leg / V-turn between boxes) are drawn thin and faint; the projected
+      // next step (ch.proj = [x0, x1, hi, lo, dir, verdict, mm]) is a dashed box to the right, coloured by its node verdict.
+      const pj = ch.proj, n = ch.t.length, span = Math.max(n, pj ? pj[1] : 0), W = 360, H = 200, pad = 6, R = 40, step = (W - R) / span;
+      const lo0 = Math.min(...ch.l), hi0 = Math.max(...ch.h), rg = hi0 - lo0;
+      const ext = [...ch.boxes.flatMap(b => [b[2], b[3]]), ...(pj ? [pj[2], pj[3], pj[6]] : [])].filter(v => v > lo0 - rg && v < hi0 + rg);
+      const lo = Math.min(lo0, ...ext), hi = Math.max(hi0, ...ext);
       const y = v => pad + (hi - v) / ((hi - lo) || 1) * (H - 2 * pad);
+      const lab = (v, col) => `<text x="${W - R + 3}" y="${(y(v) + 3).toFixed(1)}" fill="${col}" font-size="9" font-family="Roboto Mono,monospace">${v}</text>`;
       const box = ch.boxes.map((b, i) => {
-        const [s0, e0, top, bot, out, forming] = b, last = i === ch.boxes.length - 1;
+        const [s0, e0, top, bot, out, forming, run] = b, last = i === ch.boxes.length - 1;
         const col = forming ? "#64748b" : out === "up" ? "#22c55e" : out === "down" ? "#ef4444" : "#facc15";
-        return `<rect x="${(s0 * step).toFixed(1)}" y="${y(top).toFixed(1)}" width="${((e0 - s0) * step).toFixed(1)}" height="${Math.max(1, y(bot) - y(top)).toFixed(1)}" fill="${col}" fill-opacity="${last ? 0.12 : 0.07}" stroke="${col}" stroke-width="${last ? 1.4 : 1}"${forming ? ' stroke-dasharray="4 3"' : ""}/>`
-          + (last ? `<text x="${W - R + 3}" y="${(y(top) + 3).toFixed(1)}" fill="${col}" font-size="9" font-family="Roboto Mono,monospace">${top}</text><text x="${W - R + 3}" y="${(y(bot) + 3).toFixed(1)}" fill="${col}" font-size="9" font-family="Roboto Mono,monospace">${bot}</text>` : "");
+        const op = run ? 0.025 : last ? 0.12 : 0.07, sw = run ? 0.6 : last ? 1.4 : 1;
+        return `<rect x="${(s0 * step).toFixed(1)}" y="${y(top).toFixed(1)}" width="${((e0 - s0) * step).toFixed(1)}" height="${Math.max(1, y(bot) - y(top)).toFixed(1)}" fill="${col}" fill-opacity="${op}" stroke="${col}" stroke-opacity="${run ? 0.45 : 1}" stroke-width="${sw}"${forming ? ' stroke-dasharray="4 3"' : ""}/>`
+          + (last && !pj ? lab(top, col) + lab(bot, col) : "");
       }).join("");
+      let proj = "";
+      if (pj) {
+        const [x0, x1, phi, plo, dir, verd, mm] = pj, col = (DV_VERD[verd] || DV_VERD["NO NODES"])[0];
+        const far = dir === "up" ? phi : plo, edge = dir === "up" ? plo : phi;
+        proj = `<rect x="${(x0 * step).toFixed(1)}" y="${y(phi).toFixed(1)}" width="${((x1 - x0) * step).toFixed(1)}" height="${Math.max(1, y(plo) - y(phi)).toFixed(1)}" fill="${col}" fill-opacity="0.06" stroke="${col}" stroke-width="1.2" stroke-dasharray="5 3"/>`
+          + (Math.abs(mm - far) > 1e-6 ? `<line x1="${(x0 * step).toFixed(1)}" x2="${(x1 * step).toFixed(1)}" y1="${y(mm).toFixed(1)}" y2="${y(mm).toFixed(1)}" stroke="${col}" stroke-width="0.8" stroke-dasharray="1 3"/>` : "")
+          + lab(far, col) + lab(edge, "#94a3b8");
+      }
       const cw = Math.max(1.5, step * 0.62);
       const candles = ch.t.map((_, i) => {
         const up = ch.c[i] >= ch.o[i], col = up ? "#22c55e" : "#ef4444", x = (i + 0.5) * step;
         const yt = y(Math.max(ch.o[i], ch.c[i])), yb = y(Math.min(ch.o[i], ch.c[i]));
         return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(ch.h[i]).toFixed(1)}" y2="${y(ch.l[i]).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(x - cw / 2).toFixed(1)}" y="${yt.toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(1, yb - yt).toFixed(1)}" fill="${col}"/>`;
       }).join("");
-      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${box}${candles}</svg>`;
+      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${box}${proj}${candles}</svg>`;
     }
+    const dvProj = (p, long) => p ? `<span class="dv-pj ${(DV_VERD[p.verdict] || DV_VERD["NO NODES"])[1]}">NEXT STEP ${p.dir === "up" ? "↑" : "↓"} ${p.dir === "up" ? `${p.lo}–${p.hi}` : `${p.hi}–${p.lo}`} · ${p.verdict}${p.target ? ` ${p.target}` : ""}${long ? ` · ${p.steps} steps · MM ${p.mm}` : ""}</span>` : "";
     function renderDarvas() {
       fetchDarvas();
       const D = liveData?.darvas, tfLab = dvTf === "4h" ? "4H" : "DAILY";
@@ -4291,21 +4312,23 @@
       const ch = sel && dvData?.tickers?.[sel.sym]?.[dvTf];
       const x = sel ? sel[dvTf] : null;
       const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>`
+        + (x.proj ? `<div class="dv-pjl">${dvProj(x.proj, true)}<small>${x.proj.why || ""}</small></div>` : "")
         + (ch && ch.t?.length ? `<div class="dv-chart">${darvasSvg(ch)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
       const other = dvTf === "4h" ? "1d" : "4h";
       const row = r => {
         const a = r[dvTf], o = r[other], pos = a.pos != null ? Math.max(0, Math.min(1, a.pos)) : null;
         return `<div class="dv-row ${r === sel ? "on" : ""}" onclick="setDv('sel','${r.sym}')"><span><b>${r.sym}</b><small>${r.spot != null ? (+r.spot).toFixed(2) : ""}</small></span>
-          <span class="mid">${a.why || ""}${pos != null ? `<div class="dv-pos"><i style="left:calc(${(pos * 100).toFixed(0)}% - 1px)"></i></div>` : "<br>"}<span>${a.bot ? `${a.bot}–${a.top}` : ""}${a.since ? ` · since ${a.since}` : ""}${o ? ` · ${other === "4h" ? "4H" : "daily"} ${o.state}` : ""}</span></span>
+          <span class="mid">${a.why || ""}${pos != null ? `<div class="dv-pos"><i style="left:calc(${(pos * 100).toFixed(0)}% - 1px)"></i></div>` : "<br>"}<span>${a.bot ? `${a.bot}–${a.top}` : ""}${a.since ? ` · since ${a.since}` : ""}${o ? ` · ${other === "4h" ? "4H" : "daily"} ${o.state}` : ""}</span>${dvProj(a.proj)}</span>
           <span class="rp-st ${DV_CLS[a.state] || "sk"}">${a.state}</span></div>`;
       };
       const sc = D.score || {}, p = v => v == null ? "—" : v + "%";
       const t = sc.top || {}, b = sc.bot || {}, br = sc.break || {};
       const parts = [t.wall ? `top +γ wall reverted ${p(t.wall.revert)} vs ${p(t.all.revert)} of all top visits (n ${t.wall.n})` : "",
         b.wall ? `bottom wall ${p(b.wall.revert)} vs ${p(b.all.revert)} (n ${b.wall.n})` : "",
-        br.beyond ? `breakouts with a node past the edge ran ½ box ${p(br.beyond.hit)} vs ${p(br.all.hit)} (n ${br.beyond.n})` : ""].filter(Boolean);
+        br.beyond ? `breakouts with a node past the edge ran ½ box ${p(br.beyond.hit)} vs ${p(br.all.hit)} (n ${br.beyond.n})` : "",
+        sc.proj?.BACKED ? `backed projections reached the step ${p(sc.proj.BACKED.hit)} vs ${p(sc.proj.all.hit)} of all (n ${sc.proj.BACKED.n})` : ""].filter(Boolean);
       return head + old + loading + tfs + chart + rows.map(row).join("")
-        + `<div class="g-foot">${parts.length ? "Scorecard: " + parts.join(" · ") + ". " : ""}Boxes: a high the next 3 bars don't beat sets the top, the lowest low after it that 3 bars don't undercut sets the bottom (mirrored after a breakdown); a close through an edge starts the next box. REVERT = a +γ wall sits on the edge price is testing; WATCH = a node sits past the edge with no wall (or −γ on it); BREAKOUT/BREAKDOWN = closed through in the last 2 bars. Nodes = every listed expiry summed. 4H = 9:30–13:30 and 13:30–16:00. Every edge visit and breakout is graded after the close.</div>`;
+        + `<div class="g-foot">${parts.length ? "Scorecard: " + parts.join(" · ") + ". " : ""}Boxes: a high the next 3 bars don't beat sets the top, the lowest low after it that 3 bars don't undercut sets the bottom (mirrored after a breakdown); a close through an edge starts the next box. Faint boxes = the run between boxes (a breakout leg or a V-turn). NEXT STEP (dashed) = after 2+ breaks the same way: the edge + the median step height, dotted line = measured move (edge + the box height); BACKED = a node building inside it since the open (the target), CAPPED = a +γ wall right past the edge, AIR POCKET = net −γ across it. REVERT = a +γ wall sits on the edge price is testing; WATCH = a node sits past the edge with no wall (or −γ on it); BREAKOUT/BREAKDOWN = closed through in the last 2 bars. Nodes = every listed expiry summed. 4H = 9:30–13:30 and 13:30–16:00. Every edge visit and breakout is graded after the close.</div>`;
     }
     // HOT MOVERS for the active list only (bottom of GHOST › 0DTE 40). The market-wide scan lives on SCANNERS.
     function z40ListMovers(z) {
