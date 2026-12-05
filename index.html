@@ -462,6 +462,9 @@
     nav button.active { color: var(--yellow); }
     nav button.active::before { content: ""; position: absolute; top: -1px; left: 22%; right: 22%; height: 2px; background: var(--yellow); border-radius: 0 0 2px 2px; }
     .sc-hdr, .sc-row { display: grid; grid-template-columns: 17px 128px 1fr 40px; gap: 5px; align-items: center; padding: 0 10px; white-space: nowrap; }
+    .dg-bell { margin-right: 3px; font-size: 9px; } .dg-bell.pv { opacity: .5; }
+    .dg-strip { display: flex; flex-wrap: wrap; gap: 3px 12px; align-items: center; margin: 6px 10px; padding: 6px 10px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; font-size: 8.5px; color: #94a3b8; }
+    .dg-strip b { color: #fbbf24; letter-spacing: .5px; }
     .sc-hdr { font-size: 8.5px; color: var(--muted); font-weight: 700; height: 16px; }
     .sc-row { height: 30px; border-bottom: 1px solid #0d1320; font-size: 9.5px; }
     .sc-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); }
@@ -879,7 +882,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.75";
+    const APP_VERSION = "v3.76";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1605,6 +1608,7 @@
       const WHY = { chop: "inside 34/50", disagree: "clouds disagree", "1h_against": "1h against", no_room: "past ATR room", rr_low: "R:R under 1", no_node: "no node" };
       Object.entries(tst.shadow?.by?.why || {}).forEach(([k, s]) => s.n &&
         s.bn && add(`TREND filter · ${WHY[k] || k}`, "trend", s.n, 100 - pc(s.hit, s.n), 100 - pc(s.b_hit, s.bn), `skipped trades hit ${pc(s.hit, s.n)}% vs random ${pc(s.b_hit, s.bn)}% · avg ${rr(s.avg_r)} if taken`));
+      (liveData?.discord?.rows || []).forEach(r => add(r.name, r.grp, r.n, r.hit, r.base, "vs every marked whale"));
       const sig = tri.signal_score || {}, fired = sig.fired || {};
       (sig.rows || []).filter(r => r.win === "60m" && r.tn).forEach(r =>
         add(`${r.signal.replace(/_/g, " ")} → level 60m`, "signals", r.tn, r.touch, r.base,
@@ -1623,14 +1627,18 @@
       const most = [...rows].sort((a, b) => b.n - a.n)[0];
       const worst = [...rows].filter(r => r.n >= 10).sort((a, b) => a.lift - b.lift)[0];
       const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-      const fils = ["ALL", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "MARTIS", "SIGNALS"]
+      const dg = liveData?.discord || null, live = new Set(Object.values(dg?.names || {}));
+      const provN = new Set((dg?.provisional || []).map(i => dg.names?.[i]));
+      const fils = ["ALL", "DISCORD", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "MARTIS", "SIGNALS", "WHALES"]
         .map(f => `<button class="${scoresFil === f ? "on" : ""}" onclick="setScoresFil('${f}')">${f}</button>`).join("");
       if (scoresFil === "DARVAS") scoresFil = "MARTIS";  // the tab was renamed (v3.74)
-      const shown = rows.filter(r => scoresFil === "ALL" || r.label === scoresFil || r.grp.toUpperCase() === scoresFil);
+      const shown = rows.filter(r => scoresFil === "ALL" || (scoresFil === "DISCORD" ? live.has(r.name) : r.label === scoresFil || r.grp.toUpperCase() === scoresFil));
+      const bell = r => live.has(r.name) ? `<b class="dg-bell ${provN.has(r.name) ? "pv" : ""}" title="${provN.has(r.name) ? "Provisional: alerts on Discord until 3 rows are KEEP" : "Alerts on Discord"}">🔔</b>` : "";
+      const dgStrip = !dg ? "" : `<div class="dg-strip"><b>🔔 DISCORD</b><span>${dg.keep} KEEP row${dg.keep === 1 ? "" : "s"} live${dg.warmup ? ` + ${dg.provisional.length} provisional (warm-up until 3 are KEEP)` : ""}</span><span>${dg.sent} sent · ${dg.muted} muted today</span></div>`;
       const row = (r, i) => {
         const w = Math.min(Math.abs(r.lift), 25) / 25 * 50;
         const bar = `<span class="lift"><u></u><i style="${r.lift >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${r.lift >= 0 ? "#22c55e" : "#f87171"}"></i><em>${r.lift > 0 ? "+" : ""}${r.lift}</em><s>${r.hit}% vs ${r.base}%${r.note ? " · " + r.note : ""}</s></span>`;
-        return `<div class="sc-row ${i === 0 && r.lift > 0 ? "one" : ""}"><span class="rk">${i + 1}</span><span class="nm">${r.name}<small>${r.grp} · n ${r.n.toLocaleString()}</small></span>${bar}<span class="vd ${r.label === "KEEP" ? "go" : r.label === "CUT" ? "cut" : "sk"}">${r.label}</span></div>`;
+        return `<div class="sc-row ${i === 0 && r.lift > 0 ? "one" : ""}"><span class="rk">${i + 1}</span><span class="nm"><span>${bell(r)}${r.name}</span><small>${r.grp} · n ${r.n.toLocaleString()}</small></span>${bar}<span class="vd ${r.label === "KEEP" ? "go" : r.label === "CUT" ? "cut" : "sk"}">${r.label}</span></div>`;
       };
       // today's MARTIS alerts (graded after the close into the rows above)
       const al = liveData?.darvas?.alerts || [];
@@ -1639,12 +1647,12 @@
           || `<div class="empty-msg">No MARTIS alerts yet today. Darvas breakouts, steps and node-backed edges, and pattern breaks and edges, show here as they fire.</div>`);
       const tri = liveData?.zero_dte?.trinity?.scorecard || {};
       const nt = tri.none_move != null ? `TRINITY NO TRADE stretches: SPX moved ${tri.none_move}% an hour vs ${tri.graded_move}% when graded. ` : "";
-      return head + `<div class="g-sub"><span class="g-chip pg">${cnt("KEEP")} KEEP</span><span class="g-chip fl">${cnt("WATCH")} WATCH</span><span class="g-chip ng">${cnt("CUT")} CUT</span><span>${rows.length} signals</span></div>`
+      return head + dgStrip + `<div class="g-sub"><span class="g-chip pg">${cnt("KEEP")} KEEP</span><span class="g-chip fl">${cnt("WATCH")} WATCH</span><span class="g-chip ng">${cnt("CUT")} CUT</span><span>${rows.length} signals</span></div>`
         + `<div class="g-aw">${card("gold", "BEST EDGE · №1", best.name.replace(/ →.*$/, ""), `${best.lift > 0 ? "+" : ""}${best.lift} pts · n ${best.n}`)}${card("hot", "MOST DATA", most.name.replace(/ →.*$/, ""), `n ${most.n.toLocaleString()} · ${most.lift > 0 ? "+" : ""}${most.lift} pts`)}${card("deb", "WEAKEST", worst ? worst.name.replace(/ →.*$/, "") : "—", worst ? `${worst.lift > 0 ? "+" : ""}${worst.lift} pts · n ${worst.n}` : "needs n ≥ 10")}</div>`
         + `<div class="g-fil">${fils}</div>`
         + `<div class="sc-hdr"><span>#</span><span>SIGNAL</span><span>LIFT vs BASELINE (pts)</span><span>LABEL</span></div>`
         + (shown.map(row).join("") || `<div class="empty-msg">Nothing in this filter.</div>`)
-        + mtFeed + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. RIPSTER = gap plays from the RIPSTER tab, from Dec 7: a triggered play hitting T1 before its stop vs how often T1 traded at all on that kind of gap day. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers. SIGNALS = every Signal History event, graded on whether price reaches its level within 60 min vs how often price travels that far that way from any time that day; repeats within 30 min count once.</div>`;
+        + mtFeed + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. 🔔 = this row's alerts go to Discord: only KEEP rows fire (until 3 rows are KEEP, rows with n 10+ and a positive lift fire as provisional), and each Discord alert shows its row's record. Rows move on and off Discord on their own as the numbers change. WHALES = marked whales by status, hitting +50% at any point vs every marked whale. RIPSTER = gap plays from the RIPSTER tab, from Dec 7: a triggered play hitting T1 before its stop vs how often T1 traded at all on that kind of gap day. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers. SIGNALS = every Signal History event, graded on whether price reaches its level within 60 min vs how often price travels that far that way from any time that day; repeats within 30 min count once.</div>`;
     }
     function trinityPanel(t) {
       if (!t || !t.env) return "";
