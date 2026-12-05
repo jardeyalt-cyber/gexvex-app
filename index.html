@@ -942,7 +942,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.81";
+    const APP_VERSION = "v3.82";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1082,7 +1082,7 @@
     const SEC_NAMES = {
       terminal: { structure: "Structure", trend: "Ripster command center", flow: "Flow", map: "0DTE map", conf: "Confluence", heat: "Weekly heatmap", scan: "Market scanner", manual: "User manual" },
       scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
-      ghost: { tonight: "Ghost board · γ + target + dampener", chart: "Ghost chart", more: "Notes · movers · run · scorecard" },
+      ghost: { tonight: "Ghost board · every ticker's №1 node", chart: "Ghost chart", more: "Notes · movers · run · scorecard" },
       ghostsub: { g25: "GHOST 25 · all expiry", z40: "⚡ 0DTE 40" },
     };
     function setPanel(tab, key, on) {
@@ -3850,7 +3850,8 @@
     const GHOST_MODES = [["ALL", "COMBINED"], ["GEX", "GEX"], ["VEX", "VEX"]];
     let ghostTicker = pref("gexvex_ghost_ticker", "SPY");
     let ghostTf = pref("gexvex_ghost_tf", "WEEK");
-    let ghostFilter = pref("gexvex_ghost_filter", "ALL");
+    let ghostFilter = pref("gexvex_ghost_filter", "RR");
+    if (!pref("gexvex_ghost_rr_v1", "")) { ghostFilter = "RR"; savePref("gexvex_ghost_filter", "RR"); savePref("gexvex_ghost_rr_v1", "1"); }  // v3.82: best R:R first by default
     let ghostAll = false, ghostShowHidden = false;
     // 2-year Unusual Whales backfill (ghost_bt.py): touch within 2 weeks, found on 2024-25, checked on 2026.
     // Per list: [2026 hit %, 2026 base %, 2026 n, 2024-25 lift points]. Backfill charts rank by closing size.
@@ -3899,6 +3900,7 @@
     }
     function ghostFilterRows(rows, sym, spot) {
       const [n, m] = ghostBands(sym, spot);
+      if (ghostFilter === "RR") return [...rows].sort((a, b) => (b.rr ?? 0) - (a.rr ?? 0) || a.rank - b.rank);  // all 25, best reward:risk first
       return rows.filter(r => {
         const a = Math.abs(r.d);
         if (ghostFilter === "NEAR") return a <= n;
@@ -3959,7 +3961,7 @@
       const tfBtns = GHOST_TFS.map(tf => `<button class="${tf === ghostTf ? "on" : ""}" onclick="setGhost('tf','${tf}')">${tf}</button>`).join("");
       const [nB, mB, fB] = ghostBands(sym, spot);
       const lab = v => sym === "SPY" ? `$${Math.round(v)}` : `${(100 * v / spot).toFixed(1)}%`;
-      const fils = [["ALL", `ALL ±${lab(fB)}`], ["NEAR", `NEAR ±${lab(nB)}`], ["MID", `MID ${lab(nB)}–${lab(mB)}`], ["FAR", `FAR ${lab(mB)}+`], ["FLIP", "FLIP SIDE"], ["CALLS", "CALLS"], ["PUTS", "PUTS"]]
+      const fils = [["RR", "BEST R:R"], ["ALL", `BY SCORE ±${lab(fB)}`], ["NEAR", `NEAR ±${lab(nB)}`], ["MID", `MID ${lab(nB)}–${lab(mB)}`], ["FAR", `FAR ${lab(mB)}+`], ["FLIP", "FLIP SIDE"], ["CALLS", "CALLS"], ["PUTS", "PUTS"]]
         .map(([k, l]) => `<button class="${ghostFilter === k ? "on" : ""}" onclick="setGhost('filter','${k}')">${l}</button>`).join("");
       // Each award card is one of the backfilled events: its grade (2026 hit vs same-distance base, this list)
       // says whether that event has beaten chance. Green = lift >= 5 pts; grey = about a coin flip.
@@ -3981,7 +3983,7 @@
       const hid = he ? `<div class="g-hid">hidden example: <b>${he.k}</b> (${gMoney(he.d)}) ${gPct(he.g)} ${ghostTf}, ignored: ${(he.flags || []).map(f => GHOST_RULE[f] || f).join(", ")}. Growth this close to spot is mostly price drifting toward the strike.${he.s !== null && he.s !== undefined ? ` Its Ghost Score would be ${he.s}.` : ""}</div>` : "";
       const notReady = t.ready ? "" : `<div class="g-foot">The ${ghostTf} comparison needs an earlier snapshot, so rows are ranked by size for now. 15m/1h/TODAY fill in during the first session, 1D after one close, 5D after five, WEEK after the first full week, MONTH after about 21 sessions.</div>`;
       const modeBtns = GHOST_MODES.map(([m, l]) => `<button class="${m === ghostMode ? "on" : ""}" onclick="setGhost('mode','${m}')">${l}</button>`).join("");
-      return `<div class="section-head">🏆 GHOST 25 · OTM NODE CHART${ghostMode === "ALL" ? "" : ` · ${ghostMode} LIST`}</div>
+      return `<div class="section-head">🏆 GHOST 25 · ${sym} · TOP 25 NODES, ALL EXPIRIES${ghostMode === "ALL" ? "" : ` · ${ghostMode} LIST`}</div>
         <div class="g-modes">${modeBtns}</div>
         <div class="g-tfs">${tfBtns}</div>
         <div class="g-sub"><span class="g-chip ${g.gamma === "+" ? "pg" : "ng"}">${g.gamma}γ</span>${g.flip ? `<span class="g-chip fl">flip ${g.flip} ${spot >= g.flip ? "▼" : "▲"}</span>` : ""}<span>spot ${spot} · king ${g.king} · ${ghostData.updated_at || ""}</span></div>
@@ -4007,10 +4009,10 @@
     }
     function renderTonight() {
       const tn = ghostData?.tonight;
-      const head = `<div class="section-head">🎯 GHOST BOARD · γ + TARGET + DAMPENER</div>`;
+      const head = `<div class="section-head">🎯 GHOST BOARD · EVERY TICKER'S №1 NODE</div>`;
       if (!tn?.rows?.length) return head + `<div class="empty-msg">The board fills with the bot's next GHOST run (every 15 min in market hours).</div>`;
       const VR = { GO: 0, WATCH: 1, SKIP: 2 };
-      const rows = tn.rows.filter(r => !isSpx(r.sym)).map(r => ({ r, p: tbPlay(r) })).sort((a, b) => VR[a.p.k] - VR[b.p.k] || (a.p.k === "GO" ? (b.r.rr ?? 0) - (a.r.rr ?? 0) : 0) || b.r.score - a.r.score);
+      const rows = tn.rows.filter(r => !isSpx(r.sym)).map(r => ({ r, p: tbPlay(r) })).sort((a, b) => VR[a.p.k] - VR[b.p.k] || (b.r.rr ?? b.r.tgt?.rr ?? -1) - (a.r.rr ?? a.r.tgt?.rr ?? -1) || b.r.score - a.r.score);
       const money = v => `${v >= 0 ? "+" : "−"}$${Math.abs(v) >= 1e9 ? (Math.abs(v) / 1e9).toFixed(1) + "B" : (Math.abs(v) / 1e6).toFixed(0) + "M"}`;
       const n = k => rows.filter(x => x.p.k === k).length;
       const fk = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
@@ -4029,7 +4031,7 @@
         <div class="tb-hdr"><span>#</span><span>γ</span><span>TICKER</span><span>№1 NODE TARGET · R:R · ◆ DAMPENER · FLIP</span><span>PLAY</span></div>
         ${shown.map(row).join("")}
         ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
-        <div class="g-foot">GO = −γ (moves run) + the GHOST №1 node at R:R 2+ with no dampener ◆ between price and it. A dampener in the way caps the R:R at the dampener. Tap a row for its chart. ${scLine}</div>`;
+        <div class="g-foot">One row per ticker: its GHOST 25 №1 node (the chart below shows all 25 for the ticker you tap). Best R:R first within each play. GO = −γ (moves run) + that №1 node at R:R 2+ with no dampener ◆ between price and it. A dampener in the way caps the R:R at the dampener. Tap a row for its chart. ${scLine}</div>`;
     }
     // MORE (v3.81): node notes, hot movers, chart run and the scorecard behind one chip row, one open at a time.
     let ghostMore = pref("gexvex_ghost_more", "");
