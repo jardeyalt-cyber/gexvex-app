@@ -856,13 +856,13 @@
     <button id="tab-weekly" onclick="setTab('weekly')" aria-label="HEATMAP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.5 0 1.7.8 2.8 2 3 0-3.4-.5-6 1-9z"/></svg><span>HEATMAP</span></button>
     <button id="tab-ghost" onclick="setTab('ghost')" aria-label="GHOST"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8z"/><circle cx="9.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".8" fill="currentColor"/></svg><span>GHOST</span></button>
     <button id="tab-ripster" onclick="setTab('ripster')" aria-label="RIPSTER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M12.5 12.5l-2 3h3l-2 3"/></svg><span>RIPSTER</span></button>
-    <button id="tab-darvas" onclick="setTab('darvas')" aria-label="DARVAS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="6" height="6"/><rect x="9" y="9" width="6" height="5"/><rect x="15" y="4" width="6" height="5"/></svg><span>DARVAS</span></button>
+    <button id="tab-darvas" onclick="setTab('darvas')" aria-label="MARTIS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="6" height="6"/><rect x="9" y="9" width="6" height="5"/><rect x="15" y="4" width="6" height="5"/></svg><span>MARTIS</span></button>
     <button id="tab-scores" onclick="setTab('scores')" aria-label="SCORES"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>SCORES</span></button>
     <button id="tab-lists" onclick="setTab('lists')" aria-label="LISTS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg><span>LISTS</span></button>
   </nav>
 
   <script>
-    const APP_VERSION = "v3.73";
+    const APP_VERSION = "v3.74";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1556,15 +1556,15 @@
       const dvs = liveData?.darvas?.score || {};
       [["top", "wall", "Darvas top +γ wall → revert", "revert"], ["bot", "wall", "Darvas bottom +γ wall → revert", "revert"],
        ["top", "beyond", "Darvas node past top → breakout", "break"], ["bot", "beyond", "Darvas node past bottom → breakdown", "break"]].forEach(([sd, cl, nm, what]) => {
-        const c = dvs[sd]?.[cl], all = dvs[sd]?.all; if (c?.n && all) add(nm, "darvas", c.n, c[what], all[what], `vs all ${sd === "top" ? "top" : "bottom"} visits (n ${all.n})`);
+        const c = dvs[sd]?.[cl], all = dvs[sd]?.all; if (c?.n && all) add(nm, "martis", c.n, c[what], all[what], `vs all ${sd === "top" ? "top" : "bottom"} visits (n ${all.n})`);
       });
-      if (dvs.break?.beyond?.n) add("Darvas breakout with a node → ½ box", "darvas", dvs.break.beyond.n, dvs.break.beyond.hit, dvs.break.all.hit, "vs all breakouts");
+      if (dvs.break?.beyond?.n) add("Darvas breakout with a node → ½ box", "martis", dvs.break.beyond.n, dvs.break.beyond.hit, dvs.break.all.hit, "vs all breakouts");
       const mts = dvs.martis || {};
-      if (mts.edge?.wall?.n) add("Martis edge +γ wall → revert", "darvas", mts.edge.wall.n, mts.edge.wall.revert, mts.edge.all.revert, `vs all edge visits (n ${mts.edge.all.n})`);
-      if (mts.edge?.beyond?.n) add("Martis node past edge → break", "darvas", mts.edge.beyond.n, mts.edge.beyond.break, mts.edge.all.break, `vs all edge visits (n ${mts.edge.all.n})`);
-      if (mts.break?.BACKED?.n) add("Martis break backed → target", "darvas", mts.break.BACKED.n, mts.break.BACKED.target, mts.break.all.target, `vs all breaks (n ${mts.break.all.n})`);
+      if (mts.edge?.wall?.n) add("Martis edge +γ wall → revert", "martis", mts.edge.wall.n, mts.edge.wall.revert, mts.edge.all.revert, `vs all edge visits (n ${mts.edge.all.n})`);
+      if (mts.edge?.beyond?.n) add("Martis node past edge → break", "martis", mts.edge.beyond.n, mts.edge.beyond.break, mts.edge.all.break, `vs all edge visits (n ${mts.edge.all.n})`);
+      if (mts.break?.BACKED?.n) add("Martis break backed → target", "martis", mts.break.BACKED.n, mts.break.BACKED.target, mts.break.all.target, `vs all breaks (n ${mts.break.all.n})`);
       [["BACKED", "Darvas projection backed → step"], ["CAPPED", "Darvas projection capped → step"], ["AIR POCKET", "Darvas projection air pocket → step"]].forEach(([v, nm]) => {
-        const c = dvs.proj?.[v]; if (c?.n && dvs.proj.all) add(nm, "darvas", c.n, c.hit, dvs.proj.all.hit, `vs all projections (n ${dvs.proj.all.n})`);
+        const c = dvs.proj?.[v]; if (c?.n && dvs.proj.all) add(nm, "martis", c.n, c.hit, dvs.proj.all.hit, `vs all projections (n ${dvs.proj.all.n})`);
       });
       const rd = liveData?.ripster?.days?.score || {};
       [["day1", "Day 1 breakout → +1 ATR"], ["day2", "Day 2 continue → +1 ATR"], ["day3", "Day 3 dip buy → +1 ATR"]].forEach(([k, nm]) => {
@@ -1598,8 +1598,9 @@
       const most = [...rows].sort((a, b) => b.n - a.n)[0];
       const worst = [...rows].filter(r => r.n >= 10).sort((a, b) => a.lift - b.lift)[0];
       const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-      const fils = ["ALL", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "DARVAS", "SIGNALS"]
+      const fils = ["ALL", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "MARTIS", "SIGNALS"]
         .map(f => `<button class="${scoresFil === f ? "on" : ""}" onclick="setScoresFil('${f}')">${f}</button>`).join("");
+      if (scoresFil === "DARVAS") scoresFil = "MARTIS";  // the tab was renamed (v3.74)
       const shown = rows.filter(r => scoresFil === "ALL" || r.label === scoresFil || r.grp.toUpperCase() === scoresFil);
       const row = (r, i) => {
         const w = Math.min(Math.abs(r.lift), 25) / 25 * 50;
@@ -4309,7 +4310,7 @@
       "AT TOP", "AT BOTTOM", "FORMING", "TARGET HIT", "FAILED", "PLAYED OUT", "VOID", "NO PATTERN"];
     const MT_CLS = { "BREAK ↓": "sh", "BREAK ↑": "go", "BACKTEST": "ar", "NECKLINE WATCH ↓": "y", "NECKLINE WATCH ↑": "y", "REVERT ↓": "wt", "REVERT ↑": "wt",
       "BREAKOUT WATCH ↑": "y", "BREAKDOWN WATCH ↓": "y", "TARGET HIT": "go", "FAILED": "fl" };
-    const dvSubBar = () => `<div class="rsub" style="grid-template-columns:1fr 1fr">${[["boxes", "📦 BOXES"], ["martis", "📐 MARTIS"]].map(([k, l]) => `<button class="${dvSub === k ? "on" : ""}" onclick="setDv('sub','${k}')">${l}</button>`).join("")}</div>`;
+    const dvSubBar = () => `<div class="rsub" style="grid-template-columns:1fr 1fr">${[["boxes", "📦 DARVAS"], ["martis", "📐 PATTERNS"]].map(([k, l]) => `<button class="${dvSub === k ? "on" : ""}" onclick="setDv('sub','${k}')">${l}</button>`).join("")}</div>`;
     function martisSvg(ch) {
       const m = ch.mt, n = ch.t.length, W = 360, H = 200, pad = 6, R = 40, step = (W - R) / n;
       const lo0 = Math.min(...ch.l), hi0 = Math.max(...ch.h), rg = hi0 - lo0;
@@ -4333,7 +4334,7 @@
     }
     function renderMartis(D) {
       const tfLab = dvTf === "4h" ? "4H" : "DAILY";
-      const head = `<div class="section-head">📐 MARTIS PATTERNS<span class="sub">${tfLab} · nodes behind the thesis</span></div>`;
+      const head = `<div class="section-head">📐 PATTERNS<span class="sub">${tfLab} · nodes behind the thesis</span></div>`;
       const tfs = `<div class="g-tfs" style="grid-template-columns:1fr 1fr">${[["4h", "4H"], ["1d", "DAILY"]].map(([k, l]) => `<button class="${dvTf === k ? "on" : ""}" onclick="setDv('tf','${k}')">${l}</button>`).join("")}</div>`;
       if (!D || !Array.isArray(D.rows)) return head + dvSubBar() + `<div class="empty-msg">Starts when the bot runs: same 4H / daily bars as the boxes.</div>`;
       const all = D.rows.filter(r => r[dvTf]?.mt && !isSpx(r.sym));
@@ -5031,7 +5032,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "DARVAS"], ["scores", "SCORES"], ["lists", "LISTS"]];
+      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["lists", "LISTS"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
