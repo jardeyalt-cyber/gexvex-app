@@ -636,6 +636,19 @@
     .tr-th .t { font-size: 9px; font-weight: 800; color: var(--muted); margin-bottom: 2px; } .tr-th div b { display: inline-block; width: 78px; color: #facc15; font-size: 9px; } .tr-th .big { font-size: 12px; font-weight: 800; color: #fff; }
     .tr-wl { margin: 4px 10px; padding: 4px 8px; border-left: 3px solid #22c55e; font-size: 9px; color: #bbf7d0; } .tr-wl.no { border-color: #64748b; color: #94a3b8; }
 
+    .tb-hdr, .tb-row { display: grid; grid-template-columns: 17px 30px 50px 1fr 50px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+    .tb-hdr { font-size: 8.5px; color: var(--muted); font-weight: 700; height: 16px; }
+    .tb-row { font-size: 9.5px; min-height: 30px; border-bottom: 1px solid #0d1320; cursor: pointer; }
+    .tb-row.go { background: linear-gradient(90deg, rgba(74,222,128,.10), rgba(74,222,128,0) 70%); }
+    .tb-row.skip { opacity: .6; }
+    .tb-row .rk { font-weight: 800; color: #fff; text-align: right; }
+    .tb-row .k { font-weight: 800; color: #fff; display: flex; flex-direction: column; line-height: 1.05; } .tb-row .k small { font-size: 8.5px; color: var(--muted); font-weight: 400; }
+    .tb-row .tg { display: flex; flex-direction: column; line-height: 1.25; overflow: hidden; color: #cbd5e1; } .tb-row .tg > span { overflow: hidden; text-overflow: ellipsis; } .tb-row .tg small { font-size: 8.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+    .tb-row .tg b.up { color: #4ade80; } .tb-row .tg b.dn { color: #f87171; } .tb-row .tg b.ok { color: #4ade80; } .tb-row .tg b.bad { color: #fbbf24; } .tb-row .tg .mu { color: var(--muted); }
+    .g-chip.go { color: #4ade80; border-color: #166534; } .g-chip.sk { color: #94a3b8; border-color: #334155; } .g-chip.wt { color: #fbbf24; border-color: #a16207; }
+    .g-more-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 10px; }
+    .g-more-chips button { font: inherit; font-size: 9px; padding: 5px 0; border-radius: 5px; border: 1px solid #1e293b; background: #0b1220; color: #94a3b8; }
+    .g-more-chips button.on { background: var(--yellow); color: #000; border-color: var(--yellow); font-weight: 800; }
     .tn-hdr, .tn-row { display: grid; grid-template-columns: 17px 30px 50px 1fr 46px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
     .tn-hdr { font-size: 8.5px; color: var(--muted); font-weight: 700; height: 16px; }
     .tn-row { font-size: 9.5px; height: 25px; border-bottom: 1px solid #0d1320; }
@@ -929,7 +942,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.80";
+    const APP_VERSION = "v3.81";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1051,7 +1064,7 @@
     const SECTIONS = {
       scanners: ["market", "manual"],   // SCANNERS = market scanner only (12-03). Setups + magnet panels off the screen; the bot still logs and scores them (SETUPS rows on SCORES)
       terminal: ["structure", "conf", "trend", "flow", "map", "heat", "scan", "manual"],  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
-      ghost: ["chart", "tonight", "notes", "run", "score", "movers"],
+      ghost: ["tonight", "chart", "more"],  // v3.81: TONIGHT + DAMPENERS + №1 target = GHOST BOARD; notes/run/score/movers fold into MORE
     };
     const SEC_NEW_FIRST = { terminal: ["conf"] };   // panels added later that should open at the top on phones with a saved order
     // v3.67: the GHOST 25 chart leads its own tab; move it ahead of TONIGHT once on phones whose saved order has TONIGHT first
@@ -1069,8 +1082,8 @@
     const SEC_NAMES = {
       terminal: { structure: "Structure", trend: "Ripster command center", flow: "Flow", map: "0DTE map", conf: "Confluence", heat: "Weekly heatmap", scan: "Market scanner", manual: "User manual" },
       scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
-      ghost: { tonight: "Tonight · γ at close", chart: "Ghost chart", movers: "Hot movers", notes: "Node notes", run: "Chart run", score: "Scorecard" },
-      ghostsub: { g25: "GHOST 25 · all expiry", z40: "⚡ 0DTE 40", damp: "🛑 Dampeners" },
+      ghost: { tonight: "Ghost board · γ + target + dampener", chart: "Ghost chart", more: "Notes · movers · run · scorecard" },
+      ghostsub: { g25: "GHOST 25 · all expiry", z40: "⚡ 0DTE 40" },
     };
     function setPanel(tab, key, on) {
       savePref(`gexvex_off_${tab}_${key}`, on ? "0" : "1");
@@ -3956,7 +3969,7 @@
       const noEdge = cls => { const b = GHOST_BACKFILL[ghostMode]?.[ev[cls]]; return b && b[0] - b[1] < 5 ? " noedge" : ""; };
       const aw = (cls, title, r, d) => `<div class="${cls}${noEdge(cls)}"><div class="t">${title}</div><div class="v">${r ? r.k : "—"}${r && cls === "gold" ? " ♛" : ""}${r && cls === "hot" ? ` ▲${r.mv}` : ""}${r && cls === "deb" ? " NEW" : ""}</div><div class="d">${r ? d(r) : "none yet"}</div>${grade(cls)}</div>`;
       const tn = (ghostData?.tonight?.rows || []).find(x => x.sym === sym);
-      const tnLine = tn ? `<div class="g-tn ${tn.gamma === "-" ? "neg" : ""}">🌙 <b>${sym} ${tn.gamma}γ tonight</b> · ${tn.verdict === "LONG OK" ? "dealers short gamma: a move has room to run, a long call/put can work" : tn.verdict === "WATCH" ? `−γ, but a dampener node sits at ${tn.damp.map(d => d.k).join(", ")}: moves may stall there` : "moves get damped: skip long buys (−13%/trade in your backtest)"}</div>` : "";
+      const tnLine = tn ? `<div class="g-tn ${tn.gamma === "-" ? "neg" : ""}">🎯 <b>${sym} ${tbPlay(tn).l}</b> · ${tbPlay(tn).why}</div>` : "";
       const rulesN = t.hidden_n || 0;
       const rules = Object.entries(t.hidden || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<b>${GHOST_RULE[k] || k} <i>${n}</i></b>`).join("");
       const rows = ghostFilterRows(t.rows || [], sym, spot);
@@ -3982,34 +3995,52 @@
     }
     // 🌙 TONIGHT · γ at close (bot tonight.py, in the GHOST index): which tickers suit a long 1-7 DTE call/put
     // bought near the close. No direction call; that comes from the GHOST read below.
+    // 🎯 GHOST BOARD (v3.81): one row per ticker = tonight's gamma + the GHOST №1 target + any dampener, one verdict
+    // (bot tonight.play): GO = −γ, R:R >= 2 to the target, no dampener in the way; WATCH = −γ but the R:R fails (counted
+    // to a dampener in the way) or no target yet; SKIP = +γ.
+    let tbAll = false;
+    function tbPlay(r) {
+      const t = r.tgt, arrow = t ? (t.dir > 0 ? "▲" : "▼") : "";
+      if (r.play) return { k: r.play, l: r.play === "GO" ? `GO ${arrow}` : r.play, why: r.why || "" };
+      const k = r.gamma === "+" ? "SKIP" : r.verdict === "WATCH" ? "WATCH" : "WATCH";
+      return { k, l: k, why: r.gamma === "+" ? "+γ: moves get damped" : r.damp?.length ? `◆ dampener ${r.damp[0].k} near price` : "−γ · target arrives with the bot's next GHOST run" };
+    }
     function renderTonight() {
       const tn = ghostData?.tonight;
-      const head = `<div class="section-head">🌙 TONIGHT · γ AT CLOSE</div>`;
-      if (!tn?.rows?.length) return head + `<div class="empty-msg">Tonight's read starts with the updated bot's next GHOST run (every 15 min in market hours).</div>`;
-      const VR = { "LONG OK": 0, WATCH: 1, SKIP: 2 }, rows = [...tn.rows].sort((a, b) => (VR[a.verdict] ?? 3) - (VR[b.verdict] ?? 3) || b.score - a.score || Math.abs(b.share || 0) - Math.abs(a.share || 0) || Math.abs(b.net) - Math.abs(a.net)), money = v => `${v >= 0 ? "+" : "−"}$${Math.abs(v) >= 1e9 ? (Math.abs(v) / 1e9).toFixed(1) + "B" : (Math.abs(v) / 1e6).toFixed(0) + "M"}`;
-      const go = rows.filter(r => r.verdict === "LONG OK"), wt = rows.filter(r => r.verdict === "WATCH"), sk = rows.filter(r => r.verdict === "SKIP");
-      const top = go[0] || wt[0];
-      const damp = rows.filter(r => r.damp?.length).sort((a, b) => (b.damp[0].g + b.damp[0].v) - (a.damp[0].g + a.damp[0].v))[0];
-      const flipNear = rows.filter(r => r.flip_dist !== null && r.flip_dist !== undefined && Math.abs(r.flip_dist) <= 10).sort((a, b) => Math.abs(a.flip_dist) - Math.abs(b.flip_dist))[0];
-      const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-      const vd = (v, i) => v === "LONG OK" ? `<span class="vd ${i < 2 ? "go" : "go2"}">MOVE OK</span>` : v === "WATCH" ? `<span class="vd wt">WATCH</span>` : `<span class="vd sk">SKIP</span>`;
-      const row = (r, i) => {
-        const [c1, c2, c3] = viridis(0.15 + 0.8 * r.score / 100);
-        const col = r.gamma === "-" ? "#c084fc" : `rgb(${c1},${c2},${c3})`;
-        const sub = `${r.flip ? `flip ${r.flip} (${r.flip_dist > 0 ? "+" : ""}${r.flip_dist}%)` : ""}${r.damp?.length ? `${r.flip ? " · " : ""}◆ ${dampWhere(r, r.damp[0])}` : ""}`;
-        return `<div class="tn-row ${i === 0 && r.gamma === "-" ? "one" : ""}" onclick="ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()">
+      const head = `<div class="section-head">🎯 GHOST BOARD · γ + TARGET + DAMPENER</div>`;
+      if (!tn?.rows?.length) return head + `<div class="empty-msg">The board fills with the bot's next GHOST run (every 15 min in market hours).</div>`;
+      const VR = { GO: 0, WATCH: 1, SKIP: 2 };
+      const rows = tn.rows.filter(r => !isSpx(r.sym)).map(r => ({ r, p: tbPlay(r) })).sort((a, b) => VR[a.p.k] - VR[b.p.k] || (a.p.k === "GO" ? (b.r.rr ?? 0) - (a.r.rr ?? 0) : 0) || b.r.score - a.r.score);
+      const money = v => `${v >= 0 ? "+" : "−"}$${Math.abs(v) >= 1e9 ? (Math.abs(v) / 1e9).toFixed(1) + "B" : (Math.abs(v) / 1e6).toFixed(0) + "M"}`;
+      const n = k => rows.filter(x => x.p.k === k).length;
+      const fk = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
+      const row = ({ r, p }, i) => {
+        const t = r.tgt, rr = r.rr ?? t?.rr;
+        const tg = t ? `<b class="${t.dir > 0 ? "up" : "dn"}">${t.dir > 0 ? "▲" : "▼"} ${fk(t.k)}</b> ${t.dist > 0 ? "+" : ""}${t.dist}%${rr != null ? ` · R:R <b class="${rr >= 2 ? "ok" : "bad"}">${rr}</b>` : ""}` : `<span class="mu">no target yet</span>`;
+        const sub = [r.damp?.length ? `◆ ${dampWhere(r, r.damp[0])}${r.block != null ? " · in the way" : ""}` : "", r.flip && Math.abs(r.flip_dist) <= 5 ? `flip ${r.flip} (${r.flip_dist > 0 ? "+" : ""}${r.flip_dist}%)` : "", `move ${r.score}`].filter(Boolean).join(" · ");
+        return `<div class="tb-row ${p.k.toLowerCase()}" onclick="ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()">
           <span class="rk">${i + 1}</span><span class="g-chip ${r.gamma === "+" ? "pg" : "ng"}" style="text-align:center;padding:0">${r.gamma}γ</span>
-          <span class="k">${r.sym}<small>${money(r.net)}</small></span>
-          <span class="g-bar"><i style="width:${Math.max(3, r.score)}%;background:linear-gradient(90deg,#3b528b,${col})"></i><em>${r.score}</em><s>${sub}</s></span>${vd(r.verdict, i)}</div>`;
+          <span class="k">${r.sym}<small>${money(r.net)}</small></span><span class="tg"><span>${tg}</span><small>${sub}</small></span><span class="vd ${p.k === "GO" ? "go" : p.k === "WATCH" ? "wt" : "sk"}">${p.l}</span></div>`;
       };
-      const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.big}% (n ${o.n})` : "—";
-      const scLine = sc.ALL?.n ? `Scorecard since ${(sc.since || "").slice(5)}: next-day 1.5%+ move · MOVE OK ${f(sc["LONG OK"])} · SKIP ${f(sc.SKIP)} · all ${f(sc.ALL)}` : `Scorecard: logging each close from Dec 3 (this week is a shakedown and isn't scored); grades show after the first two clean sessions.`;
-      return head + `<div class="g-sub"><span class="g-chip ng">${go.length + wt.length} −γ</span><span class="g-chip pg">${sk.length} +γ</span><span>all-expiry net GEX · ${tn.eod ? "closing read" : ghostData.updated_at || ""}${damp ? "" : " · no dampeners"}</span></div>
-        <div class="g-aw${damp ? "" : " two"}">${card("gold", "TOP MOVE PICK", top ? `${top.sym} ${top.gamma}γ` : "none", top ? `move score ${top.score}${top.verdict === "WATCH" ? " · dampener" : ""}` : "all +γ: sit out")}${card("hot", "NEAREST FLIP", flipNear ? flipNear.sym : "—", flipNear ? `${flipNear.flip} · ${flipNear.flip_dist > 0 ? "+" : ""}${flipNear.flip_dist}% away` : "—")}${damp ? card("deb", "DAMPENER ◆ ›", `${damp.sym} ${dampWhere(damp, damp.damp[0])}`, `G+${damp.damp[0].g}% V+${damp.damp[0].v}% · range shrinks`).replace('<div class="deb">', `<div class="deb" style="cursor:pointer" onclick="setZ40('sub','DAMP')" title="Open the DAMPENERS breakdown">`) : ""}</div>
-        <div class="g-foot" style="border:0;padding:4px 10px 2px">MOVE OK = −γ, so buying calls or puts can work. It is not a bullish call: pick the direction from the GHOST chart.</div>
-        <div class="tn-hdr"><span>#</span><span>γ</span><span>TICKER</span><span>MOVE SCORE · FLIP · DAMPENER</span><span>TONIGHT</span></div>
-        ${rows.map(row).join("")}
-        <div class="g-foot">${scLine}</div>`;
+      const shown = tbAll ? rows : rows.slice(0, 10);
+      const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.dir != null ? `${o.dir}% toward the target, ` : ""}${o.big}% 1.5%+ move (n ${o.n})` : "—";
+      const scLine = sc.play_GO?.n ? `Next session · GO ${f(sc.play_GO)} · WATCH ${f(sc.play_WATCH)} · SKIP ${f(sc.play_SKIP)}` : sc.ALL?.n ? `Next session 1.5%+ move · −γ no dampener ${sc["LONG OK"]?.n ? `${sc["LONG OK"].big}% (n ${sc["LONG OK"].n})` : "—"} · +γ ${sc.SKIP?.n ? `${sc.SKIP.big}% (n ${sc.SKIP.n})` : "—"} · GO grading starts with Monday's close` : "Scorecard: logging each close.";
+      return head + `<div class="g-sub"><span class="g-chip go">${n("GO")} GO</span><span class="g-chip wt">${n("WATCH")} WATCH</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
+        <div class="tb-hdr"><span>#</span><span>γ</span><span>TICKER</span><span>№1 NODE TARGET · R:R · ◆ DAMPENER · FLIP</span><span>PLAY</span></div>
+        ${shown.map(row).join("")}
+        ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
+        <div class="g-foot">GO = −γ (moves run) + the GHOST №1 node at R:R 2+ with no dampener ◆ between price and it. A dampener in the way caps the R:R at the dampener. Tap a row for its chart. ${scLine}</div>`;
+    }
+    // MORE (v3.81): node notes, hot movers, chart run and the scorecard behind one chip row, one open at a time.
+    let ghostMore = pref("gexvex_ghost_more", "");
+    function setGhostMore(k) { ghostMore = ghostMore === k ? "" : k; savePref("gexvex_ghost_more", ghostMore); renderView(); }
+    function renderGhostMore(g, base) {
+      const parts = [["notes", "📝 NOTES", () => renderGhostNotes(g)], ["movers", "🔥 MOVERS", () => renderGhostMovers(base)],
+                     ["run", "📈 RUN", () => ghostRun(g.run)], ["score", "🧮 SCORECARD", renderGhostScore]];
+      const cur = parts.find(p => p[0] === ghostMore);
+      const body = cur ? cur[2]().replace(/^\s*<div class="section-head">[\s\S]*?<\/div>/, "") : "";
+      return `<div class="section-head">📚 MORE · ${cur ? cur[1].slice(3) : "notes · movers · run · scorecard"}</div>`
+        + `<div class="g-more-chips">${parts.map(([k, l]) => `<button class="${k === ghostMore ? "on" : ""}" onclick="setGhostMore('${k}')">${l}</button>`).join("")}</div>${body}`;
     }
     function renderGhostNotes(g) {
       const notes = g.notes || [];
@@ -4965,10 +4996,10 @@
         ${multiBox}${z40ListMovers(z)}`;  // multi-expiry panel, then the list's hot movers, at the bottom (Jardey, 12-02)
     }
     function renderGhost() {
-      const g25 = secShown("ghostsub", "g25"), z40 = secShown("ghostsub", "z40"), dmp = secShown("ghostsub", "damp");
-      const views = [["GHOST", "GHOST 25", g25], ["Z40", "⚡ 0DTE 40", z40], ["DAMP", "🛑 DAMPENERS", dmp]].filter(v => v[2]);
-      const cur = dampOn && dmp ? "DAMP" : z40On && z40 ? "Z40" : g25 ? "GHOST" : views[0]?.[0];
-      const body = cur === "DAMP" ? renderDampeners() : cur === "Z40" ? renderZ40() : renderGhostMain();
+      const g25 = secShown("ghostsub", "g25"), z40 = secShown("ghostsub", "z40");
+      const views = [["GHOST", "GHOST 25", g25], ["Z40", "⚡ 0DTE 40", z40]].filter(v => v[2]);
+      const cur = z40On && z40 ? "Z40" : g25 ? "GHOST" : views[0]?.[0];
+      const body = cur === "Z40" ? renderZ40() : renderGhostMain();
       const sw = views.length > 1 ? `<div class="g-modes" style="grid-template-columns:repeat(${views.length},1fr)">${views.map(([k, l]) => `<button class="${cur === k ? "on" : ""}" onclick="setZ40('sub','${k}')">${l}</button>`).join("")}</div>` : "";
       return sw + body + ghostManual();
     }
@@ -5026,8 +5057,7 @@
       const base = ghostBlocks[ghostTicker];
       if (!base) return `<div class="empty-msg">${ghostFetchedSym === ghostTicker && !(ghostData.symbols || Object.keys(ghostData.tickers || {})).includes(ghostTicker) ? `No GHOST chart for ${ghostTicker} yet.` : `Loading ${ghostTicker}...`}</div>`;
       const g = ghostView(base, ghostMode);
-      const build = { tonight: renderTonight, chart: () => renderGhostChart(g, ghostTicker), movers: () => renderGhostMovers(base), notes: () => renderGhostNotes(g),
-                      run: () => `<div class="section-head">CHART RUN · TOP 5 · LAST 8 WEEKS</div>${ghostRun(g.run)}`, score: renderGhostScore };
+      const build = { tonight: renderTonight, chart: () => renderGhostChart(g, ghostTicker), more: () => renderGhostMore(g, base) };
       return secOrder("ghost").map(k => secBlock("ghost", k, build[k]())).join("");
     }
 
