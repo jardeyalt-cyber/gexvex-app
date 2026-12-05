@@ -795,6 +795,8 @@
     .rsub button { background: #0f172a; border: 1px solid #1e293b; color: #94a3b8; border-radius: 6px; font-size: 9px; font-weight: 800; padding: 6px 0; line-height: 1.2; font-family: inherit; }
     .rsub button.on { border-color: #facc15; color: #facc15; background: #1a1a0a; }
     .rsub button.soon { opacity: .45; } .rsub button small { display: block; font-size: 8.5px; font-weight: 600; }
+    .dv-cf { display: block; font-weight: 800; color: #94a3b8; } .dv-cf.ok { color: #4ade80; } .dv-cf.bad { color: #f87171; }
+    .dv-cfl { padding: 2px 10px 4px; font-size: 9.5px; color: #94a3b8; } .dv-cfl .dv-cf { display: inline; }
     .cf-key, .cf-note, .cf-empty { padding: 6px 10px; font-size: 10px; color: #94a3b8; line-height: 1.5; }
     .cf-key .al { color: #4ade80; } .cf-key .ag { color: #f87171; }
     .cf-row { padding: 6px 10px; border-bottom: 1px solid #111827; cursor: pointer; }
@@ -942,7 +944,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.83";
+    const APP_VERSION = "v3.84";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -3787,7 +3789,10 @@
     const cfOpen = new Set();
     const cfHm = ts => ts ? new Date(ts * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
     const cfArrow = d => d > 0 ? "▲" : d < 0 ? "▼" : "—";
-    function cfRows() { return (liveData?.confluence?.rows || []).filter(r => !isSpx(r.sym)); }
+    function cfRows() {  // the 0DTE map tickers, plus any DARVAS-only ticker reading STACKED / BUILDING
+      const main = liveData?.zero_dte?.tickers || {};
+      return (liveData?.confluence?.rows || []).filter(r => !isSpx(r.sym) && (r.sym in main || r.label === "STACKED" || r.label === "BUILDING"));
+    }
     function confLabel() {
       const sym = chartTicker === "SPX" ? "SPY" : chartTicker, r = cfRows().find(x => x.sym === sym);
       const top = cfRows().filter(x => x.label === "STACKED").length;
@@ -4639,6 +4644,25 @@
       }).join("");
       return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${brk}${candles}${lines}${tgt}${piv}</svg>`;
     }
+    // Confluence on the DARVAS tab (v3.84): the OTHER tabs' votes (DARVAS and MARTIS left out, so a box doesn't vote
+    // for itself), up strength minus down, shown toward the row's own direction (+ = the other tabs agree).
+    const dvArrow = st => /↑/.test(st || "") || ["BREAKOUT", "BREAKING OUT"].includes(st) ? 1 : /↓/.test(st || "") || ["BREAKDOWN", "BREAKING DOWN"].includes(st) ? -1 : 0;
+    function dvConf(sym, ref) {
+      const c = (liveData?.confluence?.rows || []).find(x => x.sym === sym);
+      if (!c) return null;
+      const vs = Object.entries(c.votes || {}).filter(([k, v]) => v && k !== "DARVAS" && k !== "MARTIS");
+      if (!vs.length) return null;
+      const net = vs.reduce((a, [, v]) => a + v.dir * v.s, 0);
+      const who = vs.filter(([, v]) => v.dir).map(([k, v]) => `${k} ${v.dir > 0 ? "▲" : "▼"}`).join(" · ");
+      return { v: ref ? net * ref : net, ref, who: who || "others neutral", n: vs.length };
+    }
+    function dvConfBadge(sym, ref) {
+      const c = dvConf(sym, ref);
+      if (!c) return "";
+      const t = c.ref ? `C${c.v > 0 ? "+" : ""}${c.v}` : `C${c.v > 0 ? "▲" : c.v < 0 ? "▼" : ""}${Math.abs(c.v)}`;
+      return `<small class="dv-cf ${c.ref ? (c.v > 0 ? "ok" : c.v < 0 ? "bad" : "") : ""}" title="${c.who}">${t}</small>`;
+    }
+    const dvConfLine = (sym, ref) => { const c = dvConf(sym, ref); return c ? `<div class="dv-cfl">confluence ${dvConfBadge(sym, ref)} · ${c.who}</div>` : ""; };
     function renderMartis(D) {
       const tfLab = dvTf === "4h" ? "4H" : "DAILY";
       const head = `<div class="section-head">📐 PATTERNS<span class="sub">${tfLab} · nodes behind the thesis</span></div>`;
@@ -4653,13 +4677,14 @@
       const ch = sel && dvData?.tickers?.[sel.sym]?.[dvTf];
       const x = sel ? sel[dvTf].mt : null;
       const verd = v => v ? `<span class="dv-pj ${(DV_VERD[v] || DV_VERD["NO NODES"])[1]}">${v}</span>` : "";
-      const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.pattern} · ${x.state}</span></div>`
+      const mtRef = m => dvArrow(m?.state) || ({ bull: 1, bear: -1 })[m?.bias] || 0;
+      const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.pattern} · ${x.state}</span></div>${dvConfLine(sel.sym, mtRef(x))}`
         + `<div class="dv-pjl"><small>${x.why || ""}${x.target ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`
         + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${martisSvg(ch)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
       const other = dvTf === "4h" ? "1d" : "4h";
       const row = r => {
         const a = r[dvTf].mt, o = r[other]?.mt;
-        return `<div class="dv-row ${r === sel ? "on" : ""}" onclick="setDv('sel','${r.sym}')"><span><b>${r.sym}</b><small>${r.spot != null ? (+r.spot).toFixed(2) : ""}</small></span>
+        return `<div class="dv-row ${r === sel ? "on" : ""}" onclick="setDv('sel','${r.sym}')"><span><b>${r.sym}</b><small>${r.spot != null ? (+r.spot).toFixed(2) : ""}</small>${dvConfBadge(r.sym, mtRef(a))}</span>
           <span class="mid">${a.pattern}${a.touches ? ` · ${a.touches} touches` : ""}${a.apex_pct != null ? ` · ${a.apex_pct}% to apex` : ""}<br><span>${a.why || ""}${o && !["NO PATTERN", "VOID"].includes(o.state) ? ` · ${other === "4h" ? "4H" : "daily"} ${o.pattern} ${o.state}` : ""}</span>${a.verdict ? `<br>${verd(a.verdict)}` : ""}</span>
           <span class="rp-st ${MT_CLS[a.state] || "sk"}">${a.state}</span></div>`;
       };
@@ -4687,13 +4712,13 @@
       const sel = rows.find(r => r.sym === dvSel) || rows[0];
       const ch = sel && dvData?.tickers?.[sel.sym]?.[dvTf];
       const x = sel ? sel[dvTf] : null;
-      const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>`
+      const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>${dvConfLine(sel.sym, dvArrow(x.state))}`
         + (x.proj ? `<div class="dv-pjl">${dvProj(x.proj, true)}<small>${x.proj.why || ""}</small></div>` : "")
         + (ch && ch.t?.length ? `<div class="dv-chart">${darvasSvg(ch)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
       const other = dvTf === "4h" ? "1d" : "4h";
       const row = r => {
         const a = r[dvTf], o = r[other], pos = a.pos != null ? Math.max(0, Math.min(1, a.pos)) : null;
-        return `<div class="dv-row ${r === sel ? "on" : ""}" onclick="setDv('sel','${r.sym}')"><span><b>${r.sym}</b><small>${r.spot != null ? (+r.spot).toFixed(2) : ""}</small></span>
+        return `<div class="dv-row ${r === sel ? "on" : ""}" onclick="setDv('sel','${r.sym}')"><span><b>${r.sym}</b><small>${r.spot != null ? (+r.spot).toFixed(2) : ""}</small>${dvConfBadge(r.sym, dvArrow(a.state))}</span>
           <span class="mid">${a.why || ""}${pos != null ? `<div class="dv-pos"><i style="left:calc(${(pos * 100).toFixed(0)}% - 1px)"></i></div>` : "<br>"}<span>${a.bot ? `${a.bot}–${a.top}` : ""}${a.since ? ` · since ${a.since}` : ""}${o ? ` · ${other === "4h" ? "4H" : "daily"} ${o.state}` : ""}</span>${dvProj(a.proj)}</span>
           <span class="rp-st ${DV_CLS[a.state] || "sk"}">${a.state}</span></div>`;
       };
