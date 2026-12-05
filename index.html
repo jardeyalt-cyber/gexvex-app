@@ -99,6 +99,8 @@
     /* The weekly matrix scrolls inside its own box (both ways), so the expiry header and the
        strike column stay pinned. A sticky header inside a horizontal scroller can't follow the page. */
     .matrix-scroll.matrix-box { overflow-x: auto; overflow-y: visible; overscroll-behavior-x: contain; }
+    .mx-pane .matrix-box { max-height: 68vh; overflow: auto; overscroll-behavior: contain; }
+    .mx-pane thead { position: sticky; top: 0; z-index: 4; }
     .mx-wrap { position: relative; }
     .mx-fade { position: absolute; top: 0; right: 0; bottom: 0; width: 26px; pointer-events: none; background: linear-gradient(90deg, rgba(5,7,10,0), rgba(5,7,10,.85)); transition: opacity .2s; }
     .mx-float { position: fixed; left: 0; right: 0; z-index: 28; overflow: hidden; display: none; background: var(--panel); box-shadow: 0 3px 8px rgba(0,0,0,.6); }
@@ -133,13 +135,13 @@
     .matrix-table td:first-child { z-index: 16; }
     .matrix-table th:first-child { top: 0; z-index: 24; }
     /* SCANNERS tables: same compact cells as the HEATMAP tab, sized to fit a phone without side-scrolling */
-    #viewContainer.tab-scan table { font-size: 9.5px; table-layout: auto; }
-    #viewContainer.tab-scan th { padding: 3px 3px; font-size: 9px; position: static; }
-    #viewContainer.tab-scan td { padding: 3px 3px; line-height: 1.2; }
-    #viewContainer.tab-scan th:first-child, #viewContainer.tab-scan td:first-child { padding-left: 6px; }
-    #viewContainer.tab-scan .sm { font-size: 8.5px; color: #94a3b8; font-weight: 400; }
-    #viewContainer.tab-scan td.signal-cell { white-space: nowrap; overflow: hidden; max-width: 24px; }
-    #viewContainer.tab-scan .badge-call, #viewContainer.tab-scan .badge-put { font-size: 9px; padding: 0 3px; }
+    .tab-scan table { font-size: 9.5px; table-layout: auto; }
+    .tab-scan th { padding: 3px 3px; font-size: 9px; position: static; }
+    .tab-scan td { padding: 3px 3px; line-height: 1.2; }
+    .tab-scan th:first-child, .tab-scan td:first-child { padding-left: 6px; }
+    .tab-scan .sm { font-size: 8.5px; color: #94a3b8; font-weight: 400; }
+    .tab-scan td.signal-cell { white-space: nowrap; overflow: hidden; max-width: 24px; }
+    .tab-scan .badge-call, .tab-scan .badge-put { font-size: 9px; padding: 0 3px; }
     /* Compact rows, same size as the TERMINAL 0DTE map */
     table.matrix-table { font-size: 9.5px; }
     table.matrix-table th { padding: 3px 5px; font-size: 9.5px; }
@@ -900,8 +902,6 @@
   <button id="toTop" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Back to top">↑ TOP</button>
   <nav>
     <button id="tab-0dte" class="active" onclick="setTab('0dte')" aria-label="TERMINAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span>TERMINAL</span></button>
-    <button id="tab-7dte" onclick="setTab('7dte')" aria-label="SCANNERS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>SCANNERS</span></button>
-    <button id="tab-weekly" onclick="setTab('weekly')" aria-label="HEATMAP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.5 0 1.7.8 2.8 2 3 0-3.4-.5-6 1-9z"/></svg><span>HEATMAP</span></button>
     <button id="tab-ghost" onclick="setTab('ghost')" aria-label="GHOST"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8z"/><circle cx="9.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".8" fill="currentColor"/></svg><span>GHOST</span></button>
     <button id="tab-ripster" onclick="setTab('ripster')" aria-label="RIPSTER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M12.5 12.5l-2 3h3l-2 3"/></svg><span>RIPSTER</span></button>
     <button id="tab-darvas" onclick="setTab('darvas')" aria-label="MARTIS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="6" height="6"/><rect x="9" y="9" width="6" height="5"/><rect x="15" y="4" width="6" height="5"/></svg><span>MARTIS</span></button>
@@ -910,7 +910,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.78";
+    const APP_VERSION = "v3.79";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1031,7 +1031,7 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["market", "manual"],   // SCANNERS = market scanner only (12-03). Setups + magnet panels off the screen; the bot still logs and scores them (SETUPS rows on SCORES)
-      terminal: ["structure", "trend", "flow", "map", "manual"],  // "trend" replaced the candle chart (v3.41)
+      terminal: ["structure", "trend", "flow", "map", "heat", "scan", "manual"],  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
       ghost: ["chart", "tonight", "notes", "run", "score", "movers"],
     };
     const SEC_NEW_FIRST = {};   // panels added later that should open at the top on phones with a saved order
@@ -1048,7 +1048,7 @@
     // Panels can be removed in Settings (unticked = not built at all); saved per phone as gexvex_off_<tab>_<key>.
     const secShown = (tab, key) => pref(`gexvex_off_${tab}_${key}`, "0") !== "1";
     const SEC_NAMES = {
-      terminal: { structure: "Structure", trend: "Ripster command center", flow: "Flow", map: "0DTE map", manual: "User manual" },
+      terminal: { structure: "Structure", trend: "Ripster command center", flow: "Flow", map: "0DTE map", heat: "Weekly heatmap", scan: "Market scanner", manual: "User manual" },
       scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
       ghost: { tonight: "Tonight · γ at close", chart: "Ghost chart", movers: "Hot movers", notes: "Node notes", run: "Chart run", score: "Scorecard" },
       ghostsub: { g25: "GHOST 25 · all expiry", z40: "⚡ 0DTE 40", damp: "🛑 Dampeners" },
@@ -1310,10 +1310,15 @@
 
     function setTab(tab) {
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
+      if (tab === "weekly" || tab === "7dte") {  // v3.79: HEATMAP and SCANNERS are TERMINAL panes
+        const k = tab === "weekly" ? "heat" : "scan";
+        paneOpen[k] = true; savePref(`gexvex_pane_${k}`, "1"); tab = "0dte";
+        setTimeout(() => { const h = document.getElementById(`paneHead-${k}`); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
+      }
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
-      ["0dte", "7dte", "weekly", "ghost", "ripster", "darvas", "scores", "lists"].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
+      ["0dte", "ghost", "ripster", "darvas", "scores", "lists"].forEach(t => {
+        document.getElementById(`tab-${t}`)?.classList.toggle("active", t === tab);
       });
       renderPills();
       renderView();
@@ -2524,9 +2529,10 @@
     // The chart sits on top of the 0DTE map and follows its ticker (Trinity shows SPY; VIX has no chart).
     // Either pane of the TERMINAL tab can be collapsed and moved; the choice is remembered on this phone.
     const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", trend: pref("gexvex_pane_trend", "1") === "1", flow: pref("gexvex_pane_flow", "1") === "1", map: pref("gexvex_pane_map", "1") === "1",
-                       structure: pref("gexvex_pane_structure", "1") === "1", manual: pref("gexvex_pane_manual", "0") === "1" };
-    const PANE_EL = { chart: "chartWrap", trend: "trendWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap", manual: "manualWrap" };
-    const PANE_LABEL = { trend: "☁️ RIPSTER COMMAND CENTER", chart: "CHART", flow: "FLOW", map: "0DTE MAP", structure: "STRUCTURE · ALL TICKERS", manual: "TERMINAL USER MANUAL" };
+                       structure: pref("gexvex_pane_structure", "1") === "1", manual: pref("gexvex_pane_manual", "0") === "1",
+                       heat: pref("gexvex_pane_heat", "0") === "1", scan: pref("gexvex_pane_scan", "0") === "1" };
+    const PANE_EL = { chart: "chartWrap", trend: "trendWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap", manual: "manualWrap", heat: "heatWrap", scan: "scanWrap" };
+    const PANE_LABEL = { trend: "☁️ RIPSTER COMMAND CENTER", chart: "CHART", flow: "FLOW", map: "0DTE MAP", structure: "STRUCTURE · ALL TICKERS", manual: "TERMINAL USER MANUAL", heat: "🔥 HEATMAP · WEEKLY OPEX", scan: "🌐 MARKET SCANNER" };
     const paneHead = (k, label) => {
       const o = secOrder("terminal"), i = o.indexOf(k);
       const b = (d, l, off) => `<button ${off ? "disabled" : ""} onclick="event.stopPropagation();secMove('terminal','${k}',${d})">${l}</button>`;
@@ -2540,7 +2546,8 @@
       if (el) el.style.display = paneOpen[k] ? "" : "none";
       document.getElementById("viewContainer").classList.toggle("map-hidden", !paneOpen.map);
       const h = document.getElementById(`paneHead-${k}`);
-      if (h) h.outerHTML = paneHead(k, k === "map" ? mapPaneLabel() : PANE_LABEL[k]);
+      if (h) h.outerHTML = paneHead(k, k === "map" ? mapPaneLabel() : k === "heat" ? heatLabel() : PANE_LABEL[k]);
+      if ((k === "heat" || k === "scan") && paneOpen[k] && el) { el.innerHTML = k === "heat" ? renderHeat() : renderScanPane(); if (k === "heat") heatAfter(true); }
       if (k === "chart" && paneOpen.chart && chartObj) { try { chartObj.chart.timeScale().fitContent(); } catch (e) {} }
       if (k === "manual" && paneOpen.manual) manIntoView("manual");
       if (k === "flow" && paneOpen.flow && dfObj && chartObj) { try { dfSyncFrom(chartObj.chart); } catch (e) {} }
@@ -3553,7 +3560,11 @@
         // v3.58: with VIX picked, VIX CRUSH leads the TERMINAL (above every pane).
         const vixTop = sessionBanner() + (zeroView === "TRINITY" ? thesisTop() : "") + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "");
         if (!chartTicker) {
-          box.innerHTML = vixTop + mapHtml + `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`;
+          box.innerHTML = vixTop + mapHtml
+            + `${paneHead("heat", heatLabel())}<div id="heatWrap" style="${paneOpen.heat ? "" : "display:none"}">${paneOpen.heat ? renderHeat() : ""}</div>`
+            + `${paneHead("scan", PANE_LABEL.scan)}<div id="scanWrap" style="${paneOpen.scan ? "" : "display:none"}">${paneOpen.scan ? renderScanPane() : ""}</div>`
+            + `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`;
+          if (paneOpen.heat) heatAfter(true);
         } else if (box.dataset.term === chartTicker && document.getElementById("zeroWrap") && document.getElementById("flowWrap")) {
           // Same ticker: keep the flow charts (and zoom); redraw TREND, structure and the map in place.
           document.getElementById("zeroWrap").innerHTML = mapHtml;
@@ -3563,6 +3574,12 @@
           if (sw) sw.innerHTML = renderStructure();
           const tw = document.getElementById("trendWrap");
           if (tw) tw.innerHTML = renderTrend();
+          const hw = document.getElementById("heatWrap");
+          if (hw && paneOpen.heat) { hw.innerHTML = renderHeat(); heatAfter(false); }
+          const hh = document.getElementById("paneHead-heat");
+          if (hh) hh.outerHTML = paneHead("heat", heatLabel());
+          const scw = document.getElementById("scanWrap");
+          if (scw && paneOpen.scan) scw.innerHTML = renderScanPane();
           drawFlow();
         } else {
           killChart();
@@ -3572,10 +3589,13 @@
             flow: `${paneHead("flow", PANE_LABEL.flow)}<div id="flowWrap" style="${paneOpen.flow ? "" : "display:none"}">${renderFlowShell(chartTicker)}</div>`,
             map: `${paneHead("map", mapPaneLabel())}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapHtml}</div>`,
             manual: `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`,
+            heat: `${paneHead("heat", heatLabel())}<div id="heatWrap" style="${paneOpen.heat ? "" : "display:none"}">${paneOpen.heat ? renderHeat() : ""}</div>`,
+            scan: `${paneHead("scan", PANE_LABEL.scan)}<div id="scanWrap" style="${paneOpen.scan ? "" : "display:none"}">${paneOpen.scan ? renderScanPane() : ""}</div>`,
           };
-          box.innerHTML = vixTop + secOrder("terminal").map(k => panes[k]).join("");
+          box.innerHTML = vixTop + secOrder("terminal").map(k => panes[k] || "").join("");
           box.dataset.term = chartTicker;
           drawFlow();
+          if (paneOpen.heat) heatAfter(true);
         }
       } else if (activeTab === "7dte") {
         const build = { market: renderMarketScanner, setups: renderSetups, magnets: renderMagnetMap, growth: renderNodeGrowth,
@@ -3595,8 +3615,20 @@
         box.innerHTML = renderScores();
       } else if (activeTab === "lists") {
         box.innerHTML = renderLists();
-      } else {
-        const w = weeklyData(weeklyTicker) || {};
+      }
+    }
+    // ---------- 🔥 HEATMAP pane (TERMINAL, v3.79; was its own tab): weekly OPEX GEX / VEX by strike x expiry ----------
+    let heatKeep = null, heatCenter = false, heatSpot = -1;
+    const heatSym = () => { const t = chartTicker || zeroView, ws = weeklyTickers(); return ws.includes(t) ? t : ws.includes(weeklyTicker) ? weeklyTicker : ws[0] || "SPY"; };
+    const heatLabel = () => `${PANE_LABEL.heat} · ${heatSym()}`;
+    function heatPick(sym) {
+      const t = chartTicker || zeroView;
+      if (weeklyTickers().includes(t)) return "";
+      return `<div class="g-fil"><span style="font-size:9px;color:#64748b;align-self:center">${esc(t)} has no weekly sheet ·</span>${weeklyTickers().map(k => `<button class="${k === sym ? "on" : ""}" onclick="weeklyTicker='${k}';savePref('gexvex_weekly_ticker','${k}');renderView()">${k}</button>`).join("")}</div>`;
+    }
+    function renderHeat() {
+      const sym = heatSym();
+      const w = weeklyData(sym) || {};
         // Drop expiries that have already passed (New York date), e.g. Friday's column over the weekend.
         const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
         const allExps = Array.isArray(w.expiries) ? w.expiries : [];
@@ -3613,12 +3645,11 @@
           </div>`;
 
         if (strikes.length === 0 || exps.length === 0 || !Array.isArray(matrix)) {
-          const why = weeklyTicker === "VIX" ? "No VIX greeks in the feed yet, so this stays empty."
-            : !(liveData.weekly || {}).by_symbol && weeklyTicker !== "SPY"
-              ? `${weeklyTicker} appears after the updated bot's next weekly run (every 5 min in market hours).`
-              : `The weekly ${weeklyMode.toUpperCase()} matrix for ${weeklyTicker} is empty in gexvex_live.json.`;
-          box.innerHTML = `${toggleHeader}<div class="empty-msg">${why}</div>` + pageManual("hman", "HEATMAP USER MANUAL", hmanOpen, "hmanToggle", MAN_HEAT);
-          return;
+          const why = sym === "VIX" ? "No VIX greeks in the feed yet, so this stays empty."
+            : !(liveData.weekly || {}).by_symbol && sym !== "SPY"
+              ? `${sym} appears after the updated bot's next weekly run (every 5 min in market hours).`
+              : `The weekly ${weeklyMode.toUpperCase()} matrix for ${sym} is empty in gexvex_live.json.`;
+          return heatPick(sym) + `${toggleHeader}<div class="empty-msg">${why}</div>`;
         }
 
         // v3.67: colors scale per expiry column, so one giant node doesn't wash out the rest of the sheet
@@ -3662,9 +3693,10 @@
           return a >= 1e9 ? `${sg}$${(a / 1e9).toFixed(2)}B` : a >= 1e7 ? `${sg}$${Math.round(a / 1e6)}M` : a >= 1e6 ? `${sg}$${(a / 1e6).toFixed(1)}M`
             : a >= 1e4 ? `${sg}$${Math.round(a / 1e3)}K` : a >= 1e3 ? `${sg}$${(a / 1e3).toFixed(1)}K` : `${sg}$${Math.round(a)}`;
         };
-        const wkKey = weeklyTicker;
-        const oldBox = box.querySelector(".matrix-box");
-        const keepL = oldBox && wkLastKey === wkKey ? oldBox.scrollLeft : null, center = wkLastKey !== wkKey;
+        const wkKey = sym;
+        const oldBox = document.getElementById("wkBox");
+        heatKeep = oldBox && wkLastKey === wkKey ? [oldBox.scrollLeft, oldBox.scrollTop] : null;
+        heatCenter = wkLastKey !== wkKey; heatSpot = spotIdx;
         wkLastKey = wkKey;
         const thead = `<thead><tr><th>Strike</th>${exps.map(e => `<th class="mx-eh">${tag(e)}<span>${wdOf(e)}</span>${String(e).slice(5, 10)}</th>`).join("")}</tr>
                 <tr class="mx-king"><th>KING<small>tap ↓</small></th>${exps.map((_, c) => {
@@ -3674,7 +3706,7 @@
                   return `<th onclick="wkJump(${bi})" style="cursor:pointer"><b class="${v < 0 ? "neg" : "pos"}">${v < 0 ? "☆" : "★"}${strikes[bi]}</b><small>${pctTxt(pctOf(strikes[bi]))}</small></th>`;
                 }).join("")}</tr>
                 <tr class="mx-tot"><th>NET</th>${exps.map((_, c) => { let t = 0; strikes.forEach((__, r) => t += val(r, c)); return `<th class="${t < 0 ? "neg" : "pos"}">${t < 0 ? "−γ" : "+γ"}<small>${big(t)}</small></th>`; }).join("")}</tr></thead>`;
-        box.innerHTML = `
+        return heatPick(sym) + `
           ${toggleHeader}
           <div class="summary-bar">
             <div class="stat"><span>NET ${weeklyMode === "vex" ? "VEX" : "γ"} · ${nC} EXP</span><strong class="${net < 0 ? "mx-neg" : "mx-pos"}">${weeklyMode === "vex" ? "" : net < 0 ? "−γ " : "+γ "}${big(net)}</strong></div>
@@ -3683,7 +3715,7 @@
           </div>
           <div class="mx-key"><span><i style="background:rgb(${viridis(0.02).join(",")})"></i>big −γ</span><span><i style="background:rgb(${viridis(0.45).join(",")})"></i>small</span><span><i style="background:rgb(${viridis(0.9).join(",")})"></i>big +γ</span><span><i class="kg"></i>★ +γ king</span><span><i class="kn"></i>☆ −γ king</span><span>· = under 1% of its column</span></div>
           <div class="mx-hint"><span id="mxHint">${nC} expiries</span><span id="mxArrow">swipe →</span></div>
-          <div class="mx-wrap"><div class="matrix-scroll matrix-box" onscroll="wkScroll()">
+          <div class="mx-wrap mx-pane"><div class="matrix-scroll matrix-box" id="wkBox" onscroll="wkScroll()">
             <table class="matrix-table">
               ${thead}
               <tbody>
@@ -3701,54 +3733,32 @@
               </tbody>
             </table>
           </div><div class="mx-fade"></div></div>
-          <div class="mx-float" id="mxFloat"><table class="matrix-table">${thead}</table></div>` + pageManual("hman", "HEATMAP USER MANUAL", hmanOpen, "hmanToggle", MAN_HEAT);
-        const mb = box.querySelector(".matrix-box");
-        if (mb) {
-          if (keepL != null) mb.scrollLeft = keepL;
-          wkSyncFloat(); wkScroll();
-          if (center) { const row = document.getElementById("wkr" + spotIdx); if (row) window.scrollTo(0, Math.max(0, row.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2)); }
-        }
-      }
+          <div class="rp-dfoot">Follows the TERMINAL ticker. Colors scale per expiry column; ★ = each expiry's +γ king, ☆ = −γ king. Tap a KING or the biggest node to jump to its row.</div>`;
     }
-    // HEATMAP helpers (v3.67): the table scrolls with the page; a floating copy of its header follows the page
-    // and the table's sideways scroll; tap a KING (or the biggest-node card) to jump to that row.
-    function wkHeadBottom() { const h = document.querySelector("header"); return h ? h.getBoundingClientRect().bottom : 0; }
-    function wkSyncFloat() {
-      const mb = document.querySelector(".matrix-box"), fl = document.getElementById("mxFloat");
-      if (!mb || !fl) return;
-      const src = mb.querySelectorAll("thead th"), dst = fl.querySelectorAll("thead th");
-      src.forEach((th, i) => { if (dst[i]) { const w = th.getBoundingClientRect().width + "px"; dst[i].style.minWidth = w; dst[i].style.maxWidth = w; dst[i].style.width = w; } });
-      fl.querySelector("table").style.width = mb.querySelector("table").getBoundingClientRect().width + "px";
-      wkFloat();
+    function heatAfter(fresh) {
+      const mb = document.getElementById("wkBox"); if (!mb) return;
+      if (heatKeep && !fresh) { mb.scrollLeft = heatKeep[0]; mb.scrollTop = heatKeep[1]; }
+      else if (heatCenter || fresh) { const row = document.getElementById("wkr" + heatSpot); if (row) mb.scrollTop = Math.max(0, row.offsetTop - mb.clientHeight / 2); }
+      wkScroll();
     }
-    function wkFloat() {
-      const mb = document.querySelector(".matrix-box"), fl = document.getElementById("mxFloat");
-      if (!mb || !fl) return;
-      const top = wkHeadBottom(), tb = mb.querySelector("table").getBoundingClientRect(), hh = mb.querySelector("thead").getBoundingClientRect().height;
-      const on = tb.top < top && tb.bottom > top + hh + 30;
-      fl.style.display = on ? "block" : "none";
-      fl.style.top = top + "px";
-      fl.scrollLeft = mb.scrollLeft;
-    }
+    function renderScanPane() { return `<div class="tab-scan">${renderMarketScanner()}</div>`; }
+    // HEATMAP helpers: the matrix scrolls inside its own box with a sticky header; tap a KING to jump to that row.
     function wkScroll() {
-      const mb = document.querySelector(".matrix-box"); if (!mb) return;
-      const fl = document.getElementById("mxFloat"); if (fl) fl.scrollLeft = mb.scrollLeft;
+      const mb = document.getElementById("wkBox"); if (!mb) return;
       const ths = [...mb.querySelectorAll("thead tr:first-child th")].slice(1), first = mb.querySelector("thead th").getBoundingClientRect().width;
       const vw = mb.clientWidth - first, colW = ths.length ? ths[0].getBoundingClientRect().width : 1;
       const a = Math.floor(mb.scrollLeft / colW) + 1, b = Math.min(ths.length, Math.floor((mb.scrollLeft + vw) / colW + 0.05));
       const end = mb.scrollLeft + mb.clientWidth >= mb.scrollWidth - 2, fits = mb.scrollWidth <= mb.clientWidth + 2;
-      const h = document.getElementById("mxHint"), ar = document.getElementById("mxArrow"), fd = document.querySelector(".mx-fade");
+      const h = document.getElementById("mxHint"), ar = document.getElementById("mxArrow"), fd = mb.parentElement.querySelector(".mx-fade");
       if (h) h.textContent = fits ? `${ths.length} expiries` : `expiries ${a}–${b} of ${ths.length}`;
       if (ar) ar.textContent = fits ? "" : end ? "← swipe" : "swipe →";
       if (fd) fd.style.opacity = fits || end ? 0 : 1;
     }
     function wkJump(r) {
-      const row = document.getElementById("wkr" + r); if (!row) return;
-      window.scrollTo({ top: Math.max(0, row.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2), behavior: "smooth" });
+      const row = document.getElementById("wkr" + r), mb = document.getElementById("wkBox"); if (!row || !mb) return;
+      mb.scrollTo({ top: Math.max(0, row.offsetTop - mb.clientHeight / 2), behavior: "smooth" });
       row.classList.remove("mx-flash"); void row.offsetWidth; row.classList.add("mx-flash");
     }
-    window.addEventListener("scroll", () => { if (activeTab === "weekly") wkFloat(); }, { passive: true });
-    window.addEventListener("resize", () => { if (activeTab === "weekly") wkSyncFloat(); });
 
     // ---------- GHOST tab: GHOST 25 OTM node chart (bot file gexvex_ghost.json, fetched only while this tab is open) ----------
     const GHOST_FILE = "gexvex_ghost.json";
@@ -5220,7 +5230,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["lists", "LISTS"]];
+      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["lists", "LISTS"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
@@ -5247,7 +5257,7 @@
     applySettings();
     if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
       const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
-      if (["0dte", "7dte", "weekly", "ghost", "ripster", "darvas", "scores", "lists"].includes(t0) && t0 !== activeTab) setTab(t0);
+      if (["0dte", "7dte", "weekly", "ghost", "ripster", "darvas", "scores", "lists"].includes(t0) && t0 !== activeTab) setTab(t0);  // 7dte / weekly open their TERMINAL pane
     }
     renderPills();
     captureServerLink();
