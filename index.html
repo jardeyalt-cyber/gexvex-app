@@ -449,7 +449,7 @@
       position: fixed; bottom: 0; left: 0; right: 0; height: calc(var(--navh) + env(safe-area-inset-bottom, 0px));
       padding-bottom: env(safe-area-inset-bottom, 0px);
       background: var(--panel); border-top: 1px solid var(--border);
-      display: grid; grid-auto-flow: column; grid-auto-columns: minmax(52px, 1fr); z-index: 30;
+      display: grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, 1fr); z-index: 30;
       overflow-x: auto; scrollbar-width: none;
     }
     nav::-webkit-scrollbar { display: none; }
@@ -812,6 +812,18 @@
     .cc-sub { padding: 6px 10px 2px; font-size: 9px; font-weight: 800; color: #64748b; letter-spacing: .4px; }
     .rp-note { font-size: 8.5px; color: #64748b; text-align: right; padding: 0 10px; }
     .rp-old { margin: 6px 10px 0; font-size: 9px; color: #fde68a; background: #422006; border: 1px solid #a16207; border-radius: 5px; padding: 4px 7px; }
+
+    /* 📦 DARVAS scanner (v3.72) */
+    .dv-chart { margin: 4px 10px 6px; border: 1px solid #1e293b; border-radius: 6px; background: #000; }
+    .dv-chart svg { display: block; width: 100%; height: auto; }
+    .dv-ch { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 10px 0; font-size: 10px; color: #94a3b8; }
+    .dv-ch b { color: #fff; font-size: 12.5px; }
+    .dv-row { display: grid; grid-template-columns: 46px 1fr 92px; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #0d1320; cursor: pointer; }
+    .dv-row.on { background: #0f172a; } .dv-row b { color: #fff; font-size: 12px; } .dv-row small { display: block; font-size: 8.5px; color: #94a3b8; }
+    .dv-row .mid { font-size: 9.5px; color: #e2e8f0; line-height: 1.35; min-width: 0; } .dv-row .mid span { color: #94a3b8; }
+    .dv-pos { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #7f1d1d55, #1e293b 25%, #1e293b 75%, #14532d55); margin: 3px 0 2px; }
+    .dv-pos i { position: absolute; top: -2px; width: 3px; height: 10px; border-radius: 1px; background: #facc15; }
+    .dv-row .rp-st { white-space: normal; line-height: 1.2; }
     .g-foot { font-size: 9px; color: var(--muted); padding: 2px 10px 8px; line-height: 1.4; }
   </style>
 </head>
@@ -841,12 +853,13 @@
     <button id="tab-weekly" onclick="setTab('weekly')" aria-label="HEATMAP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.5 0 1.7.8 2.8 2 3 0-3.4-.5-6 1-9z"/></svg><span>HEATMAP</span></button>
     <button id="tab-ghost" onclick="setTab('ghost')" aria-label="GHOST"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8z"/><circle cx="9.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".8" fill="currentColor"/></svg><span>GHOST</span></button>
     <button id="tab-ripster" onclick="setTab('ripster')" aria-label="RIPSTER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M12.5 12.5l-2 3h3l-2 3"/></svg><span>RIPSTER</span></button>
+    <button id="tab-darvas" onclick="setTab('darvas')" aria-label="DARVAS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="6" height="6"/><rect x="9" y="9" width="6" height="5"/><rect x="15" y="4" width="6" height="5"/></svg><span>DARVAS</span></button>
     <button id="tab-scores" onclick="setTab('scores')" aria-label="SCORES"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>SCORES</span></button>
     <button id="tab-lists" onclick="setTab('lists')" aria-label="LISTS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg><span>LISTS</span></button>
   </nav>
 
   <script>
-    const APP_VERSION = "v3.71";
+    const APP_VERSION = "v3.72";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1173,7 +1186,7 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "ripster";
+      const hide = activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "ripster" || activeTab === "darvas";
       el.style.display = hide ? "none" : "flex";
       const z40 = activeTab === "ghost" && z40On;
       const list = activeTab === "0dte" ? ["TRINITY", ...ZERO_TICKERS]
@@ -1248,7 +1261,7 @@
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
-      ["0dte", "7dte", "weekly", "ghost", "ripster", "scores", "lists"].forEach(t => {
+      ["0dte", "7dte", "weekly", "ghost", "ripster", "darvas", "scores", "lists"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
       });
       renderPills();
@@ -1537,6 +1550,12 @@
       [["FADE", "Gap FADE short → T1"], ["FILL", "Gap FILL long → T1"], ["GO", "Gap & Go → king"]].forEach(([k, nm]) => {
         const c = rg[k]; if (c?.n && c.base != null) add(nm, "ripster", c.n, c.t1, c.base, `avg ${rr(c.avg_r)} · stopped ${c.stop}%`);
       });
+      const dvs = liveData?.darvas?.score || {};
+      [["top", "wall", "Darvas top +γ wall → revert", "revert"], ["bot", "wall", "Darvas bottom +γ wall → revert", "revert"],
+       ["top", "beyond", "Darvas node past top → breakout", "break"], ["bot", "beyond", "Darvas node past bottom → breakdown", "break"]].forEach(([sd, cl, nm, what]) => {
+        const c = dvs[sd]?.[cl], all = dvs[sd]?.all; if (c?.n && all) add(nm, "darvas", c.n, c[what], all[what], `vs all ${sd === "top" ? "top" : "bottom"} visits (n ${all.n})`);
+      });
+      if (dvs.break?.beyond?.n) add("Darvas breakout with a node → ½ box", "darvas", dvs.break.beyond.n, dvs.break.beyond.hit, dvs.break.all.hit, "vs all breakouts");
       const rd = liveData?.ripster?.days?.score || {};
       [["day1", "Day 1 breakout → +1 ATR"], ["day2", "Day 2 continue → +1 ATR"], ["day3", "Day 3 dip buy → +1 ATR"]].forEach(([k, nm]) => {
         const c = rd[k]; if (c?.n && c.base?.hit != null) add(nm, "ripster", c.n, c.hit, c.base.hit, `vs whole board · avg ${rr(c.avg_r)}`);
@@ -1569,7 +1588,7 @@
       const most = [...rows].sort((a, b) => b.n - a.n)[0];
       const worst = [...rows].filter(r => r.n >= 10).sort((a, b) => a.lift - b.lift)[0];
       const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-      const fils = ["ALL", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "SIGNALS"]
+      const fils = ["ALL", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "DARVAS", "SIGNALS"]
         .map(f => `<button class="${scoresFil === f ? "on" : ""}" onclick="setScoresFil('${f}')">${f}</button>`).join("");
       const shown = rows.filter(r => scoresFil === "ALL" || r.label === scoresFil || r.grp.toUpperCase() === scoresFil);
       const row = (r, i) => {
@@ -3467,6 +3486,8 @@
         box.innerHTML = renderGhost();
       } else if (activeTab === "ripster") {
         box.innerHTML = renderRipster();
+      } else if (activeTab === "darvas") {
+        box.innerHTML = renderDarvas();
       } else if (activeTab === "flow") {
         box.innerHTML = renderFlow();
       } else if (activeTab === "claude") {
@@ -4211,6 +4232,81 @@
       const subs = `<div class="rsub">${RIP_SUBS.map(([k, l]) => `<button class="${k === ripSub ? "on" : ""}${RIP_LIVE.includes(k) ? "" : " soon"}" onclick="setRip('sub','${k}')">${l}${RIP_LIVE.includes(k) ? "" : "<small>soon</small>"}</button>`).join("")}</div>`;
       return subs + (ripSub === "days" ? renderRipDays() : renderRipGaps());
     }
+
+    // ---------- 📦 DARVAS tab (v3.72): 4h / daily Darvas boxes read against the gamma map ----------
+    // Bot: darvas.py. Rows ride in the live payload (liveData.darvas); candles + boxes come from the Gist file
+    // gexvex_darvas.json (fetched while the DARVAS tab is open). The chart is candles and boxes only.
+    const DARVAS_FILE = "gexvex_darvas.json";
+    let dvTf = pref("gexvex_dv_tf", "1d"), dvSel = pref("gexvex_dv_sel", ""), dvData = null, dvAt = 0;
+    const DV_ORDER = ["BREAKOUT", "BREAKDOWN", "BREAKING OUT", "BREAKING DOWN", "REVERT ↓", "REVERT ↑", "BREAKOUT WATCH ↑", "BREAKDOWN WATCH ↓", "AT TOP", "AT BOTTOM", "FORMING", "INSIDE", "NO BOX"];
+    const DV_CLS = { "BREAKOUT": "go", "BREAKDOWN": "sh", "BREAKING OUT": "ar", "BREAKING DOWN": "ar", "REVERT ↓": "wt", "REVERT ↑": "wt",
+      "BREAKOUT WATCH ↑": "y", "BREAKDOWN WATCH ↓": "y", "AT TOP": "sk", "AT BOTTOM": "sk", "FORMING": "sk", "INSIDE": "sk", "NO BOX": "sk" };
+    function setDv(k, v) {
+      if (k === "tf") { dvTf = v; savePref("gexvex_dv_tf", v); }
+      if (k === "sel") { dvSel = v; savePref("gexvex_dv_sel", v); }
+      renderView();
+    }
+    async function fetchDarvas() {
+      if (Date.now() - dvAt < 120000) return;
+      dvAt = Date.now();
+      try {
+        const gistId = getGistId(); if (!gistId) return;
+        const owner = await getGistOwner(gistId);
+        const r = await fetch(`https://gist.githubusercontent.com/${owner}/${gistId}/raw/${DARVAS_FILE}?t=${Date.now()}`, { cache: "no-store" });
+        if (!r.ok) return;
+        dvData = await r.json();
+        if (activeTab === "darvas") renderView();
+      } catch (e) {}
+    }
+    function darvasSvg(ch) {
+      const n = ch.t.length, W = 360, H = 200, pad = 6, R = 40, step = (W - R) / n;
+      const lo0 = Math.min(...ch.l), hi0 = Math.max(...ch.h);
+      const lo = Math.min(lo0, ...ch.boxes.map(b => b[3]).filter(v => v > lo0 - (hi0 - lo0))), hi = Math.max(hi0, ...ch.boxes.map(b => b[2]).filter(v => v < hi0 + (hi0 - lo0)));
+      const y = v => pad + (hi - v) / ((hi - lo) || 1) * (H - 2 * pad);
+      const box = ch.boxes.map((b, i) => {
+        const [s0, e0, top, bot, out, forming] = b, last = i === ch.boxes.length - 1;
+        const col = forming ? "#64748b" : out === "up" ? "#22c55e" : out === "down" ? "#ef4444" : "#facc15";
+        return `<rect x="${(s0 * step).toFixed(1)}" y="${y(top).toFixed(1)}" width="${((e0 - s0) * step).toFixed(1)}" height="${Math.max(1, y(bot) - y(top)).toFixed(1)}" fill="${col}" fill-opacity="${last ? 0.12 : 0.07}" stroke="${col}" stroke-width="${last ? 1.4 : 1}"${forming ? ' stroke-dasharray="4 3"' : ""}/>`
+          + (last ? `<text x="${W - R + 3}" y="${(y(top) + 3).toFixed(1)}" fill="${col}" font-size="9" font-family="Roboto Mono,monospace">${top}</text><text x="${W - R + 3}" y="${(y(bot) + 3).toFixed(1)}" fill="${col}" font-size="9" font-family="Roboto Mono,monospace">${bot}</text>` : "");
+      }).join("");
+      const cw = Math.max(1.5, step * 0.62);
+      const candles = ch.t.map((_, i) => {
+        const up = ch.c[i] >= ch.o[i], col = up ? "#22c55e" : "#ef4444", x = (i + 0.5) * step;
+        const yt = y(Math.max(ch.o[i], ch.c[i])), yb = y(Math.min(ch.o[i], ch.c[i]));
+        return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(ch.h[i]).toFixed(1)}" y2="${y(ch.l[i]).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(x - cw / 2).toFixed(1)}" y="${yt.toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(1, yb - yt).toFixed(1)}" fill="${col}"/>`;
+      }).join("");
+      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${box}${candles}</svg>`;
+    }
+    function renderDarvas() {
+      fetchDarvas();
+      const D = liveData?.darvas, tfLab = dvTf === "4h" ? "4H" : "DAILY";
+      const head = `<div class="section-head">📦 DARVAS BOXES<span class="sub">${tfLab} · gamma at the edges</span></div>`;
+      const tfs = `<div class="g-tfs" style="grid-template-columns:1fr 1fr">${[["4h", "4H"], ["1d", "DAILY"]].map(([k, l]) => `<button class="${dvTf === k ? "on" : ""}" onclick="setDv('tf','${k}')">${l}</button>`).join("")}</div>`;
+      if (!D || !Array.isArray(D.rows)) return head + `<div class="empty-msg">Starts when the bot runs: it loads daily and 30-minute bars for the 0DTE 40 names (a few a minute), then boxes them.</div>`;
+      const rows = D.rows.filter(r => r[dvTf] && !isSpx(r.sym)).sort((a, b) => DV_ORDER.indexOf(a[dvTf].state) - DV_ORDER.indexOf(b[dvTf].state));
+      const loading = D.loaded < D.universe ? `<div class="g-sub"><span>loading bars: ${D.loaded} of ${D.universe} tickers</span></div>` : "";
+      const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+      const old = D.date && D.date !== todayEt ? `<div class="rp-old">Last session (${D.date.slice(5)}).</div>` : "";
+      const sel = rows.find(r => r.sym === dvSel) || rows[0];
+      const ch = sel && dvData?.tickers?.[sel.sym]?.[dvTf];
+      const x = sel ? sel[dvTf] : null;
+      const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>`
+        + (ch && ch.t?.length ? `<div class="dv-chart">${darvasSvg(ch)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
+      const other = dvTf === "4h" ? "1d" : "4h";
+      const row = r => {
+        const a = r[dvTf], o = r[other], pos = a.pos != null ? Math.max(0, Math.min(1, a.pos)) : null;
+        return `<div class="dv-row ${r === sel ? "on" : ""}" onclick="setDv('sel','${r.sym}')"><span><b>${r.sym}</b><small>${r.spot != null ? (+r.spot).toFixed(2) : ""}</small></span>
+          <span class="mid">${a.why || ""}${pos != null ? `<div class="dv-pos"><i style="left:calc(${(pos * 100).toFixed(0)}% - 1px)"></i></div>` : "<br>"}<span>${a.bot ? `${a.bot}–${a.top}` : ""}${a.since ? ` · since ${a.since}` : ""}${o ? ` · ${other === "4h" ? "4H" : "daily"} ${o.state}` : ""}</span></span>
+          <span class="rp-st ${DV_CLS[a.state] || "sk"}">${a.state}</span></div>`;
+      };
+      const sc = D.score || {}, p = v => v == null ? "—" : v + "%";
+      const t = sc.top || {}, b = sc.bot || {}, br = sc.break || {};
+      const parts = [t.wall ? `top +γ wall reverted ${p(t.wall.revert)} vs ${p(t.all.revert)} of all top visits (n ${t.wall.n})` : "",
+        b.wall ? `bottom wall ${p(b.wall.revert)} vs ${p(b.all.revert)} (n ${b.wall.n})` : "",
+        br.beyond ? `breakouts with a node past the edge ran ½ box ${p(br.beyond.hit)} vs ${p(br.all.hit)} (n ${br.beyond.n})` : ""].filter(Boolean);
+      return head + old + loading + tfs + chart + rows.map(row).join("")
+        + `<div class="g-foot">${parts.length ? "Scorecard: " + parts.join(" · ") + ". " : ""}Boxes: a high the next 3 bars don't beat sets the top, the lowest low after it that 3 bars don't undercut sets the bottom (mirrored after a breakdown); a close through an edge starts the next box. REVERT = a +γ wall sits on the edge price is testing; WATCH = a node sits past the edge with no wall (or −γ on it); BREAKOUT/BREAKDOWN = closed through in the last 2 bars. Nodes = every listed expiry summed. 4H = 9:30–13:30 and 13:30–16:00. Every edge visit and breakout is graded after the close.</div>`;
+    }
     // HOT MOVERS for the active list only (bottom of GHOST › 0DTE 40). The market-wide scan lives on SCANNERS.
     function z40ListMovers(z) {
       const L = lsCur().t.filter(t => z.blocks?.[t] && !isSpx(t));
@@ -4844,7 +4940,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["scores", "SCORES"], ["lists", "LISTS"]];
+      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "DARVAS"], ["scores", "SCORES"], ["lists", "LISTS"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
@@ -4871,7 +4967,7 @@
     applySettings();
     if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
       const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
-      if (["0dte", "7dte", "weekly", "ghost", "ripster", "scores", "lists"].includes(t0) && t0 !== activeTab) setTab(t0);
+      if (["0dte", "7dte", "weekly", "ghost", "ripster", "darvas", "scores", "lists"].includes(t0) && t0 !== activeTab) setTab(t0);
     }
     renderPills();
     captureServerLink();
