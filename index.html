@@ -832,7 +832,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.69";
+    const APP_VERSION = "v3.70";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1518,6 +1518,11 @@
       Object.entries(liveData?.zero_dte?.setups?.scorecard || {}).forEach(([k, s]) => s.n && s.hit_rate != null &&
         add(`Setup ${k.replace(/_/g, " ").toLowerCase()}`, "setups", s.n, Math.round(100 * s.hit_rate), Math.round(100 * (s.breakeven_hit_rate || 0)), "vs break-even"));
       const tr = liveData?.trend?.score, rr = v => v == null ? "—" : `${v > 0 ? "+" : ""}${v}R`;
+      // RIPSTER gap plays (v3.70): T1 before the stop on triggered plays vs T1 trading at all on that play's gap days
+      const rg = liveData?.ripster?.gaps?.score || {};
+      [["FADE", "Gap FADE short → T1"], ["FILL", "Gap FILL long → T1"], ["GO", "Gap & Go → king"]].forEach(([k, nm]) => {
+        const c = rg[k]; if (c?.n && c.base != null) add(nm, "ripster", c.n, c.t1, c.base, `avg ${rr(c.avg_r)} · stopped ${c.stop}%`);
+      });
       if (tr?.n) add("TREND GO", "trend", tr.n, pc(tr.hit, tr.n), pc(tr.b_hit, tr.n), `vs random · avg ${rr(tr.avg_r)} vs ${rr(tr.b_avg_r)}`);
       const tst = tr?.stats || {};
       const DIM = { side: "", size: "size", c1h: "1h", regime: "", vix: "VIX", tod: "", rr: "R:R", used: "ATR used", sym: "" };
@@ -1546,7 +1551,7 @@
       const most = [...rows].sort((a, b) => b.n - a.n)[0];
       const worst = [...rows].filter(r => r.n >= 10).sort((a, b) => a.lift - b.lift)[0];
       const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
-      const fils = ["ALL", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "SIGNALS"]
+      const fils = ["ALL", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "SIGNALS"]
         .map(f => `<button class="${scoresFil === f ? "on" : ""}" onclick="setScoresFil('${f}')">${f}</button>`).join("");
       const shown = rows.filter(r => scoresFil === "ALL" || r.label === scoresFil || r.grp.toUpperCase() === scoresFil);
       const row = (r, i) => {
@@ -1561,7 +1566,7 @@
         + `<div class="g-fil">${fils}</div>`
         + `<div class="sc-hdr"><span>#</span><span>SIGNAL</span><span>LIFT vs BASELINE (pts)</span><span>LABEL</span></div>`
         + (shown.map(row).join("") || `<div class="empty-msg">Nothing in this filter.</div>`)
-        + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers. SIGNALS = every Signal History event, graded on whether price reaches its level within 60 min vs how often price travels that far that way from any time that day; repeats within 30 min count once.</div>`;
+        + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. RIPSTER = gap plays from the RIPSTER tab, from Dec 7: a triggered play hitting T1 before its stop vs how often T1 traded at all on that kind of gap day. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers. SIGNALS = every Signal History event, graded on whether price reaches its level within 60 min vs how often price travels that far that way from any time that day; repeats within 30 min count once.</div>`;
     }
     function trinityPanel(t) {
       if (!t || !t.env) return "";
