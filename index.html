@@ -862,7 +862,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.72";
+    const APP_VERSION = "v3.73";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1559,6 +1559,10 @@
         const c = dvs[sd]?.[cl], all = dvs[sd]?.all; if (c?.n && all) add(nm, "darvas", c.n, c[what], all[what], `vs all ${sd === "top" ? "top" : "bottom"} visits (n ${all.n})`);
       });
       if (dvs.break?.beyond?.n) add("Darvas breakout with a node → ½ box", "darvas", dvs.break.beyond.n, dvs.break.beyond.hit, dvs.break.all.hit, "vs all breakouts");
+      const mts = dvs.martis || {};
+      if (mts.edge?.wall?.n) add("Martis edge +γ wall → revert", "darvas", mts.edge.wall.n, mts.edge.wall.revert, mts.edge.all.revert, `vs all edge visits (n ${mts.edge.all.n})`);
+      if (mts.edge?.beyond?.n) add("Martis node past edge → break", "darvas", mts.edge.beyond.n, mts.edge.beyond.break, mts.edge.all.break, `vs all edge visits (n ${mts.edge.all.n})`);
+      if (mts.break?.BACKED?.n) add("Martis break backed → target", "darvas", mts.break.BACKED.n, mts.break.BACKED.target, mts.break.all.target, `vs all breaks (n ${mts.break.all.n})`);
       [["BACKED", "Darvas projection backed → step"], ["CAPPED", "Darvas projection capped → step"], ["AIR POCKET", "Darvas projection air pocket → step"]].forEach(([v, nm]) => {
         const c = dvs.proj?.[v]; if (c?.n && dvs.proj.all) add(nm, "darvas", c.n, c.hit, dvs.proj.all.hit, `vs all projections (n ${dvs.proj.all.n})`);
       });
@@ -4243,13 +4247,14 @@
     // Bot: darvas.py. Rows ride in the live payload (liveData.darvas); candles + boxes come from the Gist file
     // gexvex_darvas.json (fetched while the DARVAS tab is open). The chart is candles and boxes only.
     const DARVAS_FILE = "gexvex_darvas.json";
-    let dvTf = pref("gexvex_dv_tf", "1d"), dvSel = pref("gexvex_dv_sel", ""), dvData = null, dvAt = 0;
+    let dvTf = pref("gexvex_dv_tf", "1d"), dvSel = pref("gexvex_dv_sel", ""), dvData = null, dvAt = 0, dvSub = pref("gexvex_dv_sub", "boxes");
     const DV_ORDER = ["BREAKOUT", "BREAKDOWN", "BREAKING OUT", "BREAKING DOWN", "REVERT ↓", "REVERT ↑", "BREAKOUT WATCH ↑", "BREAKDOWN WATCH ↓", "AT TOP", "AT BOTTOM", "FORMING", "INSIDE", "NO BOX"];
     const DV_CLS = { "BREAKOUT": "go", "BREAKDOWN": "sh", "BREAKING OUT": "ar", "BREAKING DOWN": "ar", "REVERT ↓": "wt", "REVERT ↑": "wt",
       "BREAKOUT WATCH ↑": "y", "BREAKDOWN WATCH ↓": "y", "AT TOP": "sk", "AT BOTTOM": "sk", "FORMING": "sk", "INSIDE": "sk", "NO BOX": "sk" };
     function setDv(k, v) {
       if (k === "tf") { dvTf = v; savePref("gexvex_dv_tf", v); }
       if (k === "sel") { dvSel = v; savePref("gexvex_dv_sel", v); }
+      if (k === "sub") { dvSub = v; savePref("gexvex_dv_sub", v); }
       renderView();
     }
     async function fetchDarvas() {
@@ -4298,10 +4303,73 @@
       return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${box}${proj}${candles}</svg>`;
     }
     const dvProj = (p, long) => p ? `<span class="dv-pj ${(DV_VERD[p.verdict] || DV_VERD["NO NODES"])[1]}">NEXT STEP ${p.dir === "up" ? "↑" : "↓"} ${p.dir === "up" ? `${p.lo}–${p.hi}` : `${p.hi}–${p.lo}`} · ${p.verdict}${p.target ? ` ${p.target}` : ""}${long ? ` · ${p.steps} steps · MM ${p.mm}` : ""}</span>` : "";
+    // ---------- 📐 MARTIS patterns (DARVAS › MARTIS, v3.73): classical chart patterns after @great_martis ----------
+    // Bot: martis.py on the same 4H / daily bars. Chart = candles + the pattern's lines, its touch points and the target.
+    const MT_ORDER = ["BREAK ↓", "BREAK ↑", "BACKTEST", "NECKLINE WATCH ↓", "NECKLINE WATCH ↑", "REVERT ↓", "REVERT ↑", "BREAKOUT WATCH ↑", "BREAKDOWN WATCH ↓",
+      "AT TOP", "AT BOTTOM", "FORMING", "TARGET HIT", "FAILED", "PLAYED OUT", "VOID", "NO PATTERN"];
+    const MT_CLS = { "BREAK ↓": "sh", "BREAK ↑": "go", "BACKTEST": "ar", "NECKLINE WATCH ↓": "y", "NECKLINE WATCH ↑": "y", "REVERT ↓": "wt", "REVERT ↑": "wt",
+      "BREAKOUT WATCH ↑": "y", "BREAKDOWN WATCH ↓": "y", "TARGET HIT": "go", "FAILED": "fl" };
+    const dvSubBar = () => `<div class="rsub" style="grid-template-columns:1fr 1fr">${[["boxes", "📦 BOXES"], ["martis", "📐 MARTIS"]].map(([k, l]) => `<button class="${dvSub === k ? "on" : ""}" onclick="setDv('sub','${k}')">${l}</button>`).join("")}</div>`;
+    function martisSvg(ch) {
+      const m = ch.mt, n = ch.t.length, W = 360, H = 200, pad = 6, R = 40, step = (W - R) / n;
+      const lo0 = Math.min(...ch.l), hi0 = Math.max(...ch.h), rg = hi0 - lo0;
+      const ext = [...m.lines.flatMap(L => [L[1], L[3]]), ...(m.target != null ? [m.target] : [])].filter(v => v > lo0 - rg && v < hi0 + rg);
+      const lo = Math.min(lo0, ...ext), hi = Math.max(hi0, ...ext);
+      const y = v => pad + (hi - v) / ((hi - lo) || 1) * (H - 2 * pad), X = i => (i + 0.5) * step;
+      const bear = /rising wedge|head & shoulders|double top|descending/.test(m.name) && !/inverse/.test(m.name), col = bear ? "#f472b6" : /broadening|symmetrical/.test(m.name) ? "#facc15" : "#22d3ee";
+      const lab = (v, c) => `<text x="${W - R + 3}" y="${(y(v) + 3).toFixed(1)}" fill="${c}" font-size="9" font-family="Roboto Mono,monospace">${v}</text>`;
+      const lines = m.lines.map(L => `<line x1="${X(L[0]).toFixed(1)}" y1="${y(L[1]).toFixed(1)}" x2="${X(L[2]).toFixed(1)}" y2="${y(L[3]).toFixed(1)}" stroke="${col}" stroke-width="1.4"/>`).join("")
+        + m.lines.map(L => lab(L[3], col)).join("");
+      const piv = m.piv.map(([i, v], k) => `<circle cx="${X(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3" fill="#000" stroke="${col}" stroke-width="1.3"/><text x="${X(i).toFixed(1)}" y="${(y(v) + (k % 2 ? 11 : -5)).toFixed(1)}" fill="${col}" font-size="7.5" text-anchor="middle" font-family="Roboto Mono,monospace">${k + 1}</text>`).join("");
+      const tgt = m.target != null ? `<line x1="${X(Math.max(0, m.brk ?? n - 8)).toFixed(1)}" x2="${(W - R).toFixed(1)}" y1="${y(m.target).toFixed(1)}" y2="${y(m.target).toFixed(1)}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="5 3"/>${lab(m.target, "#e2e8f0")}` : "";
+      const brk = m.brk != null ? `<line x1="${X(m.brk).toFixed(1)}" x2="${X(m.brk).toFixed(1)}" y1="${pad}" y2="${H - pad}" stroke="#94a3b8" stroke-width="0.6" stroke-dasharray="2 3"/>` : "";
+      const cw = Math.max(1.5, step * 0.62);
+      const candles = ch.t.map((_, i) => {
+        const up = ch.c[i] >= ch.o[i], c = up ? "#22c55e" : "#ef4444", x = X(i);
+        const yt = y(Math.max(ch.o[i], ch.c[i])), yb = y(Math.min(ch.o[i], ch.c[i]));
+        return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(ch.h[i]).toFixed(1)}" y2="${y(ch.l[i]).toFixed(1)}" stroke="${c}" stroke-width="1"/><rect x="${(x - cw / 2).toFixed(1)}" y="${yt.toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(1, yb - yt).toFixed(1)}" fill="${c}"/>`;
+      }).join("");
+      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${brk}${candles}${lines}${tgt}${piv}</svg>`;
+    }
+    function renderMartis(D) {
+      const tfLab = dvTf === "4h" ? "4H" : "DAILY";
+      const head = `<div class="section-head">📐 MARTIS PATTERNS<span class="sub">${tfLab} · nodes behind the thesis</span></div>`;
+      const tfs = `<div class="g-tfs" style="grid-template-columns:1fr 1fr">${[["4h", "4H"], ["1d", "DAILY"]].map(([k, l]) => `<button class="${dvTf === k ? "on" : ""}" onclick="setDv('tf','${k}')">${l}</button>`).join("")}</div>`;
+      if (!D || !Array.isArray(D.rows)) return head + dvSubBar() + `<div class="empty-msg">Starts when the bot runs: same 4H / daily bars as the boxes.</div>`;
+      const all = D.rows.filter(r => r[dvTf]?.mt && !isSpx(r.sym));
+      const rows = all.filter(r => !["NO PATTERN", "VOID"].includes(r[dvTf].mt.state)).sort((a, b) => MT_ORDER.indexOf(a[dvTf].mt.state) - MT_ORDER.indexOf(b[dvTf].mt.state));
+      const none = all.length - rows.length;
+      const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+      const old = D.date && D.date !== todayEt ? `<div class="rp-old">Last session (${D.date.slice(5)}).</div>` : "";
+      const sel = rows.find(r => r.sym === dvSel) || rows[0];
+      const ch = sel && dvData?.tickers?.[sel.sym]?.[dvTf];
+      const x = sel ? sel[dvTf].mt : null;
+      const verd = v => v ? `<span class="dv-pj ${(DV_VERD[v] || DV_VERD["NO NODES"])[1]}">${v}</span>` : "";
+      const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.pattern} · ${x.state}</span></div>`
+        + `<div class="dv-pjl"><small>${x.why || ""}${x.target ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`
+        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${martisSvg(ch)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
+      const other = dvTf === "4h" ? "1d" : "4h";
+      const row = r => {
+        const a = r[dvTf].mt, o = r[other]?.mt;
+        return `<div class="dv-row ${r === sel ? "on" : ""}" onclick="setDv('sel','${r.sym}')"><span><b>${r.sym}</b><small>${r.spot != null ? (+r.spot).toFixed(2) : ""}</small></span>
+          <span class="mid">${a.pattern}${a.touches ? ` · ${a.touches} touches` : ""}${a.apex_pct != null ? ` · ${a.apex_pct}% to apex` : ""}<br><span>${a.why || ""}${o && !["NO PATTERN", "VOID"].includes(o.state) ? ` · ${other === "4h" ? "4H" : "daily"} ${o.pattern} ${o.state}` : ""}</span>${a.verdict ? `<br>${verd(a.verdict)}` : ""}</span>
+          <span class="rp-st ${MT_CLS[a.state] || "sk"}">${a.state}</span></div>`;
+      };
+      const sc = D.score?.martis || {}, p = v => v == null ? "—" : v + "%";
+      const e = sc.edge || {}, br = sc.break || {};
+      const parts = [e.wall ? `edges with a +γ wall reverted ${p(e.wall.revert)} vs ${p(e.all.revert)} of all (n ${e.wall.n})` : "",
+        e.beyond ? `edges with a node building past them broke ${p(e.beyond.break)} vs ${p(e.all.break)} (n ${e.beyond.n})` : "",
+        br.BACKED ? `backed breaks hit the target ${p(br.BACKED.target)} vs ${p(br.all.target)} (n ${br.BACKED.n})` : "",
+        br.all ? `breaks made half the move ${p(br.all.half)} (n ${br.all.n})` : ""].filter(Boolean);
+      return head + dvSubBar() + old + tfs + chart + (rows.map(row).join("") || `<div class="empty-msg">No clean patterns on ${tfLab} right now.</div>`)
+        + (none ? `<div class="g-sub"><span>${none} ticker${none > 1 ? "s" : ""} with no clean pattern</span></div>` : "")
+        + `<div class="g-foot">${parts.length ? "Scorecard: " + parts.join(" · ") + ". " : ""}Patterns from the latest swings (a 1.5 ATR zigzag), lines through 5+ touch points with every close inside: rising / falling wedge, symmetrical / ascending / descending triangle, broadening (megaphone), head & shoulders (and inverse), double top / bottom. Wedges target where they started; triangles and broadenings the opening height; H&S and doubles the depth past the neckline. REVERT = a +γ wall on the edge or a node building back inside; BREAKOUT/BREAKDOWN WATCH = a node building past the edge (or −γ on it); NECKLINE WATCH = price on the neckline with the node read; BACKTEST = broke, came back to the line and held (break · backtest · resumption). Breaks read their run to the target like a Darvas step: BACKED / CAPPED / AIR POCKET. Every edge visit and break is graded after the close.</div>`;
+    }
     function renderDarvas() {
       fetchDarvas();
+      if (dvSub === "martis") return renderMartis(liveData?.darvas);
       const D = liveData?.darvas, tfLab = dvTf === "4h" ? "4H" : "DAILY";
-      const head = `<div class="section-head">📦 DARVAS BOXES<span class="sub">${tfLab} · gamma at the edges</span></div>`;
+      const head = `<div class="section-head">📦 DARVAS BOXES<span class="sub">${tfLab} · gamma at the edges</span></div>` + dvSubBar();
       const tfs = `<div class="g-tfs" style="grid-template-columns:1fr 1fr">${[["4h", "4H"], ["1d", "DAILY"]].map(([k, l]) => `<button class="${dvTf === k ? "on" : ""}" onclick="setDv('tf','${k}')">${l}</button>`).join("")}</div>`;
       if (!D || !Array.isArray(D.rows)) return head + `<div class="empty-msg">Starts when the bot runs: it loads daily and 30-minute bars for the 0DTE 40 names (a few a minute), then boxes them.</div>`;
       const rows = D.rows.filter(r => r[dvTf] && !isSpx(r.sym)).sort((a, b) => DV_ORDER.indexOf(a[dvTf].state) - DV_ORDER.indexOf(b[dvTf].state));
