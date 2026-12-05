@@ -605,7 +605,7 @@
     .g-chip { border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; font-size: 9px; font-weight: 700; }
     .g-chip.pg { color: #4ade80; border-color: #14532d; } .g-chip.ng { color: #f87171; border-color: #7f1d1d; } .g-chip.fl { color: #60a5fa; border-color: #1e3a8a; }
     .g-aw { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 6px 10px; border-bottom: 1px solid #111827; }
-    .g-aw.two { grid-template-columns: 1fr 1fr; }
+    .g-aw.two { grid-template-columns: 1fr 1fr; } .g-aw.solo { grid-template-columns: 1fr; }
     .g-aw > div { border: 1px solid var(--border); border-radius: 5px; padding: 4px 6px; background: #05070a; min-width: 0; }
     .g-aw .t { font-size: 8px; color: var(--muted); font-weight: 700; } .g-aw .v { font-size: 12px; font-weight: 800; color: #fff; margin-top: 1px; }
     .g-aw .d { font-size: 8.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -645,7 +645,9 @@
     .set-pan > span { width: 100%; color: var(--muted); font-size: 9px; font-weight: 700; }
     .set-pan label { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
     .set-pan input { accent-color: var(--yellow); width: 14px; height: 14px; margin: 0; }
-    .g-row .sg { font-size: 8px; margin-right: 0; vertical-align: 2px; } .sg.pos, .mx-sz .pos { color: #4ade80; } .sg.neg, .mx-sz .neg { color: #c084fc; }
+    .g-row .sg, .z40-legend .sg { display: inline-block; width: 9px; height: 10px; line-height: 10px; text-align: center; border-radius: 2px; font-size: 8px; margin-right: 2px; vertical-align: 1px; }
+    .g-row .sg.pos, .z40-legend .sg.pos { background: rgba(74,222,128,.18); } .g-row .sg.neg, .z40-legend .sg.neg { background: rgba(192,132,252,.22); }
+    .sg.pos, .mx-sz .pos { color: #4ade80; } .sg.neg, .mx-sz .neg { color: #c084fc; }
     .mx-box { margin: 6px 0 0; border-top: 1px solid var(--border); padding: 6px 8px 5px; }
     .mx-h { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; } .mx-h b { color: var(--yellow); font-size: 10.5px; } .mx-h span { margin-left: auto; color: #94a3b8; font-size: 8.5px; }
     .mx-sum { display: flex; gap: 5px; margin: 4px 0 2px; font-size: 8.5px; white-space: nowrap; overflow: hidden; }
@@ -753,7 +755,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.61";
+    const APP_VERSION = "v3.62";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -878,7 +880,7 @@
       ghost: ["chart", "tonight", "notes", "run", "score", "movers"],
     };
     const SEC_NEW_FIRST = {};   // panels added later that should open at the top on phones with a saved order
-    // v3.61: the GHOST 25 chart leads its own tab; move it ahead of TONIGHT once on phones whose saved order has TONIGHT first
+    // v3.62: the GHOST 25 chart leads its own tab; move it ahead of TONIGHT once on phones whose saved order has TONIGHT first
     try { if (pref("gexvex_ghost_chart_first", "0") !== "1") { const o = JSON.parse(pref("gexvex_order_ghost", "[]")); const a = o.indexOf("chart"), b = o.indexOf("tonight"); if (a > b && b >= 0) { o.splice(a, 1); o.splice(b, 0, "chart"); savePref("gexvex_order_ghost", JSON.stringify(o)); } savePref("gexvex_ghost_chart_first", "1"); } } catch (e) {}
     function secOrder(tab) {
       const known = SECTIONS[tab];
@@ -977,7 +979,7 @@
       const hm = et.getHours() * 60 + et.getMinutes(), mktOpen = et.getDay() > 0 && et.getDay() < 6 && hm >= 570 && hm < 975;
       if (ts > 0 && !mktOpen && !lastError) {
         const when = new Date(ts * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
-        label = `CLOSED · ${when}`;  // v3.61: no red STALE alarm while the market is shut
+        label = `CLOSED · ${when}`;  // v3.62: no red STALE alarm while the market is shut
       } else if (ts > 0) {
         const age = Math.max(0, Math.floor(Date.now() / 1000 - ts));
         if (age > (Number(SET.staleMin) * 60 || STALE_AFTER_SEC)) {
@@ -1095,7 +1097,7 @@
       el.innerHTML = `<span class="lsel" onclick="lsMenu(event)">📋 ${esc(lsCur().name)} ▾</span>`
         + (pills.length ? pills.map(x => `<button class="pill ${x === cur ? 'active' : ''}" onclick="setTicker('${x}')">${x}</button>`).join("")
           : `<span style="font-size:9.5px;color:var(--muted);white-space:nowrap">none of ${esc(lsCur().name)} is on this tab · <a style="color:#facc15" onclick="setTab('lists')">edit lists</a></span>`);
-      // keep the picked ticker in view on the scrolling bar (v3.61)
+      // keep the picked ticker in view on the scrolling bar (v3.62)
       const on = el.querySelector(".pill.active");
       if (on && (on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth || on.offsetLeft < el.scrollLeft)) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
     }
@@ -2824,7 +2826,7 @@
         "Up to 4 expiries: 0DTE when listed, then the next ones. Later expiries carry 15m and TODAY only. Maps update every 2 min.",
         "# rank · MOVE rank change (NEW = just entered) · dot: hollow = same side of the flip as spot, filled = past the flip (moves speed up there) · +/− = sign of the strike's GEX: green + = wall, purple − = accelerant · ×N = GEX up 5%+ in 15m on N expiries at once.",
         "Ghost score bar 0–100 = 60% node size + 40% growth; under it the GEX growth for the window and OI change vs yesterday. A white tick = its best rank earlier today.",
-        "R:R = distance to the node ÷ distance to the biggest node on the other side of spot (green at 3+). 10m = rank 10 minutes ago. RAMP = time the strike's volume first hit 3× normal with GEX +5% in 15m (a plain number = best rank today, no ramp yet). Last column = open interest.",
+        "R:R = distance to the node ÷ distance to the biggest node on the other side of spot (green at 3+). 10m = rank 10 minutes ago. RAMP = time the strike's volume first hit 3× normal with GEX +5% in 15m (— = no ramp yet; the white tick on the bar marks its best rank today). Last column = open interest.",
         "Tap a row for its ramp timeline (needs the server link on this phone)."]],
       ["0DTE 40 · building on multiple expiries", [
         "At the bottom of the page. A strike is listed when its GEX grows 5%+ in 15 min on 2+ expiries and is at least 10% of that expiry's king.",
@@ -3532,20 +3534,21 @@
         return true;
       });
     }
-    function ghostRow(r, far, attrs = "") {
+    function ghostRow(r, far, attrs = "", z40 = false) {
       const mv = r.mv === "NEW" ? `<span class="mv new">NEW</span>` : r.mv === "RE" ? `<span class="mv re">RE</span>`
         : r.mv > 0 ? `<span class="mv u">▲${r.mv}</span>` : r.mv < 0 ? `<span class="mv d">▼${-r.mv}</span>` : `<span class="mv s">=</span>`;
       const s = r.s === null || r.s === undefined ? null : r.s;
       const w = s === null ? Math.round(100 * Math.min(1, r.sz)) : s;
       const [cr, cg, cb] = viridis(0.15 + 0.8 * (w / 100));
       const pk = r.pk && r.pk < r.rank ? `<u style="left:${Math.max(2, 100 - (r.pk - 1) * 4)}%"></u>` : "";
-      const sub = s === null ? `${Math.round(100 * r.sz)}% of king` : `${gPct(ghostMode === "VEX" ? r.v : r.g)} · OI Δ ${gPct(r.o)}`;
+      const gv = ghostMode === "VEX" ? r.v : r.g;
+      const sub = s === null ? `${Math.round(100 * r.sz)}% of king` : z40 && !gv ? `OI Δ ${gPct(r.o)}` : `${gPct(gv)} · OI Δ ${gPct(r.o)}`;
       return `<div class="g-row ${r.rank === 1 ? "one" : ""}" ${attrs}>
         <span class="rk">${r.rank}</span>${mv}${r.bullet ? "" : ""}
         <span class="k ${far ? "far" : ""}"><span class="fd ${r.flip ? "" : "off"}"></span>${r.sg ? `<b class="sg ${r.sg > 0 ? "pos" : "neg"}">${r.sg > 0 ? "+" : "−"}</b>` : ""}${r.k}${r.bullet ? ` <span style="color:var(--yellow)">●</span>` : ""}${r.x > 1 ? ` <span style="color:var(--yellow);font-weight:700;font-size:10px">×${r.x}</span>` : ""}<small>${gMoney(r.d)}</small></span>
         <span class="g-bar"><i style="width:${w}%;background:linear-gradient(90deg,#3b528b,rgb(${cr},${cg},${cb}))"></i>${pk}<em>${s === null ? "" : s}</em><s>${sub}</s></span>
         <span class="rr ${r.rr >= 3 ? "hi" : ""}">${r.rr}</span>
-        <span class="c">${r.lw || "—"}</span><span class="c">${r.ramp ? `<b style="color:var(--yellow)">${r.ramp.t}</b>` : r.pk || "—"}</span><span class="c">${r.wk || 1}</span></div>`;
+        <span class="c">${r.lw || "—"}</span><span class="c">${r.ramp ? `<b style="color:var(--yellow)">${r.ramp.t}</b>` : z40 ? "—" : r.pk || "—"}</span><span class="c">${r.wk || 1}</span></div>`;
     }
     // Long calls/puts only: on +γ nights the ghost-direction buy lost about 13% a trade in the backtest,
     // so the contract idea is shown greyed as "none tonight" (the would-be contract stays visible).
@@ -4104,8 +4107,7 @@
         : `${dteOf(b) != null ? dteOf(b) + "DTE · " : ""}${wd(b.exp)} ${b.exp.slice(5)}`;
       const has0 = tb && (tb.has0 ?? dteOf(exps[0]) === 0);
       const chip2 = (on, js, a, c, off) => `<button class="${on ? "on" : ""}" ${off ? "disabled" : `onclick="${js}"`} style="flex:1 1 0;min-width:0;line-height:1.15;padding:4px 2px;font-size:10px;white-space:nowrap;${off ? "opacity:.35;text-decoration:line-through" : ""}">${a}<br><small style="font-size:8px;opacity:.8">${c}</small></button>`;
-      const expChips = (has0 ? "" : chip2(false, "", "0DTE", "NONE TODAY", true))
-        + exps.map((e, i) => chip2(z40Exp === String(i), `setZ40('exp',${i})`, `${dteOf(e) ?? "?"}DTE`, `${wd(e.exp)} ${e.exp.slice(5)}`)).join("")
+      const expChips = exps.map((e, i) => chip2(z40Exp === String(i), `setZ40('exp',${i})`, `${dteOf(e) ?? "?"}DTE`, `${wd(e.exp)} ${e.exp.slice(5)}`)).join("")
         + (exps.length > 1 ? chip2(z40Exp === "ALL", "setZ40('exp','ALL')", "ALL", "COMBINED") : "");
       const multi = (tb && tb.multi) || [];
       const multiBox = z40MultiPanel(multi, tb, z);
@@ -4118,26 +4120,29 @@
       const sc = z.score || {};
       const far = ghostBands(z40Ticker, b.spot)[1];
       return `
-        <div class="section-head">🏆 0DTE 40 · ${z40Ticker} · ${expLab}</div>
+        <div class="section-head">🏆 ${has0 ? "0DTE 40 · " : ""}${z40Ticker} · ${expLab}${has0 ? "" : `<span class="sub">no 0DTE today</span>`}</div>
         <div class="g-tfs" style="display:flex;flex-wrap:nowrap;gap:4px">${expChips}</div>
         <div class="g-modes">${["GEX", "VEX", "OI"].map(m => btn(m === z40Mode, `setZ40('mode','${m}')`, m)).join("")}</div>
-        <div class="g-tfs">${Z40_TFS.map(t => (b.lag?.[t] || z40Mode === "OI") ? btn(t === z40Tf, `setZ40('tf','${t}')`, t) : `<button disabled style="opacity:.35">${t}</button>`).join("")}</div>
+        ${(() => { const tfs = Z40_TFS.filter(t => b.lag?.[t] || z40Mode === "OI");
+          return tfs.length ? `<div class="g-tfs">${tfs.map(t => btn(t === z40Tf, `setZ40('tf','${t}')`, t)).join("")}</div>`
+            : `<div class="g-foot">5m / 15m / 1h / TODAY windows open once this expiry has intraday snapshots (from the open); until then rows rank by size.</div>`; })()}
         <div class="g-sub"><span class="g-chip ${b.gamma === "+" ? "pg" : "ng"}">${b.gamma}γ</span>${b.flip ? `<span class="g-chip fl">flip ${b.flip} ${b.spot >= b.flip ? "▼" : "▲"}</span>` : ""}<span>spot ${b.spot} · king ${b.king} · ${z.updated_at || ""}</span></div>
-        <div class="g-aw">${aw("gold", `№1 · ${z40Tf}`, no1, r => `${r.k} ♛`, r => `${typeof r.mv === "number" && r.mv ? (r.mv > 0 ? "▲" : "▼") + Math.abs(r.mv) : r.mv === "NEW" ? "new" : "held"} · ${gMoney(r.d)}`)}${aw("hot", "GREATEST GAINER", gain, r => `${r.k} ▲`, r => `${gPct(r.g)} · OI ${gPct(r.o)}`)}${aw("deb", "HOT DEBUT", deb, r => `${r.k} NEW`, r => `entered at №${r.rank} · ${gMoney(r.d)}`)}</div>
+        ${(() => { const cards = [no1 && aw("gold", `№1 · ${ready ? z40Tf : "SIZE"}`, no1, r => `${r.k} ♛`, r => `${typeof r.mv === "number" && r.mv ? (r.mv > 0 ? "▲" : "▼") + Math.abs(r.mv) : r.mv === "NEW" ? "new" : "held"} · ${gMoney(r.d)}`), gain && aw("hot", "GREATEST GAINER", gain, r => `${r.k} ▲`, r => `${gPct(r.g)} · OI ${gPct(r.o)}`), deb && aw("deb", "HOT DEBUT", deb, r => `${r.k} NEW`, r => `entered at №${r.rank} · ${gMoney(r.d)}`)].filter(Boolean);
+          return cards.length ? `<div class="g-aw${cards.length === 3 ? "" : cards.length === 2 ? " two" : " solo"}">${cards.join("")}</div>` : ""; })()}
         <div class="g-fil">${Z40_FILS.map(([k, l]) => btn(k === z40Fil, `setZ40('fil','${k}')`, l)).join("")}</div>
-        ${ready ? "" : `<div class="g-foot">${b !== exps[0] && ["5m", "10m", "1h"].includes(z40Tf) ? `Later expiries carry 15m and TODAY only: pick one of those.` : `The ${z40Tf} comparison needs an earlier snapshot, so rows are ranked mostly by size for now. 5m fills in after 5 min, 15m after 15, 1h after an hour.`}</div>`}
-        <div class="z40l"><div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI Δ</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>
+        ${ready || !Z40_TFS.some(t => b.lag?.[t]) ? "" : `<div class="g-foot">${b !== exps[0] && ["5m", "10m", "1h"].includes(z40Tf) ? `Later expiries carry 15m and TODAY only: pick one of those.` : `The ${z40Tf} comparison needs an earlier snapshot, so rows are ranked mostly by size for now. 5m fills in after 5 min, 15m after 15, 1h after an hour.`}</div>`}
+        <div class="z40l"><div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>${ready ? `GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI Δ` : "GHOST SCORE · SIZE · OI Δ"}</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>
         ${shown.map(r => { const key = `${z40Ticker}|${b.exp}|${r.k}`, open = z40Open === key;
-          return ghostRow(r, Math.abs(r.d) > far, `onclick="z40Toggle('${key}')" style="cursor:pointer${open ? ";background:#1a2333" : ""}"`) + (open ? z40Panel(r, b, tb) : ""); }).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}</div>
-        <div class="z40-legend"><span><i class="fd-on"></i>past the flip</span><span><b class="sg pos">+</b><b class="sg neg">−</b>node sign</span><span style="color:var(--yellow)">● bullet (top gainer)</span><span><b style="color:var(--yellow)">×N</b> on N expiries</span><span>OI Δ = open-interest change · OI = open interest</span></div>
-        <div class="g-foot">${has0 ? "" : `${z40Ticker} has no 0DTE today. `}
-        Scorecard vs mirror: ${(() => {
+          return ghostRow(r, Math.abs(r.d) > far, `onclick="z40Toggle('${key}')" style="cursor:pointer${open ? ";background:#1a2333" : ""}"`, true) + (open ? z40Panel(r, b, tb) : ""); }).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}</div>
+        <div class="z40-legend"><span><i class="fd-on"></i>past the flip</span><span><b class="sg pos">+</b><b class="sg neg">−</b>node sign</span><span style="color:var(--yellow)">● bullet (top gainer)</span><span><b style="color:var(--yellow)">×N</b> on N expiries</span><span># = rank among all 40 (filters hide the rest)</span><span>OI Δ = open-interest change · OI = open interest</span></div>
+        ${(() => {
           const by = sc.by || {}, f = (l, c) => c && c.n ? `${l} ${c.hit}/${c.n} vs ${c.base}/${c.n}` : `${l} —`;
           const rs = z.ramp_score || {}, r = rs.ALL;
-          return [f("№1", by.NO1), f("×2", by.MULTI2), f("×3+", by.MULTI3)].join(" · ")
+          if (![by.NO1, by.MULTI2, by.MULTI3].some(c => c && c.n) && !(r && r.n) && !sc.today) return "";  // nothing graded yet: no line of dashes
+          return `<div class="g-foot">Scorecard vs mirror: ` + [f("№1", by.NO1), f("×2", by.MULTI2), f("×3+", by.MULTI3)].join(" · ")
             + (r && r.n ? ` · RAMP ${r.touched}/${r.n} vs ${r.mirror}/${r.n}, held ${r.held}` : "")
-            + (sc.today ? ` · ${sc.today} open today` : "");
-        })()}</div>
+            + (sc.today ? ` · ${sc.today} open today` : "") + `</div>`;
+        })()}
         ${multiBox}${z40ListMovers(z)}`;  // multi-expiry panel, then the list's hot movers, at the bottom (Jardey, 12-02)
     }
     function renderGhost() {
