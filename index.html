@@ -156,6 +156,27 @@
     .regime-pos { color: #4ade80; }
     .wall-tag { display: inline-block; font-size: 8px; font-weight: 700; padding: 0 2px; border-radius: 2px; line-height: 1.3; vertical-align: 1px; }
     tr.flip-edge td { border-top: 2px solid rgba(56, 189, 248, 0.75); }
+    .tr-waits { margin: 4px 6px; padding: 6px 8px; border: 1px dashed #334155; border-radius: 6px; font-size: 10px; color: #94a3b8; cursor: pointer; display: flex; gap: 6px; align-items: center; }
+    .tr-waits b { margin-left: auto; color: #facc15; font-size: 9px; }
+    .tr-info { margin: 2px 8px 6px; font-size: 10px; color: #64748b; cursor: pointer; }
+    .sess-banner { margin: 6px 8px 2px; padding: 6px 10px; border: 1px solid #a16207; border-radius: 6px; background: rgba(250,204,21,.06); color: #fde68a; font-size: 10px; }
+    .fb-btn { margin-left: 6px; padding: 3px 8px; border: 1px solid #a16207; border-radius: 5px; background: rgba(250,204,21,.1); color: #facc15; font: inherit; font-size: 10px; cursor: pointer; }
+    .z40-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 5px 10px; font-size: 9px; color: #94a3b8; border-top: 1px solid #16202f; }
+    .z40-legend .fd-on { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #60a5fa; margin-right: 4px; vertical-align: middle; }
+    .z40-legend .sg { margin-right: 2px; }
+    .ls-key { display: block; font-size: 9px; color: #94a3b8; margin-top: 2px; }
+    .conn { font-size: 9px; font-weight: 700; margin-left: 6px; } .conn.ok { color: #4ade80; } .conn.warn { color: #facc15; } .conn.err { color: #f87171; } .conn.off { color: #64748b; }
+    #toTop { position: fixed; right: 22px; bottom: 54px; z-index: 45; display: none; padding: 6px 10px; border: 1px solid #334155; border-radius: 16px; background: #0f172a; color: #facc15; font: inherit; font-size: 10px; font-weight: 800; box-shadow: 0 4px 14px #000; }
+    #toTop.on { display: block; }
+    .dl-wrap { margin: 6px 8px; padding: 6px 8px; border: 1px solid #1e293b; border-radius: 6px; background: #0b1220; }
+    .dl-axis { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-left: 46px; margin-right: 50px; font-size: 8px; color: #64748b; } .dl-axis span:nth-child(2) { text-align: center; color: #38bdf8; } .dl-axis span:last-child { text-align: right; }
+    .dl-row { display: grid; grid-template-columns: 42px 1fr 46px; gap: 4px; align-items: center; height: 26px; font-size: 10px; }
+    .dl-track { position: relative; height: 2px; background: #334155; margin: 0 4px; }
+    .dl-spot { position: absolute; left: 50%; top: -6px; width: 2px; height: 14px; background: #38bdf8; }
+    .dl-track em { position: absolute; top: -9px; transform: translateX(-50%); font-style: normal; font-size: 12px; line-height: 1; } .dl-track em.neg { color: #facc15; } .dl-track em.pos { color: #f87171; }
+    .dl-track em small { position: absolute; top: 13px; left: 50%; transform: translateX(-50%); font-size: 7.5px; color: #94a3b8; white-space: nowrap; }
+    .dl-note { font-size: 8.5px; color: #64748b; margin-top: 4px; }
+    tr.gap-row td { text-align: center; font-size: 9px; color: #64748b; padding: 3px 0; background: #0b1220; letter-spacing: .5px; }
     tr.em-edge td { border-top: 2px dashed rgba(167, 139, 250, 0.7); }
     tr.sig1-edge td { border-top: 2px dotted rgba(148, 163, 184, 0.6); }
     tr.sig2-edge td { border-top: 2px dotted rgba(251, 191, 36, 0.85); }
@@ -166,7 +187,8 @@
     .vc-h { font-weight: 700; letter-spacing: .04em; color: #a5b4fc; display: flex; justify-content: space-between; }
     .vc-r { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.7; }
     .vc-r span:first-child { color: var(--muted); }
-    .levels-bar { padding: 4px 10px 6px; background: var(--panel); border-bottom: 1px solid var(--border); font-size: 10px; color: var(--muted); white-space: nowrap; overflow-x: auto; }
+    .levels-bar { padding: 4px 10px 6px; background: var(--panel); border-bottom: 1px solid var(--border); font-size: 10px; color: var(--muted); white-space: normal; line-height: 1.7; }
+    .levels-bar > span { white-space: nowrap; }  /* chips wrap as whole chips (v3.58), never cut at the edge */
     .lvl-flip { color: #38bdf8; }
     .lvl-em { color: #a78bfa; }
     .heat-tag { font-size: 9px; font-weight: 700; padding: 0 3px; border-radius: 2px; background: rgba(255,255,255,0.06); white-space: nowrap; }
@@ -329,6 +351,7 @@
     .st-ctl .lg { display: flex; flex-wrap: wrap; gap: 2px 10px; }
     .st-ctl .lg i { font-style: normal; margin-right: 3px; }
     .sx-row { display: grid; grid-template-columns: 17px 26px 52px 1fr 48px 46px; gap: 4px; align-items: center; padding: 0 10px; height: 27px; border-bottom: 1px solid #0d1320; font-size: 9.5px; white-space: nowrap; cursor: pointer; }
+    .sx-row.sel { box-shadow: inset 3px 0 0 #facc15; background: #111a2b; }
     .sx-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); } .sx-row.open { background: #0f172a; }
     .sx-row .rk { font-weight: 800; color: #fff; text-align: right; } .sx-row .k { display: flex; flex-direction: column; line-height: 1.05; font-weight: 800; color: #fff; } .sx-row .k small { font-size: 7.5px; color: var(--muted); font-weight: 400; }
     .sx-row .rg { font-size: 7.5px; font-weight: 800; color: #cbd5e1; text-align: center; } .sx-row .kg { font-size: 8.5px; color: #facc15; text-align: right; }
@@ -589,6 +612,7 @@
     .g-row .k { font-weight: 700; color: #fff; position: relative; padding-left: 7px; line-height: 1.05; }
     .g-row .k small { display: block; font-size: 7.5px; color: var(--muted); font-weight: 400; }
     .g-row .k.far { color: #c4b5fd; }
+    .g-row .g-bar s { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }  /* one line per row, R:R stays aligned (v3.58) */
     .g-row .fd { position: absolute; left: 0; top: 4px; width: 4px; height: 4px; border-radius: 50%; background: #60a5fa; }
     .g-row .fd.off { background: none; border: 1px solid #475569; }
     .g-bar { position: relative; height: 19px; background: #0f172a; border-radius: 2px; overflow: hidden; }
@@ -682,7 +706,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;">v3.57</span></div>
+    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;" id="appVer"></span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
@@ -699,6 +723,7 @@
     <div id="viewContainer"></div>
   </div>
 
+  <button id="toTop" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Back to top">↑ TOP</button>
   <nav>
     <button id="tab-0dte" class="active" onclick="setTab('0dte')">TERMINAL</button>
     <button id="tab-7dte" onclick="setTab('7dte')">SCANNERS</button>
@@ -709,6 +734,9 @@
   </nav>
 
   <script>
+    const APP_VERSION = "v3.58";
+    window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
+    document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
     // Jardey's watchlist (12-02). FULL = TICKERS above (maps, heatmap, GHOST, TONIGHT); LIGHT = GHOST 25 + TONIGHT only
     // (bot LIGHT_SYMBOLS, every 15 min). The macro ETFs (XLE, USO, XLK, XLF, XLY, XLP, XLV) live only in the bot.
@@ -800,7 +828,7 @@
       };
       const all = [...new Set(lists.flatMap(x => x.t))];
       const out = `<div class="section-head">📋 LISTS · YOUR WATCHLISTS<span class="sub">pick one in the 📋 ▾ on any tab</span></div>
-        <div class="ls-meter">${all.filter(t => TICKERS.includes(t)).length} FULL · ${all.filter(t => !TICKERS.includes(t)).length} LIGHT of 30${all.some(t => tier(t) === "n") ? ` · <b>${all.filter(t => tier(t) === "n").length} new</b>` : ""} · ${lsSync.state === "ok" ? `☁ synced with the bot${lsSync.at ? " " + lsSync.at.toTimeString().slice(0, 5) : ""}` : lsSync.state === "saving" ? "☁ saving…" : lsSync.state.startsWith("err") ? `<b>sync failed: ${esc(lsSync.state.slice(4))}</b>` : "on this phone only (add the live server link in ⚙ to sync)"}</div>
+        <div class="ls-meter">${all.filter(t => TICKERS.includes(t)).length} FULL · ${all.filter(t => !TICKERS.includes(t)).length} LIGHT of 30 <span class="ls-key">FULL = maps + heatmap + GHOST · LIGHT = GHOST, TONIGHT, 0DTE 40</span>${all.some(t => tier(t) === "n") ? ` · <b>${all.filter(t => tier(t) === "n").length} new</b>` : ""} · ${lsSync.state === "ok" ? `☁ synced with the bot${lsSync.at ? " " + lsSync.at.toTimeString().slice(0, 5) : ""}` : lsSync.state === "saving" ? "☁ saving…" : lsSync.state.startsWith("err") ? `<b>sync failed: ${esc(lsSync.state.slice(4))}</b>` : "on this phone only (add the live server link in ⚙ to sync)"}</div>
         ${lists.map(card).join("")}
         <div class="ls mac"><div class="t">🌐 MACRO · background only<span>${MACRO_TICKERS.length} · locked</span></div><div class="chips">${MACRO_TICKERS.map(t => `<i>${t}</i>`).join("")}</div><div class="lsx" style="margin-top:4px">Logged once a day at the close for market studies. Never in alerts, scans, movers or pickers.</div></div>
         <div class="ls-btns" style="margin:6px 10px"><button class="y" onclick="lsNew()">＋ NEW LIST</button></div>
@@ -1002,7 +1030,9 @@
       return lo.map((v, j) => Math.round(v + (hi[j] - v) * t));
     }
 
-    function heatCellStyle(val, minNeg, maxPos, king = false) {
+    function heatCellStyle(val, minNeg, maxPos, king = false, greek = "gex") {
+      if (king && greek === "vex") return "background-color:#22d3ee;color:#000000;font-weight:800;";
+      if (king && Number(val) < 0) return "background-color:#1f2937;color:#fde725;font-weight:800;box-shadow:inset 0 0 0 2px #fde725;";
       if (king) return "background-color:#fde725;color:#000000;font-weight:800;";
       const n = Number(val) || 0;
       let x = 0.45;
@@ -1195,9 +1225,15 @@
       return `<span class="dbadge ${n > 0 ? 'dup' : 'ddn'}">${n > 0 ? '+' : ''}${txt}%</span>`;
     }
 
-    function nodeCell(val, marker, delta, mn, mx, short) {
-      const king = marker === "👑";
-      return `<td class="node${king ? ' king-cell' : ''}" style="${heatCellStyle(val, mn, mx, king)}"><div class="nc">${deltaBadge(delta, short)}<span class="nv">${short ? fmtUsdShort(val) : fmtUsd(val)}${king ? (short ? '★' : ' ★') : ''}</span></div></td>`;
+    // King markers (v3.58): ★ GEX king (+γ magnet), ☆ GEX king on a −γ node (accelerant), ◆ VEX king (cyan).
+    function kingMark(val, greek) {
+      if (greek === "vex") return { icon: "◆", cls: "king-vex", title: "VEX king: the biggest vanna node" };
+      return Number(val) < 0 ? { icon: "☆", cls: "king-neg", title: "GEX king on a negative-gamma node: an accelerant, not a magnet" }
+        : { icon: "★", cls: "king-gex", title: "GEX king: the biggest gamma node (magnet)" };
+    }
+    function nodeCell(val, marker, delta, mn, mx, short, greek = "gex") {
+      const king = marker === "👑", km = king ? kingMark(val, greek) : null;
+      return `<td class="node${king ? ' king-cell ' + km.cls : ''}"${king ? ` title="${km.title}"` : ''} style="${heatCellStyle(val, mn, mx, king, greek)}"><div class="nc">${deltaBadge(delta, short)}<span class="nv">${short ? fmtUsdShort(val) : fmtUsd(val)}${king ? (short ? km.icon : ' ' + km.icon) : ''}</span></div></td>`;
     }
 
     // Heatmap-read study: NEW / WALL+ / MAG+ / GONE badge (bot type POP / VANISH) from the bot's node velocity tracker, plus rug, gatekeeper
@@ -1246,6 +1282,22 @@
       return ` <span class="dp-tag${m.node ? ' dp-node' : ''}" title="${title}">${small ? 'D' : 'DP'}${m.node ? '+' : ''}</span>`;
     }
 
+    // A jump in the strike ladder (the bot keeps far rows only when they hold a big node) gets a label,
+    // so it doesn't read as missing data (v3.58).
+    function ladderStep(rows) {
+      const d = [];
+      for (let i = 1; i < rows.length; i++) { const x = Math.abs(Number(rows[i].strike) - Number(rows[i - 1].strike)); if (x > 0) d.push(x); }
+      d.sort((a, b) => a - b);
+      return d.length ? d[Math.floor(d.length / 2)] : 0;
+    }
+    function gapRow(rows, i, step, cols) {
+      if (!i || !step) return "";
+      const jump = Math.abs(Number(rows[i].strike) - Number(rows[i - 1].strike));
+      if (jump < step * 2.5) return "";
+      const n = Math.round(jump / step) - 1;
+      return `<tr class="gap-row"><td colspan="${cols}">··· ${n} strikes skipped (no big nodes) ···</td></tr>`;
+    }
+
     function rowClass(z, i) {
       return `${i === z.spotIdx ? 'spot-row' : ''} ${i === z.flipIdx ? 'flip-edge' : ''} ${z.emIdx.has(i) ? 'em-edge' : ''} ${z.sig2Idx.has(i) ? 'sig2-edge' : z.sig1Idx.has(i) ? 'sig1-edge' : ''}`;
     }
@@ -1275,7 +1327,7 @@
       return `<span class="seg"><button class="${deltaTf === '10m' ? 'on' : ''}" onclick="setDeltaTf('10m')">10m</button><button class="${deltaTf === '1h' ? 'on' : ''}" onclick="setDeltaTf('1h')">1h</button></span>`;
     }
 
-    const ZERO_LEGEND = `<div class="man-key">★ 0DTE king · ♔ all-expiry magnet · DP = big dark pool level or today's top print (hover for size), <span class="dp-tag dp-node">DP+</span> = also within 0.1% of a top-6 GEX node · <span class="lvl-flip">blue line</span> = 0γ flip · <span class="lvl-em">purple dashes</span> = expected move · grey / <span style="color:#fbbf24;">amber dots</span> = ±1σ / ±2σ session bands from the open · <span class="heat-tag extreme">EXTREME</span> = past 2σ next to a lit +gamma node (don't fade into it) · ⇡/⇣ on CW/PW = ceiling or floor rolled in the last 30 min · badges = % size change over the chosen timeframe (1% or more) · OI = built from open interest at the live price (shown when the Tradytics feed is on a stale price) · ▲/▼ = map bias (king side + which side is gaining GEX) · <span class="heat-tag chop">CHOP</span> = king node oversized, expect pinning · ⇧/⇩ = king reshuffled in the last 30 min · Trinity A/B = SPY and QQQ agree with SPX · <span class="vel pop">NEW</span> = node at least doubled and held · <span class="vel pop">WALL+</span> = a wall next to spot getting stronger (pin, not a target) · <span class="vel pop">MAG+</span> = magnet across an air pocket · <span class="vel vanish">GONE</span> = a big node lost most of its value · RUG / RR / GK / S on a strike = rug pair, gatekeeper, stubborn node · regime chips: TREND, RANGE, PIN, WHIPSAW, <span class="heat-tag reg-RAINBOW">RAINBOW</span> (stand aside) · PRESS = |GEX| below vs above spot · Trinity ROLL / KING ✓ / BAND / SLING = walls rolling on 2 of 3 maps, SPX reshuffle confirmed, next nodes in SPX points, stubborn node snap-back. · VIX chip (top of STRUCTURE) = VIX map regime: red = VIX −γ above its flip (vol expansion risk, SPY lean ▼), green = VIX +γ or below flip (SPY lean ▲); Ripster levels = whole numbers around VIX; nodes line = biggest VIX strikes that grew or shrank 3%+ over the 10m/1h switch (yellow +γ, blue −γ; NEW / GONE); lean is unproven (11 of 14 days in Nov).</div>`;
+    const ZERO_LEGEND = `<div class="man-key">★ GEX king (+γ magnet) · ☆ GEX king on a −γ node (accelerant) · <span style="color:#22d3ee">◆</span> VEX king · ♔ all-expiry magnet · DP = big dark pool level or today's top print (hover for size), <span class="dp-tag dp-node">DP+</span> = also within 0.1% of a top-6 GEX node · <span class="lvl-flip">blue line</span> = 0γ flip · <span class="lvl-em">purple dashes</span> = expected move · grey / <span style="color:#fbbf24;">amber dots</span> = ±1σ / ±2σ session bands from the open · <span class="heat-tag extreme">EXTREME</span> = past 2σ next to a lit +gamma node (don't fade into it) · ⇡/⇣ on CW/PW = ceiling or floor rolled in the last 30 min · badges = % size change over the chosen timeframe (1% or more) · OI = built from open interest at the live price (shown when the Tradytics feed is on a stale price) · ▲/▼ = map bias (king side + which side is gaining GEX) · <span class="heat-tag chop">CHOP</span> = king node oversized, expect pinning · ⇧/⇩ = king reshuffled in the last 30 min · Trinity A/B = SPY and QQQ agree with SPX · <span class="vel pop">NEW</span> = node at least doubled and held · <span class="vel pop">WALL+</span> = a wall next to spot getting stronger (pin, not a target) · <span class="vel pop">MAG+</span> = magnet across an air pocket · <span class="vel vanish">GONE</span> = a big node lost most of its value · RUG / RR / GK / S on a strike = rug pair, gatekeeper, stubborn node · regime chips: TREND, RANGE, PIN, WHIPSAW, <span class="heat-tag reg-RAINBOW">RAINBOW</span> (stand aside) · PRESS = |GEX| below vs above spot · Trinity ROLL / KING ✓ / BAND / SLING = walls rolling on 2 of 3 maps, SPX reshuffle confirmed, next nodes in SPX points, stubborn node snap-back. · VIX chip (top of STRUCTURE) = VIX map regime: red = VIX −γ above its flip (vol expansion risk, SPY lean ▼), green = VIX +γ or below flip (SPY lean ▲); Ripster levels = whole numbers around VIX; nodes line = biggest VIX strikes that grew or shrank 3%+ over the 10m/1h switch (yellow +γ, blue −γ; NEW / GONE); lean is unproven (11 of 14 days in Nov).</div>`;
 
     // FlowbyBobby rules from the bot: bias arrow, chop guard, recent king reshuffle.
     function heatTags(h) {
@@ -1379,7 +1431,7 @@
       fetchGhost();
       const rows = scoreRows();
       const head = `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>`;
-      const feed = `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;savePref('gexvex_claude_feed',claudeFeedOpen?'1':'0');renderView()">🤖 CLAUDE CALLS<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
+      const feed = `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;savePref('gexvex_claude_feed',claudeFeedOpen?'1':'0');renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
       if (!rows.length) return head + `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>` + feed;
       const cnt = l => rows.filter(r => r.label === l).length;
       const best = rows.filter(r => r.n >= 10)[0] || rows[0];
@@ -1467,7 +1519,7 @@
       const score = sc ? `1d band ${pct(sc.band_cover)} (aim 80%) · MAE ${sc.mae} vs ${sc.mae_no_change}${sc.brier != null ? ` · Brier ${sc.brier} vs ${sc.brier_base}` : ""} · n ${sc.n}${sc5 ? ` · 5d n ${sc5.n}` : ""}`
         : "collecting (first score after 2 sessions)";
       return `<div class="vc">
-        <div class="vc-h">VIX CRUSH<span>VIX-eq ${v.vix.toFixed(2)} · UW</span></div>
+        <div class="vc-h">VIX CRUSH<span>VIX-eq ${v.vix.toFixed(2)}${v.source === "massive" ? "" : " · " + esc(String(v.source || "").toUpperCase())}</span></div>
         <div class="vc-r"><span>Regime</span><span>${term} · VVIX-iv ${pct(v.vvix_pct)} · ${v.oe_minus_1 ? "<b>OE−1</b>" : "OE−" + v.to_expiry_days}${(v.events || []).length ? " · " + v.events.join("/") + " next" : ""}</span></div>
         ${p.map(q => `<div class="vc-r"><span>${lab(q)}</span><span>${rng(q)}</span></div>`).join("")}
         <div class="vc-r"><span>Crush odds</span><span>${odds || "—"}</span></div>
@@ -1498,9 +1550,10 @@
         patternTags(d.patterns, false),
       ].filter(Boolean).join(' · ');
       const g = deltaTf === "10m" ? "g10" : "g1h", v = deltaTf === "10m" ? "v10" : "v1h";
+      const step = ladderStep(d.rows);
       return `
         <div class="summary-bar">
-          <div class="stat"><span>SPOT (${d.label || "0DTE"}${d.source === "chain" ? " · OI" : d.source === "uw" ? " · UW" : ""})</span><strong>$${z.spotNum.toFixed(2)}</strong></div>
+          <div class="stat"><span>SPOT (${d.label || "0DTE"}${d.source === "chain" ? " · OI" : ""})</span><strong>$${z.spotNum.toFixed(2)}</strong></div>
           <div class="stat"><span>NET GEX</span><strong>${fmtUsd(d.total_gex)}</strong></div>
           <div class="stat"><span>NET VEX</span><strong>${fmtUsd(d.total_vex)}</strong></div>
         </div>
@@ -1509,11 +1562,11 @@
         <table class="hs">
           <thead><tr><th style="width:30%;text-align:left;">Strike</th><th>Net GEX</th><th>Net VEX</th></tr></thead>
           <tbody>
-            ${d.rows.map((r, i) => `
+            ${d.rows.map((r, i) => `${gapRow(d.rows, i, step, 3)}
               <tr class="${rowClass(z, i)}">
                 ${strikeCell(z, r, i, false)}
-                ${nodeCell(r.gex, r.gm, r[g], z.minGex, z.maxGex, false)}
-                ${nodeCell(r.vex, r.vm, r[v], z.minVex, z.maxVex, false)}
+                ${nodeCell(r.gex, r.gm, r[g], z.minGex, z.maxGex, false, "gex")}
+                ${nodeCell(r.vex, r.vm, r[v], z.minVex, z.maxVex, false, "vex")}
               </tr>`).join("")}
           </tbody>
         </table>`;
@@ -1535,11 +1588,11 @@
         const kChg = Number.isFinite(kd) ? `<span class="${kd >= 0 ? 'up' : 'down'}">${kd >= 0 ? '↑' : '↓'}${Math.abs(kd).toFixed(1)}%</span>` : '';
         const pad = '<tr class="pad"><td class="strike">&nbsp;</td><td></td></tr>'.repeat(Math.max(0, maxSpot - z.spotIdx));
         return `<div class="tri-col">
-          <div class="tri-head"><b>${sym}</b>${d.label && d.label !== "0DTE" ? ` <span class="muted">${d.label}</span>` : ''}${d.source === "chain" ? ' <span class="muted" title="Built from open interest: the Tradytics exposure feed is on a stale price">OI</span>' : d.source === "uw" ? ' <span class="muted" title="GEX/VEX from Unusual Whales">UW</span>' : ''}<br>
+          <div class="tri-head"><b>${sym}</b>${d.label && d.label !== "0DTE" ? ` <span class="muted">${d.label}</span>` : ''}${d.source === "chain" ? ' <span class="muted" title="Built from open interest">OI</span>' : ''}<br>
             $${z.spotNum.toFixed(2)}<br>
             <span class="kdot"></span>${king ? king.strike : '—'} ${kChg}${d.heat || z.sig?.tag || d.patterns ? `<br>${[heatTags(d.heat), sigmaTags(z, true), patternTags(d.patterns, true)].filter(Boolean).join(' ') || '&nbsp;'}` : ''}</div>
           <table class="hs tri"><tbody>${pad}
-            ${d.rows.map((r, i) => `<tr class="${rowClass(z, i)}">${strikeCell(z, r, i, true)}${nodeCell(r[key], r[mk], r[dk], mn, mx, true)}</tr>`).join("")}
+            ${d.rows.map((r, i) => `<tr class="${rowClass(z, i)}">${strikeCell(z, r, i, true)}${nodeCell(r[key], r[mk], r[dk], mn, mx, true, key)}</tr>`).join("")}
           </tbody></table>
         </div>`;
       });
@@ -1612,7 +1665,17 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         claudeCalls = await res.json(); claudeErr = "";
       } catch (e) { claudeErr = e.message || String(e); }
-      if (activeTab === "scores" && claudeFeedOpen) renderView();
+      if (activeTab === "scores") renderView();
+    }
+    // Open calls on the latest day, as a badge on the SCORES header (v3.58).
+    function claudeActiveBadge() {
+      if (!claudeCalls) { fetchClaudeCalls(); return ""; }
+      const day = (claudeCalls.days || []).slice().sort((a, b) => (b.date || "").localeCompare(a.date || ""))[0];
+      const n = (day?.checkins || []).flatMap(k => k.calls || []).filter(c => {
+        const dir = (c.dir || "").toUpperCase();
+        return (c.status || (!dir || dir === "NONE" ? "STAND ASIDE" : "OPEN")).toUpperCase() === "OPEN";
+      }).length;
+      return ` <span class="g-chip ${n ? "pg" : ""}" style="margin-left:6px">${n} active</span>`;
     }
     function claudeCallCard(c, k) {
       const dir = (c.dir || "").toUpperCase();
@@ -1782,7 +1845,7 @@
             }).join("")}
           </tbody>
         </table></div>
-        ${missing.length ? `<div class="empty-msg" style="padding:8px 10px;">No magnet for ${missing.join(", ")}${missing.includes("VIX") ? " (Tradytics has no VIX greeks)" : ""}.</div>` : ""}`;
+        ${missing.length ? `<div class="empty-msg" style="padding:8px 10px;">No magnet for ${missing.join(", ")}${missing.includes("VIX") ? " (no VIX greeks in the feed)" : ""}.</div>` : ""}`;
     }
 
     // ---- Node growth: top nodes by cumulative |GEX| and how they changed vs the magnet ----
@@ -1791,7 +1854,7 @@
       const head = `<div class="section-head">${activeTicker} NODE GROWTH VS MAGNET${p ? `<span class="sub">magnet ${fmtStrike(p.magnet)}</span>` : ''}</div>`;
       const nodes = Array.isArray(p?.changes) ? p.changes : [];
       if (nodes.length === 0) {
-        const why = activeTicker === "VIX" ? "VIX has no magnet data (Tradytics has no VIX greeks)." : `No node data for ${activeTicker} yet.`;
+        const why = activeTicker === "VIX" ? "VIX has no magnet data (no VIX greeks in the feed)." : `No node data for ${activeTicker} yet.`;
         return head + `<div class="empty-msg">${why}</div>`;
       }
       let minG = 0, maxG = 0, minV = 0, maxV = 0;
@@ -2225,8 +2288,9 @@
       if (el) el.style.display = paneOpen[k] ? "" : "none";
       document.getElementById("viewContainer").classList.toggle("map-hidden", !paneOpen.map);
       const h = document.getElementById(`paneHead-${k}`);
-      if (h) h.outerHTML = paneHead(k, PANE_LABEL[k]);
+      if (h) h.outerHTML = paneHead(k, k === "map" ? mapPaneLabel() : PANE_LABEL[k]);
       if (k === "chart" && paneOpen.chart && chartObj) { try { chartObj.chart.timeScale().fitContent(); } catch (e) {} }
+      if (k === "manual" && paneOpen.manual) manIntoView("manual");
       if (k === "flow" && paneOpen.flow && dfObj && chartObj) { try { dfSyncFrom(chartObj.chart); } catch (e) {} }
     }
     const chartSymFor = v => v === "TRINITY" ? "SPY" : CHART_TICKERS.includes(v) ? v : null;
@@ -2383,13 +2447,13 @@
       const when = D.day && D.day !== today ? `Session ${D.day}` : "Today";
       const title = kind === "delta" ? "Delta Flow" : "0DTE Net Flow";
       const sub = kind === "delta" ? `${sym} 0DTE OTM · $25K+ prints · ${when}`
-        : D.market ? `Market-wide · Unusual Whales · ${when}` : `${sym} 0DTE net premium · $25K+ prints · ${when}`;
+        : D.market ? `Market-wide · ${when}` : `${sym} 0DTE net premium · $25K+ prints · ${when}`;
       const r1 = `<div class="r1"><b>${title}</b><span class="sub">${sub}</span></div>`;
       if (D.since === null) {
         const why = !D.has ? "No flow data yet. It appears once the bot runs during market hours."
-          : kind === "delta" && !D.ticker ? `The bot's flow scanner doesn't cover ${sym}, so there is no 0DTE delta flow for it.`
+          : kind === "delta" && !D.ticker ? (((liveData?.flow || {}).symbols || []).includes(sym) ? `No 0DTE prints for ${sym} in this session yet.` : `The bot's flow scanner doesn't cover ${sym}, so there is no 0DTE delta flow for it.`)
           : kind === "delta" && !D.delta ? "Delta flow starts once the bot update is live."
-          : kind === "net" && !D.ticker ? `No 0DTE flow for ${sym}. The market-wide UW line appears once the bot update is live.`
+          : kind === "net" && !D.ticker ? `No 0DTE net flow for ${sym} in this session yet.`
           : `No 0DTE flow for ${sym} today yet.`;
         return r1 + `<div class="r2"><span class="note">${why}</span></div>`;
       }
@@ -2493,7 +2557,7 @@
         + `<div class="k" style="margin-top:7px">NET FLOW · WEEK</div><div class="v">${money(weekNet)}</div></div>`;
       if (!z) {
         return `<div class="st-card ${on ? "on" : ""}" onclick="setTicker('${sym}')"><div class="st-top"><span class="sym">${sym}</span>`
-          + `<span class="st-sub">${sym === "VIX" ? "No map: Tradytics sends no VIX greeks" : "No map yet"}</span></div>`
+          + `<span class="st-sub">${sym === "VIX" ? "No VIX map yet" : "No map yet"}</span></div>`
           + `<div class="st-grid"><div></div>${flowCells}</div>${otmTop(sym, Number(liveData?.magnet_map?.tickers?.[sym]?.spot))}${ghostGrow(sym)}</div>`;
       }
       const d = z.d, spot = z.spotNum;
@@ -2636,7 +2700,7 @@
         tip: ["Use it", "Watch how price reacts at a line, not just that it touches it. A clean rejection at a wall with the king behind you is the classic fade."] },
       { id: "flow", title: "Flow", sub: "who is pushing", img: "flow", cap: "FLOW pane: delta flow, 0DTE net flow, watchlist premium",
         steps: ["<b>Delta flow</b>: dollar delta from 0DTE out-of-the-money prints. Rising = calls bought or puts sold.",
-                "<b>0DTE net flow</b>: the whole market's 0DTE call minus put premium from Unusual Whales. Until that feed is on, it shows this ticker's 0DTE net premium.",
+                "<b>0DTE net flow</b>: this ticker's 0DTE call minus put premium from the bot's $25K+ prints.",
                 "<b>Since open / last 15 min</b>: the running total and the most recent push.",
                 "<b>Watchlist bars</b>: bearish (left) vs bullish (right) 0DTE premium per ticker."],
         tip: ["Use it", "Flow confirms the map. Price going up into a call wall while delta flow rolls over is a fade; price and delta flow rising together through a node is a break."],
@@ -2727,7 +2791,7 @@
         "№1 = highest Ghost score in the window (▲ = places moved up, $ = distance from spot). GREATEST GAINER = biggest GEX growth, with OI change vs yesterday. HOT DEBUT = a strike that just entered the list and the rank it came in at.",
         "γ chip: +γ = dealers net long gamma at spot (pins, mean reversion); −γ = net short (moves run). FLIP = price where net gamma changes sign; ▼ = flip below spot, ▲ = above."]],
       ["0DTE 40 · each row", [
-        "Up to 4 expiries: 0DTE when listed, then the next ones. Later expiries carry 15m and TODAY only. UW maps update every 2 min.",
+        "Up to 4 expiries: 0DTE when listed, then the next ones. Later expiries carry 15m and TODAY only. Maps update every 2 min.",
         "# rank · MOVE rank change (NEW = just entered) · dot: hollow = same side of the flip as spot, filled = past the flip (moves speed up there) · +/− = sign of the strike's GEX: green + = wall, purple − = accelerant · ×N = GEX up 5%+ in 15m on N expiries at once.",
         "Ghost score bar 0–100 = 60% node size + 40% growth; under it the GEX growth for the window and OI change vs yesterday. A white tick = its best rank earlier today.",
         "R:R = distance to the node ÷ distance to the biggest node on the other side of spot (green at 3+). 10m = rank 10 minutes ago. RAMP = time the strike's volume first hit 3× normal with GEX +5% in 15m (a plain number = best rank today, no ramp yet). Last column = open interest.",
@@ -2739,12 +2803,14 @@
     ];
     // GHOST USER MANUAL: collapsed panel at the bottom of the GHOST tab (same text as the TERMINAL manual's GHOST section)
     let gmanOpen = pref("gexvex_pane_gman", "0") === "1";
-    function gmanToggle() { gmanOpen = !gmanOpen; savePref("gexvex_pane_gman", gmanOpen ? "1" : "0"); renderView(); }
+    function gmanToggle() { gmanOpen = !gmanOpen; savePref("gexvex_pane_gman", gmanOpen ? "1" : "0"); renderView(); if (gmanOpen) manIntoView("gman"); }
+    // An opened manual scrolls into view (v3.58).
+    function manIntoView(id) { requestAnimationFrame(() => document.getElementById(`paneHead-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })); }
     function ghostManual() { return pageManual("gman", "GHOST USER MANUAL", gmanOpen, "gmanToggle", MAN_GHOST); }
     // HEATMAP USER MANUAL: collapsed panel at the bottom of HEATMAP
     const MAN_HEAT = [
       ["What it is", [
-        "Dealer GEX (or VEX) by strike (rows) and expiry (columns) for the next 14 trading days, from Unusual Whales. Today's column updates live from the 0DTE map; later columns refresh every 1–5 min.",
+        "Dealer GEX (or VEX) by strike (rows) and expiry (columns) for the next 14 trading days, from Massive. Today's column updates live from the 0DTE map; later columns refresh every 1–5 min.",
         "GEX HEATMAP / VEX HEATMAP switch the measure. The ticker bar picks the symbol. VIX has no heatmap (UW serves no VIX greeks on this plan)."]],
       ["Reading the cells", [
         "Colour: bright yellow-green = large positive (dealer long gamma: walls that pin), dark purple = large negative (accelerants: moves run through), mid teal = near zero.",
@@ -2756,7 +2822,7 @@
         "Purple between spot and a bright node = air pocket: price can travel fast through it."]],
     ];
     let hmanOpen = pref("gexvex_pane_hman", "0") === "1";
-    function hmanToggle() { hmanOpen = !hmanOpen; savePref("gexvex_pane_hman", hmanOpen ? "1" : "0"); renderView(); }
+    function hmanToggle() { hmanOpen = !hmanOpen; savePref("gexvex_pane_hman", hmanOpen ? "1" : "0"); renderView(); if (hmanOpen) manIntoView("hman"); }
     function pageManual(id, label, open, toggle, sections) {
       return `<div class="pane-head" id="paneHead-${id}" onclick="${toggle}()"><b>${label}</b><span class="sec-ctl"><button class="fold ${open ? "" : "show"}" onclick="event.stopPropagation();${toggle}()">${open ? "HIDE" : "SHOW"}</button></span></div>`
         + (open ? `<div class="man">${sections.map(([t, xs]) => `<div class="man-tip"><b>${t}.</b></div><ol class="man-steps">${xs.map(x => `<li>${x}</li>`).join("")}</ol>`).join("")}</div>` : "");
@@ -2780,8 +2846,11 @@
 
     // STRUCTURE (v3.50, GHOST style): one ranked row per ticker (pin score, regime, king); tap a row for the full card
     // (levels track, map read, growing nodes, ghost). Flow cells moved out (they live in FLOW); the legend is in the card.
-    const stOpen = new Set();
-    function stToggle(s) { stOpen.has(s) ? stOpen.delete(s) : stOpen.add(s); const vc = document.getElementById("viewContainer"); if (vc) delete vc.dataset.term; renderView(); }
+    const stOpen = new Set(), stShut = new Set();  // stShut: the selected ticker's row, closed by hand
+    function stSel() { return ZERO_TICKERS.includes(zeroView) && zeroView !== "VIX" ? zeroView : null; }
+    function stToggle(s) {
+      if (s === stSel()) { stShut.has(s) ? stShut.delete(s) : stShut.add(s); }
+      else stOpen.has(s) ? stOpen.delete(s) : stOpen.add(s); const vc = document.getElementById("viewContainer"); if (vc) delete vc.dataset.term; renderView(); }
     function stInfo(sym) {
       const z = zeroData(sym);
       if (!z) return { sym, none: true, score: -1 };
@@ -2809,12 +2878,13 @@
       const aws = `<div class="g-aw">${card("gold", "STRONGEST PIN · №1", pin ? `${pin.sym} +γ` : "—", pin ? `king ${fk(pin.king.k)} · ${Math.round(100 * pin.share)}% of GEX` : "no +γ ticker")}`
         + card("hot", "MOVES RUN", open ? `${open.sym} −γ` : "none", open ? `${open.regTxt}${open.fd != null ? ` · ${open.fd >= 0 ? "+" : ""}${open.fd.toFixed(1)}% vs flip` : ""}` : "every ticker +γ")
         + card("deb", "KING MOVED", moved ? `${moved.sym} ${fk(moved.rs.to)}` : "—", moved ? `was ${fk(moved.rs.from)} · ${moved.rs.time_et}` : "no reshuffle in 30 min") + `</div>`;
+      const sel = stSel();
       const row = (i, n) => {
         if (i.none) return `<div class="sx-row"><span class="rk">—</span><span></span><span class="k">${i.sym}</span><span class="st-empty">no map yet</span><span></span><span></span></div>`;
         const [c1, c2, c3] = viridis(0.15 + 0.8 * i.score / 100), col = i.pos ? `rgb(${c1},${c2},${c3})` : "#c084fc";
         const sub = `${i.fd != null ? `flip ${i.fd >= 0 ? "+" : ""}${i.fd.toFixed(1)}%` : "no flip"}${i.king ? ` · king ${i.kd >= 0 ? "+" : ""}${i.kd.toFixed(1)}%` : ""}`;
-        const o = stOpen.has(i.sym);
-        return `<div class="sx-row ${n === 0 && i.pos ? "one" : ""} ${o ? "open" : ""}" onclick="stToggle('${i.sym}')"><span class="rk">${n + 1}</span>`
+        const o = i.sym === sel ? !stShut.has(i.sym) : stOpen.has(i.sym);
+        return `<div class="sx-row ${n === 0 && i.pos ? "one" : ""} ${o ? "open" : ""} ${i.sym === sel ? "sel" : ""}" onclick="stToggle('${i.sym}')"><span class="rk">${n + 1}</span>`
           + `<span class="g-chip ${i.pos ? "pg" : "ng"}" style="padding:0;text-align:center">${i.pos ? "+" : "−"}γ</span>`
           + `<span class="k">${i.sym}<small>${i.spot.toFixed(2)}</small></span>`
           + `<span class="g-bar"><i style="width:${Math.max(3, i.score)}%;background:linear-gradient(90deg,#3b528b,${col})"></i><em>${i.score}</em><s>${sub}</s></span>`
@@ -2824,7 +2894,8 @@
       return `<div class="st-wrap" style="padding:0"><div class="st-ctl" style="padding:4px 10px"><span class="lg" style="font-size:8.5px;color:var(--muted)">Tap a row for its levels, map read and growing nodes</span><span style="margin-left:auto">${tfSwitch()}</span></div>`
         + vixChip() + aws
         + `<div class="sx-hdr"><span>#</span><span>γ</span><span>TICKER</span><span>PIN SCORE · FLIP · KING DISTANCE</span><span>REGIME</span><span>KING</span></div>`
-        + info.map(row).join("") + `</div>`;
+        + (sel ? info.map((i, n) => [i, n]).sort((a, b) => (b[0].sym === sel) - (a[0].sym === sel)).map(([i, n]) => row(i, n)).join("")
+               : info.map(row).join("")) + `</div>`;
     }
     function structLegend() {
       return `<div class="st-ctl"><span class="lg"><span><i style="color:#f87171">◀</i>put wall</span><span><i>◆</i>flip</span>`
@@ -3025,6 +3096,7 @@
     const fmt = v => v == null || isNaN(v) ? "—" : Number(v) >= 1000 ? Number(v).toFixed(0) : Number(v).toFixed(2);
     const esc = v => String(v ?? "").replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
     let trendOpen = pref("gexvex_trend_open", "");
+    let trendWaitsOpen = false, trendInfoOpen = false;
     function trendToggle(sym) { trendOpen = trendOpen === sym ? "-" : sym; savePref("gexvex_trend_open", trendOpen); renderView(); }
     const TR_ARROW = { up: "▲", down: "▼", in: "≈" };
     function trChip(label, st, vix) {
@@ -3073,9 +3145,14 @@
       const sc = t.score || {};
       const pct = (a, n) => n ? Math.round(100 * a / n) + "%" : "—";
       const vline = `<div class="tr-vix"><b>VIX ${v.spot != null ? fmt(v.spot) : "—"}</b>${trChip("5/12", v.c512, true)}${trChip("34/50", v.c3450, true)}${trChip("1h", v.c1h, true)}<span class="${v.backs === "longs" ? "g" : v.backs === "shorts" ? "r" : "m"}">${v.backs ? "→ backs " + v.backs : "→ no lean"}</span></div>`;
+      // v3.58: the open card (selected ticker) and every GO / NO TRADE card show; other WAITs fold into one row.
+      const waits = order.filter(s => s !== open && (t.cards[s].verdict || "WAIT") === "WAIT");
+      const shown = trendWaitsOpen ? order : order.filter(s => !waits.includes(s));
+      const waitRow = waits.length ? `<div class="tr-waits" onclick="trendWaitsOpen=!trendWaitsOpen;renderView()"><span class="tr-v wait">WAIT</span> ${waits.length} ticker${waits.length > 1 ? "s" : ""}: ${waits.join(" · ")}<b>${trendWaitsOpen ? "HIDE ▲" : "SHOW ▼"}</b></div>` : "";
       return `<div class="tr-head"><span class="m">10m clouds · ${esc(t.updated_at || "")}</span><span class="m">GO hit ${pct(sc.hit, sc.n)} vs random ${pct(sc.b_hit, sc.n)}${sc.avg_r != null ? ` · avg ${sc.avg_r > 0 ? "+" : ""}${sc.avg_r}R` : ""} · n ${sc.n || 0}</span></div>`
-        + vline + order.map(s => trCard(t.cards[s], s === open)).join("")
-        + `<div class="tr-foot">GO = 5/12 and 34/50 agree, the 1h isn't against, and the next big GEX node fits in the ATR room left (R:R ≥ 1). VIX against = half size. WAIT = inside the 34/50 cloud or clouds disagree. NO TRADE = the node is past the room left. Tap a card for its cloud chart. Every GO is logged and graded at the close vs the same trade at a random time: outcome, R (1R = entry to stop), MFE/MAE, time to exit, 15/30/60 min and hold-to-close. WAIT and NO TRADE cards are graded too, as the trade the 5/12 alone would take, so each filter shows on SCORES whether it skips losers or winners. Repeats (same ticker, side and reason within 30 min) count once.</div>`;
+        + vline + shown.map(s => trCard(t.cards[s], s === open)).join("") + waitRow
+        + `<div class="tr-info" onclick="trendInfoOpen=!trendInfoOpen;renderView()">ⓘ How GO · WAIT · NO TRADE work ${trendInfoOpen ? "▲" : "▼"}</div>`
+        + `<div class="tr-foot" style="${trendInfoOpen ? "" : "display:none"}">GO = 5/12 and 34/50 agree, the 1h isn't against, and the next big GEX node fits in the ATR room left (R:R ≥ 1). VIX against = half size. WAIT = inside the 34/50 cloud or clouds disagree. NO TRADE = the node is past the room left. Tap a card for its cloud chart. Every GO is logged and graded at the close vs the same trade at a random time: outcome, R (1R = entry to stop), MFE/MAE, time to exit, 15/30/60 min and hold-to-close. WAIT and NO TRADE cards are graded too, as the trade the 5/12 alone would take, so each filter shows on SCORES whether it skips losers or winners. Repeats (same ticker, side and reason within 30 min) count once.</div>`;
     }
     function renderChartShell(sym) {
       const L = chartLevels(sym);
@@ -3182,6 +3259,21 @@
       }
     }
 
+    // One line instead of "no 0DTE" in every pane (v3.58): weekends, holidays, tickers with no 0DTE today.
+    function sessionBanner() {
+      const t = liveData?.zero_dte?.tickers || {};
+      const spy = t.SPY || t[Object.keys(t)[0]];
+      if (!spy || !spy.label || spy.label === "0DTE") return "";
+      const exp = spy.exp_move_expiry ? new Date(spy.exp_move_expiry + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "2-digit", day: "2-digit" }) : "";
+      return `<div class="sess-banner">No 0DTE session right now · maps show the next expiry${exp ? ` (${exp})` : ""} · flow shows the last session</div>`;
+    }
+
+    // The map pane title follows the expiry the bot actually sent (≤7DTE when there is no 0DTE).
+    function mapPaneLabel() {
+      const t = (liveData?.zero_dte?.tickers || {})[TICKERS.includes(zeroView) ? zeroView : "SPY"] || {};
+      return t.label && t.label !== "0DTE" ? `${t.label} MAP` : PANE_LABEL.map;
+    }
+
     function renderView() {
       const box = document.getElementById("viewContainer");
       if (!liveData) {
@@ -3194,12 +3286,16 @@
       box.classList.toggle("map-hidden", activeTab === "0dte" && !paneOpen.map);
       box.classList.toggle("tab-scan", activeTab === "7dte");
       if (activeTab === "0dte") {
-        const mapHtml = zeroView === "TRINITY" ? renderTrinity() : (zeroView === "VIX" ? renderVixCrush() : "") + renderZeroDte(zeroView);
+        const mapHtml = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
+        // v3.58: with VIX picked, VIX CRUSH leads the TERMINAL (above every pane).
+        const vixTop = sessionBanner() + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "");
         if (!chartTicker) {
-          box.innerHTML = mapHtml + `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`;
+          box.innerHTML = vixTop + mapHtml + `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`;
         } else if (box.dataset.term === chartTicker && document.getElementById("zeroWrap") && document.getElementById("flowWrap")) {
           // Same ticker: keep the flow charts (and zoom); redraw TREND, structure and the map in place.
           document.getElementById("zeroWrap").innerHTML = mapHtml;
+          const vt = document.getElementById("vixTop");
+          if (vt) vt.innerHTML = renderVixCrush();
           const sw = document.getElementById("structWrap");
           if (sw) sw.innerHTML = renderStructure();
           const tw = document.getElementById("trendWrap");
@@ -3211,10 +3307,10 @@
             trend: `${paneHead("trend", PANE_LABEL.trend)}<div id="trendWrap" style="${paneOpen.trend ? "" : "display:none"}">${renderTrend()}</div>`,
             structure: `${paneHead("structure", PANE_LABEL.structure)}<div id="structWrap" style="${paneOpen.structure ? "" : "display:none"}">${renderStructure()}</div>`,
             flow: `${paneHead("flow", PANE_LABEL.flow)}<div id="flowWrap" style="${paneOpen.flow ? "" : "display:none"}">${renderFlowShell(chartTicker)}</div>`,
-            map: `${paneHead("map", PANE_LABEL.map)}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapHtml}</div>`,
+            map: `${paneHead("map", mapPaneLabel())}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapHtml}</div>`,
             manual: `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`,
           };
-          box.innerHTML = secOrder("terminal").map(k => panes[k]).join("");
+          box.innerHTML = vixTop + secOrder("terminal").map(k => panes[k]).join("");
           box.dataset.term = chartTicker;
           drawFlow();
         }
@@ -3250,7 +3346,7 @@
           </div>`;
 
         if (strikes.length === 0 || exps.length === 0 || !Array.isArray(matrix)) {
-          const why = weeklyTicker === "VIX" ? "Tradytics sends no greeks for VIX, so this stays empty."
+          const why = weeklyTicker === "VIX" ? "No VIX greeks in the feed yet, so this stays empty."
             : !(liveData.weekly || {}).by_symbol && weeklyTicker !== "SPY"
               ? `${weeklyTicker} appears after the updated bot's next weekly run (every 5 min in market hours).`
               : `The weekly ${weeklyMode.toUpperCase()} matrix for ${weeklyTicker} is empty in gexvex_live.json.`;
@@ -3274,8 +3370,8 @@
           if (diff < minDiff) { minDiff = diff; spotIdx = idx; }
         });
 
-        // Keep the scroll position across refreshes; center on spot when the ticker or mode changes.
-        const wkKey = `${weeklyTicker}|${weeklyMode}`;
+        // Keep the scroll position across refreshes and GEX ↔ VEX switches (v3.58); center on spot when the ticker changes.
+        const wkKey = weeklyTicker;
         const oldBox = box.querySelector(".matrix-box");
         const keep = oldBox && wkLastKey === wkKey ? { t: oldBox.scrollTop, l: oldBox.scrollLeft } : null;
         wkLastKey = wkKey;
@@ -3397,7 +3493,7 @@
       const w = s === null ? Math.round(100 * Math.min(1, r.sz)) : s;
       const [cr, cg, cb] = viridis(0.15 + 0.8 * (w / 100));
       const pk = r.pk && r.pk < r.rank ? `<u style="left:${Math.max(2, 100 - (r.pk - 1) * 4)}%"></u>` : "";
-      const sub = s === null ? `size ${Math.round(100 * r.sz)}% of king` : `${gPct(ghostMode === "VEX" ? r.v : r.g)} · OI ${gPct(r.o)}`;
+      const sub = s === null ? `${Math.round(100 * r.sz)}% of king` : `${gPct(ghostMode === "VEX" ? r.v : r.g)} · OI Δ ${gPct(r.o)}`;
       return `<div class="g-row ${r.rank === 1 ? "one" : ""}" ${attrs}>
         <span class="rk">${r.rank}</span>${mv}${r.bullet ? "" : ""}
         <span class="k ${far ? "far" : ""}"><span class="fd ${r.flip ? "" : "off"}"></span>${r.sg ? `<b class="sg ${r.sg > 0 ? "pos" : "neg"}">${r.sg > 0 ? "+" : "−"}</b>` : ""}${r.k}${r.bullet ? ` <span style="color:var(--yellow)">●</span>` : ""}${r.x > 1 ? ` <span style="color:var(--yellow);font-weight:700;font-size:10px">×${r.x}</span>` : ""}<small>${gMoney(r.d)}</small></span>
@@ -3488,7 +3584,7 @@
       const row = (r, i) => {
         const [c1, c2, c3] = viridis(0.15 + 0.8 * r.score / 100);
         const col = r.gamma === "-" ? "#c084fc" : `rgb(${c1},${c2},${c3})`;
-        const sub = `${r.gamma === "-" ? "short γ" : "long γ"}${r.flip && Math.abs(r.flip_dist) <= 10 ? ` · flip ${r.flip} (${r.flip_dist > 0 ? "+" : ""}${r.flip_dist}%)` : ""}${r.damp?.length ? ` · ◆ ${r.damp[0].k}` : ""}`;
+        const sub = `${r.gamma === "-" ? "short γ" : "long γ"}${r.flip && Math.abs(r.flip_dist) <= 10 ? ` · flip ${r.flip} (${r.flip_dist > 0 ? "+" : ""}${r.flip_dist}%)` : ""}${r.damp?.length ? ` · ◆ ${dampWhere(r, r.damp[0])}` : ""}`;
         return `<div class="tn-row ${i === 0 && r.gamma === "-" ? "one" : ""}" onclick="ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()">
           <span class="rk">${i + 1}</span><span class="g-chip ${r.gamma === "+" ? "pg" : "ng"}" style="text-align:center;padding:0">${r.gamma}γ</span>
           <span class="k">${r.sym}<small>${money(r.net)}</small></span>
@@ -3497,7 +3593,7 @@
       const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.big}% (n ${o.n})` : "—";
       const scLine = sc.ALL?.n ? `Scorecard since ${(sc.since || "").slice(5)}: next-day 1.5%+ move · LONG OK ${f(sc["LONG OK"])} · SKIP ${f(sc.SKIP)} · all ${f(sc.ALL)}` : `Scorecard: logging each close from Dec 3 (this week is a shakedown and isn't scored); grades show after the first two clean sessions.`;
       return head + `<div class="g-sub"><span class="g-chip ng">${go.length + wt.length} −γ</span><span class="g-chip pg">${sk.length} +γ</span><span>all-expiry net GEX · ${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
-        <div class="g-aw">${card("gold", "BEST FOR A LONG", top ? `${top.sym} ${top.gamma}γ` : "none", top ? `move score ${top.score}${top.verdict === "WATCH" ? " · dampener" : ""}` : "all +γ: sit out")}${card("hot", "NEAREST FLIP", flipNear ? flipNear.sym : "—", flipNear ? `${flipNear.flip} · ${flipNear.flip_dist > 0 ? "+" : ""}${flipNear.flip_dist}% away` : "—")}${card("deb", "DAMPENER ◆", damp ? `${damp.sym} ${damp.damp[0].k}` : "none", damp ? `G+${damp.damp[0].g}% V+${damp.damp[0].v}% · range shrinks` : "no both-building node ≤1%")}</div>
+        <div class="g-aw">${card("gold", "BEST FOR A LONG", top ? `${top.sym} ${top.gamma}γ` : "none", top ? `move score ${top.score}${top.verdict === "WATCH" ? " · dampener" : ""}` : "all +γ: sit out")}${card("hot", "NEAREST FLIP", flipNear ? flipNear.sym : "—", flipNear ? `${flipNear.flip} · ${flipNear.flip_dist > 0 ? "+" : ""}${flipNear.flip_dist}% away` : "—")}${card("deb", "DAMPENER ◆ ›", damp ? `${damp.sym} ${dampWhere(damp, damp.damp[0])}` : "none", damp ? `G+${damp.damp[0].g}% V+${damp.damp[0].v}% · range shrinks` : "no both-building node ≤1%").replace('<div class="deb">', `<div class="deb" style="cursor:pointer" onclick="setZ40('sub','DAMP')" title="Open the DAMPENERS breakdown">`)}</div>
         <div class="z40-call">${go.length ? `<b>Long OK:</b> ${go.map(r => r.sym).join(", ")} (−γ: moves tend to run). ` : ""}${wt.length ? `<b>Watch:</b> ${wt.map(r => r.sym).join(", ")} (−γ but a dampener nearby). ` : ""}${sk.length ? `<b>Skip:</b> ${sk.map(r => r.sym).join(", ")} (+γ). ` : ""}Pick the direction from the GHOST chart.</div>
         <div class="tn-hdr"><span>#</span><span>γ</span><span>TICKER</span><span>MOVE SCORE · FLIP · DAMPENER</span><span>TONIGHT</span></div>
         ${rows.map(row).join("")}
@@ -3516,11 +3612,11 @@
       const rows = GHOST_MODES.map(([m, lab]) => `<tr class="grp ${m === ghostMode ? "on" : ""}"><td colspan="6">${lab} LIST</td></tr>` + Object.keys(GHOST_EVENT_NAME).map(k => {
         const b = GHOST_BACKFILL[m][k], l = ev[m === "ALL" ? k : `${m}:${k}`];
         const lift = b[0] - b[1];
-        const live = l ? `${l.hit}/${l.base ?? "—"}` : "—";
-        return `<tr><td>${GHOST_EVENT_NAME[k]}${b[2] < 30 ? "*" : ""}</td><td class="${cls(b[3])}">${sg(b[3])}</td><td>${b[0]}/${b[1]}</td><td class="${cls(lift)}">${sg(lift)}</td><td>${l ? l.n : 0}</td><td>${live}</td></tr>`;
+        const live = l ? `${l.hit}% vs ${l.base != null ? l.base + "%" : "—"}` : "—";
+        return `<tr><td>${GHOST_EVENT_NAME[k]}${b[2] < 30 ? "*" : ""}</td><td class="${cls(b[3])}">${sg(b[3])}</td><td>${b[0]}% vs ${b[1]}%</td><td class="${cls(lift)}">${sg(lift)}</td><td>${l ? l.n : 0}</td><td>${live}</td></tr>`;
       }).join("")).join("");
       return `<div class="section-head">SCORECARD · DOES PRICE REACH THE NODE? (WEEK CHART)</div>
-        <div style="padding:0 6px"><table class="g-score"><tr><th>EVENT</th><th>24-25 LIFT</th><th>2026 hit/base</th><th>LIFT</th><th>n</th><th>LIVE hit/base</th></tr>${rows}</table></div>
+        <div style="padding:0 6px"><table class="g-score"><tr><th>EVENT</th><th>24-25 LIFT</th><th>2026 hit vs base</th><th>LIFT</th><th>n</th><th>LIVE hit vs base</th></tr>${rows}</table></div>
 `;
     }
     // A list's view of the ticker block: ALL is the block itself, GEX / VEX swap in that list's tfs, notes and run.
@@ -3747,7 +3843,7 @@
       return head + `<div class="g-tfs" style="grid-template-columns:repeat(4,1fr) 6px repeat(3,1fr);border-bottom:0">${Z40_TFS.map(tf => btn(tf === z40Tf, `setZ40('tf','${tf}')`, tf)).join("")}<span></span>${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>`
         + `<div class="g-aw">${aw("gold", `№1 MOVER · ${z40Tf}`, top, h => `${h.sym} ${h.r.k}`, h => `${h.mv === "NEW" ? "NEW" : h.mv === "RE" ? "RE" : "▲" + h.mv} · №${h.r.rank} · ${z40Money(h.val)}`)}${aw("hot", "GREATEST GAINER", gain, h => `${h.sym} ${h.r.k}`, h => `${gPct(h.r.g)} · OI ${gPct(h.r.o)}`)}${aw("deb", "HOT DEBUT", deb, h => `${h.sym} ${h.r.k}`, h => `in at №${h.r.rank} · ${h.r.d >= 0 ? "call" : "put"} side`)}</div>`
         + `<div class="ms-hdr"><span>#</span><span>TICKER</span><span>STRIKE</span><span>MOVE</span><span>RANK</span><span>SIZE · FROM SPOT</span><span>TRAIL</span></div>`
-        + (all.slice(0, 40).map(row).join("") || `<div class="empty-msg">No climbers yet for ${z40Tf}.</div>`)
+        + (all.slice(0, 40).map(row).join("") || `<div class="empty-msg">No climbers yet for ${z40Tf}.${z40Tf !== "TODAY" ? ` <button class="fb-btn" onclick="setZ40('tf','TODAY')">View TODAY movers →</button>` : ""}</div>`)
         + `<div class="g-foot">${syms.length} stocks from today's top by open interest, minus index ETFs and your lists. Up to 2 strikes per ticker; ◆ = on both the GEX and VEX top 10; purple = far strike. Tap a row to open it on GHOST › 0DTE 40.</div>`;
     }
     // HOT MOVERS (0DTE 40), built like GHOST 25's: top 5 per group, up to 2 nodes per ticker, award cards,
@@ -3949,7 +4045,7 @@
     }
     function renderZ40() {
       const z = liveData?.zero40;
-      if (!z || !z.blocks) return `<div class="empty-msg">The 0DTE 40 chart starts when the updated bot runs during market hours (Unusual Whales, every 2 min).</div>`;
+      if (!z || !z.blocks) return `<div class="empty-msg">The 0DTE 40 chart starts when the updated bot runs during market hours (every 2 min).</div>`;
       const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
       if (!z.blocks[z40Ticker]) z40Ticker = lsCur().t.find(t => z.blocks[t]) || (z.order || [])[0];
       const tb = z.blocks[z40Ticker], exps = z40Exps(tb);
@@ -3984,9 +4080,10 @@
         <div class="g-aw">${aw("gold", `№1 · ${z40Tf}`, no1, r => `${r.k} ♛`, r => `${typeof r.mv === "number" && r.mv ? (r.mv > 0 ? "▲" : "▼") + Math.abs(r.mv) : r.mv === "NEW" ? "new" : "held"} · ${gMoney(r.d)}`)}${aw("hot", "GREATEST GAINER", gain, r => `${r.k} ▲`, r => `${gPct(r.g)} · OI ${gPct(r.o)}`)}${aw("deb", "HOT DEBUT", deb, r => `${r.k} NEW`, r => `entered at №${r.rank} · ${gMoney(r.d)}`)}</div>
         <div class="g-fil">${Z40_FILS.map(([k, l]) => btn(k === z40Fil, `setZ40('fil','${k}')`, l)).join("")}</div>
         ${ready ? "" : `<div class="g-foot">${b !== exps[0] && ["5m", "10m", "1h"].includes(z40Tf) ? `Later expiries carry 15m and TODAY only: pick one of those.` : `The ${z40Tf} comparison needs an earlier snapshot, so rows are ranked mostly by size for now. 5m fills in after 5 min, 15m after 15, 1h after an hour.`}</div>`}
-        <div class="z40l"><div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>
+        <div class="z40l"><div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI Δ</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>
         ${shown.map(r => { const key = `${z40Ticker}|${b.exp}|${r.k}`, open = z40Open === key;
           return ghostRow(r, Math.abs(r.d) > far, `onclick="z40Toggle('${key}')" style="cursor:pointer${open ? ";background:#1a2333" : ""}"`) + (open ? z40Panel(r, b, tb) : ""); }).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}</div>
+        <div class="z40-legend"><span><i class="fd-on"></i>past the flip</span><span><b class="sg pos">+</b><b class="sg neg">−</b>node sign</span><span style="color:var(--yellow)">● bullet (top gainer)</span><span><b style="color:var(--yellow)">×N</b> on N expiries</span><span>OI Δ = open-interest change · OI = open interest</span></div>
         <div class="g-foot">${has0 ? "" : `${z40Ticker} has no 0DTE today. `}
         Scorecard vs mirror: ${(() => {
           const by = sc.by || {}, f = (l, c) => c && c.n ? `${l} ${c.hit}/${c.n} vs ${c.base}/${c.n}` : `${l} —`;
@@ -4007,6 +4104,23 @@
     }
     // 🛑 DAMPENERS (v3.54): both-building nodes within 1% of price (GEX and VEX both up 10%+ vs yesterday's close),
     // from the TONIGHT rows the bot sends in the GHOST index. Study: next-day range 25-35% smaller = chop for a long.
+    // Where a dampener sits vs price (v3.58): "7300 +0.3% above". It shrinks the range both ways; the side is just where it is.
+    function dampWhere(r, d) {
+      const dist = r.spot ? 100 * (d.k / r.spot - 1) : null;
+      return `${Number.isInteger(+d.k) ? +d.k : (+d.k).toFixed(2)}${dist == null ? "" : ` ${dist >= 0 ? "+" : ""}${dist.toFixed(1)}% ${dist >= 0 ? "above" : "below"}`}`;
+    }
+    // Spot vs dampener ladder: one track per ticker, −1% … spot … +1%, a ◆ per dampener.
+    function dampLadder(hits) {
+      const by = {};
+      hits.forEach(h => (by[h.r.sym] = by[h.r.sym] || { r: h.r, ds: [] }).ds.push(h));
+      const syms = Object.keys(by).slice(0, 8);
+      if (!syms.length) return "";
+      const pos = d => 50 + 48 * Math.max(-1, Math.min(1, d));
+      return `<div class="dl-wrap"><div class="dl-axis"><span>−1%</span><span>SPOT</span><span>+1%</span></div>`
+        + syms.map(s => { const { r, ds } = by[s];
+          return `<div class="dl-row"><b>${s}</b><span class="dl-track"><i class="dl-spot"></i>${ds.map(h => `<em class="${r.gamma === "+" ? "pos" : "neg"}" style="left:${pos(h.dist)}%" title="${dampWhere(r, h.d)} · G +${h.d.g}% V +${h.d.v}%">◆<small>${Number.isInteger(+h.d.k) ? +h.d.k : (+h.d.k).toFixed(1)}</small></em>`).join("")}</span><span class="vd ${r.gamma === "+" ? "cut" : "wt"}">${r.gamma === "+" ? "SKIP" : "WATCH"}</span></div>`; }).join("")
+        + `<div class="dl-note">Each ◆ is a dampener: the next day's range ran 25-35% smaller with one this close, whichever side it is on.</div></div>`;
+    }
     function renderDampeners() {
       fetchGhost();
       const head = `<div class="section-head">🛑 DAMPENERS · ${esc(lsCur().name)}<span class="sub">both-building nodes within 1% · vs yesterday's close</span></div>`;
@@ -4029,6 +4143,7 @@
       const clean = L.filter(s => rowsT.some(r => r.sym === s) && !per[s]);
       return head + intro
         + `<div class="g-aw">${card("gold", "STRONGEST", top ? `${top.r.sym} ${fk(top.d.k)}` : "none", top ? `G +${top.d.g}% · V +${top.d.v}%` : "no dampener on your list")}${card("hot", "CLOSEST TO PRICE", near ? `${near.r.sym} ${fk(near.d.k)}` : "—", near ? `${near.dist >= 0 ? "+" : ""}${near.dist.toFixed(2)}% away` : "—")}${card("deb", "MOST BOXED IN", boxed ? boxed[0] : "—", boxed ? `${boxed[1]} dampener${boxed[1] > 1 ? "s" : ""} within 1%` : "—")}</div>`
+        + dampLadder(hits)
         + `<div class="dp-hdr"><span>#</span><span>γ</span><span>NODE</span><span>BUILD STRENGTH · DISTANCE</span><span>TONIGHT</span></div>`
         + (rows || `<div class="empty-msg">No dampeners near price on ${esc(lsCur().name)} right now: room to move.</div>`)
         + (clean.length ? `<div class="dp-ex"><div class="t">NO SHOCK ABSORBER NEAR PRICE</div>${clean.join(" · ")}</div>` : "")
@@ -4250,6 +4365,23 @@
       const st = PALETTES[key].stops;
       return `linear-gradient(90deg, ${st.map((c, i) => `rgb(${c}) ${i * 10}%`).join(", ")})`;
     }
+    // Settings status dots (v3.58): green = working, yellow = stale or connecting, red = error, grey = not set up.
+    function connDot(which) {
+      let c = "off", t = "not set up";
+      if (which === "gist") {
+        const ts = Number(liveData?.server_ts), age = ts > 0 ? Date.now() / 1000 - ts : null;
+        if (!getGistId()) { c = "off"; t = "no Gist ID"; }
+        else if (lastError) { c = "err"; t = "error"; }
+        else if (!liveData) { c = "warn"; t = "connecting"; }
+        else if (age !== null && age > (Number(SET.staleMin) * 60 || STALE_AFTER_SEC)) { c = "warn"; t = `stale · ${fmtAge(Math.floor(age))} old`; }
+        else { c = "ok"; t = "connected"; }
+      } else if (serverOn()) {
+        if (streamLive()) { c = "ok"; t = "streaming"; }
+        else if (SRV.state === "down") { c = "err"; t = "down"; }
+        else { c = "warn"; t = "connecting"; }
+      }
+      return `<span class="conn ${c}">● ${t}</span>`;
+    }
     function openSettings() { renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
     function closeSettings() { document.getElementById("settingsSheet").classList.remove("open"); }
     function settingsSaveGist() {
@@ -4307,15 +4439,15 @@
         ${row("REFRESH EVERY", `<div class="set-opts">${["15", "30", "60"].map(v => opt("refresh", v, `${v}s`)).join("")}</div>`, "How often the phone checks for new data. The server updates about every 30s.")}
         ${row("STALE WARNING AFTER", `<div class="set-opts">${["2", "5", "10"].map(v => opt("staleMin", v, `${v} min`)).join("")}</div>`, "When the header stamp turns red.")}
         ${row("OPEN ON", `<div class="set-opts">${tabs.map(([v, l]) => opt("startTab", v, l)).join("")}</div>`)}
-        ${row("DATA SOURCE (GIST ID)", `<div class="set-gist"><input id="setGist" value="${gid.replace(/"/g, "")}" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveGist()">SAVE</button></div>`)}
-        ${row("LIVE SERVER (PUSH)", `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
+        ${row(`DATA SOURCE (GIST ID) ${connDot("gist")}`, `<div class="set-gist"><input id="setGist" value="${gid.replace(/"/g, "")}" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveGist()">SAVE</button></div>`)}
+        ${row(`LIVE SERVER (PUSH) ${connDot("srv")}`, `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
           "Untick a panel to remove it from that tab. Removed panels aren't drawn at all; tick to bring them back.")}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW + PANELS</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
-        <div class="set-foot">GexVex v3.41 · settings are saved on this phone only.</div>`;
+        <div class="set-foot">GexVex ${APP_VERSION} · settings are saved on this phone only.</div>`;
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
