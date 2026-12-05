@@ -782,6 +782,25 @@
     .rsub button { background: #0f172a; border: 1px solid #1e293b; color: #94a3b8; border-radius: 6px; font-size: 9px; font-weight: 800; padding: 6px 0; line-height: 1.2; font-family: inherit; }
     .rsub button.on { border-color: #facc15; color: #facc15; background: #1a1a0a; }
     .rsub button.soon { opacity: .45; } .rsub button small { display: block; font-size: 8.5px; font-weight: 600; }
+    .cf-key, .cf-note, .cf-empty { padding: 6px 10px; font-size: 10px; color: #94a3b8; line-height: 1.5; }
+    .cf-key .al { color: #4ade80; } .cf-key .ag { color: #f87171; }
+    .cf-row { padding: 6px 10px; border-bottom: 1px solid #111827; cursor: pointer; }
+    .cf-row.cur { background: #0f172a; box-shadow: inset 3px 0 0 #facc15; }
+    .cf-top { display: flex; gap: 8px; align-items: center; font-size: 11px; white-space: nowrap; }
+    .cf-top .sym { min-width: 44px; color: #e2e8f0; }
+    .cf-lb { font-weight: 800; letter-spacing: 1px; padding: 1px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8; font-size: 10px; }
+    .cf-lb.stacked.up { background: #14532d; color: #86efac; } .cf-lb.stacked.dn { background: #7f1d1d; color: #fca5a5; }
+    .cf-lb.building.up { color: #4ade80; } .cf-lb.building.dn { color: #f87171; }
+    .cf-n { color: #cbd5e1; font-size: 10px; } .cf-since { margin-left: auto; color: #64748b; font-size: 10px; }
+    .cf-since em { font-style: normal; } .cf-since em.up { color: #4ade80; } .cf-since em.dn { color: #f87171; }
+    .cf-chips { display: flex; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+    .cf-chip { font-size: 9px; padding: 1px 5px; border-radius: 3px; border: 1px solid #1e293b; color: #475569; }
+    .cf-chip.al { color: #4ade80; border-color: #166534; } .cf-chip.ag { color: #f87171; border-color: #7f1d1d; }
+    .cf-chip.up { color: #4ade80; } .cf-chip.dn { color: #f87171; } .cf-chip.flat { color: #94a3b8; }
+    .cf-chip.s2 { font-weight: 800; background: #0b1220; }
+    .cf-why { margin-top: 5px; font-size: 10px; color: #94a3b8; line-height: 1.6; } .cf-why b { color: #cbd5e1; display: inline-block; min-width: 62px; } .cf-why i { color: #facc15; font-style: normal; }
+    .cf-sub { padding: 8px 10px 2px; font-size: 10px; letter-spacing: 2px; color: #facc15; font-weight: 800; }
+    .cf-feed { padding: 3px 10px; font-size: 10px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cf-feed span { color: #64748b; margin-right: 6px; } .cf-feed small { color: #64748b; }
     .dk-ban { margin: 6px 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; font-size: 10px; color: #cbd5e1; line-height: 1.5; text-align: center; }
     .dk-ban b { display: block; font-size: 15px; letter-spacing: 4px; }
     .dk-ban em { font-style: normal; font-weight: 800; color: #e2e8f0; }
@@ -910,7 +929,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.79";
+    const APP_VERSION = "v3.80";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1031,10 +1050,10 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["market", "manual"],   // SCANNERS = market scanner only (12-03). Setups + magnet panels off the screen; the bot still logs and scores them (SETUPS rows on SCORES)
-      terminal: ["structure", "trend", "flow", "map", "heat", "scan", "manual"],  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
+      terminal: ["structure", "conf", "trend", "flow", "map", "heat", "scan", "manual"],  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
       ghost: ["chart", "tonight", "notes", "run", "score", "movers"],
     };
-    const SEC_NEW_FIRST = {};   // panels added later that should open at the top on phones with a saved order
+    const SEC_NEW_FIRST = { terminal: ["conf"] };   // panels added later that should open at the top on phones with a saved order
     // v3.67: the GHOST 25 chart leads its own tab; move it ahead of TONIGHT once on phones whose saved order has TONIGHT first
     try { if (pref("gexvex_ghost_chart_first", "0") !== "1") { const o = JSON.parse(pref("gexvex_order_ghost", "[]")); const a = o.indexOf("chart"), b = o.indexOf("tonight"); if (a > b && b >= 0) { o.splice(a, 1); o.splice(b, 0, "chart"); savePref("gexvex_order_ghost", JSON.stringify(o)); } savePref("gexvex_ghost_chart_first", "1"); } } catch (e) {}
     function secOrder(tab) {
@@ -1048,7 +1067,7 @@
     // Panels can be removed in Settings (unticked = not built at all); saved per phone as gexvex_off_<tab>_<key>.
     const secShown = (tab, key) => pref(`gexvex_off_${tab}_${key}`, "0") !== "1";
     const SEC_NAMES = {
-      terminal: { structure: "Structure", trend: "Ripster command center", flow: "Flow", map: "0DTE map", heat: "Weekly heatmap", scan: "Market scanner", manual: "User manual" },
+      terminal: { structure: "Structure", trend: "Ripster command center", flow: "Flow", map: "0DTE map", conf: "Confluence", heat: "Weekly heatmap", scan: "Market scanner", manual: "User manual" },
       scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
       ghost: { tonight: "Tonight · γ at close", chart: "Ghost chart", movers: "Hot movers", notes: "Node notes", run: "Chart run", score: "Scorecard" },
       ghostsub: { g25: "GHOST 25 · all expiry", z40: "⚡ 0DTE 40", damp: "🛑 Dampeners" },
@@ -1629,6 +1648,8 @@
       [["A+", "Ripster score A+ → T1"], ["A", "Ripster score A → T1"], ["B", "Ripster score B → T1"]].forEach(([g, nm]) => {
         const c = rsc[g]; if (c?.n && rsc.all) add(nm, "ripster", c.n, c.hit, rsc.all.hit, `vs every grade (n ${rsc.all.n}) · avg ${rr(c.avg_r)}`);
       });
+      const cfs = liveData?.confluence?.stats || {};
+      ["STACKED", "BUILDING"].forEach(k => { const c = cfs[k]; if (c?.n && c.b_hit != null) add(`Confluence ${k} → ½ exp move`, "conf", c.n, c.hit, c.b_hit, `vs the same trade at a random time · avg ${rr(c.avg_r)}`); });
       const dks = liveData?.ripster?.desk?.stats || {};
       DK_KINDS.filter(([k]) => k !== "ALL").forEach(([k, l]) => { const c = dks[k]; if (c?.n && c.b_hit != null) add(`Desk ${({ HOLD: "5/12 Pullback Hold", BOUNCE: "34/50 Bounce & Hold", HIGHS: "Cloud Highs / Lows" })[k] || l} → magnet`, "ripster", c.n, c.hit, c.b_hit, `vs the same trade at a random time · avg ${rr(c.avg_r)}`); });
       const rd = liveData?.ripster?.days?.score || {};
@@ -1666,7 +1687,7 @@
       const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
       const dg = liveData?.discord || null, live = new Set(Object.values(dg?.names || {}));
       const provN = new Set((dg?.provisional || []).map(i => dg.names?.[i]));
-      const fils = ["ALL", "DISCORD", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "MARTIS", "SIGNALS", "WHALES"]
+      const fils = ["ALL", "DISCORD", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "CONF", "MARTIS", "SIGNALS", "WHALES"]
         .map(f => `<button class="${scoresFil === f ? "on" : ""}" onclick="setScoresFil('${f}')">${f}</button>`).join("");
       if (scoresFil === "DARVAS") scoresFil = "MARTIS";  // the tab was renamed (v3.74)
       const shown = rows.filter(r => scoresFil === "ALL" || (scoresFil === "DISCORD" ? live.has(r.name) : r.label === scoresFil || r.grp.toUpperCase() === scoresFil));
@@ -2530,9 +2551,9 @@
     // Either pane of the TERMINAL tab can be collapsed and moved; the choice is remembered on this phone.
     const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", trend: pref("gexvex_pane_trend", "1") === "1", flow: pref("gexvex_pane_flow", "1") === "1", map: pref("gexvex_pane_map", "1") === "1",
                        structure: pref("gexvex_pane_structure", "1") === "1", manual: pref("gexvex_pane_manual", "0") === "1",
-                       heat: pref("gexvex_pane_heat", "0") === "1", scan: pref("gexvex_pane_scan", "0") === "1" };
-    const PANE_EL = { chart: "chartWrap", trend: "trendWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap", manual: "manualWrap", heat: "heatWrap", scan: "scanWrap" };
-    const PANE_LABEL = { trend: "☁️ RIPSTER COMMAND CENTER", chart: "CHART", flow: "FLOW", map: "0DTE MAP", structure: "STRUCTURE · ALL TICKERS", manual: "TERMINAL USER MANUAL", heat: "🔥 HEATMAP · WEEKLY OPEX", scan: "🌐 MARKET SCANNER" };
+                       heat: pref("gexvex_pane_heat", "0") === "1", scan: pref("gexvex_pane_scan", "0") === "1", conf: pref("gexvex_pane_conf", "1") === "1" };
+    const PANE_EL = { chart: "chartWrap", trend: "trendWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap", manual: "manualWrap", heat: "heatWrap", scan: "scanWrap", conf: "confWrap" };
+    const PANE_LABEL = { trend: "☁️ RIPSTER COMMAND CENTER", chart: "CHART", flow: "FLOW", map: "0DTE MAP", structure: "STRUCTURE · ALL TICKERS", manual: "TERMINAL USER MANUAL", heat: "🔥 HEATMAP · WEEKLY OPEX", scan: "🌐 MARKET SCANNER", conf: "🧭 CONFLUENCE" };
     const paneHead = (k, label) => {
       const o = secOrder("terminal"), i = o.indexOf(k);
       const b = (d, l, off) => `<button ${off ? "disabled" : ""} onclick="event.stopPropagation();secMove('terminal','${k}',${d})">${l}</button>`;
@@ -2546,7 +2567,7 @@
       if (el) el.style.display = paneOpen[k] ? "" : "none";
       document.getElementById("viewContainer").classList.toggle("map-hidden", !paneOpen.map);
       const h = document.getElementById(`paneHead-${k}`);
-      if (h) h.outerHTML = paneHead(k, k === "map" ? mapPaneLabel() : k === "heat" ? heatLabel() : PANE_LABEL[k]);
+      if (h) h.outerHTML = paneHead(k, k === "map" ? mapPaneLabel() : k === "heat" ? heatLabel() : k === "conf" ? confLabel() : PANE_LABEL[k]);
       if ((k === "heat" || k === "scan") && paneOpen[k] && el) { el.innerHTML = k === "heat" ? renderHeat() : renderScanPane(); if (k === "heat") heatAfter(true); }
       if (k === "chart" && paneOpen.chart && chartObj) { try { chartObj.chart.timeScale().fitContent(); } catch (e) {} }
       if (k === "manual" && paneOpen.manual) manIntoView("manual");
@@ -3561,6 +3582,7 @@
         const vixTop = sessionBanner() + (zeroView === "TRINITY" ? thesisTop() : "") + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "");
         if (!chartTicker) {
           box.innerHTML = vixTop + mapHtml
+            + `${paneHead("conf", confLabel())}<div id="confWrap" style="${paneOpen.conf ? "" : "display:none"}">${renderConf()}</div>`
             + `${paneHead("heat", heatLabel())}<div id="heatWrap" style="${paneOpen.heat ? "" : "display:none"}">${paneOpen.heat ? renderHeat() : ""}</div>`
             + `${paneHead("scan", PANE_LABEL.scan)}<div id="scanWrap" style="${paneOpen.scan ? "" : "display:none"}">${paneOpen.scan ? renderScanPane() : ""}</div>`
             + `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`;
@@ -3580,6 +3602,10 @@
           if (hh) hh.outerHTML = paneHead("heat", heatLabel());
           const scw = document.getElementById("scanWrap");
           if (scw && paneOpen.scan) scw.innerHTML = renderScanPane();
+          const cfw = document.getElementById("confWrap");
+          if (cfw) cfw.innerHTML = renderConf();
+          const cfh = document.getElementById("paneHead-conf");
+          if (cfh) cfh.outerHTML = paneHead("conf", confLabel());
           drawFlow();
         } else {
           killChart();
@@ -3591,6 +3617,7 @@
             manual: `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`,
             heat: `${paneHead("heat", heatLabel())}<div id="heatWrap" style="${paneOpen.heat ? "" : "display:none"}">${paneOpen.heat ? renderHeat() : ""}</div>`,
             scan: `${paneHead("scan", PANE_LABEL.scan)}<div id="scanWrap" style="${paneOpen.scan ? "" : "display:none"}">${paneOpen.scan ? renderScanPane() : ""}</div>`,
+            conf: `${paneHead("conf", confLabel())}<div id="confWrap" style="${paneOpen.conf ? "" : "display:none"}">${renderConf()}</div>`,
           };
           box.innerHTML = vixTop + secOrder("terminal").map(k => panes[k] || "").join("");
           box.dataset.term = chartTicker;
@@ -3740,6 +3767,46 @@
       if (heatKeep && !fresh) { mb.scrollLeft = heatKeep[0]; mb.scrollTop = heatKeep[1]; }
       else if (heatCenter || fresh) { const row = document.getElementById("wkr" + heatSpot); if (row) mb.scrollTop = Math.max(0, row.offsetTop - mb.clientHeight / 2); }
       wkScroll();
+    }
+
+    // CONFLUENCE (v3.80): the bot's per-ticker vote across the tabs (confluence.py). A read on top of the tabs, filters nothing.
+    const CF_SRC = [["HEAT", "HEAT"], ["GHOST", "GHOST"], ["DARVAS", "DARVAS"], ["MARTIS", "MARTIS"], ["RIPSTER", "RIP"], ["FLOW", "FLOW"], ["DARKPOOL", "DARK"]];
+    const cfOpen = new Set();
+    const cfHm = ts => ts ? new Date(ts * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
+    const cfArrow = d => d > 0 ? "▲" : d < 0 ? "▼" : "—";
+    function cfRows() { return (liveData?.confluence?.rows || []).filter(r => !isSpx(r.sym)); }
+    function confLabel() {
+      const sym = chartTicker === "SPX" ? "SPY" : chartTicker, r = cfRows().find(x => x.sym === sym);
+      const top = cfRows().filter(x => x.label === "STACKED").length;
+      return `🧭 CONFLUENCE${r ? ` · ${sym} ${r.label} ${cfArrow(r.dir)}` : ""}${top ? ` · ${top} stacked` : ""}`;
+    }
+    function cfToggle(sym) { cfOpen.has(sym) ? cfOpen.delete(sym) : cfOpen.add(sym); const w = document.getElementById("confWrap"); if (w) w.innerHTML = renderConf(); }
+    function renderConf() {
+      const c = liveData?.confluence;
+      const rows = cfRows();
+      if (!rows.length) return `<div class="cf-empty">No confluence read yet: the bot builds it every cycle once the market opens.</div>`;
+      const cur = chartTicker === "SPX" ? "SPY" : chartTicker;
+      const chip = (r, k, l) => {
+        const v = r.votes?.[k];
+        const cls = !v ? "none" : v.dir === 0 ? "flat" : (v.dir === r.dir && r.dir ? "al" : r.dir ? "ag" : v.dir > 0 ? "up" : "dn");
+        return `<span class="cf-chip ${cls} ${v && v.s === 2 ? "s2" : ""}" title="${v ? v.why : "no read"}">${l}${v ? cfArrow(v.dir) : "·"}</span>`;
+      };
+      const body = rows.map(r => {
+        const n = (r.aligned || []).length, open = cfOpen.has(r.sym);
+        const since = r.since ? `since ${cfHm(r.since)}` : "";
+        const d30 = r.d30 > 0 ? `<em class="up">+${r.d30} in 30m</em>` : r.d30 < 0 ? `<em class="dn">${r.d30} in 30m</em>` : "";
+        const why = open ? `<div class="cf-why">${CF_SRC.map(([k, l]) => { const v = r.votes?.[k]; return `<div><b>${l} ${v ? cfArrow(v.dir) : "·"}</b> ${v ? v.why + (v.s === 2 ? " <i>strong</i>" : "") : k === "DARKPOOL" ? "no dark pool feed on the current data plan" : "nothing on this ticker"}</div>`; }).join("")}</div>` : "";
+        return `<div class="cf-row ${r.label.toLowerCase()} ${r.sym === cur ? "cur" : ""}" onclick="cfToggle('${r.sym}')">`
+          + `<div class="cf-top"><b class="sym">${r.sym}</b><span class="cf-lb ${r.label.toLowerCase()} ${r.dir > 0 ? "up" : r.dir < 0 ? "dn" : ""}">${r.label} ${r.dir ? cfArrow(r.dir) : ""}</span>`
+          + `<span class="cf-n">${r.dir ? `${n}/${r.have} tabs${(r.against || []).length ? ` · ${r.against.length} against` : ""}` : `${r.have} tabs split`}</span><span class="cf-since">${since} ${d30}</span></div>`
+          + `<div class="cf-chips">${CF_SRC.map(([k, l]) => chip(r, k, l)).join("")}</div>${why}</div>`;
+      }).join("");
+      const feed = (c.feed || []).slice(-8).reverse().map(f => `<div class="cf-feed"><span>${f.hm}</span><b>${f.sym}</b> ${f.label} ${f.side === "LONG" ? "▲" : "▼"} <small>${(f.aligned || []).join(" · ")}${(f.against || []).length ? ` · vs ${f.against.join(", ")}` : ""}</small></div>`).join("");
+      const st = c.stats || {}, sl = k => st[k]?.n ? `${k} ${st[k].hit}% vs ${st[k].b_hit ?? "—"}% random (n ${st[k].n})` : "";
+      const score = ["STACKED", "BUILDING"].map(sl).filter(Boolean).join(" · ") || "Scorecard fills after the close: each STACKED / BUILDING read (9:45–15:30) is graded at ½ the expected move vs the same trade at a random time.";
+      return `<div class="cf-key">▲▼ each tab's vote · <span class="al">green</span> with the stack · <span class="ag">red</span> against · bold = strong · tap a ticker for why</div>${body}`
+        + (feed ? `<div class="cf-sub">TODAY'S STACKS</div>${feed}` : "")
+        + `<div class="cf-note">${score}${c.updated_at ? ` · ${c.updated_at}` : ""}</div>`;
     }
     function renderScanPane() { return `<div class="tab-scan">${renderMarketScanner()}</div>`; }
     // HEATMAP helpers: the matrix scrolls inside its own box with a sticky header; tap a KING to jump to that row.
