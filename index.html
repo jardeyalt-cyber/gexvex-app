@@ -15,6 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
+      --navh: 50px;
       --bg: #000000;
       --panel: #0a0e13;
       --border: #1d283b;
@@ -25,7 +26,7 @@
       --yellow: #facc15;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto Mono', monospace; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 52px; -webkit-font-smoothing: antialiased; }
+    body { background: var(--bg); color: var(--text); padding-bottom: calc(var(--navh) + 10px + env(safe-area-inset-bottom, 0px)); -webkit-font-smoothing: antialiased; }
     header {
       position: sticky; top: 0; z-index: 30; background: var(--panel);
       border-bottom: 1px solid var(--border); padding: 10px 12px; height: 42px;
@@ -55,7 +56,7 @@
     .pick .st { color: #facc15; font-size: 15px; cursor: pointer; padding: 0 2px; } .pick .st.off { color: #475569; }
     .pick .px { font-weight: 800; color: #fff; font-size: 12px; } .pick .vdx { font-size: 8px; color: var(--muted); }
     .pick .gch { margin-left: auto; }
-    .wl-dd { position: fixed; left: 6px; right: 6px; top: 84px; bottom: 50px; max-width: 520px; margin: 0 auto; background: #0b1220; border: 1px solid #334155; border-radius: 10px; box-shadow: 0 8px 30px #000; z-index: 60; display: flex; flex-direction: column; }
+    .wl-dd { position: fixed; left: 6px; right: 6px; top: 84px; bottom: calc(var(--navh) + 8px + env(safe-area-inset-bottom, 0px)); max-width: 520px; margin: 0 auto; background: #0b1220; border: 1px solid #334155; border-radius: 10px; box-shadow: 0 8px 30px #000; z-index: 60; display: flex; flex-direction: column; }
     .wl-dd .srch { display: flex; gap: 6px; margin: 8px; }
     .wl-dd .srch input { flex: 1; border: 1.5px solid #a16207; border-radius: 8px; padding: 7px 10px; color: #fff; font-size: 13px; background: #05070a; outline: none; font-family: inherit; }
     .wl-dd .srch button { background: #111827; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; font-size: 9px; font-weight: 800; padding: 0 8px; }
@@ -166,7 +167,7 @@
     .z40-legend .sg { margin-right: 2px; }
     .ls-key { display: block; font-size: 9px; color: #94a3b8; margin-top: 2px; }
     .conn { font-size: 9px; font-weight: 700; margin-left: 6px; } .conn.ok { color: #4ade80; } .conn.warn { color: #facc15; } .conn.err { color: #f87171; } .conn.off { color: #64748b; }
-    #toTop { position: fixed; right: 22px; bottom: 54px; z-index: 45; display: none; padding: 6px 10px; border: 1px solid #334155; border-radius: 16px; background: #0f172a; color: #facc15; font: inherit; font-size: 10px; font-weight: 800; box-shadow: 0 4px 14px #000; }
+    #toTop { position: fixed; right: 22px; bottom: calc(var(--navh) + 12px + env(safe-area-inset-bottom, 0px)); z-index: 45; display: none; padding: 6px 10px; border: 1px solid #334155; border-radius: 16px; background: #0f172a; color: #facc15; font: inherit; font-size: 10px; font-weight: 800; box-shadow: 0 4px 14px #000; }
     #toTop.on { display: block; }
     .dl-wrap { margin: 6px 8px; padding: 6px 8px; border: 1px solid #1e293b; border-radius: 6px; background: #0b1220; }
     .dl-axis { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-left: 46px; margin-right: 50px; font-size: 8px; color: #64748b; } .dl-axis span:nth-child(2) { text-align: center; color: #38bdf8; } .dl-axis span:last-child { text-align: right; }
@@ -316,7 +317,7 @@
     .man-key { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 10px; }
     .man-key li { padding: 3px 8px; background: #0a0e13; border: 1px solid #111827; border-radius: 4px; }
     /* Page scroll bar on the right edge (phones hide the native one). Drag the thumb or tap the track. */
-    #pageScroll { position: fixed; right: 0; top: 0; bottom: 42px; width: 16px; z-index: 40; touch-action: none; }
+    #pageScroll { position: fixed; right: 0; top: 0; bottom: calc(var(--navh) + env(safe-area-inset-bottom, 0px)); width: 16px; z-index: 40; touch-action: none; }
     #pageScroll .thumb { position: absolute; right: 3px; width: 6px; min-height: 36px; border-radius: 3px; background: rgba(148,163,184,0.55); transition: background 0.15s; }
     #pageScroll.drag .thumb, #pageScroll:hover .thumb { background: #facc15; width: 8px; right: 2px; }
     #pageScroll.hidden { display: none; }
@@ -422,15 +423,21 @@
     #chartBox { zoom: var(--unzoom, 1); }  /* keep the chart canvas at 1x so touch/crosshair stay accurate */
     .empty-msg { padding: 18px 12px; color: var(--muted); font-size: 11px; border-bottom: 1px solid #111827; }
     nav {
-      position: fixed; bottom: 0; left: 0; right: 0; height: 42px;
+      position: fixed; bottom: 0; left: 0; right: 0; height: calc(var(--navh) + env(safe-area-inset-bottom, 0px));
+      padding-bottom: env(safe-area-inset-bottom, 0px);
       background: var(--panel); border-top: 1px solid var(--border);
-      display: grid; grid-template-columns: repeat(6, 1fr); z-index: 30;
+      display: grid; grid-auto-flow: column; grid-auto-columns: minmax(52px, 1fr); z-index: 30;
+      overflow-x: auto; scrollbar-width: none;
     }
+    nav::-webkit-scrollbar { display: none; }
     nav button {
-      background: none; border: none; color: var(--muted); font-size: 11px; padding: 0 2px; white-space: nowrap; letter-spacing: -0.3px;
-      font-weight: 700; cursor: pointer; border-right: 1px solid var(--border);
+      position: relative; background: none; border: none; color: var(--muted); padding: 7px 2px 5px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 8.5px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; -webkit-tap-highlight-color: transparent;
     }
-    nav button.active { color: var(--yellow); background: #111827; }
+    nav button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    nav button.active { color: var(--yellow); }
+    nav button.active::before { content: ""; position: absolute; top: -1px; left: 22%; right: 22%; height: 2px; background: var(--yellow); border-radius: 0 0 2px 2px; }
     .sc-hdr, .sc-row { display: grid; grid-template-columns: 17px 128px 1fr 40px; gap: 5px; align-items: center; padding: 0 10px; white-space: nowrap; }
     .sc-hdr { font-size: 7.5px; color: var(--muted); font-weight: 700; height: 16px; }
     .sc-row { height: 30px; border-bottom: 1px solid #0d1320; font-size: 9.5px; }
@@ -736,16 +743,16 @@
 
   <button id="toTop" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Back to top">↑ TOP</button>
   <nav>
-    <button id="tab-0dte" class="active" onclick="setTab('0dte')">TERMINAL</button>
-    <button id="tab-7dte" onclick="setTab('7dte')">SCANNERS</button>
-    <button id="tab-weekly" onclick="setTab('weekly')">HEATMAP</button>
-    <button id="tab-ghost" onclick="setTab('ghost')">GHOST</button>
-    <button id="tab-scores" onclick="setTab('scores')">SCORES</button>
-    <button id="tab-lists" onclick="setTab('lists')">LISTS</button>
+    <button id="tab-0dte" class="active" onclick="setTab('0dte')" aria-label="TERMINAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span>TERMINAL</span></button>
+    <button id="tab-7dte" onclick="setTab('7dte')" aria-label="SCANNERS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>SCANNERS</span></button>
+    <button id="tab-weekly" onclick="setTab('weekly')" aria-label="HEATMAP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.5 0 1.7.8 2.8 2 3 0-3.4-.5-6 1-9z"/></svg><span>HEATMAP</span></button>
+    <button id="tab-ghost" onclick="setTab('ghost')" aria-label="GHOST"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8z"/><circle cx="9.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".8" fill="currentColor"/></svg><span>GHOST</span></button>
+    <button id="tab-scores" onclick="setTab('scores')" aria-label="SCORES"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>SCORES</span></button>
+    <button id="tab-lists" onclick="setTab('lists')" aria-label="LISTS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg><span>LISTS</span></button>
   </nav>
 
   <script>
-    const APP_VERSION = "v3.59";
+    const APP_VERSION = "v3.60";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -967,7 +974,7 @@
       const hm = et.getHours() * 60 + et.getMinutes(), mktOpen = et.getDay() > 0 && et.getDay() < 6 && hm >= 570 && hm < 975;
       if (ts > 0 && !mktOpen && !lastError) {
         const when = new Date(ts * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
-        label = `CLOSED · ${when}`;  // v3.59: no red STALE alarm while the market is shut
+        label = `CLOSED · ${when}`;  // v3.60: no red STALE alarm while the market is shut
       } else if (ts > 0) {
         const age = Math.max(0, Math.floor(Date.now() / 1000 - ts));
         if (age > (Number(SET.staleMin) * 60 || STALE_AFTER_SEC)) {
@@ -1085,7 +1092,7 @@
       el.innerHTML = `<span class="lsel" onclick="lsMenu(event)">📋 ${esc(lsCur().name)} ▾</span>`
         + (pills.length ? pills.map(x => `<button class="pill ${x === cur ? 'active' : ''}" onclick="setTicker('${x}')">${x}</button>`).join("")
           : `<span style="font-size:9.5px;color:var(--muted);white-space:nowrap">none of ${esc(lsCur().name)} is on this tab · <a style="color:#facc15" onclick="setTab('lists')">edit lists</a></span>`);
-      // keep the picked ticker in view on the scrolling bar (v3.59)
+      // keep the picked ticker in view on the scrolling bar (v3.60)
       const on = el.querySelector(".pill.active");
       if (on && (on.offsetLeft + on.offsetWidth > el.scrollLeft + el.clientWidth || on.offsetLeft < el.scrollLeft)) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
     }
