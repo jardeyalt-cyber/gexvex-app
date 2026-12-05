@@ -259,6 +259,11 @@
     .setup .why { color: var(--muted); }
     table.score td, table.score th { font-size: 10px; padding: 3px 6px; }
     .cl-check { padding: 6px 10px; border-bottom: 1px solid var(--border); }
+    .cl-day { display: flex; gap: 10px; align-items: center; padding: 7px 10px; border-bottom: 1px solid var(--border); background: #0b1220; cursor: pointer; font-size: 11px; }
+    .cl-day b { color: var(--yellow); } .cl-day span { color: #94a3b8; font-size: 10px; flex: 1; } .cl-day i, .cl-line i { font-style: normal; color: #64748b; }
+    .cl-line { display: flex; gap: 8px; align-items: center; padding: 5px 10px; border-bottom: 1px solid #0d1320; font-size: 10px; cursor: pointer; white-space: nowrap; }
+    .cl-line b { min-width: 46px; } .cl-line .cpl { color: #cbd5e1; flex: 1; overflow: hidden; text-overflow: ellipsis; } .cl-line .tm { color: #64748b; }
+    .cl-line .st { font-weight: 700; font-size: 9.5px; } .cl-line.nt .cpl { color: #94a3b8; }
     .cl-check .ct { font-size: 11px; font-weight: 700; color: var(--yellow); }
     .cl-check .cn { font-size: 10px; color: #cbd5e1; line-height: 1.5; margin: 3px 0 5px; white-space: pre-wrap; }
     .setup .st.MISSED, .setup .st.EXPIRED, .setup .st.FLAT { color: #94a3b8; } .setup .st.WATCH { color: #60a5fa; }
@@ -882,7 +887,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.76";
+    const APP_VERSION = "v3.77";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1541,7 +1546,9 @@
     // n 30; KEEP at lift ≥ 3; CUT at lift ≤ 0 (only once n ≥ 30). The Nov 30–Dec 2 shakedown isn't scored
     // by the newer scorers (TONIGHT, TRINITY, crosses, 0DTE 40, ramps); GHOST rows fall back to the 2-yr backfill.
     let scoresFil = pref("gexvex_scores_fil", "ALL");
-    let claudeFeedOpen = pref("gexvex_claude_feed", "0") === "1";
+    let claudeFeedOpen = false;  // starts closed on every visit (v3.77)
+    const clOpen = new Set();    // expanded days ("d:<date>"), check-in notes ("n:<date>") and calls ("c:<key>")
+    function clTog(k) { clOpen.has(k) ? clOpen.delete(k) : clOpen.add(k); renderView(); }
     function setScoresFil(v) { scoresFil = v; savePref("gexvex_scores_fil", v); renderView(); }
     function scoreRows() {
       const out = [], pc = (a, n) => n ? Math.round(100 * a / n) : null;
@@ -1620,7 +1627,7 @@
       fetchGhost();
       const rows = scoreRows();
       const head = `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>`;
-      const feed = `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;savePref('gexvex_claude_feed',claudeFeedOpen?'1':'0');renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
+      const feed = `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
       if (!rows.length) return head + `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>` + feed;
       const cnt = l => rows.filter(r => r.label === l).length;
       const best = rows.filter(r => r.n >= 10)[0] || rows[0];
@@ -1902,16 +1909,34 @@
         `<button class="flow-chip ${claudePlay === k ? "on" : ""}" onclick="setClaudePlay('${k}')">${l}</button>`).join("")}</div>`;
       const keep = c => claudePlay === "ALL" || c.play === claudePlay;
       if (!days.length) return head + chips + upd + `<div class="empty-msg">No calls yet.</div>`;
-      return head + chips + upd + days.map(d => {
-        const sc = d.scorecard;
-        const score = sc ? `<div class="section-head">SCORECARD ${d.date}<span class="sub">${sc.note || ""}</span></div>
-          <div class="matrix-scroll"><table class="score"><thead><tr><th>Who</th><th>Play</th><th>Calls</th><th>Hit</th><th>Invalid</th><th>Flat</th><th>Hit rate</th></tr></thead><tbody>
+      const rOf = c => { const m = /(-?\+?\d+(?:\.\d+)?)R\b/.exec(c.result || ""); return m ? parseFloat(m[1]) : null; };
+      const stCol = st => /HIT|WIN/.test(st) ? "#4ade80" : /INVALID|STOP/.test(st) ? "#fb7185" : /FLAT/.test(st) ? "#94a3b8" : "#fbbf24";
+      const line = (c, k, key) => {
+        const dir = (c.dir || "").toUpperCase(), col = dir === "LONG" ? "#4ade80" : dir === "SHORT" ? "#fb7185" : "#64748b";
+        const st = (c.status || (!dir || dir === "NONE" ? "STAND ASIDE" : "OPEN")).toUpperCase(), r = rOf(c), open = clOpen.has(key);
+        return `<div class="cl-line" onclick="clTog('${key}')"><b style="color:${col}">${c.sym || ""} ${dir === "LONG" ? "▲" : dir === "SHORT" ? "▼" : "■"}</b>`
+          + `<span class="cpl">${c.play ? playName(c.play) : dir === "NONE" || !dir ? "no trade" : dir.toLowerCase()}</span>`
+          + `<span class="tm">${c.posted || ((k && k.time) || "").split(" ·")[0]}</span>`
+          + `<span class="st" style="color:${stCol(st)}">${st}${r != null ? ` ${r > 0 ? "+" : ""}${r}R` : ""}</span><i>${open ? "▾" : "▸"}</i></div>`
+          + (open ? `<div class="setups" style="padding:2px 0 6px">${claudeCallCard(c, k)}</div>` : "");
+      };
+      return head + chips + upd + days.map((d, di) => {
+        const calls = (d.checkins || []).flatMap((k, ki) => (k.calls || []).filter(keep).map((c, ci) => [c, k, `c:${d.date}:${ki}:${ci}`])).reverse();
+        const sc = d.scorecard, all = (sc?.rows || []).filter(r => !r.play || r.play === "ALL").sort((x, y) => y.n - x.n)[0];
+        const dr = all && /\(([-+]?\d+(?:\.\d+)?)R\)/.exec(all.who || "");
+        const tally = all?.n ? `${all.hit}/${all.n} hit · ${all.invalid} invalid${dr ? ` · ${+dr[1] > 0 ? "+" : ""}${dr[1]}R` : ""}` : `${calls.length} call${calls.length === 1 ? "" : "s"}`;
+        const dk = `d:${d.date}`, open = di === 0 ? !clOpen.has(dk) : clOpen.has(dk);  // newest day open, the rest shut
+        const head2 = `<div class="cl-day" onclick="clTog('${dk}')"><b>${d.date}</b><span>${tally}</span><i>${open ? "▾" : "▸"}</i></div>`;
+        if (!open) return head2;
+        const score = sc ? `<div class="matrix-scroll"><table class="score"><thead><tr><th>Who</th><th>Play</th><th>Calls</th><th>Hit</th><th>Invalid</th><th>Flat</th><th>Hit rate</th></tr></thead><tbody>
           ${(sc.rows || []).filter(r => claudePlay === "ALL" || !r.play || r.play === claudePlay || r.play === "ALL").map(r => `<tr><td>${r.who}</td><td>${r.play ? playName(r.play) : "All"}</td><td>${r.n}</td><td class="up">${r.hit}</td><td class="down">${r.invalid}</td><td>${r.flat ?? 0}</td><td><b>${r.n ? Math.round(100 * r.hit / r.n) + "%" : "—"}</b></td></tr>`).join("")}
           </tbody></table></div>` : "";
-        const checks = (d.checkins || []).slice().reverse().map(k => `<div class="cl-check">
-            <div class="ct">${k.time || ""}</div>${k.note ? `<div class="cn">${k.note}</div>` : ""}
-            <div class="setups" style="padding:0">${(k.calls || []).filter(keep).map(c => claudeCallCard(c, k)).join("")}</div></div>`).join("");
-        return `<div class="section-head">${d.date}<span class="sub">${d.title || ""}</span></div>` + score + checks;
+        const nk = `n:${d.date}`, notes = (d.checkins || []).filter(k => k.note);
+        const nt = !notes.length ? "" : `<div class="cl-line nt" onclick="clTog('${nk}')"><span class="cpl">📝 ${notes.length} check-in note${notes.length === 1 ? "" : "s"}${d.title ? " · " + d.title : ""}</span><i>${clOpen.has(nk) ? "▾" : "▸"}</i></div>`
+          + (clOpen.has(nk) ? notes.slice().reverse().map(k => `<div class="cl-check"><div class="ct">${k.time || ""}</div><div class="cn">${k.note}</div></div>`).join("") : "");
+        const sk = `s:${d.date}`, nr = (sc?.rows || []).length;
+        const scT = !score ? "" : `<div class="cl-line nt" onclick="clTog('${sk}')"><span class="cpl">📊 scorecard · ${nr} row${nr === 1 ? "" : "s"}</span><i>${clOpen.has(sk) ? "▾" : "▸"}</i></div>` + (clOpen.has(sk) ? score : "");
+        return head2 + calls.map(([c, k, key]) => line(c, k, key)).join("") + nt + scT;
       }).join("");
     }
 
