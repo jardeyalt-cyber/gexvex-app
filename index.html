@@ -786,6 +786,23 @@
     .rp-lad .lv.st { border-top: 2px solid #ef4444; color: #f87171; font-weight: 800; } .rp-lad .lv.t1 { border-top: 2px solid #22c55e; color: #4ade80; font-weight: 800; }
     .rp-lad .lv.k { border-top: 2px solid #a855f7; color: #d8b4fe; font-weight: 900; } .rp-lad .lv.px { border-top: 2px solid #facc15; color: #facc15; font-weight: 800; }
     .rp-lad .lv.en { border-top: 1px solid #e2e8f0; color: #e2e8f0; }
+    .mt-al { display: grid; grid-template-columns: 48px 40px 1fr; gap: 6px; align-items: baseline; padding: 7px 10px; border-bottom: 1px solid #0d1320; font-size: 10px; color: #cbd5e1; cursor: pointer; }
+    .mt-al b { color: #fff; font-size: 12px; } .mt-al .hm { color: #94a3b8; font-size: 9.5px; } .mt-al em { font-style: normal; color: #facc15; font-weight: 800; }
+    /* RIPSTER › SCORE (v3.75) */
+    .rs-gr { display: inline-block; min-width: 30px; text-align: center; border-radius: 5px; font-weight: 900; font-size: 12px; padding: 3px 0; }
+    .rs-gr.ap { background: #facc15; color: #000; } .rs-gr.a { background: #22c55e; color: #03140a; } .rs-gr.b { background: #1e3a5f; color: #93c5fd; } .rs-gr.c { background: #1f2937; color: #94a3b8; }
+    .rs-dir { font-size: 9px; font-weight: 900; border-radius: 3px; padding: 1px 4px; } .rs-dir.l { color: #4ade80; background: rgba(34,197,94,.15); } .rs-dir.s { color: #f87171; background: rgba(239,68,68,.15); }
+    .rs-ck { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 3px; } .rs-ck i { font-style: normal; font-size: 8.5px; font-weight: 800; border-radius: 3px; padding: 0 3px; line-height: 13px; }
+    .rs-ck i.y { background: rgba(34,197,94,.2); color: #4ade80; } .rs-ck i.n { background: rgba(239,68,68,.15); color: #f87171; } .rs-ck i.m { background: #1f2937; color: #94a3b8; }
+    .rs-row { display: grid; grid-template-columns: 34px 50px 1fr; gap: 7px; align-items: center; padding: 7px 10px; border-bottom: 1px solid #0d1320; cursor: pointer; }
+    .rs-row.on { background: #0f172a; } .rs-row b { color: #fff; font-size: 12px; } .rs-row small { display: block; font-size: 8.5px; color: #94a3b8; }
+    .rs-why { margin: 8px 10px; border: 1.5px solid #334155; border-radius: 9px; background: #0b0f17; padding: 8px 10px; }
+    .rs-why.ap { border-color: #facc15; background: linear-gradient(135deg, #1a1a0a, #0b0f17); }
+    .rs-why .h { display: flex; align-items: center; gap: 8px; } .rs-why .h b { font-size: 13.5px; color: #fff; }
+    .rs-why ul { list-style: none; margin: 6px 0 0; padding: 0; font-size: 10px; line-height: 1.55; color: #e2e8f0; } .rs-why li span { display: inline-block; width: 14px; font-weight: 900; }
+    .rs-why li.y span { color: #4ade80; } .rs-why li.n span { color: #f87171; } .rs-why li.m span { color: #64748b; } .rs-why li.n, .rs-why li.m { color: #94a3b8; }
+    .rs-tab { display: grid; grid-template-columns: 40px repeat(4, 1fr); gap: 2px 6px; padding: 6px 10px; font-size: 9.5px; color: #94a3b8; border-top: 1px solid #1e293b; }
+    .rs-tab b { color: #e2e8f0; font-weight: 800; }
     .rp-plan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 10px; }
     .rp-plan div { border: 1px solid #1e293b; border-radius: 5px; padding: 4px 5px; background: #05070a; font-size: 8.5px; color: #94a3b8; } .rp-plan b { display: block; font-size: 11.5px; }
     .rp-bk { margin: 6px 10px; border: 1px solid #a16207; border-radius: 7px; background: #0b0f17; padding: 7px 9px; }
@@ -862,7 +879,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.74";
+    const APP_VERSION = "v3.75";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1562,9 +1579,17 @@
       const mts = dvs.martis || {};
       if (mts.edge?.wall?.n) add("Martis edge +γ wall → revert", "martis", mts.edge.wall.n, mts.edge.wall.revert, mts.edge.all.revert, `vs all edge visits (n ${mts.edge.all.n})`);
       if (mts.edge?.beyond?.n) add("Martis node past edge → break", "martis", mts.edge.beyond.n, mts.edge.beyond.break, mts.edge.all.break, `vs all edge visits (n ${mts.edge.all.n})`);
-      if (mts.break?.BACKED?.n) add("Martis break backed → target", "martis", mts.break.BACKED.n, mts.break.BACKED.target, mts.break.all.target, `vs all breaks (n ${mts.break.all.n})`);
+      if (mts.edge?.inside?.n) add("Martis node building inside → revert", "martis", mts.edge.inside.n, mts.edge.inside.revert, mts.edge.all.revert, `vs all edge visits (n ${mts.edge.all.n})`);
+      [["BACKED", "backed"], ["CAPPED", "capped"], ["AIR POCKET", "air pocket"]].forEach(([v, l]) => {
+        const c = mts.break?.[v]; if (c?.n && mts.break.all) add(`Martis break ${l} → target`, "martis", c.n, c.target, mts.break.all.target, `vs all breaks (n ${mts.break.all.n}) · half way ${c.half}%`);
+      });
+      Object.entries(mts.pattern || {}).forEach(([k, c]) => { if (c?.n && mts.break?.all) add(`Martis ${k} break → target`, "martis", c.n, c.target, mts.break.all.target, `vs all pattern breaks · half way ${c.half}%`); });
       [["BACKED", "Darvas projection backed → step"], ["CAPPED", "Darvas projection capped → step"], ["AIR POCKET", "Darvas projection air pocket → step"]].forEach(([v, nm]) => {
         const c = dvs.proj?.[v]; if (c?.n && dvs.proj.all) add(nm, "martis", c.n, c.hit, dvs.proj.all.hit, `vs all projections (n ${dvs.proj.all.n})`);
+      });
+      const rsc = liveData?.ripster?.score?.stats || {};
+      [["A+", "Ripster score A+ → T1"], ["A", "Ripster score A → T1"], ["B", "Ripster score B → T1"]].forEach(([g, nm]) => {
+        const c = rsc[g]; if (c?.n && rsc.all) add(nm, "ripster", c.n, c.hit, rsc.all.hit, `vs every grade (n ${rsc.all.n}) · avg ${rr(c.avg_r)}`);
       });
       const rd = liveData?.ripster?.days?.score || {};
       [["day1", "Day 1 breakout → +1 ATR"], ["day2", "Day 2 continue → +1 ATR"], ["day3", "Day 3 dip buy → +1 ATR"]].forEach(([k, nm]) => {
@@ -1607,6 +1632,11 @@
         const bar = `<span class="lift"><u></u><i style="${r.lift >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${r.lift >= 0 ? "#22c55e" : "#f87171"}"></i><em>${r.lift > 0 ? "+" : ""}${r.lift}</em><s>${r.hit}% vs ${r.base}%${r.note ? " · " + r.note : ""}</s></span>`;
         return `<div class="sc-row ${i === 0 && r.lift > 0 ? "one" : ""}"><span class="rk">${i + 1}</span><span class="nm">${r.name}<small>${r.grp} · n ${r.n.toLocaleString()}</small></span>${bar}<span class="vd ${r.label === "KEEP" ? "go" : r.label === "CUT" ? "cut" : "sk"}">${r.label}</span></div>`;
       };
+      // today's MARTIS alerts (graded after the close into the rows above)
+      const al = liveData?.darvas?.alerts || [];
+      const mtFeed = scoresFil !== "MARTIS" ? "" : `<div class="section-head">🔔 TODAY'S MARTIS ALERTS<span class="sub">${al.length} · graded after the close</span></div>`
+        + (al.map(a => `<div class="mt-al" onclick="setTab('darvas');setDv('sub','${/^Darvas/.test(a.what) ? "boxes" : "martis"}');setDv('tf','${a.tf}');setDv('sel','${a.sym}')"><b>${a.sym}</b><span class="hm">${a.hm}</span><span>${a.tf === "4h" ? "4H" : "Daily"} ${a.what} · <em>${a.state}</em>${a.verdict ? ` · ${a.verdict}` : a.node_class && a.node_class !== "none" ? ` · node ${a.node_class === "beyond" ? "past the edge" : a.node_class}` : ""}</span></div>`).join("")
+          || `<div class="empty-msg">No MARTIS alerts yet today. Darvas breakouts, steps and node-backed edges, and pattern breaks and edges, show here as they fire.</div>`);
       const tri = liveData?.zero_dte?.trinity?.scorecard || {};
       const nt = tri.none_move != null ? `TRINITY NO TRADE stretches: SPX moved ${tri.none_move}% an hour vs ${tri.graded_move}% when graded. ` : "";
       return head + `<div class="g-sub"><span class="g-chip pg">${cnt("KEEP")} KEEP</span><span class="g-chip fl">${cnt("WATCH")} WATCH</span><span class="g-chip ng">${cnt("CUT")} CUT</span><span>${rows.length} signals</span></div>`
@@ -1614,7 +1644,7 @@
         + `<div class="g-fil">${fils}</div>`
         + `<div class="sc-hdr"><span>#</span><span>SIGNAL</span><span>LIFT vs BASELINE (pts)</span><span>LABEL</span></div>`
         + (shown.map(row).join("") || `<div class="empty-msg">Nothing in this filter.</div>`)
-        + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. RIPSTER = gap plays from the RIPSTER tab, from Dec 7: a triggered play hitting T1 before its stop vs how often T1 traded at all on that kind of gap day. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers. SIGNALS = every Signal History event, graded on whether price reaches its level within 60 min vs how often price travels that far that way from any time that day; repeats within 30 min count once.</div>`;
+        + mtFeed + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. RIPSTER = gap plays from the RIPSTER tab, from Dec 7: a triggered play hitting T1 before its stop vs how often T1 traded at all on that kind of gap day. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers. SIGNALS = every Signal History event, graded on whether price reaches its level within 60 min vs how often price travels that far that way from any time that day; repeats within 30 min count once.</div>`;
     }
     function trinityPanel(t) {
       if (!t || !t.env) return "";
@@ -4065,14 +4095,16 @@
     // trigger, stop past the day's extreme, followed to T1/T2, graded after the close). SPY's king comes from the SPX
     // map scaled to SPY prices; SPX itself never shows here.
     const RIP_SUBS = [["score", "☁️ SCORE"], ["days", "📅 1·2·3 DAY"], ["gaps", "↕️ GAPS"], ["smart", "🐋 SMART $"], ["sectors", "🔥 SECTORS"]];
-    const RIP_LIVE = ["gaps", "days"];
+    const RIP_LIVE = ["score", "gaps", "days"];
     let ripSub = pref("gexvex_rip_sub", "gaps");
     if (!RIP_LIVE.includes(ripSub)) ripSub = "gaps";
     let ripSel = pref("gexvex_rip_sel", "");
     let ripDSel = pref("gexvex_rip_dsel", "");
+    let ripSSel = pref("gexvex_rip_ssel", "");
     function setRip(k, v) {
       if (k === "sub") { if (!RIP_LIVE.includes(v)) return; ripSub = v; savePref("gexvex_rip_sub", v); }
       if (k === "sel") { ripSel = v; savePref("gexvex_rip_sel", v); }
+      if (k === "ssel") { ripSSel = v; savePref("gexvex_rip_ssel", v); }
       if (k === "dsel") { ripDSel = ripDSel === v ? "" : v; savePref("gexvex_rip_dsel", ripDSel); }
       renderView();
     }
@@ -4215,6 +4247,10 @@
         p: r.state === "ARMED" ? 3 : 2, ic: "📅", sym: r.sym, go: `setTab('ripster');setRip('sub','days');ripDSel='';setRip('dsel','${k}:${r.sym}')`,
         w: `${lab} ${r.dir === "up" ? "long" : "short"} · ${r.why}`, w2: r.trade ? ripdTrade(r.trade) : r.king != null ? `king ${ripPx(r.king)}${r.room_atr != null ? ` · room ${r.room_atr} ATR` : ""}` : "",
         st: r.state, cls: RIPD_ST[r.state] })));
+      (R.score?.rows || []).filter(r => !isSpx(r.sym) && (r.grade === "A+" || r.grade === "A") && r.plan).forEach(r => out.push({
+        p: r.grade === "A+" ? 0.5 : 2.5, ic: "☁️", sym: r.sym, go: `setTab('ripster');setRip('sub','score');setRip('ssel','${r.sym}')`,
+        w: `Score ${r.grade} ${r.side === "LONG" ? "long" : "short"} · ${r.pts}/9 checks`, w2: `T1 ${ripPx(r.plan.t1)} · stop ${ripPx(r.plan.stop)} · R:R ${r.plan.rr ?? "—"}`,
+        st: r.grade, cls: r.grade === "A+" ? "y" : "go" }));
       const t = liveData?.trend?.cards || {};
       Object.values(t).filter(c => c.verdict === "GO").forEach(c => out.push({
         p: 1.5, ic: "☁️", sym: c.sym, go: `trendOpen='${c.sym}';renderView()`, w: `Clouds GO ${c.side === "LONG" ? "long" : "short"} · target ${ripPx(c.target)}`,
@@ -4233,15 +4269,47 @@
         || `<div class="empty-msg" style="padding:10px">${R ? "Nothing live: no triggered gap, day play or clouds GO right now." : "Fills in when the bot runs: gap plays, 1·2·3 day plays and clouds GO in one list."}</div>`;
       const more = items.length > 6 ? `<div class="cc-more" onclick="setTab('ripster')">+${items.length - 6} more on RIPSTER →</div>` : `<div class="cc-more" onclick="setTab('ripster')">Open RIPSTER →</div>`;
       const g = R?.gaps?.score || {}, d = R?.days?.score || {}, tr = liveData?.trend?.score || {};
-      const parts = [tr.n ? `Clouds GO ${Math.round(100 * tr.hit / tr.n)}% vs ${Math.round(100 * tr.b_hit / tr.n)}% (n ${tr.n})` : "",
+      const ss = R?.score?.stats || {};
+      const parts = [ss["A+"]?.n && ss.all ? `Score A+ ${ss["A+"].hit}% vs ${ss.all.hit}% (n ${ss["A+"].n})` : "", tr.n ? `Clouds GO ${Math.round(100 * tr.hit / tr.n)}% vs ${Math.round(100 * tr.b_hit / tr.n)}% (n ${tr.n})` : "",
         ...["FADE", "FILL", "GO"].map(k => g[k]?.n ? `Gap ${k} ${g[k].t1}% vs ${g[k].base}% (n ${g[k].n})` : ""),
         ...["day1", "day2", "day3"].map(k => d[k]?.n ? `${k.replace("day", "Day ")} ${d[k].hit}% vs ${d[k].base?.hit ?? "—"}% (n ${d[k].n})` : "")].filter(Boolean);
       const sc = `<div class="cc-sc">${parts.length ? "Scorecard: " + parts.join(" · ") : "Scorecard: every play here is graded after the close and ranked on SCORES."}</div>`;
       return top + rows + more + sc + `<div class="cc-sub">CLOUDS · ${esc(chartTicker)} AND THE WATCHLIST</div>`;
     }
+    // ---------- RIPSTER › ☁️ SCORE (v3.75): one A+ / A / B / C grade per ticker (bot: ripster_score.py) ----------
+    const SC_CK = [["c512", "5/12"], ["c3450", "34/50"], ["c1h", "1h"], ["cday", "D"], ["vix", "VIX"], ["room", "ATR"], ["node", "node"], ["flow", "flow"], ["gamma", "−γ"]];
+    const SC_LAB = { c512: "10m 5/12 cloud", c3450: "10m 34/50 cloud", c1h: "1h cloud", cday: "daily cloud", vix: "VIX", room: "ATR room", node: "GEX node target", flow: "options flow", gamma: "dealer gamma" };
+    const scCls = g => g === "A+" ? "ap" : g === "A" ? "a" : g === "B" ? "b" : "c";
+    function renderRipScore() {
+      const R = liveData?.ripster, S = R?.score;
+      const head = `<div class="section-head">☁️ RIPSTER SCORE<span class="sub">9 checks · graded A+ to C</span></div>`;
+      if (!S || !Array.isArray(S.rows)) return head + `<div class="empty-msg">Starts when the bot runs: every ticker on the map gets a grade from its clouds (10m, 1h, daily), VIX, ATR room, a node target, flow and dealer gamma.</div>`;
+      const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+      const old = R.date && R.date !== todayEt ? `<div class="rp-old">Last session (${R.date.slice(5)}). Grades refresh when the bot runs.</div>` : "";
+      const rows = S.rows.filter(r => !isSpx(r.sym));
+      const sel = rows.find(r => r.sym === ripSSel && r.grade) || rows.find(r => r.grade);
+      const chips = r => `<div class="rs-ck">${SC_CK.map(([k, l]) => `<i class="${(r.checks || {})[k] || "m"}">${l}</i>`).join("")}</div>`;
+      let hero = "";
+      if (sel) {
+        const pl = sel.plan, long_ = sel.side === "LONG";
+        hero = `<div class="rs-why ${sel.grade === "A+" ? "ap" : ""}"><div class="h"><span class="rs-gr ${scCls(sel.grade)}">${sel.grade}</span><b>${sel.sym}</b><span class="rs-dir ${long_ ? "l" : "s"}">${sel.side}</span><span style="margin-left:auto;font-size:10px;color:#94a3b8">${sel.pts}/9 checks</span></div>
+          <div style="font-size:9.5px;color:#facc15;font-weight:800;margin-top:6px">WHY IT'S ${sel.grade}</div>
+          <ul>${SC_CK.map(([k]) => { const v = (sel.checks || {})[k] || "m"; return `<li class="${v}"><span>${v === "y" ? "✓" : v === "n" ? "✗" : "·"}</span>${SC_LAB[k]}: ${(sel.why || {})[k] || "—"}</li>`; }).join("")}</ul></div>`
+          + (pl ? `<div class="rp-plan"><div>ENTRY<b class="rp-yl">${ripPx(pl.entry)}</b></div><div>STOP · cloud<b class="rp-no">${ripPx(pl.stop)}</b></div><div>T1 · node<b class="rp-ok">${ripPx(pl.t1)}</b></div><div>R:R<b>${pl.rr ?? "—"}${pl.inside ? "" : " ⚠"}</b></div></div>` : `<div class="rp-note" style="padding:0 10px 6px;font-size:9.5px;color:#94a3b8">No plan: no strong node ahead.</div>`);
+      }
+      const row = r => r.grade ? `<div class="rs-row ${r === sel ? "on" : ""}" onclick="setRip('ssel','${r.sym}')"><span class="rs-gr ${scCls(r.grade)}">${r.grade}</span><span><b>${r.sym}</b><small>${ripPx(r.spot)}</small></span>
+          <span><span class="rs-dir ${r.side === "LONG" ? "l" : "s"}">${r.side}</span> <span style="font-size:9.5px;color:#94a3b8">${r.pts}/9${r.plan ? ` · T1 ${ripPx(r.plan.t1)} · R:R ${r.plan.rr ?? "—"}` : ""}</span>${chips(r)}</span></div>`
+        : `<div class="rs-row" style="cursor:default"><span class="rs-gr c">—</span><span><b>${r.sym}</b><small>${ripPx(r.spot)}</small></span><span style="font-size:9.5px;color:#64748b">no direction: 10m 5/12 inside its cloud</span></div>`;
+      const st = S.stats || {}, pc = x => x == null ? "—" : `${x}%`;
+      const tab = st.all ? `<div class="rs-tab"><span></span><b>n</b><b>T1 hit</b><b>stopped</b><b>avg R</b>${["A+", "A", "B", "C", "all"].filter(g => st[g]).map(g => `<b>${g === "all" ? "ALL" : g}</b><span>${st[g].n}</span><span>${pc(st[g].hit)}</span><span>${pc(st[g].stop)}</span><span>${ripR(st[g].avg_r)}</span>`).join("")}</div>`
+        + (st.checks ? `<div class="rp-dfoot">Each check, avg R when it said yes vs no: ${Object.entries(st.checks).map(([k, c]) => `${SC_LAB[k]} ${ripR(c.y)} vs ${ripR(c.n)}`).join(" · ")}</div>` : "")
+        : `<div class="rp-dfoot">Graded after each close: every grade's plan (entry, cloud stop, node T1) is followed on the day's prices, so you see whether A+ really beats B.</div>`;
+      return head + old + hero + rows.map(row).join("") + tab
+        + `<div class="g-foot">Direction = the 10m 5/12 cloud. Checks: 10m 34/50, 1h and daily 5/12 clouds with it; VIX on your side (read upside down); under 75% of the ATR used; a strong GEX node ahead inside the room with R:R ≥ 1; today's net options premium with it ($1M+); dealers short gamma (−γ, moves run). A+ = 8+ with both 10m clouds and the node, nothing against on 1h/daily; A = 7+ with both 10m clouds; B = 5+; C = the rest. Stop = the cloud edge; T1 = the node. SPY grades from SPY's own map.</div>`;
+    }
     function renderRipster() {
       const subs = `<div class="rsub">${RIP_SUBS.map(([k, l]) => `<button class="${k === ripSub ? "on" : ""}${RIP_LIVE.includes(k) ? "" : " soon"}" onclick="setRip('sub','${k}')">${l}${RIP_LIVE.includes(k) ? "" : "<small>soon</small>"}</button>`).join("")}</div>`;
-      return subs + (ripSub === "days" ? renderRipDays() : renderRipGaps());
+      return subs + (ripSub === "days" ? renderRipDays() : ripSub === "score" ? renderRipScore() : renderRipGaps());
     }
 
     // ---------- 📦 DARVAS tab (v3.72): 4h / daily Darvas boxes read against the gamma map ----------
