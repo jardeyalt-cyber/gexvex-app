@@ -766,6 +766,38 @@
     .g-score td { text-align: right; padding: 4px 4px; border-bottom: 1px solid #111827; color: #cbd5e1; }
     .g-score th:first-child, .g-score td:first-child { text-align: left; }
     .g-score .up { color: #4ade80; font-weight: 700; } .g-score .dn { color: #f87171; }
+
+    /* ---------- RIPSTER tab (v3.69) ---------- */
+    .rsub { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px 8px; border-bottom: 1px solid #111827; }
+    .rsub button { background: #0f172a; border: 1px solid #1e293b; color: #94a3b8; border-radius: 6px; font-size: 9px; font-weight: 800; padding: 6px 0; line-height: 1.2; font-family: inherit; }
+    .rsub button.on { border-color: #facc15; color: #facc15; background: #1a1a0a; }
+    .rsub button.soon { opacity: .45; } .rsub button small { display: block; font-size: 8.5px; font-weight: 600; }
+    .rp-hero { margin: 8px 10px; border-radius: 9px; padding: 9px 10px; border: 1.5px solid #334155; background: #0b0f17; }
+    .rp-hero.sh { border-color: #a855f7; background: linear-gradient(135deg, #1e0b33, #0b0f17); }
+    .rp-hero.lg { border-color: #22c55e; background: linear-gradient(135deg, #062a14, #0b0f17); }
+    .rp-hero .h { display: flex; justify-content: space-between; align-items: center; gap: 6px; } .rp-hero .h b { font-size: 13.5px; color: #fff; font-weight: 900; }
+    .rp-hero .s { font-size: 10px; color: #e2e8f0; margin-top: 4px; line-height: 1.45; }
+    .rp-st { font-size: 8.5px; font-weight: 900; border-radius: 4px; text-align: center; padding: 3px 4px; white-space: nowrap; line-height: 1.25; }
+    .rp-st.go { background: #22c55e; color: #03140a; } .rp-st.sh { background: #a855f7; color: #fff; } .rp-st.ar { background: #1e3a5f; color: #93c5fd; }
+    .rp-st.wt { background: #a16207; color: #fff7d6; } .rp-st.fl { background: #7f1d1d; color: #fecaca; } .rp-st.sk { background: #1f2937; color: #94a3b8; } .rp-st.y { background: #facc15; color: #000; }
+    .rp-lad { position: relative; margin: 6px 10px 2px; border: 1px solid #1e293b; border-radius: 6px; background: #05070a; }
+    .rp-lad .lv { position: absolute; left: 8px; right: 8px; border-top: 1px dashed #334155; font-size: 9.5px; color: #94a3b8; display: flex; justify-content: space-between; }
+    .rp-lad .lv span { transform: translateY(-110%); background: #05070a; padding: 0 2px; }
+    .rp-lad .lv.st { border-top: 2px solid #ef4444; color: #f87171; font-weight: 800; } .rp-lad .lv.t1 { border-top: 2px solid #22c55e; color: #4ade80; font-weight: 800; }
+    .rp-lad .lv.k { border-top: 2px solid #a855f7; color: #d8b4fe; font-weight: 900; } .rp-lad .lv.px { border-top: 2px solid #facc15; color: #facc15; font-weight: 800; }
+    .rp-lad .lv.en { border-top: 1px solid #e2e8f0; color: #e2e8f0; }
+    .rp-plan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 6px 10px; }
+    .rp-plan div { border: 1px solid #1e293b; border-radius: 5px; padding: 4px 5px; background: #05070a; font-size: 8.5px; color: #94a3b8; } .rp-plan b { display: block; font-size: 11.5px; }
+    .rp-bk { margin: 6px 10px; border: 1px solid #a16207; border-radius: 7px; background: #0b0f17; padding: 7px 9px; }
+    .rp-bk .t { font-size: 9px; font-weight: 800; color: #facc15; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .rp-bk .ln { display: grid; grid-template-columns: 16px 1fr 44px; gap: 6px; font-size: 10px; padding: 3px 0; border-top: 1px solid #111827; align-items: center; }
+    .rp-bk .ln b { color: #e2e8f0; } .rp-bk .ln s { text-decoration: none; color: #94a3b8; font-size: 9px; } .rp-bk .ln u { text-decoration: none; text-align: right; font-weight: 800; }
+    .rp-ok { color: #4ade80; } .rp-no { color: #f87171; } .rp-mu { color: #94a3b8; } .rp-yl { color: #facc15; } .rp-pu { color: #c084fc; }
+    .rp-gp { display: grid; grid-template-columns: 16px 46px 1fr 72px; gap: 6px; align-items: center; padding: 6px 10px; border-bottom: 1px solid #0d1320; cursor: pointer; }
+    .rp-gp.on { background: #0f172a; } .rp-gp .tk b { color: #fff; font-size: 12px; } .rp-gp .tk small { display: block; font-size: 8.5px; }
+    .rp-gp .mid { font-size: 9.5px; line-height: 1.35; color: #e2e8f0; min-width: 0; } .rp-gp .mid span { color: #94a3b8; }
+    .rp-note { font-size: 8.5px; color: #64748b; text-align: right; padding: 0 10px; }
+    .rp-old { margin: 6px 10px 0; font-size: 9px; color: #fde68a; background: #422006; border: 1px solid #a16207; border-radius: 5px; padding: 4px 7px; }
     .g-foot { font-size: 9px; color: var(--muted); padding: 2px 10px 8px; line-height: 1.4; }
   </style>
 </head>
@@ -794,12 +826,13 @@
     <button id="tab-7dte" onclick="setTab('7dte')" aria-label="SCANNERS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span>SCANNERS</span></button>
     <button id="tab-weekly" onclick="setTab('weekly')" aria-label="HEATMAP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.5 0 1.7.8 2.8 2 3 0-3.4-.5-6 1-9z"/></svg><span>HEATMAP</span></button>
     <button id="tab-ghost" onclick="setTab('ghost')" aria-label="GHOST"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8z"/><circle cx="9.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".8" fill="currentColor"/></svg><span>GHOST</span></button>
+    <button id="tab-ripster" onclick="setTab('ripster')" aria-label="RIPSTER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M12.5 12.5l-2 3h3l-2 3"/></svg><span>RIPSTER</span></button>
     <button id="tab-scores" onclick="setTab('scores')" aria-label="SCORES"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>SCORES</span></button>
     <button id="tab-lists" onclick="setTab('lists')" aria-label="LISTS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg><span>LISTS</span></button>
   </nav>
 
   <script>
-    const APP_VERSION = "v3.68";
+    const APP_VERSION = "v3.69";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1126,7 +1159,7 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = activeTab === "claude" || activeTab === "scores" || activeTab === "lists";
+      const hide = activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "ripster";
       el.style.display = hide ? "none" : "flex";
       const z40 = activeTab === "ghost" && z40On;
       const list = activeTab === "0dte" ? ["TRINITY", ...ZERO_TICKERS]
@@ -1201,7 +1234,7 @@
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
       activeTab = tab;
       savePref("gexvex_last_tab", tab);
-      ["0dte", "7dte", "weekly", "ghost", "scores", "lists"].forEach(t => {
+      ["0dte", "7dte", "weekly", "ghost", "ripster", "scores", "lists"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.toggle("active", t === tab);
       });
       renderPills();
@@ -3408,6 +3441,8 @@
         box.innerHTML = secOrder("scanners").map(k => secBlock("scanners", k, build[k]())).join("");
       } else if (activeTab === "ghost") {
         box.innerHTML = renderGhost();
+      } else if (activeTab === "ripster") {
+        box.innerHTML = renderRipster();
       } else if (activeTab === "flow") {
         box.innerHTML = renderFlow();
       } else if (activeTab === "claude") {
@@ -3967,6 +4002,104 @@
           + st(5, "EXIT / STOP", `Back inside ${fl}–${ce} = the break failed. Get out.`);
       }
       return `<div class="pl"><div class="pl-h">THE PLAY · STEP BY STEP<span>long calls/puts only</span></div>${steps}${st("✓", "TRACK RECORD", rec)}</div>`;
+    }
+
+    // ---------- ☁️ RIPSTER tab (v3.69): Ripster's setups on our data. GAPS first; the other sub-tabs follow. ----------
+    // Bot: ripster.py (gap vs yesterday's close in ATR, the 0DTE king picks FADE / FILL / GO, opening-range + 10m 5/12
+    // trigger, stop past the day's extreme, followed to T1/T2, graded after the close). SPY's king comes from the SPX
+    // map scaled to SPY prices; SPX itself never shows here.
+    const RIP_SUBS = [["score", "☁️ SCORE"], ["days", "📅 1·2·3 DAY"], ["gaps", "↕️ GAPS"], ["smart", "🐋 SMART $"], ["sectors", "🔥 SECTORS"]];
+    const RIP_LIVE = ["gaps"];
+    let ripSub = pref("gexvex_rip_sub", "gaps");
+    if (!RIP_LIVE.includes(ripSub)) ripSub = "gaps";
+    let ripSel = pref("gexvex_rip_sel", "");
+    function setRip(k, v) {
+      if (k === "sub") { if (!RIP_LIVE.includes(v)) return; ripSub = v; savePref("gexvex_rip_sub", v); }
+      if (k === "sel") { ripSel = v; savePref("gexvex_rip_sel", v); }
+      renderView();
+    }
+    const RIP_ST = { "TRIGGERED": "go", "T1 HIT": "go", "T2 HIT": "y", "ARMED": "ar", "FORMING": "sk", "STOPPED": "fl", "FILLED EARLY": "sk", "EXPIRED": "sk", "SKIP": "sk" };
+    const ripPx = v => v == null ? "—" : (+v).toFixed(2);
+    const ripPlay = r => r.play === "FADE" ? "FADE SHORT" : r.play === "FILL" ? "FILL LONG" : r.play === "GO" ? `GAP & GO ${r.side === "LONG" ? "↑" : "↓"}` : "SKIP";
+    function ripLadder(r) {
+      const long_ = r.side === "LONG", lv = [];
+      const add = (v, cls, lab) => { if (v != null && !lv.some(x => Math.abs(x.v - v) < 1e-6 && x.cls === cls)) lv.push({ v: +v, cls, lab }); };
+      add(r.stop ?? (long_ ? r.day_l : r.day_h), "st", r.stop != null ? `STOP · ${r.status === "T1 HIT" ? "moved to entry" : `past today's ${long_ ? "low" : "high"}`}` : `stop on trigger · today's ${long_ ? "low" : "high"}`);
+      add(r.open, "", "OPEN");
+      if (r.entry != null) add(r.entry, "en", `ENTRY ${r.trig_hm || ""}`);
+      add(r.spot, "px", `▶ ${r.sym} NOW`);
+      add(r.t1, "t1", `T1 · ${r.t1_k}`);
+      if (r.play !== "GO") add(r.pdc, "", "yesterday's close · gap filled");
+      if (r.t2 != null) add(r.t2, r.t2 === r.king ? "k" : "t1", r.t2 === r.king ? `T2 · KING ${r.king_gex < 0 ? "−γ" : "+γ"}` : `T2 · ${long_ ? "yesterday's low" : "yesterday's high"}`);
+      if (r.t1 === r.king) lv.find(x => x.cls === "t1").cls = "k";
+      lv.sort((a, b) => b.v - a.v);
+      const hi = lv[0].v, lo = lv[lv.length - 1].v, H = 180, span = (hi - lo) || 1;
+      let y = 0;
+      lv.forEach(x => { x.y = Math.max(22 + (hi - x.v) / span * H, y + 17); y = x.y; });
+      return `<div class="rp-lad" style="height:${y + 14}px">${lv.map(x => `<div class="lv ${x.cls}" style="top:${x.y}px"><span>${x.lab}</span><span>${ripPx(x.v)}</span></div>`).join("")}</div>`;
+    }
+    function ripHero(r) {
+      const long_ = r.side === "LONG", up = r.dir === "up", k = ripPx(r.king);
+      const kSide = r.king == null ? "" : r.king < r.open ? "BELOW" : "ABOVE";
+      const st = r.status, srcNote = r.king_src === "SPX" ? " (read from the SPX map, in SPY prices)" : "";
+      const line = r.play === "SKIP" ? `Gap ${r.gap_pct > 0 ? "+" : ""}${r.gap_pct ?? "—"}% (${r.gap_atr ?? "—"} ATR): ${r.why || "no play"}.`
+        : `Opened ${ripPx(r.open)} vs yesterday's close ${ripPx(r.pdc)} (${r.gap_atr > 0 ? "+" : ""}${r.gap_atr} ATR). King <b class="rp-pu">${k}</b>${srcNote} is ${kSide.toLowerCase()} the open, so `
+          + (r.play === "GO" ? `dealers pull price further ${up ? "up" : "down"}: trade with the gap.` : `dealers pull price back ${up ? "down" : "up"} into the gap.`)
+          + (st === "FORMING" ? " Opening range forms until 9:40." : st === "ARMED" ? ` Waiting for ${long_ ? `a break over ${ripPx(r.or_h)}` : `a break under ${ripPx(r.or_l)}`} with the 10m 5/12 cloud ${long_ ? "up" : "down"}.`
+          : r.entry != null ? ` Triggered ${r.trig_hm}${r.half ? " · VIX disagrees: half size" : ""}.` : r.why ? ` ${r.why}.` : "");
+      const cls = r.play === "SKIP" ? "" : long_ ? "lg" : "sh";
+      const ck = r.checks || {};
+      const tick = v => v ? `<span class="rp-ok">✓</span>` : `<span class="rp-no">✗</span>`;
+      const checks = r.play === "SKIP" ? "" : `<div class="rp-bk"><div class="t"><span>${r.sym} · ${r.play} TRIGGER</span><span class="${r.entry != null ? "rp-ok" : "rp-mu"}">${r.entry != null ? "FIRED " + r.trig_hm : st}</span></div>
+        <div class="ln">${tick(true)}<span><b>Gap is real</b> <s>${r.gap_pct > 0 ? "+" : ""}${r.gap_pct}% = ${Math.abs(r.gap_atr)} ATR</s></span><u></u></div>
+        <div class="ln">${tick(true)}<span><b>King is ${r.play === "GO" ? "past the gap" : `${kSide.toLowerCase()} the open`}</b> <s>${k} · ${r.map || "0DTE"} map, γ ${z40Money(r.king_gex)}</s></span><u></u></div>
+        <div class="ln">${r.or_done ? tick(r.entry != null || ck.or_break) : `<span class="rp-mu">…</span>`}<span><b>Opening range breaks ${long_ ? "up" : "down"}</b> <s>${long_ ? `ORH ${ripPx(r.or_h)}` : `ORL ${ripPx(r.or_l)}`}</s></span><u></u></div>
+        <div class="ln">${r.entry != null ? tick(true) : ck.cloud != null ? tick(ck.cloud) : `<span class="rp-mu">…</span>`}<span><b>10m 5/12 cloud ${long_ ? "up" : "down"}</b> <s>now ${r.c512 || "—"}</s></span><u></u></div>
+        <div class="ln">${r.entry != null ? tick(!r.half) : ck.vix != null ? tick(ck.vix) : `<span class="rp-mu">…</span>`}<span><b>VIX ${long_ ? "not rising" : "not falling"}</b> <s>against = half size</s></span><u class="rp-mu">size</u></div></div>`;
+      const plan = r.play === "SKIP" ? "" : `<div class="rp-plan"><div>ENTRY<b class="rp-yl">${r.entry != null ? ripPx(r.entry) : "on trigger"}</b></div><div>STOP<b class="rp-no">${ripPx(r.stop ?? (long_ ? r.day_l : r.day_h))}</b></div><div>T1${r.rr1 ? ` · ${r.rr1}R` : ""}<b class="rp-ok">${ripPx(r.t1)}</b></div><div>T2${r.rr2 ? ` · ${r.rr2}R` : ""}<b class="rp-pu">${ripPx(r.t2)}</b></div></div>`;
+      const res = r.entry != null ? `<div class="g-foot">Since the trigger: now ${r.r_now != null ? `${r.r_now > 0 ? "+" : ""}${r.r_now}R` : "—"} · best +${r.mfe ?? 0}R · worst ${r.mae ?? 0}R${r.status === "T1 HIT" ? " · half off at T1, rest stops at the entry" : ""}</div>` : "";
+      return `<div class="rp-hero ${cls}"><div class="h"><b>${r.sym} GAP ${up ? "UP" : "DOWN"} ${r.gap_pct > 0 ? "+" : ""}${r.gap_pct ?? "—"}%${kSide && r.play !== "SKIP" ? ` · KING ${kSide}` : ""}</b><span class="rp-st ${r.play === "SKIP" ? "sk" : long_ ? "go" : "sh"}">${ripPlay(r)}</span></div><div class="s">${line}</div></div>`
+        + (r.play === "SKIP" ? "" : ripLadder(r) + (r.king_src === "SPX" ? `<div class="rp-note">King from the SPX map, shown in SPY prices</div>` : "")) + plan + res + checks;
+    }
+    function ripRow(r, on) {
+      const long_ = r.side === "LONG", kS = r.king == null || r.play === "SKIP" ? "" : `king ${ripPx(r.king)} ${r.king < r.open ? "below" : "above"}`;
+      const edge = r.play === "FADE" ? `PDH ${ripPx(r.pdh)}` : r.play === "FILL" ? `PDL ${ripPx(r.pdl)}` : "";
+      const l2 = r.play === "SKIP" ? (r.why || "") : r.status === "FORMING" ? "opening range forming"
+        : r.status === "ARMED" ? `waiting: ${long_ ? `over ${ripPx(r.or_h)}` : `under ${ripPx(r.or_l)}`}${r.checks && !r.checks.cloud ? " + 5/12" : ""}`
+        : r.entry != null ? `in ${r.trig_hm} @ ${ripPx(r.entry)} · ${r.r_now != null ? `${r.r_now > 0 ? "+" : ""}${r.r_now}R` : ""}` : (r.why || "");
+      const st = r.play === "SKIP" ? "SKIP" : `${r.play}<br>${r.status}`;
+      return `<div class="rp-gp ${on ? "on" : ""}" onclick="setRip('sel','${r.sym}')"><span style="font-weight:800;color:#fff;text-align:right">${r.sym === ripSel ? "▶" : ""}</span>
+        <span class="tk"><b>${r.sym}</b><small style="color:${r.gap_pct > 0 ? "#4ade80" : "#f87171"}">${r.gap_pct > 0 ? "+" : ""}${r.gap_pct ?? "—"}%</small>${r.gap_atr != null ? `<small style="color:#94a3b8">${Math.abs(r.gap_atr)} ATR</small>` : ""}</span>
+        <span class="mid">${[kS, edge].filter(Boolean).join(" · ") || "&nbsp;"}<br><span>${l2}</span></span><span class="rp-st ${RIP_ST[r.status] || "sk"}">${st}</span></div>`;
+    }
+    function renderRipGaps() {
+      const R = liveData?.ripster, g = R?.gaps;
+      const head = `<div class="section-head">↕️ GAP PLAYS<span class="sub">the king decides</span></div>`;
+      if (!g || !Array.isArray(g.rows) || !g.rows.length) return head + `<div class="empty-msg">Starts at 9:30 ET when the bot runs: each ticker's gap, read against its 0DTE king.</div>`;
+      const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+      const old = R.date && R.date !== todayEt ? `<div class="rp-old">Last session (${R.date.slice(5)}). Today's gaps show from 9:30 ET.</div>` : "";
+      const rows = g.rows.filter(r => !isSpx(r.sym));
+      const live = rows.filter(r => r.play !== "SKIP");
+      const sel = rows.find(r => r.sym === ripSel) || live[0] || rows[0];
+      const n = s => rows.filter(r => r.status === s).length;
+      const chips = `<div class="g-sub">${n("TRIGGERED") + n("T1 HIT") ? `<span class="g-chip pg">${n("TRIGGERED") + n("T1 HIT")} in play</span>` : ""}${n("ARMED") ? `<span class="g-chip fl">${n("ARMED")} armed</span>` : ""}<span>${live.length} gap${live.length === 1 ? "" : "s"} ≥ 0.3 ATR · ${rows.length - live.length} skipped</span></div>`;
+      const sc = g.score || {}, f = k => sc[k] ? `${k} T1 before stop ${sc[k].t1}% · avg ${sc[k].avg_r > 0 ? "+" : ""}${sc[k].avg_r ?? "—"}R (n ${sc[k].n})` : null;
+      const scl = ["FADE", "FILL", "GO"].map(f).filter(Boolean);
+      const foot = scl.length ? `Scorecard${sc.since ? ` since ${sc.since.slice(5)}` : ""}: ${scl.join(" · ")}${sc.any_t1 ? ` · T1 traded at all on ${sc.any_t1.pct}% of gap days (the bar to beat)` : ""}.`
+        : "Scorecard: every play is graded after the close (T1 before the stop, R at the close) and shows here from the first graded day.";
+      return head + old + chips + ripHero(sel)
+        + `<div class="sc2-hdr" style="grid-template-columns:16px 46px 1fr 72px"><span></span><span>TICKER</span><span>KING · EDGE · TRIGGER</span><span>PLAY</span></div>`
+        + rows.map(r => ripRow(r, r === sel)).join("")
+        + `<div class="rp-bk"><div class="t"><span>HOW THE PLAY IS PICKED</span><span>rules</span></div>
+          <div class="ln"><span class="rp-pu">↓</span><span><b>Gap up, king below</b> <s>short to yesterday's high, then the king</s></span><u class="rp-pu">FADE</u></div>
+          <div class="ln"><span class="rp-ok">↑</span><span><b>Gap down, king above</b> <s>long to yesterday's low, then the king</s></span><u class="rp-ok">FILL</u></div>
+          <div class="ln"><span class="rp-yl">→</span><span><b>King past the gap</b> <s>trade with the gap to the king</s></span><u class="rp-yl">GO</u></div>
+          <div class="ln"><span class="rp-mu">·</span><span><b>Trigger</b> <s>after 9:40 the opening range breaks + 10m 5/12 agrees · stop past the day's high/low · none after 11:30 · half off at T1, stop to entry</s></span><u class="rp-mu">ALL</u></div></div>`
+        + `<div class="g-foot">${foot}</div>`;
+    }
+    function renderRipster() {
+      const subs = `<div class="rsub">${RIP_SUBS.map(([k, l]) => `<button class="${k === ripSub ? "on" : ""}${RIP_LIVE.includes(k) ? "" : " soon"}" onclick="setRip('sub','${k}')">${l}${RIP_LIVE.includes(k) ? "" : "<small>soon</small>"}</button>`).join("")}</div>`;
+      return subs + renderRipGaps();
     }
     // HOT MOVERS for the active list only (bottom of GHOST › 0DTE 40). The market-wide scan lives on SCANNERS.
     function z40ListMovers(z) {
@@ -4601,7 +4734,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["scores", "SCORES"], ["lists", "LISTS"]];
+      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["7dte", "SCANNERS"], ["weekly", "HEATMAP"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["scores", "SCORES"], ["lists", "LISTS"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
@@ -4628,7 +4761,7 @@
     applySettings();
     if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
       const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
-      if (["0dte", "7dte", "weekly", "ghost", "scores", "lists"].includes(t0) && t0 !== activeTab) setTab(t0);
+      if (["0dte", "7dte", "weekly", "ghost", "ripster", "scores", "lists"].includes(t0) && t0 !== activeTab) setTab(t0);
     }
     renderPills();
     captureServerLink();
