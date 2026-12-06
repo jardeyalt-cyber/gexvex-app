@@ -1035,7 +1035,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.08";
+    const APP_VERSION = "v4.09";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4174,19 +4174,26 @@
       const money = v => `${v >= 0 ? "+" : "−"}$${Math.abs(v) >= 1e9 ? (Math.abs(v) / 1e9).toFixed(1) + "B" : (Math.abs(v) / 1e6).toFixed(0) + "M"}`;
       const n = k => rows.filter(x => x.p.k === k).length;
       const fk = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
-      const row = ({ r, p }, i) => {
-        const t = r.tgt, rr = r.rr ?? t?.rr;
-        const tg = t ? `<b class="${t.dir > 0 ? "up" : "dn"}">${t.dir > 0 ? "▲" : "▼"} ${fk(t.k)}</b> ${t.dist > 0 ? "+" : ""}${t.dist}%${rr != null ? ` · R:R <b class="${rr >= 2 ? "ok" : "bad"}">${rr}</b>` : ""}${tbConf(r)}` : `<span class="mu">no target yet</span>${tbConf(r)}`;
-        const sub = [r.damp?.length ? `◆ ${dampWhere(r, r.damp[0])}${r.block != null ? " · in the way" : ""}` : "", r.flip && Math.abs(r.flip_dist) <= 5 ? `flip ${r.flip} (${r.flip_dist > 0 ? "+" : ""}${r.flip_dist}%)` : "", `move ${r.score}`].filter(Boolean).join(" · ");
-        return `<div class="tb-row ${p.k.toLowerCase()} ${p.d > 0 ? "up" : p.d < 0 ? "dn" : ""}" onclick="ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()">
-          <span class="rk">${i + 1}</span><span class="g-chip ${r.gamma === "+" ? "sk" : "gm"}" style="text-align:center;padding:0">${r.gamma}γ</span>
-          <span class="k">${r.sym}<small>${money(r.net)}</small></span><span class="tg"><span>${tg}</span><small>${sub}</small></span><span class="tbv ${p.k === "GO" ? "go" : p.k === "WATCH" ? "wt" : "sk"} ${p.d > 0 ? "up" : p.d < 0 ? "dn" : ""}">${p.l}</span></div>`;
+      // v4.09: same card as 🔥 BUILDING (title + detail line, play chip, big R:R, ✓/·/✗ check line)
+      const row = ({ r, p }) => {
+        const t = r.tgt, rr = r.rr ?? t?.rr, cv = tbConfNet(r), damp = r.damp?.length ? r.damp[0] : null;
+        const title = t ? `<span class="${t.dir > 0 ? "c" : "p"}">${t.dir > 0 ? "▲" : "▼"} ${fk(t.k)}</span>` : `<span class="far">no target yet</span>`;
+        const det = [t ? `${t.dist > 0 ? "+" : ""}${t.dist}% ${t.dir > 0 ? "above" : "below"} spot` : "", `net ${money(r.net)}`,
+                     r.flip && Math.abs(r.flip_dist) <= 5 ? `flip ${r.flip} (${r.flip_dist > 0 ? "+" : ""}${r.flip_dist}%)` : "", `move <i>${r.score}</i>`].filter(Boolean).join(" · ");
+        const why = [[r.gamma === "-" ? "−γ: moves run" : "+γ: dealers pin", r.gamma === "-" ? "y" : "x"],
+                     [rr != null ? `R:R ${rr}${rr >= 2 ? "" : " (<2)"}` : "R:R —", rr != null && rr >= 2 ? "y" : "n"],
+                     [damp ? `◆ ${dampWhere(r, damp)}${r.block != null ? " in the way" : ""}` : "no ◆ in the way", damp && r.block != null ? "x" : damp ? "n" : "y"],
+                     [cv == null ? "C —" : `C${cv > 0 ? "+" : ""}${cv} confluence`, cv == null || cv === 0 ? "n" : cv > 0 ? "y" : "x"]];
+        const pt = p.k === "GO" ? "s2" : p.k === "WATCH" ? "s1" : "ag";
+        return `<div class="zd-feed ${r.sym === ghostTicker ? "on" : ""}" onclick="ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()">
+          <div><div class="t"><span class="zd-pt ${pt}">${p.l}</span>${r.sym} ${title}</div><div class="s">${det}</div></div>
+          <div class="g" style="color:${rr != null && rr >= 2 ? "#22d3ee" : "#64748b"}">${rr ?? "—"}<small style="display:block;font-size:11px;color:#94a3b8">R:R</small></div>
+          <div class="zd-why">${why.map(([l, c]) => `<span class="${c}">${c === "y" ? "✓" : c === "x" ? "✗" : "·"} ${l}</span>`).join("")}</div></div>`;
       };
       const shown = tbAll ? rows : rows.slice(0, 10);
       const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.dir != null ? `${o.dir}% toward the target, ` : ""}${o.big}% 1.5%+ move (n ${o.n})` : "—";
       const scLine = sc.play_GO?.n ? `Next session · GO ${f(sc.play_GO)}${sc["play_GO+"]?.n ? ` (C+ ${f(sc["play_GO+"])} · C− ${f(sc["play_GO-"])})` : ""} · WATCH ${f(sc.play_WATCH)} · SKIP ${f(sc.play_SKIP)}` : sc.ALL?.n ? `Next session 1.5%+ move · −γ no dampener ${sc["LONG OK"]?.n ? `${sc["LONG OK"].big}% (n ${sc["LONG OK"].n})` : "—"} · +γ ${sc.SKIP?.n ? `${sc.SKIP.big}% (n ${sc.SKIP.n})` : "—"} · GO grading starts with Monday's close` : "Scorecard: logging each close.";
       return head + `<div class="g-sub"><span class="g-chip nt">${n("GO")} GO</span><span class="g-chip nt">${n("WATCH")} WATCH</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
-        <div class="tb-hdr"><span>#</span><span>γ</span><span>TICKER</span><span>№1 NODE · R:R · C = CONFLUENCE · ◆ · FLIP</span><span>PLAY</span></div>
         ${shown.map(row).join("")}
         ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
         <div class="g-foot">GO = −γ + R:R 2+, no ◆ in the way. Green long · red short. C = confluence. Tap a row for its chart.${scLine ? `<br>${scLine}` : ""}</div>`;
