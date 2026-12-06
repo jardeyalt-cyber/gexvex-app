@@ -501,10 +501,11 @@
     .ls-btns { display: flex; gap: 5px; margin-top: 6px; } .ls-btns button { flex: 1; background: #111827; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 8px 0; font-size: 9.5px; font-weight: 800; }
     .ls-btns button.y { background: #facc15; color: #000; border-color: #facc15; } .ls-btns button.rm { color: #f87171; }
     .pl { margin: 6px 10px; border: 1px solid #334155; border-radius: 6px; overflow: hidden; }
-    .pl-h { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; background: #0f172a; font-size: 10px; font-weight: 800; color: #fff; } .pl-h span { font-size: 9px; color: #94a3b8; font-weight: 600; }
-    .pl-st { display: grid; grid-template-columns: 20px 64px 1fr; gap: 6px; padding: 6px 8px; border-top: 1px solid #111827; font-size: 9.5px; line-height: 1.45; color: #cbd5e1; align-items: start; }
-    .pl-st .n { width: 16px; height: 16px; border-radius: 50%; background: #facc15; color: #000; font-size: 9px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
-    .pl-st .l { font-size: 9px; font-weight: 800; color: #94a3b8; padding-top: 2px; } .pl-st b { color: #fff; } .pl-st .g { color: #4ade80; font-weight: 800; } .pl-st .r { color: #f87171; font-weight: 800; }
+    .pl-h { display: flex; justify-content: space-between; align-items: center; padding: 9px 10px; background: #0f172a; font-size: 14px; font-weight: 800; color: #fff; } .pl-h span { font-size: 12px; color: #94a3b8; font-weight: 600; }
+    .pl-st { display: grid; grid-template-columns: 24px 62px 1fr; gap: 8px; padding: 9px 10px; border-top: 1px solid #111827; font-size: 14px; line-height: 1.45; color: #e2e8f0; align-items: start; }
+    .pl-st .n { width: 22px; height: 22px; border-radius: 50%; background: #facc15; color: #000; font-size: 12px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+    .pl-st .l { font-size: 12px; font-weight: 800; color: #94a3b8; padding-top: 2px; }
+    .pl-rec { padding: 8px 10px; border-top: 1px solid #111827; font-size: 12px; color: #94a3b8; } .pl-st b { color: #fff; } .pl-st .g { color: #4ade80; font-weight: 800; } .pl-st .r { color: #f87171; font-weight: 800; }
     .pl-st.alt .n { background: #f87171; }
     .dp-ex { margin: 6px 10px; border: 1px solid #334155; border-radius: 6px; padding: 7px 8px; font-size: 9.5px; line-height: 1.45; color: #cbd5e1; } .dp-ex b { color: #fff; } .dp-ex .t { font-size: 9px; font-weight: 800; color: #94a3b8; margin-bottom: 3px; }
     .dp-hdr, .dp-row { display: grid; grid-template-columns: 17px 26px 62px 1fr 42px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
@@ -1035,7 +1036,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.10";
+    const APP_VERSION = "v4.11";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4373,34 +4374,33 @@
       const nextUp = (from, n) => sig.filter(k => k > from).slice(0, n), nextDn = (from, n) => sig.filter(k => k < from).reverse().slice(0, n);
       const later = exps.slice(1, 3).map(e => new Date(e.exp + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }) + " " + e.exp.slice(5)).join(" or ");
       const sym = z40Ticker, st = (n, l, body, cls = "") => `<div class="pl-st ${cls}"><span class="n">${n}</span><span class="l">${l}</span><span>${body}</span></div>`;
-      const tgt = ks => ks.length ? ks.map((k, i) => `<span class="g">T${i + 1} ${k}</span> (${pc(k)})`).join(" · ") + (ks.length > 1 ? ". Take some at T1." : "") : "no big node in range: trail it";
-      const tgtR = ks => ks.length ? ks.map(k => `<span class="r">${k}</span>`).join(", then ") : "the next node down";
-      const rec = `×2 builds ${sc.MULTI2?.n ? `${sc.MULTI2.hit}/${sc.MULTI2.n} reached vs ${sc.MULTI2.base}/${sc.MULTI2.n} for the mirror strike` : "collecting"} · ×3+ ${sc.MULTI3?.n ? `${sc.MULTI3.hit}/${sc.MULTI3.n} vs ${sc.MULTI3.base}/${sc.MULTI3.n}` : "collecting"}`;
-      let steps;
-      const g = neg ? `${sym} is <b>−γ</b>: once price moves, it tends to run.` : `${sym} is <b>+γ</b>: moves get damped, so expect slower follow-through (smaller size).`;
+      const tgt = ks => ks.length ? ks.map((k, i) => `<span class="g">T${i + 1} ${k}</span> (${pc(k)})`).join(" · ") : "none in range: trail it";
+      const tgtR = ks => ks.length ? ks.map(k => `<span class="r">${k}</span>`).join(", ") : "next node down";
+      const pr = c => c?.n ? `${Math.round(100 * c.hit / c.n)}% vs ${Math.round(100 * c.base / c.n)}% mirror` : "collecting";
+      const rec = `Track record: ×2 ${pr(sc.MULTI2)} · ×3+ ${pr(sc.MULTI3)}`;
+      let steps;  // v4.11: condensed to one short line per step
+      const g = neg ? "−γ: moves run." : "+γ: slow moves, size down.";
+      const k1 = (t, cp) => t[0] ? ` · <b>${t[0]}${cp}</b>${later ? ` ${later.split(" or ")[0]}` : ""}` : "";
       if (fl != null && ce == null) {
         const t = nextUp(Math.max(spot, fl), 2);
-        steps = st(1, "WHAT'S HAPPENING", `Dealers are stacking <b>support under price</b>: ${below.length} strike${below.length > 1 ? "s" : ""} from ${Math.min(...below)} to ${fl} growing on several expiries. Nothing is building above.`)
-          + st(2, "WHAT IT MEANS", `A <b>floor at ${fl}</b>. While it keeps growing, dips into it tend to get bought. ${g}`)
-          + st(3, "ENTRY", `<b>Calls</b> while ${sym} <b>holds above ${fl}</b> for 10 minutes.${t[0] ? ` Contract: ${sym} <b>${t[0]}C</b>${later ? `, ${later}` : ""}.` : ""}`)
-          + st(4, "TARGETS", tgt(t)) + st(5, "EXIT / STOP", `A 10-min close <b>below ${fl}</b> = the floor failed. Get out.`)
-          + st("↻", "IF IT FLIPS", `Floor lost → <b>puts</b> toward ${tgtR(below.slice(1, 3).length ? below.slice(1, 3) : nextDn(fl, 2))}.`, "alt");
+        steps = st(1, "SETUP", `<b>Floor ${fl}</b> · ${below.length} strike${below.length > 1 ? "s" : ""} building below. ${g}`)
+          + st(2, "ENTRY", `<b>Calls</b> above ${fl} for 10 min${k1(t, "C")}`)
+          + st(3, "TARGET", tgt(t)) + st(4, "STOP", `10-min close below ${fl}`)
+          + st("↻", "FLIP", `Below ${fl} → <b>puts</b> to ${tgtR(below.slice(1, 3).length ? below.slice(1, 3) : nextDn(fl, 2))}`, "alt");
       } else if (ce != null && fl == null) {
         const t = nextDn(Math.min(spot, ce), 2);
-        steps = st(1, "WHAT'S HAPPENING", `Dealers are stacking <b>resistance over price</b>: ${above.length} strike${above.length > 1 ? "s" : ""} from ${ce} to ${Math.max(...above)} growing on several expiries. Nothing is building below.`)
-          + st(2, "WHAT IT MEANS", `A <b>ceiling at ${ce}</b>. While it keeps growing, rallies into it tend to get sold. ${g}`)
-          + st(3, "ENTRY", `<b>Puts</b> while ${sym} <b>stays below ${ce}</b> for 10 minutes.${t[0] ? ` Contract: ${sym} <b>${t[0]}P</b>${later ? `, ${later}` : ""}.` : ""}`)
-          + st(4, "TARGETS", tgt(t)) + st(5, "EXIT / STOP", `A 10-min close <b>above ${ce}</b> = the ceiling broke. Get out.`)
-          + st("↻", "IF IT FLIPS", `Ceiling broken → <b>calls</b> toward ${(above.slice(1, 3).length ? above.slice(1, 3) : nextUp(ce, 2)).map(k => `<span class="g">${k}</span>`).join(", then ") || "the next node up"}.`, "alt");
+        steps = st(1, "SETUP", `<b>Ceiling ${ce}</b> · ${above.length} strike${above.length > 1 ? "s" : ""} building above. ${g}`)
+          + st(2, "ENTRY", `<b>Puts</b> below ${ce} for 10 min${k1(t, "P")}`)
+          + st(3, "TARGET", tgt(t)) + st(4, "STOP", `10-min close above ${ce}`)
+          + st("↻", "FLIP", `Above ${ce} → <b>calls</b> to ${(above.slice(1, 3).length ? above.slice(1, 3) : nextUp(ce, 2)).map(k => `<span class="g">${k}</span>`).join(", ") || "next node up"}`, "alt");
       } else {
         const up = nextUp(ce, 2), dn = nextDn(fl, 2);
-        steps = st(1, "WHAT'S HAPPENING", `Building on <b>both sides</b>: a floor at <b>${fl}</b> and a ceiling at <b>${ce}</b>, price in between.`)
-          + st(2, "WHAT IT MEANS", `A <b>range</b>. Inside it there's no edge for a long option; wait for a break. ${g}`)
-          + st(3, "ENTRY", `<b>Calls</b> on a 10-min hold <b>above ${ce}</b>, or <b>puts</b> on a 10-min close <b>below ${fl}</b>. Nothing in between.`)
-          + st(4, "TARGETS", `Up: ${tgt(up)}<br>Down: ${dn.length ? dn.map((k, i) => `<span class="r">T${i + 1} ${k}</span> (${pc(k)})`).join(" · ") : "next node down"}`)
-          + st(5, "EXIT / STOP", `Back inside ${fl}–${ce} = the break failed. Get out.`);
+        steps = st(1, "SETUP", `<b>Range ${fl}–${ce}</b>. No edge inside. ${g}`)
+          + st(2, "ENTRY", `<b>Calls</b> above ${ce} · <b>puts</b> below ${fl} (10-min hold)`)
+          + st(3, "TARGET", `▲ ${tgt(up)}<br>▼ ${dn.length ? dn.map((k, i) => `<span class="r">T${i + 1} ${k}</span>`).join(" · ") : "next node down"}`)
+          + st(4, "STOP", `Back inside ${fl}–${ce}`);
       }
-      return `<div class="pl"><div class="pl-h">THE PLAY · STEP BY STEP<span>long calls/puts only</span></div>${steps}${st("✓", "TRACK RECORD", rec)}</div>`;
+      return `<div class="pl"><div class="pl-h">THE PLAY<span>long calls/puts</span></div>${steps}<div class="pl-rec">${rec}</div></div>`;
     }
 
     // ---------- ☁️ RIPSTER tab (v3.69): Ripster's setups on our data. GAPS first; the other sub-tabs follow. ----------
@@ -4952,12 +4952,15 @@
       const L = lsCur().t.filter(t => z.blocks?.[t] && !isSpx(t));
       if (!L.length) return "";
       const pool = z40MoverPool(z);
-      const hot = L.flatMap(s => pool[s] || []).sort((a, c) => c.sc - a.sc).slice(0, 8);
+      const hot = L.flatMap(s => pool[s] || []).sort((a, c) => c.sc - a.sc).slice(0, 3);  // v4.11: 3 cards
       const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
       const tag = h => h.mv === "NEW" ? `<span class="new">NEW</span>` : h.mv === "RE" ? `<span class="re">RE</span>` : `<span class="u">▲${h.mv}</span>`;
       return `<div class="section-head">🔥 HOT MOVERS · ${esc(lsCur().name)}<span class="sub">${z40Tf} · your tickers only</span></div>
         <div class="g-tfs" style="grid-template-columns:repeat(3,1fr)">${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>
-        ${hot.map(h => `<div class="lm-row" onclick="setZ40('ticker','${h.sym}')"><b>${h.sym}</b><span class="k">${h.r.k} <small class="${h.r.d >= 0 ? "c" : "p"}">${h.r.d >= 0 ? "C" : "P"}</small></span>${tag(h)}<span class="nr">№${h.r.rank}</span><span class="mo">${z40Money(h.val)} · ${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}%${h.both ? " ◆" : ""}</span></div>`).join("") || `<div class="empty-msg">No climbers on your list yet for ${z40Tf}.</div>`}`;
+        ${hot.map(h => `<div class="zd-feed" onclick="setZ40('ticker','${h.sym}')">
+          <div><div class="t">${h.sym} <span class="${h.r.d >= 0 ? "c" : "p"}">${h.r.k} ${h.r.d >= 0 ? "C" : "P"}</span></div>
+          <div class="s">${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}% ${h.pct >= 0 ? "above" : "below"} spot · ${z40Money(h.val)} · №${h.r.rank} · <i>${h.mv === "NEW" ? "NEW in top 25" : h.mv === "RE" ? "back in" : `▲${h.mv} places`}</i>${h.both ? " · ◆ GEX + VEX" : ""}</div></div>
+          <div class="g">${h.r.g != null ? gPct(Math.round(h.r.g)) : "№" + h.r.rank}${h.trail ? z40Spark(h.trail, h.mv === "NEW") : ""}</div></div>`).join("") || `<div class="empty-msg">No climbers on your list yet for ${z40Tf}.</div>`}`;
     }
     // 🌐 MARKET SCANNER (SCANNERS tab): the 0DTE 40 top-by-OI hot movers. Tap a row to open it on GHOST › 0DTE MAGNET.
     function z40Go(sym) { z40On = true; bldOn = false; dampOn = false; savePref("gexvex_ghost_sub", "Z40"); z40Ticker = sym; savePref("gexvex_z40_ticker", sym); setTab("ghost"); }
