@@ -955,6 +955,9 @@
     .nw-dk { margin-top: 6px; font-size: 9.5px; color: #cbd5e1; background: #0f172a; border: 1px solid #334155; border-radius: 5px; padding: 4px 6px; }
     .dk-nw { font-style: normal; font-size: 8.5px; font-weight: 800; padding: 1px 4px; border-radius: 3px; margin-left: 3px; background: #1e293b; color: #cbd5e1; white-space: nowrap; }
     .dk-nw.w { background: rgba(34,197,94,.15); color: #86efac; } .dk-nw.a { background: rgba(239,68,68,.15); color: #fca5a5; }
+    .dk-cf { font-style: normal; font-size: 8.5px; font-weight: 900; padding: 1px 5px; border-radius: 3px; margin-left: 3px; background: #facc15; color: #111; white-space: nowrap; }
+    .dk-row.dim { opacity: .45; } .dk-tg { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 3px; margin-top: -2px; } .dk-tg .dk-nw, .dk-tg .dk-cf { margin-left: 0; }
+    .dk-cfl { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 3px 8px; font-size: 9px; } .dk-cfl .y { color: #86efac; } .dk-cfl .n { color: #fca5a5; } .dk-cfl .o { color: #64748b; } .dk-cfl b { color: #facc15; }
     .dk-nwd { margin-top: 4px; color: #e2e8f0; } .dk-nwd .dn { color: #fca5a5; } .dk-nwd small { color: #64748b; }
     .nw-tab { grid-template-columns: 70px repeat(3, 1fr); }
     .rp-old { margin: 6px 10px 0; font-size: 9px; color: #fde68a; background: #422006; border: 1px solid #a16207; border-radius: 5px; padding: 4px 7px; }
@@ -1006,7 +1009,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.92";
+    const APP_VERSION = "v3.93";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1732,7 +1735,7 @@
       const nws = liveData?.news_stats || {};
       [["claude", "News · Claude plan → target"], ["rule", "News · rule plan → target"]].forEach(([k, nm]) => { const c = nws[k]; if (c?.n) add(nm, "ripster", c.n, c.hit, c.base, "vs the same distance the other way"); });
       if (nws.gap?.news?.n && nws.gap?.none?.n) add("Gap play with news → T1", "ripster", nws.gap.news.n, nws.gap.news.t1, nws.gap.none.t1, `vs gap plays without news (n ${nws.gap.none.n})`);
-      [["with", "Desk GO with the news → magnet"], ["against", "Desk GO against the news → magnet"]].forEach(([k, nm]) => { const c = dks.news?.[k]; if (c?.n && c.b_hit != null) add(nm, "ripster", c.n, c.hit, c.b_hit, `vs the same trade at a random time · avg ${rr(c.avg_r)}`); });
+      [["with", "Desk GO with the news → magnet"], ["against", "Desk GO against the news → magnet"], ["conf", "Desk news GO ⭐ confluence → magnet"], ["noconf", "Desk news GO no confluence → magnet"]].forEach(([k, nm]) => { const c = dks.news?.[k]; if (c?.n && c.b_hit != null) add(nm, "ripster", c.n, c.hit, c.b_hit, `vs the same trade at a random time · avg ${rr(c.avg_r)}`); });
       const rd = liveData?.ripster?.days?.score || {};
       [["day1", "Day 1 breakout → +1 ATR"], ["day2", "Day 2 continue → +1 ATR"], ["day3", "Day 3 dip buy → +1 ATR"]].forEach(([k, nm]) => {
         const c = rd[k]; if (c?.n && c.base?.hit != null) add(nm, "ripster", c.n, c.hit, c.base.hit, `vs whole board · avg ${rr(c.avg_r)}`);
@@ -4605,6 +4608,9 @@
       const cnt = k => rows.filter(r => (k === "ALL" || r.kind === k) && r.state === "GO").length;
       const kinds = `<div class="g-fil">${DK_KINDS.map(([k, l]) => `<button class="${dkKind === k ? "on" : ""}" onclick="setRip('dkKind','${k}')">${l}${cnt(k) ? ` <b>${cnt(k)}</b>` : ""}</button>`).join("")}</div>`;
       const keep = r => (dkKind === "ALL" || r.kind === dkKind) && (dkSide === "ALL" || r.side === dkSide || (dkSide === "NEWS" && r.news));
+      const cfChip = r => r.conf?.pass ? `<i class="dk-cf">⭐ CONFLUENCE ${r.conf.for}/5</i>` : "";
+      const CF_NM = { NEWS: "News plan", DESK: "Desk GO", GAMMA: "Gamma king", FLOW: "Options flow", "1H": "1h 34/50 cloud" };
+      const cfLine = r => !r.conf ? "" : `<div class="dk-cfl">${Object.entries(r.conf.votes).map(([k, v]) => `<span class="${v > 0 ? "y" : v < 0 ? "n" : "o"}">${v > 0 ? "✓" : v < 0 ? "✗" : "·"} ${CF_NM[k] || k}</span>`).join("")}<b>${r.conf.for}/5${r.conf.pass ? " ⭐" : r.conf.against ? " · something against" : " · need 4"}</b></div>`;
       const nwChip = n => !n ? "" : `<i class="dk-nw ${n.with === true ? "w" : n.with === false ? "a" : ""}">📰 ${esc(n.tags.join(" + "))}${n.bias === "bull" ? " · plan ▲" : n.bias === "bear" ? " · plan ▼" : ""}${n.with === true ? " ✓" : n.with === false ? " ✗" : ""}</i>`;
       const money = v => v == null ? "" : `${v >= 0 ? "+" : "−"}$${(Math.abs(v) / 1e6).toFixed(1)}M`;
       const row = r => {
@@ -4613,11 +4619,11 @@
         const det = !open ? "" : `<div class="dk-det"><div>${esc(r.rule_txt)}</div><div>Trigger ${hmEt(r.trigger.t)} @ ${ripPx(r.trigger.px)} · now ${r.move_pct > 0 ? "+" : ""}${r.move_pct ?? "—"}% (${r.move_atr ?? "—"} ATR)${r.also?.length ? ` · also ${r.also.join(", ")}` : ""}</div>
           <div>Stop ${ripPx(r.stop)} · trail ${ripPx(r.trail)} (5/12 edge) · ATR ${ripPx(r.atr)}, ${r.used != null ? Math.round(r.used * 100) + "% used" : "—"}${r.flow != null ? ` · flow ${money(r.flow)}` : ""}</div>
           ${r.state === "WAIT" ? `<div class="dk-w">Waiting: ${esc(r.why)}</div>` : ""}
-          ${r.news ? `<div class="dk-nwd">📰 ${esc(r.news.head || "")}<br><b>${r.news.src === "claude" ? "🤖 " : ""}Plan:</b> ${esc(r.news.line || "")}${r.news.with === false ? `<br><span class="dn">This setup is against the news plan.</span>` : ""}${r.news_only ? `<br><small>On the desk from NEWS PLAY (not on the 0DTE map): magnet from yesterday's range / ATR, no gamma rows.</small>` : ""}</div>` : ""}</div>`;
-        return `<div class="dk-row ${r.state === "GO" ? "go" : ""}" onclick="setRip('dkOpen','${k}')"><span class="dk-bar ${long_ ? "l" : "s"}"></span>
+          ${cfLine(r)}${r.news ? `<div class="dk-nwd">📰 ${esc(r.news.head || "")}<br><b>${r.news.src === "claude" ? "🤖 " : ""}Plan:</b> ${esc(r.news.line || "")}${r.news.with === false ? `<br><span class="dn">This setup is against the news plan.</span>` : ""}${r.news_only ? `<br><small>On the desk from NEWS PLAY (not on the 0DTE map): magnet and flow from its own options chain (next 2 weeks, refreshed every 3 min).</small>` : ""}</div>` : ""}</div>`;
+        return `<div class="dk-row ${r.state === "GO" ? "go" : ""}${dkSide === "NEWS" && r.conf && !r.conf.pass ? " dim" : ""}" onclick="setRip('dkOpen','${k}')"><span class="dk-bar ${long_ ? "l" : "s"}"></span>
           <span class="dk-sym"><b>${r.sym}</b><small>${ripPx(r.spot)}${r.gap_pct != null ? ` · gap ${r.gap_pct > 0 ? "+" : ""}${r.gap_pct}%` : ""}</small></span>
           <span class="dk-set"><b>${esc(r.name)}</b><small>stop ${ripPx(r.stop)} · ${mg ? `→ ${ripPx(mg.px)} ${esc(mg.kind)}${r.r_to != null ? ` · ${r.r_to}R` : ""}` : "no magnet"}</small></span>
-          <span class="dk-st"><i class="rs-dir ${long_ ? "l" : "s"}">${long_ ? "LONG" : "SHORT"} ${r.state}</i><i class="rs-gr ${scCls(r.grade)}">${r.grade}</i><br><i class="dk-ch ${DK_FRESH[fr]}">${fr}</i><i class="dk-ch ${r.chop ? "ar" : (r.cond || "").endsWith("3/3") ? "go" : "sk"}">${r.chop ? "CHOP" : esc(r.cond || "")}</i>${nwChip(r.news)}</span></div>` + det;
+          <span class="dk-st"><i class="rs-dir ${long_ ? "l" : "s"}">${long_ ? "LONG" : "SHORT"} ${r.state}</i><i class="rs-gr ${scCls(r.grade)}">${r.grade}</i><br><i class="dk-ch ${DK_FRESH[fr]}">${fr}</i><i class="dk-ch ${r.chop ? "ar" : (r.cond || "").endsWith("3/3") ? "go" : "sk"}">${r.chop ? "CHOP" : esc(r.cond || "")}</i></span>${r.news || r.conf?.pass ? `<span class="dk-tg">${nwChip(r.news)}${cfChip(r)}</span>` : ""}</div>` + det;
       };
       let body;
       if (dkView === "feed") {
@@ -4625,12 +4631,14 @@
         body = fd.map(f => `<div class="dk-feed"><span class="hm">${f.hm}</span><b>${f.sym}</b><i class="rs-dir ${f.side === "LONG" ? "l" : "s"}">${f.side === "LONG" ? "LONG" : "SHORT"} GO</i><span>${esc(f.txt)}${f.magnet ? ` · magnet ${ripPx(f.magnet.px)} (${esc(f.magnet.kind)})` : ""}${f.news ? ` ${nwChip(f.news)}` : ""}</span></div>`).join("")
           || `<div class="empty-msg">No GO signals yet today. Each new GO lands here with the 10m 34/50 rule beside it.</div>`;
       } else {
-        const go = rows.filter(r => r.state === "GO" && keep(r)), wt = rows.filter(r => r.state !== "GO" && keep(r));
+        const cfFirst = xs => dkSide === "NEWS" ? [...xs].sort((a, b) => (b.conf?.pass ? 1 : 0) - (a.conf?.pass ? 1 : 0) || (b.conf?.for || 0) - (a.conf?.for || 0)) : xs;
+        const go = cfFirst(rows.filter(r => r.state === "GO" && keep(r))), wt = cfFirst(rows.filter(r => r.state !== "GO" && keep(r)));
         body = `<div class="dk-sec">ACTIVE GO SIGNALS (${go.length})<span>tap a row for the details</span></div>` + (go.map(row).join("") || `<div class="empty-msg">No GO right now in this filter.</div>`)
           + `<div class="dk-sec">WATCH / WAIT (${wt.length})</div>` + (wt.map(row).join("") || `<div class="empty-msg">Nothing waiting.</div>`);
       }
       const st = D.stats || {}, pc = x => x == null ? "—" : `${x}%`;
       const tab = st.all ? `<div class="rs-tab dk-tab"><span></span><b>n</b><b>magnet</b><b>random</b><b>avg R</b>${DK_KINDS.filter(([k]) => k !== "ALL" && st[k]).map(([k, l]) => `<b>${l}</b><span>${st[k].n}</span><span>${pc(st[k].hit)}</span><span>${pc(st[k].b_hit)}</span><span>${ripR(st[k].avg_r)}</span>`).join("")}<b>ALL</b><span>${st.all.n}</span><span>${pc(st.all.hit)}</span><span>${pc(st.all.b_hit)}</span><span>${ripR(st.all.avg_r)}</span></div>`
+        + (st.news?.conf || st.news?.noconf ? `<div class="rp-dfoot">News GOs with ⭐ confluence ${pc(st.news.conf?.hit)} vs ${pc(st.news.conf?.b_hit)} random (n ${st.news.conf?.n ?? 0}) · without ${pc(st.news.noconf?.hit)} (n ${st.news.noconf?.n ?? 0})</div>` : "")
         + (st.news ? `<div class="rp-dfoot">With the news plan ${pc(st.news.with?.hit)} vs ${pc(st.news.with?.b_hit)} random (n ${st.news.with?.n ?? 0}) · against ${pc(st.news.against?.hit)} (n ${st.news.against?.n ?? 0}) · no news ${pc(st.news.none?.hit)} (n ${st.news.none?.n ?? 0})</div>` : "")
         + (st.day ? `<div class="rp-dfoot">By day type: ${Object.entries(st.day).map(([k, c]) => `${k} ${pc(c.hit)} vs ${pc(c.b_hit)} random (n ${c.n})`).join(" · ")}</div>` : "")
         : `<div class="rp-dfoot">Graded after each close: every GO is followed to its magnet or its stop and compared with the same trade taken at a random time that day. A 2-week replay before launch (no GEX magnets) had 5/12 Fail, 34/50 Reclaim and 34/50 Bounce ahead of random and 5/12 Hold and Cloud Highs behind, so let the scorecard decide.</div>`;
@@ -4689,8 +4697,8 @@
         const sent = r.sent > 0 ? `<i class="nw-tag up">news +</i>` : r.sent < 0 ? `<i class="nw-tag dn">news −</i>` : "";
         const gap = L.gap == null ? "" : `<span class="${L.gap > 0 ? "up" : L.gap < 0 ? "dn" : ""}">${L.gap > 0 ? "+" : ""}${L.gap}%</span>`;
         const dk = ((liveData?.ripster?.date === N.date && liveData?.ripster?.desk?.rows) || []).filter(d => d.sym === r.sym);
-        const dkg = dk.find(d => d.state === "GO") || dk[0];
-        const dkLine = !dkg ? "" : `<div class="nw-dk" onclick="event.stopPropagation();setRip('dkSide','NEWS');setRip('sub','desk')">🖥️ DESK: <b>${esc(dkg.name)}</b> <i class="rs-dir ${dkg.side === "LONG" ? "l" : "s"}">${dkg.side} ${dkg.state}</i>${dkg.news?.with === true ? " ✓ with the plan" : dkg.news?.with === false ? " ✗ against the plan" : ""} ›</div>`;
+        const dkg = dk.find(d => d.state === "GO" && d.conf?.pass) || dk.find(d => d.state === "GO") || dk[0];
+        const dkLine = !dkg ? "" : `<div class="nw-dk" onclick="event.stopPropagation();setRip('dkSide','NEWS');setRip('sub','desk')">🖥️ DESK: <b>${esc(dkg.name)}</b> <i class="rs-dir ${dkg.side === "LONG" ? "l" : "s"}">${dkg.side} ${dkg.state}</i>${dkg.news?.with === true ? " ✓ with the plan" : dkg.news?.with === false ? " ✗ against the plan" : ""}${dkg.conf?.pass ? ` <i class="dk-cf">⭐ ${dkg.conf.for}/5</i>` : dkg.conf ? ` · ${dkg.conf.for}/5` : ""} ›</div>`;
         const both = r.ai && r.rule && (r.ai.bias !== r.rule.bias) ? `<div class="nw-alt">Rule plan: ${esc(r.rule.line)}</div>` : "";
         const det = !open ? "" : `<div class="nw-det">${(r.items || []).map(i => `<div class="nw-h"><span>${i.at ? hmEt(Date.parse(i.at) / 1000) : ""} · ${esc(i.src || "")}</span>${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${esc(i.t)}</a>` : esc(i.t)}</div>`).join("")}
           <div class="nw-k">Prev day ${ripPx(L.pdl)}–${ripPx(L.pdh)}, close ${ripPx(L.pdc)} · premarket ${ripPx(L.pml)}–${ripPx(L.pmh)} · ATR ${ripPx(L.atr)}${L.gap_atr != null ? ` (gap ${L.gap_atr} ATR)` : ""}${L.cloud ? ` · 1h cloud ${ripPx(L.cloud[0])}–${ripPx(L.cloud[1])}` : ""}</div>
@@ -4710,7 +4718,7 @@
         + (S.gap?.news?.n ? `<div class="rp-dfoot">Gap plays with news hit T1 ${pc(S.gap.news.t1)} (n ${S.gap.news.n}) vs ${pc(S.gap.none?.t1)} without (n ${S.gap.none?.n ?? 0}).</div>` : "")
         : `<div class="rp-dfoot">Scorecard starts after the first graded morning: each plan's target vs the same distance the other way, Claude and rule plans side by side.</div>`;
       return head + old + st + fil + (list.map(card).join("") || `<div class="empty-msg">${rows.length ? "Nothing in this filter." : "No catalysts on liquid names yet. Earnings, guidance, up/downgrades, offerings, deals and FDA news show up here."}</div>`) + tab
-        + `<div class="g-foot">Only names with liquid options: ≥100k contracts open and ≥$1B open interest. News = Massive's feed since yesterday's 3:30 PM (Zacks earnings headlines, press releases, Motley Fool), the headline's own ticker only; recaps, law-firm alerts and "is it a buy" pieces dropped. No Benzinga on our plan, so analyst calls and guidance can be missed or late. Levels: yesterday's high/low/close, premarket high/low (bars are 15 min delayed), the 1h 34/50 cloud, round numbers, call/put wall and γ flip. Gold levels = the plan's trigger and target. Claude must use these levels; if it names any other price the rule plan stands. Tap a card for headlines and the full read. At the bell up to 8 of these names join the 🖥️ DESK (📰 NEWS filter there), and every desk setup is marked with or against the plan.</div>`;
+        + `<div class="g-foot">Only names with liquid options: ≥100k contracts open and ≥$1B open interest. News = Massive's feed since yesterday's 3:30 PM (Zacks earnings headlines, press releases, Motley Fool), the headline's own ticker only; recaps, law-firm alerts and "is it a buy" pieces dropped. No Benzinga on our plan, so analyst calls and guidance can be missed or late. Levels: yesterday's high/low/close, premarket high/low (bars are 15 min delayed), the 1h 34/50 cloud, round numbers, call/put wall and γ flip. Gold levels = the plan's trigger and target. Claude must use these levels; if it names any other price the rule plan stands. Tap a card for headlines and the full read. At the bell up to 8 of these names join the 🖥️ DESK (📰 NEWS filter there), and every desk setup is marked with or against the plan. ⭐ CONFLUENCE = 4 of 5 agree with the setup and none against: news plan, desk GO, gamma king side, today's call vs put premium, 1h 34/50 cloud. Added names only reach Discord with ⭐.</div>`;
     }
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
     function renderRipster() {
