@@ -1036,7 +1036,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.03";
+    const APP_VERSION = "v4.04";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5348,10 +5348,7 @@
       const cur = bldOn && z40 ? "BLD" : z40On && z40 ? "Z40" : g25 ? "GHOST" : views[0]?.[0];
       const body = cur === "BLD" ? renderBuilding() : cur === "Z40" ? renderZ40() : renderGhostMain();
       const sw = views.length > 1 ? `<div class="gx-sw" style="grid-template-columns:repeat(${views.length},1fr)">${views.map(([k, l, d, c]) => `<button class="${c} ${cur === k ? "on" : ""}" onclick="setZ40('sub','${k}')">${l}<small>${d}</small></button>`).join("")}</div>` : "";
-      const why = cur === "BLD" ? `<div class="gx-why"><b>Fastest-building strike per stock.</b> Tap a card for its ladder. <details class="gx-more"><summary>Score /6</summary>γ target 2:1 = 2 · steady build, ◆ GEX+VEX, ×2 expiries, OI +10% = 1 each. ⭐ 5/6 · ⭐⭐ 6/6. Red = +γ pin or 🧭 against.</details></div>`
-        : cur === "Z40" ? `<div class="gx-why"><b>What's building on this ticker.</b> Tap a ticker above to switch.</div>`
-        : `<div class="gx-why"><b>Where each ticker is headed.</b> №1 magnet, graded by R:R.</div>`;
-      return sw + why + body + ghostManual();
+      return sw + body + ghostManual();
     }
     // 🛑 DAMPENERS (v3.54): both-building nodes within 1% of price (GEX and VEX both up 10%+ vs yesterday's close),
     // from the TONIGHT rows the bot sends in the GHOST index. Study: next-day range 25-35% smaller = chop for a long.
