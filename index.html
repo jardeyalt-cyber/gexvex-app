@@ -950,7 +950,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.87";
+    const APP_VERSION = "v3.88";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4045,15 +4045,14 @@
         ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
         <div class="g-foot">One row per ticker: its GHOST 25 №1 node (the chart below shows all 25 for the ticker you tap). PLAY: green = long, red = short; solid = GO, outlined = WATCH, grey = SKIP. Best R:R first within each play. GO = −γ (moves run) + that №1 node at R:R 2+ with no dampener ◆ between price and it. A dampener in the way caps the R:R at the dampener. C = confluence: tabs leaning toward the target minus against (green +, red −). Tap a row for its chart. ${scLine}</div>`;
     }
-    // MORE (v3.81; NOTES cut v3.87): hot movers, chart run and the scorecard behind one chip row, one open at a time.
+    // MORE (v3.81; NOTES cut v3.87, MOVERS cut v3.88): chart run and the scorecard behind one chip row, one open at a time.
     let ghostMore = pref("gexvex_ghost_more", "");
     function setGhostMore(k) { ghostMore = ghostMore === k ? "" : k; savePref("gexvex_ghost_more", ghostMore); renderView(); }
     function renderGhostMore(g, base) {
-      const parts = [["movers", "🔥 MOVERS", () => renderGhostMovers(base)],
-                     ["run", "📈 RUN", () => ghostRun(g.run)], ["score", "🧮 SCORECARD", renderGhostScore]];
+      const parts = [["run", "📈 RUN", () => ghostRun(g.run)], ["score", "🧮 SCORECARD", renderGhostScore]];
       const cur = parts.find(p => p[0] === ghostMore);
       const body = cur ? cur[2]().replace(/^\s*<div class="section-head">[\s\S]*?<\/div>/, "") : "";
-      return `<div class="section-head">📚 MORE · ${cur ? cur[1].slice(3) : "movers · run · scorecard"}</div>`
+      return `<div class="section-head">📚 MORE · ${cur ? cur[1].slice(3) : "run · scorecard"}</div>`
         + `<div class="g-more-chips">${parts.map(([k, l]) => `<button class="${k === ghostMore ? "on" : ""}" onclick="setGhostMore('${k}')">${l}</button>`).join("")}</div>${body}`;
     }
     function renderGhostScore() {
@@ -4074,27 +4073,6 @@
     function ghostView(b, mode) {
       const m = mode !== "ALL" && b.modes?.[mode];
       return m ? Object.assign({}, b, { tfs: m.tfs, notes: m.notes, run: m.run }) : b;
-    }
-    // HOT MOVERS: the biggest climbers and debuts on all three lists for the chosen timeframe, side by side.
-    function renderGhostMovers(b) {
-      const col = (m, lab) => {
-        const t = ghostView(b, m).tfs?.[ghostTf] || {};
-        const rows = (t.rows || []).slice(0, 25);
-        // NEW debuts first, then the biggest climbs, then re-entries (back on the chart after dropping off)
-        const score = r => r.mv === "NEW" ? 1000 - r.rank : typeof r.mv === "number" ? r.mv : r.mv === "RE" ? 0.5 - r.rank / 100 : -99;
-        const hot = rows.filter(r => score(r) > 0).sort((a, c) => score(c) - score(a)).slice(0, 5);
-        const tag = r => r.mv === "NEW" ? `<span class="new">NEW</span>` : r.mv === "RE" ? `<span class="re">RE</span>` : `<span class="u">▲${r.mv}</span>`;
-        const li = hot.map(r => `<div class="mvr"><b class="${Math.abs(r.d) > ghostBands(ghostTicker, b.spot)[1] ? "far" : ""}">${r.k}</b>${tag(r)}<i>№${r.rank}</i></div>`).join("");
-        return `<div class="g-mcol ${m === ghostMode ? "on" : ""}" onclick="setGhost('mode','${m}')"><div class="mh">${lab}</div>${t.ready === false ? `<div class="mvx">baseline building</div>` : li || `<div class="mvx">no climbers</div>`}</div>`;
-      };
-      const both = (() => {
-        const ids = m => new Set(((ghostView(b, m).tfs?.[ghostTf] || {}).rows || []).slice(0, 10).map(r => r.k));
-        const g = ids("GEX"), v = ids("VEX");
-        return [...g].filter(k => v.has(k)).sort((a, c) => Math.abs(a - b.spot) - Math.abs(c - b.spot)).slice(0, 5);
-      })();
-      return `<div class="section-head">🔥 HOT MOVERS · ${ghostTf} · ALL THREE LISTS</div>
-        <div class="g-movers">${GHOST_MODES.map(([m, l]) => col(m, l)).join("")}</div>
-        <div class="g-foot">${both.length ? `On both the GEX and VEX top 10 (nearest first): <b style="color:var(--yellow)">${both.join(", ")}</b>. ` : ""}</div>`;
     }
     // ---- ⚡ 0DTE 40 (bot zero40.py): GHOST-style node charts for the top 40 tickers by OI (UW) ----
     // Nearest expiry per ticker (0DTE for index tickers, next expiry for the rest, incl. my list).
