@@ -735,6 +735,8 @@
     .cl-ch, .cl-sk, .cl-by { font-size: 11.5px; color: #94a3b8; margin-top: 7px; line-height: 1.45; } .cl-ch b { color: #cbd5e1; } .cl-by { font-size: 10.5px; color: #64748b; }
     .cl-setup { font-size: 12.5px; color: #cbd5e1; line-height: 1.5; } .cl-setup > b { display: block; margin-bottom: 8px; }
     .cl-setup .cl-ask { width: 100%; padding: 10px; font-size: 13px; } .cl-setup ol { padding-left: 18px; margin: 10px 0 6px; } .cl-setup small { color: #94a3b8; }
+    .cl-tb { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 6px; } .cl-tb th { color: #64748b; font-weight: 600; text-align: left; padding: 3px 4px; }
+    .cl-tb td { padding: 5px 4px; border-top: 1px solid #1e293b; color: #cbd5e1; } .cl-old .c { color: #4ade80; } .cl-old .p { color: #f87171; }
     .cl-det { font: 12px system-ui, sans-serif; color: #cbd5e1; line-height: 1.5; margin-top: 6px; }
     .cl-old { font-size: 12px; color: #94a3b8; padding: 4px 0; border-bottom: 1px solid #1e293b; } .cl-old b { color: #cbd5e1; }
     .ivt { font: 800 9.5px system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
@@ -1114,7 +1116,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.30";
+    const APP_VERSION = "v4.31";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5262,6 +5264,19 @@
         + `<li>Ask: <i>"What should I trade right now?"</i> or <i>"Is NVDA still good?"</i> Voice works too.</li></ol>`
         + `<small>Do this once. The address has your private key in it: don't share it or paste it anywhere else.</small></div>`;
     }
+    // v4.31: the desk's own scorecard (bot brief_score.py): its picks vs the plain TOP 10's top 3 at the same moment
+    function cdScore(C) {
+      const S = C?.score?.stats, T = C?.score?.today || [];
+      const row = (lab, g) => { const x = S?.[g] || {}; return `<tr><td>${lab}</td><td>${x.n || 0}</td><td><b>${x.hit != null ? x.hit + "%" : "—"}</b></td><td>${x.stop != null ? x.stop + "%" : "—"}</td><td>${x.avg_r != null ? (x.avg_r > 0 ? "+" : "") + x.avg_r + "R" : "—"}</td></tr>`; };
+      const d = S?.desk || {}, b = S?.base || {};
+      const verdict = (d.n || 0) < 20 ? `Building: ${d.n || 0} graded picks over ${d.days || 0} day${d.days === 1 ? "" : "s"}. Needs about 20 before it means much.`
+        : d.avg_r > b.avg_r ? `The desk is beating the plain TOP 10 by ${(d.avg_r - b.avg_r).toFixed(2)}R a pick.` : `The desk is not beating the plain TOP 10 yet.`;
+      const st = { TARGET: "🎯", STOP: "⛔", CLOSE: "🔔", OPEN: "⏳" };
+      const today = T.filter(r => r.grp === "desk").map(r => `<div class="cl-old">${st[r.out] || ""} <b>${r.sym}</b> ${r.side === "LONG" ? "▲" : "▼"} ${clHm(r.hm)} · ${ripPx(r.entry)} → ${ripPx(r.target)} · stop ${ripPx(r.stop)} · <b class="${r.r > 0 ? "c" : r.r < 0 ? "p" : ""}">${r.r > 0 ? "+" : ""}${r.r}R</b></div>`).join("");
+      return `<table class="cl-tb"><tr><th></th><th>n</th><th>hit node</th><th>stopped</th><th>avg</th></tr>${row("🤖 Claude desk", "desk")}${row("Plain top 3", "base")}</table>`
+        + `<div class="cl-sk">${verdict}</div>` + (today ? `<div class="cl-sk"><b>Today's picks</b></div>${today}` : "")
+        + `<div class="g-foot">Each brief logs its picks and, at the same moment, the plain TOP 10's top 3 live plays (no gates). Both are followed on the live price: hit the node before the stop = a hit; still open at 3:58 = scored where it closed. R = the result over the risk (entry to stop; 0.5 ATR when the play has no stop). Price is checked once a minute or so, the same for both.</div>`;
+    }
     function renderRipClaude() {
       const C = liveData?.claude, head = `<div class="section-head">🤖 CLAUDE DESK<span class="sub">the top 3 that pass every gate</span></div>`;
       if (!C) return head + (cdMsg ? `<div class="cl-msg">${cdMsg}</div>` : "") + cdSetup() + `<div class="empty-msg">Starts in market hours: a brief at 9:40, then every hour at :30 until 3:30. Your phone gets one only when the top 3 changes, plus right away when a pick hits its node or stop.</div>`;
@@ -5280,6 +5295,7 @@
         + `<div class="cl-by">${full.by === "claude" ? `Written by Claude (${(C.ai?.model || "").replace("claude-", "")}) on the desk's numbers` : "Written by rule (no Claude call)"} · ${C.ai?.calls ?? 0}/${C.ai?.max ?? "—"} calls today</div></div>`;
       const older = B.filter(x => x !== full && x !== b && x.kind !== "same").map(x => `<div class="cl-old"><b>${clHm(x.hm)}</b>${x.kind === "ask" ? " (asked)" : ""} · ${(x.top || []).map(t => `${t.sym} ${t.status === "GO" ? (t.side === "LONG" ? "▲" : "▼") : "WAIT"}`).join(" · ") || "nothing passed"}</div>`).join("");
       return head + bar + main + ripMore("clold", `EARLIER TODAY · ${B.filter(x => x !== full && x !== b && x.kind !== "same").length}`, older)
+        + ripMore("clscore", `📊 SCORECARD · desk ${C.score?.stats?.desk?.hit != null ? C.score.stats.desk.hit + "% hit" : "building"} vs plain ${C.score?.stats?.base?.hit != null ? C.score.stats.base.hit + "%" : "—"}`, cdScore(C))
         + ripMore("clsetup", "💬 ASK CLAUDE: SET UP", cdSetup())
         + ripMore("clrules", "HOW IT PICKS", `<div class="g-foot">The bot scores every live play the same way as the TOP 10 and keeps only the ones that pass every gate: LONG ▲ / SHORT ▼ (triggered), level GOOD or better, IV not RICH, the target is a gamma node, options liquid (top 25 by open interest), and the strategy's scorecard is not CUT. Claude picks up to 3 of those and writes the words; every number comes from the desk. Briefs at 9:40 and every hour at :30 until 3:30. A brief is pushed only when the top 3 changes; a pick hitting its node or stop, or changing status, is pushed right away (12 pushes a day at most). Ask now: 4 a day.</div>`);
     }
