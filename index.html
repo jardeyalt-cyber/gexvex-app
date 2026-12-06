@@ -772,13 +772,13 @@
     .g-row .sg.pos, .z40-legend .sg.pos { background: rgba(74,222,128,.18); } .g-row .sg.neg, .z40-legend .sg.neg { background: rgba(192,132,252,.22); }
     .sg.pos, .mx-sz .pos { color: #4ade80; } .sg.neg, .mx-sz .neg { color: #c084fc; }
     .mx-box { margin: 6px 0 0; border-top: 1px solid var(--border); padding: 6px 8px 5px; }
-    .mx-h { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; } .mx-h b { color: var(--yellow); font-size: 10.5px; } .mx-h span { margin-left: auto; color: #94a3b8; font-size: 9px; }
-    .mx-sum { display: flex; gap: 5px; margin: 4px 0 2px; font-size: 9px; white-space: nowrap; overflow: hidden; }
+    .mx-h { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; } .mx-h b { color: var(--yellow); font-size: 14px; } .mx-h span { margin-left: auto; color: #94a3b8; font-size: 12px; }
+    .mx-sum { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 2px; font-size: 12px; }
     .mx-sum span { background: #111a2b; border-radius: 3px; padding: 1px 5px; color: #cbd5e1; } .mx-sum b { color: var(--yellow); }
     .mx-lad { position: relative; height: 20px; margin: 12px 6px 4px; border-top: 1px solid #1d283b; }
     .mx-lad i { position: absolute; transform: translateX(-50%); } .mx-lad .sp { top: -7px; width: 2px; height: 14px; background: #fff; }
     .mx-lad .kg { top: -15px; font-size: 9px; font-style: normal; } .mx-lad .pt { top: -5px; width: 9px; height: 9px; border-radius: 50%; }
-    .mx-lad s { position: absolute; top: 4px; transform: translateX(-50%); font-size: 8.5px; color: #64748b; text-decoration: none; }
+    .mx-lad s { position: absolute; top: 4px; transform: translateX(-50%); font-size: 11px; color: #64748b; text-decoration: none; }
     .mx-r { display: grid; grid-template-columns: 44px 20px 1fr 54px 40px; gap: 4px; align-items: center; padding: 3px 0; border-bottom: 1px solid #0f172a; cursor: pointer; }
     .mx-hd { font-size: 8.5px; color: #64748b; cursor: default; padding: 1px 0; } .mx-hd .mx-cs span { text-align: center; font-weight: 700; color: #94a3b8; }
     .mx-cs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
@@ -1036,7 +1036,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.12";
+    const APP_VERSION = "v4.13";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4305,16 +4305,32 @@
         <div class="mx-lad"><i class="sp" style="left:${xp(spot)}%"></i>${kingK != null ? `<i class="kg" style="left:${xp(kingK)}%">♛</i>` : ""}
           ${multi.map(m => { const [r, g, b] = viridis(m.n >= 3 ? 0.95 : 0.6); return `<i class="pt" style="left:${xp(m.k)}%;background:rgb(${r},${g},${b})"></i>`; }).join("")}
           <s style="left:0">${L0}</s><s style="left:100%">${L1}</s></div>`;
-      const hdr = `<div class="mx-r mx-hd"><span>STRIKE</span><span>×N</span><span class="mx-cs">${exps.map(e => `<span>${dte(e)}D</span>`).join("")}</span><span>GEX · KING</span><span>SINCE</span></div>`;
-      const rows = multi.map(m => {
-        const g = gAt(m.k), share = Math.round(100 * Math.abs(g) / king), by = Object.fromEntries(m.by.map(h => [h.exp, h]));
+      // v4.13: top 5 as scored cards (same /6 as 🔥 BUILDING), best score first
+      const cfBy = Object.fromEntries((liveData?.confluence?.rows || []).map(r => [r.sym, r]));
+      const vTop = new Map();
+      const scored = multi.map(m => {
+        const e = exps.find(x => x.k.includes(m.k)) || exps[0];
+        if (!vTop.has(e)) vTop.set(e, new Set(z40Rows(e, z40Tf, "VEX").slice(0, 10).map(r => r.k)));
+        const r0 = z40Rows(e, z40Tf, "GEX").find(r => r.k === m.k) || { k: m.k, d: +(m.k - spot).toFixed(2), sz: 0, rr: "—", o: null, rank: "—" };
+        const r = Object.assign({}, r0, { x: m.n });
+        const h = { sym: z40Ticker, m: "GEX", r, blk: e, both: vTop.get(e).has(m.k) };
+        h.q = bldScore(h, cfBy); h.mm = m;
+        return h;
+      }).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.mm.n - a.mm.n));
+      const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/6</span>`;
+      const whyLine = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
+      const rows = scored.slice(0, 5).map(h => {
+        const m = h.mm, g = gAt(m.k), share = Math.round(100 * Math.abs(g) / king), by = Object.fromEntries(m.by.map(x => [x.exp, x]));
         const ramp = exps.map(e => { const i = e.k.indexOf(m.k); return i < 0 ? null : e.ramp?.[i]; }).find(Boolean);
-        const past = exps[0].flip != null && (m.k - exps[0].flip) * (spot - exps[0].flip) < 0;
-        return `<div class="mx-r" onclick="z40Toggle('${z40Ticker}|${exps[0].exp}|${m.k}')"><span class="mx-k"><i class="${past ? "on" : ""}"></i>${m.k}<small>${gMoney(+(m.k - spot).toFixed(2))}</small></span>
-          <span class="mx-x">×${m.n}</span><span class="mx-cs">${exps.map(e => cell(by[e.exp])).join("")}</span>
-          <span class="mx-sz"><b class="${g < 0 ? "neg" : "pos"}">${g < 0 ? "−" : "+"}</b>${money(Math.abs(g))}<small>${share}% of king</small><em><i style="width:${Math.min(100, share)}%"></i></em></span>
-          <span class="mx-t">${m.since ? `<b>${m.since}</b>` : "—"}${ramp ? `⚡ ${ramp.t}` : m.mins != null ? `${m.mins}m` : ""}</span></div>`;
-      }).join("");
+        const best = m.by.reduce((a, c) => c.g > a.g ? c : a, m.by[0]), bestE = exps.find(e => e.exp === best?.exp);
+        const per = exps.filter(e => by[e.exp]).map(e => `${dte(e)}D +${by[e.exp].g}`).join(" · ");
+        const det = [`${gMoney(+(m.k - spot).toFixed(2))} from spot`, `${g < 0 ? "−" : "+"}${money(Math.abs(g))} (${share}% of king)`, per,
+                     m.since ? `since ${m.since}` : "", ramp ? `⚡ ${ramp.t}` : ""].filter(Boolean).join(" · ");
+        return `<div class="zd-feed" onclick="z40Toggle('${z40Ticker}|${exps[0].exp}|${m.k}')">
+          <div><div class="t">${ptChip(h.q)}<span class="${m.k >= spot ? "c" : "p"}">${m.k} ${m.k >= spot ? "C" : "P"}</span> ×${m.n}${m.k === kingK ? " ♛" : ""}</div><div class="s">${det}</div></div>
+          <div class="g">${best ? `+${best.g}` : "—"}<small style="display:block;font-size:11px;color:#94a3b8">${bestE ? dte(bestE) + "D" : ""}</small></div>${whyLine(h.q)}</div>`;
+      }).join("") + (multi.length > 5 ? `<div class="g-foot">+${multi.length - 5} more building on several expiries (lower score)</div>` : "");
+      const hdr = "";
       const lead = multi[0], neg = multi.filter(m => gAt(m.k) < 0).length;
       const side = above && !below ? "above spot" : below && !above ? "below spot" : "on both sides of spot";
       const kind = neg > multi.length / 2 ? "negative-gamma nodes (accelerants)" : "positive-gamma nodes (walls)";
@@ -4322,7 +4338,7 @@
       const read = `GEX stacking ${lo === hi ? lo : lo + "–" + hi} ${side}, mostly ${kind}${later ? `, ${later} of them building on later expiries only (rolling out)` : ""}. Strongest: ${lead.k} ×${lead.n}.`
         + (above && !below ? " A wall building over spot pins while it grows; a close through the nearest one turns it into a ladder." : below && !above ? " A floor building under spot holds while it grows; losing the nearest one opens the air below." : "");
       const sc = z?.score?.by || {}, f = (l, c) => c && c.n ? `${l} ${c.hit}/${c.n} vs ${c.base}/${c.n}` : `${l} —`;
-      return `<div class="mx-box">${head}${hdr}${rows}</div>${z40Play(multi, exps, comb, spot, sc)}`;
+      return `<div class="mx-box">${head}</div>${rows}${z40Play(multi, exps, comb, spot, sc)}`;
     }
     function z40Rows(b, tf, mode) {
       const n = b.k.length, lag = b.lag?.[tf], l10 = b.lag?.["10m"];
