@@ -918,6 +918,11 @@
     .rc-tags .lq.t3 { border-color: #0e7490; color: #67e8f9; background: #042f3a; } .rc-tags .lq.t2 { border-color: #155e75; color: #a5f3fc; } .rc-tags .lq.t1 { border-color: #7f1d1d; color: #fca5a5; }
     .rc-tags .mn { border-color: #a16207; color: #fde047; } .rc-tags .gm { border-color: #166534; color: #86efac; }
     .zd-feed.rc-thin { opacity: .55; }
+    .hm-tg { display: flex; gap: 8px; margin: 8px 10px; } .hm-tg button { flex: 1; padding: 10px 0; border: 1px solid #334155; border-radius: 8px; background: none; color: #94a3b8; font: 800 14px inherit; font-family: inherit; }
+    .hm-tg button.on { background: #facc15; border-color: #facc15; color: #000; }
+    .matrix-table td, .matrix-table th { font-size: 12.5px; }
+    .tm-h { margin: 12px 10px 4px; font-size: 13px; font-weight: 800; color: #94a3b8; }
+    .cc-plus { color: #facc15; } .cc-w2 { color: #94a3b8 !important; } .cc-y { color: #facc15; } .cc-top { font-size: 13px; } .cc-more { font-size: 13px; }
     .rc-lane { margin: 10px 10px 2px; font-size: 13px; font-weight: 800; color: #94a3b8; } .rc-lane.l0 { color: #facc15; } .rc-lane.l1 { color: #fde047; }
     .zd-feed .t .rc-n { font-size: 12.5px; color: #cbd5e1; font-weight: 600; }
     .zd-feed .rc-det { grid-column: 1 / -1; margin-top: 6px; padding-top: 6px; border-top: 1px solid #0e3b47; font-size: 12.5px; color: #cbd5e1; line-height: 1.55; }
@@ -1060,7 +1065,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.18";
+    const APP_VERSION = "v4.19";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1181,12 +1186,13 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["market", "manual"],   // SCANNERS = market scanner only (12-03). Setups + magnet panels off the screen; the bot still logs and scores them (SETUPS rows on SCORES)
-      terminal: ["structure", "conf", "trend", "flow", "map", "heat", "scan", "manual"],  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
+      terminal: ["map", "trend", "flow"],  // v4.19: HEATMAP (0DTE map + all expiries) leads; CONFLUENCE / STRUCTURE / SCANNER off, manual in ⚙  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
       ghost: ["tonight", "chart", "more"],  // v3.81: TONIGHT + DAMPENERS + №1 target = GHOST BOARD; notes/run/score/movers fold into MORE
     };
     const SEC_NEW_FIRST = { terminal: ["conf"] };   // panels added later that should open at the top on phones with a saved order
     // v3.67: the GHOST 25 chart leads its own tab; move it ahead of TONIGHT once on phones whose saved order has TONIGHT first
     try { if (pref("gexvex_ghost_chart_first", "0") !== "1") { const o = JSON.parse(pref("gexvex_order_ghost", "[]")); const a = o.indexOf("chart"), b = o.indexOf("tonight"); if (a > b && b >= 0) { o.splice(a, 1); o.splice(b, 0, "chart"); savePref("gexvex_order_ghost", JSON.stringify(o)); } savePref("gexvex_ghost_chart_first", "1"); } } catch (e) {}
+    try { if (pref("gexvex_term419", "0") !== "1") { savePref("gexvex_order_terminal", JSON.stringify(["map", "trend", "flow"])); savePref("gexvex_pane_map", "1"); savePref("gexvex_term419", "1"); } } catch (e) {}
     function secOrder(tab) {
       const known = SECTIONS[tab];
       let saved = [];
@@ -1461,7 +1467,7 @@
     function setTab(tab) {
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
       if (tab === "weekly" || tab === "7dte") {  // v3.79: HEATMAP and SCANNERS are TERMINAL panes
-        const k = tab === "weekly" ? "heat" : "scan";
+        const k = "map"; if (tab === "weekly") { heatMode = "all"; savePref("gexvex_heat_mode", "all"); }
         paneOpen[k] = true; savePref(`gexvex_pane_${k}`, "1"); tab = "0dte";
         setTimeout(() => { const h = document.getElementById(`paneHead-${k}`); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
       }
@@ -1877,7 +1883,7 @@
       [/^Darvas/, "MARTIS › Darvas boxes", "dv:boxes", ""],
       [/^Martis/, "MARTIS › Martis boxes", "dv:martis", ""],
       [/^Ripster score/, "RIPSTER › ☁️ SCORE", "rip:score", ""],
-      [/^Confluence/, "TERMINAL › 🧭 CONFLUENCE", "term:conf", "#paneHead-conf"],
+      [/^Confluence/, "TERMINAL › YOUR TICKER card (🧭)", "term:map", "#tkCard"],
       [/^Desk/, "RIPSTER › 🖥️ DESK", "rip:desk", ""],
       [/^Day [123]/, "RIPSTER › 📅 1·2·3 DAY", "rip:days", ""],
       [/^TREND/, "TERMINAL › ☁️ RIPSTER COMMAND CENTER (TREND)", "term:trend", "#paneHead-trend"],
@@ -2817,6 +2823,7 @@
       if ((k === "heat" || k === "scan") && paneOpen[k] && el) { el.innerHTML = k === "heat" ? renderHeat() : renderScanPane(); if (k === "heat") heatAfter(true); }
       if (k === "chart" && paneOpen.chart && chartObj) { try { chartObj.chart.timeScale().fitContent(); } catch (e) {} }
       if (k === "manual" && paneOpen.manual) manIntoView("manual");
+      if (k === "map" && paneOpen.map && heatMode === "all") heatAfter(true);
       if (k === "flow" && paneOpen.flow && dfObj && chartObj) { try { dfSyncFrom(chartObj.chart); } catch (e) {} }
     }
     const chartSymFor = v => v === "TRINITY" ? "SPY" : CHART_TICKERS.includes(v) ? v : null;
@@ -3647,6 +3654,17 @@
       [0, Math.floor(n / 3), Math.floor(2 * n / 3), n - 1].forEach(i => { g += `<text x="${x(i).toFixed(1)}" y="${H - 2}" font-size="8.5" fill="#64748b" text-anchor="${i === n - 1 ? "end" : "start"}">${etTime(b[i].t)}</text>`; });
       return g + `</svg>`;
     }
+    function trCard2(c, open) {
+      const v = c.verdict || "WAIT", go = v === "GO", dir = c.dir === "up" ? 1 : c.dir === "down" ? -1 : 0, w = st => dir && st === (dir > 0 ? "up" : "down");
+      const vix = liveData?.trend?.vix || {}, vixOk = !vix.dir || vix.dir === "in" || !dir ? null : (vix.dir === "down") === (dir > 0);
+      const roomOk = c.room != null && c.atr ? c.room >= 0.5 * c.atr : false;
+      const tk = [["5/12 cloud", w(c.c512)], ["34/50 cloud", w(c.c3450)], ["1h", w(c.c1h)], [`VIX${vixOk === false ? " against" : ""}`, vixOk === true], [`ATR room ${c.room != null ? fmt(c.room) : "—"}`, roomOk]];
+      const sd = c.side === "LONG" ? `<span class="c">LONG ▲</span>` : c.side === "SHORT" ? `<span class="p">SHORT ▼</span>` : "";
+      return `<div class="zd-feed ${open ? "on" : ""}" onclick="trendToggle('${c.sym}')"><div><div class="t"><span class="zd-pt ${go ? "s2" : v === "WAIT" ? "s1" : "ag"}">${go ? "GO" : v}${c.half ? " ½" : ""}</span>${c.sym} ${sd}</div>`
+        + `<div class="s">${go ? `target <b class="cc-y">${fmt(c.target)}</b> · stop ${fmt(c.stop)}${c.half ? " · half size" : ""}` : esc(c.why || "")}</div></div>`
+        + `<div class="g">${go ? (c.rr ?? "—") : fmt(c.spot)}<small style="display:block;font-size:11px;color:#94a3b8">${go ? "R:R" : "spot"}</small></div>`
+        + `<div class="zd-why">${tk.map(([l, ok]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}</span>`).join("")}</div>${open ? `<div class="rc-det">${trChart(c)}</div>` : ""}</div>`;
+    }
     function trCard(c, open) {
       const v = c.verdict || "WAIT", go = v === "GO", side = c.side || "";
       const cls = go ? (side === "SHORT" ? "gs" : "go") : v === "WAIT" ? "wait" : "no";
@@ -3677,6 +3695,7 @@
       const waits = order.filter(s => s !== open && (t.cards[s].verdict || "WAIT") === "WAIT");
       const shown = trendWaitsOpen ? order : order.filter(s => !waits.includes(s));
       const waitRow = waits.length ? `<div class="tr-waits" onclick="trendWaitsOpen=!trendWaitsOpen;renderView()"><span class="tr-v wait">WAIT</span> ${waits.length} ticker${waits.length > 1 ? "s" : ""}: ${waits.join(" · ")}<b>${trendWaitsOpen ? "HIDE ▲" : "SHOW ▼"}</b></div>` : "";
+      return cc + `<div class="tm-h">☁️ CLOUDS · 10m${t.updated_at ? ` · ${esc(t.updated_at)}` : ""}</div>` + shown.map(s => trCard2(t.cards[s], s === open)).join("") + waitRow;
       return cc + `<div class="tr-head"><span class="m">10m clouds · ${esc(t.updated_at || "")}</span><span class="m">GO hit ${pct(sc.hit, sc.n)} vs random ${pct(sc.b_hit, sc.n)}${sc.avg_r != null ? ` · avg ${sc.avg_r > 0 ? "+" : ""}${sc.avg_r}R` : ""} · n ${sc.n || 0}</span></div>`
         + vline + shown.map(s => trCard(t.cards[s], s === open)).join("") + waitRow
         + `<div class="tr-info" onclick="trendInfoOpen=!trendInfoOpen;renderView()">ⓘ How GO · WAIT · NO TRADE work ${trendInfoOpen ? "▲" : "▼"}</div>`
@@ -3805,10 +3824,29 @@
       return `<div class="sess-banner">No 0DTE session right now · maps show the next expiry${exp ? ` (${exp})` : ""} · flow shows the last session</div>`;
     }
 
+    // v4.19: one HEATMAP pane: 0DTE (the 0DTE map / Trinity) or ALL EXPIRIES (the weekly heatmap)
+    let heatMode = pref("gexvex_heat_mode", "0dte");
+    function setHeatMode(m) { heatMode = m; savePref("gexvex_heat_mode", m); const b = document.getElementById("viewContainer"); if (b) b.dataset.term = ""; renderView(); }
+    function mapBody(mapHtml) {
+      const tg = `<div class="hm-tg"><button class="${heatMode !== "all" ? "on" : ""}" onclick="setHeatMode('0dte')">0DTE</button><button class="${heatMode === "all" ? "on" : ""}" onclick="setHeatMode('all')">ALL EXPIRIES</button></div>`;
+      return tg + (heatMode === "all" ? `<div id="heatWrap">${renderHeat()}</div>` : mapHtml);
+    }
+    // v4.19: YOUR TICKER card — the confluence read for the ticker you're on, scored /6 like every other card; tap for each tab's vote
+    function renderTkCard() {
+      const sym = chartTicker === "SPX" ? "SPY" : (chartTicker || zeroView), r = (liveData?.confluence?.rows || []).find(x => x.sym === sym);
+      if (!r) return "";
+      const sd = r.dir > 0 ? "LONG" : r.dir < 0 ? "SHORT" : "", q = ripQ(sym, sd, {}), z = liveData?.zero_dte?.tickers?.[sym] || {};
+      const n = (r.aligned || []).length, ag = (r.against || []).length;
+      const det = cfOpen.has(sym) ? CF_SRC.map(([k, l]) => { const v = r.votes?.[k]; return v ? `<div><b>${l} ${cfArrow(v.dir)}</b> ${esc(v.why || "")}</div>` : ""; }).join("") : "";
+      return `<div id="tkCard">` + ripCard({ q, sym, side: sd, name: `🧭 ${r.label}`, sub: `${r.dir ? `${n}/${r.have} tabs agree${ag ? ` · ${ag} against` : ""}` : `${r.have} tabs split`}${z.king ? ` · king ${z.king}` : ""} · tap for each tab`,
+        big: z.spot != null ? fmt(z.spot) : "—", bigLab: "spot", on: true, click: `cfToggle('${sym}')`, det }) + `</div>`;
+    }
+
     // The map is always one expiry (v3.67): today's 0DTE, or with no 0DTE today the next expiry (bot label e.g. "MON 12-07").
     function mapPaneLabel() {
       const t = (liveData?.zero_dte?.tickers || {})[TICKERS.includes(zeroView) ? zeroView : "SPY"] || {};
-      return t.label && t.label !== "0DTE" ? `0DTE MAP · NEXT ${t.label}` : PANE_LABEL.map;
+      if (heatMode === "all") return `🔥 HEATMAP · ${heatSym()} · ALL EXPIRIES`;
+      return `🔥 HEATMAP · ${zeroView === "TRINITY" ? "TRINITY" : TICKERS.includes(zeroView) ? zeroView : "SPY"}${t.label && t.label !== "0DTE" ? ` · NEXT ${t.label}` : " · 0DTE"}`;
     }
 
     function renderView() {
@@ -3825,33 +3863,22 @@
       if (activeTab === "0dte") {
         const mapHtml = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
         // v3.58: with VIX picked, VIX CRUSH leads the TERMINAL (above every pane).
-        const vixTop = sessionBanner() + (zeroView === "TRINITY" ? thesisTop() : "") + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "");
+        const vixTop = sessionBanner() + (zeroView === "TRINITY" ? thesisTop() : "") + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "") + renderTkCard();
         if (!chartTicker) {
-          box.innerHTML = vixTop + mapHtml
-            + `${paneHead("conf", confLabel())}<div id="confWrap" style="${paneOpen.conf ? "" : "display:none"}">${renderConf()}</div>`
-            + `${paneHead("heat", heatLabel())}<div id="heatWrap" style="${paneOpen.heat ? "" : "display:none"}">${paneOpen.heat ? renderHeat() : ""}</div>`
-            + `${paneHead("scan", PANE_LABEL.scan)}<div id="scanWrap" style="${paneOpen.scan ? "" : "display:none"}">${paneOpen.scan ? renderScanPane() : ""}</div>`
-            + `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`;
-          if (paneOpen.heat) heatAfter(true);
+          box.innerHTML = vixTop + `<div id="zeroWrap">${mapBody(mapHtml)}</div>`;
+          if (heatMode === "all") heatAfter(true);
         } else if (box.dataset.term === chartTicker && document.getElementById("zeroWrap") && document.getElementById("flowWrap")) {
           // Same ticker: keep the flow charts (and zoom); redraw TREND, structure and the map in place.
-          document.getElementById("zeroWrap").innerHTML = mapHtml;
+          document.getElementById("zeroWrap").innerHTML = mapBody(mapHtml);
+          if (heatMode === "all") heatAfter(false);
+          const mh = document.getElementById("paneHead-map");
+          if (mh) mh.outerHTML = paneHead("map", mapPaneLabel());
           const vt = document.getElementById("vixTop");
           if (vt) vt.innerHTML = renderVixCrush();
-          const sw = document.getElementById("structWrap");
-          if (sw) sw.innerHTML = renderStructure();
+          const tk = document.getElementById("tkCard");
+          if (tk) tk.outerHTML = renderTkCard();
           const tw = document.getElementById("trendWrap");
           if (tw) tw.innerHTML = renderTrend();
-          const hw = document.getElementById("heatWrap");
-          if (hw && paneOpen.heat) { hw.innerHTML = renderHeat(); heatAfter(false); }
-          const hh = document.getElementById("paneHead-heat");
-          if (hh) hh.outerHTML = paneHead("heat", heatLabel());
-          const scw = document.getElementById("scanWrap");
-          if (scw && paneOpen.scan) scw.innerHTML = renderScanPane();
-          const cfw = document.getElementById("confWrap");
-          if (cfw) cfw.innerHTML = renderConf();
-          const cfh = document.getElementById("paneHead-conf");
-          if (cfh) cfh.outerHTML = paneHead("conf", confLabel());
           drawFlow();
         } else {
           killChart();
@@ -3859,7 +3886,7 @@
             trend: `${paneHead("trend", PANE_LABEL.trend)}<div id="trendWrap" style="${paneOpen.trend ? "" : "display:none"}">${renderTrend()}</div>`,
             structure: `${paneHead("structure", PANE_LABEL.structure)}<div id="structWrap" style="${paneOpen.structure ? "" : "display:none"}">${renderStructure()}</div>`,
             flow: `${paneHead("flow", PANE_LABEL.flow)}<div id="flowWrap" style="${paneOpen.flow ? "" : "display:none"}">${renderFlowShell(chartTicker)}</div>`,
-            map: `${paneHead("map", mapPaneLabel())}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapHtml}</div>`,
+            map: `${paneHead("map", mapPaneLabel())}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapBody(mapHtml)}</div>`,
             scan: `${paneHead("scan", PANE_LABEL.scan)}<div id="scanWrap" style="${paneOpen.scan ? "" : "display:none"}">${paneOpen.scan ? renderScanPane() : ""}</div>`,
             manual: `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`,
             heat: `${paneHead("heat", heatLabel())}<div id="heatWrap" style="${paneOpen.heat ? "" : "display:none"}">${paneOpen.heat ? renderHeat() : ""}</div>`,
@@ -3868,12 +3895,14 @@
           box.innerHTML = vixTop + secOrder("terminal").map(k => panes[k] || "").join("");
           box.dataset.term = chartTicker;
           drawFlow();
-          if (paneOpen.heat) heatAfter(true);
+          if (heatMode === "all" && paneOpen.map) heatAfter(true);
         }
       } else if (activeTab === "7dte") {
         const build = { market: renderMarketScanner, setups: renderSetups, magnets: renderMagnetMap, growth: renderNodeGrowth,
                         conf7: () => renderScanner7dte("conf"), top7: () => renderScanner7dte("top"), manual: renderScanManual };
         box.innerHTML = secOrder("scanners").map(k => secBlock("scanners", k, build[k]())).join("");
+      } else if (activeTab === "manual") {
+        box.innerHTML = `<button class="gx-more" onclick="setTab('0dte')">← BACK TO TERMINAL</button><div class="section-head" style="font-size:14px">📖 TERMINAL USER MANUAL</div>${renderManual()}`;
       } else if (activeTab === "ghost") {
         box.innerHTML = renderGhost();
       } else if (activeTab === "ripster") {
@@ -4029,7 +4058,7 @@
       const top = cfRows().filter(x => x.label === "STACKED").length;
       return `🧭 CONFLUENCE${r ? ` · ${sym} ${r.label} ${cfArrow(r.dir)}` : ""}${top ? ` · ${top} stacked` : ""}`;
     }
-    function cfToggle(sym) { cfOpen.has(sym) ? cfOpen.delete(sym) : cfOpen.add(sym); const w = document.getElementById("confWrap"); if (w) w.innerHTML = renderConf(); }
+    function cfToggle(sym) { cfOpen.has(sym) ? cfOpen.delete(sym) : cfOpen.add(sym); const w = document.getElementById("tkCard"); if (w) w.outerHTML = renderTkCard(); }
     function renderConf() {
       const c = liveData?.confluence;
       const rows = cfRows();
@@ -4627,15 +4656,16 @@
       return { pts, of: 6, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0 };
     }
     const qChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/${q.of || 6}</span>`;
-    const qTags = q => (window.RIP_VAR || "C") === "B" || !q.L ? "" : `<div class="rc-tags"><i class="lq t${q.L.tier}">${LIQ_TXT[q.L.tier]}${q.L.rank ? ` · #${q.L.rank} by OI` : ""}</i>${q.mine ? `<i class="mn">★ your list</i>` : ""}${q.gam ? `<i class="gm">γ 2:1+</i>` : ""}</div>`;
+    const qTags = q => true ? "" : `<div class="rc-tags"><i class="lq t${q.L.tier}">${LIQ_TXT[q.L.tier]}${q.L.rank ? ` · #${q.L.rank} by OI` : ""}</i>${q.mine ? `<i class="mn">★ your list</i>` : ""}${q.gam ? `<i class="gm">γ 2:1+</i>` : ""}</div>`;
     const qWhy = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
     const qSort = (a, c) => (window.RIP_VAR || "C") === "A"
       ? (c.q.L.tier - a.q.L.tier) || (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || ((c.q.mine ? 1 : 0) - (a.q.mine ? 1 : 0)) || (a.q.ag.length - c.q.ag.length)
       : (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.q.L.tier - a.q.L.tier);
     // C: priority lanes — liquid + γ target 2:1 first, then your list, then the rest
     const ripLane = q => (q.L.tier >= 2 && q.gam) ? 0 : q.mine ? 1 : 2;
-    const RIP_LANES = ["🎯 TOP PRIORITY · liquid options + γ target 2:1", "★ YOUR LIST", "OTHERS"];
+    const RIP_LANES = ["🎯 TOP PRIORITY · γ target 2:1", "★ YOUR LIST", "OTHERS"];
     function ripLanes(items, render) {
+      items = items.filter(x => !x.q || x.q.L?.tier !== 1);  // v4.19: thin options are filtered out, not tagged
       if ((window.RIP_VAR || "C") !== "C") return items.map(render).join("");
       return [0, 1, 2].map(l => { const xs = items.filter(x => ripLane(x.q) === l); return xs.length ? `<div class="rc-lane l${l}">${RIP_LANES[l]} (${xs.length})</div>` + xs.map(render).join("") : ""; }).join("");
     }
@@ -4821,18 +4851,25 @@
       const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
       const old = R?.date && R.date !== todayEt ? `<span class="g-chip fl">last session ${R.date.slice(5)}</span>` : "";
       const lean = v.backs ? `VIX backs ${v.backs}` : v.dir === "down" ? "VIX backs longs" : v.dir === "up" ? "VIX backs shorts" : "VIX no lean";
-      const top = `<div class="cc-top">${old}<span class="g-chip pg">${live} live</span><span class="g-chip fl">${armed} armed</span><span>${lean}${R?.updated_at ? ` · ${R.updated_at}` : ""}</span></div>`;
-      const shown = items.slice(0, 6);
-      const rows = shown.map(x => `<div class="cc-row" onclick="${x.go}"><span class="ic">${x.ic}</span><b>${x.sym}</b><span class="w">${x.w}<br><span>${x.w2 || "&nbsp;"}</span></span><span class="rp-st ${x.cls || "sk"}">${x.st}</span></div>`).join("")
+      const top = `<div class="cc-top">${old}<span class="g-chip pg">${live} live</span><span class="g-chip fl">${armed} armed</span><span>${lean}</span></div><div class="tm-h">🎯 TOP 3 · best score first</div>`;
+      // v4.19: one card per ticker + side (its plays stack), scored /6, thin options left out, best score first
+      const by = {};
+      items.forEach(x => { const sd = /short|fade/i.test(x.w) ? "SHORT" : "LONG"; (by[x.sym + sd] = by[x.sym + sd] || { sym: x.sym, side: sd, xs: [] }).xs.push(x); });
+      const T = Object.values(by).map(g => ({ ...g, q: ripQ(g.sym, g.side, { own: [`${g.xs.length} Ripster play${g.xs.length > 1 ? "s" : ""}`, g.xs.some(x => x.p < 3)] }) }))
+        .filter(g => g.q.L.tier !== 1).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (c.xs.length - a.xs.length));
+      const card = g => { const x = g.xs[0]; return `<div class="zd-feed" onclick="${x.go}"><div><div class="t">${qChip(g.q)}${g.sym} ${g.side === "LONG" ? `<span class="c">LONG ▲</span>` : `<span class="p">SHORT ▼</span>`}</div>`
+        + `<div class="s">${x.ic} ${x.w}${g.xs.length > 1 ? ` <b class="cc-plus">+${g.xs.length - 1} ${g.xs.slice(1).map(y => y.ic).join("")}</b>` : ""}</div><div class="s cc-w2">${x.w2 || ""}</div></div>`
+        + `<div class="g"><span class="rp-st ${x.cls || "sk"}">${x.st}</span></div>${qWhy(g.q)}</div>`; };
+      const rows = T.slice(0, 3).map(card).join("")
         || `<div class="empty-msg" style="padding:10px">${R ? "Nothing live: no triggered gap, day play or clouds GO right now." : "Fills in when the bot runs: gap plays, 1·2·3 day plays and clouds GO in one list."}</div>`;
-      const more = items.length > 6 ? `<div class="cc-more" onclick="setTab('ripster')">+${items.length - 6} more on RIPSTER →</div>` : `<div class="cc-more" onclick="setTab('ripster')">Open RIPSTER →</div>`;
+      const more = `<div class="cc-more" onclick="setTab('ripster')">${T.length > 3 ? `+${T.length - 3} more on RIPSTER →` : "Open RIPSTER →"}</div>`;
       const g = R?.gaps?.score || {}, d = R?.days?.score || {}, tr = liveData?.trend?.score || {};
       const ss = R?.score?.stats || {};
       const parts = [ss["A+"]?.n && ss.all ? `Score A+ ${ss["A+"].hit}% vs ${ss.all.hit}% (n ${ss["A+"].n})` : "", tr.n ? `Clouds GO ${Math.round(100 * tr.hit / tr.n)}% vs ${Math.round(100 * tr.b_hit / tr.n)}% (n ${tr.n})` : "",
         ...["FADE", "FILL", "GO"].map(k => g[k]?.n ? `Gap ${k} ${g[k].t1}% vs ${g[k].base}% (n ${g[k].n})` : ""),
         ...["day1", "day2", "day3"].map(k => d[k]?.n ? `${k.replace("day", "Day ")} ${d[k].hit}% vs ${d[k].base?.hit ?? "—"}% (n ${d[k].n})` : "")].filter(Boolean);
       const sc = `<div class="cc-sc">${parts.length ? "Scorecard: " + parts.join(" · ") : "Scorecard: every play here is graded after the close and ranked on SCORES."}</div>`;
-      return dayBanner(true) + top + rows + more + sc + `<div class="cc-sub">CLOUDS · ${esc(chartTicker)} AND THE WATCHLIST</div>`;
+      return dayBanner(true) + top + rows + more;
     }
     // ---------- RIPSTER › ☁️ SCORE (v3.75): one A+ / A / B / C grade per ticker (bot: ripster_score.py) ----------
     const SC_CK = [["c512", "5/12"], ["c3450", "34/50"], ["c1h", "1h"], ["cday", "D"], ["vix", "VIX"], ["room", "ATR"], ["node", "node"], ["flow", "flow"], ["gamma", "−γ"]];
@@ -5908,6 +5945,7 @@
       return `<span class="conn ${c}">● ${t}</span>`;
     }
     function openSettings() { pushRefresh(); ruLoad(); renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
+    function openManual() { closeSettings(); activeTab = "manual"; ["0dte", "ghost", "ripster", "darvas", "scores", "lists"].forEach(t => document.getElementById(`tab-${t}`)?.classList.remove("active")); renderView(); window.scrollTo(0, 0); }
     function closeSettings() { document.getElementById("settingsSheet").classList.remove("open"); }
     function settingsSaveGist() {
       const v = document.getElementById("setGist").value.trim();
@@ -5958,6 +5996,7 @@
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
         ${row("COLOR MODE", `<div class="set-opts">${Object.keys(PALETTES).map(k => opt("palette", k, PALETTES[k].name, `<span class="swatch" style="background:${swatch(k)}"></span>`)).join("")}</div>`,
           "Heat colors on the 0DTE map, HEATMAP tab and SCANNERS. Left = negative, right = positive. The king stays yellow.")}
+        ${row("USER MANUAL", `<div class="set-opts"><button onclick="openManual()">📖 OPEN THE TERMINAL MANUAL</button></div>`)}
         ${row("TEXT SIZE", `<div class="set-opts">${[["0.9", "S"], ["1", "M"], ["1.1", "L"], ["1.2", "XL"]].map(([v, l]) => opt("scale", v, l)).join("")}</div>`, "Scales everything under the ticker pills.")}
         ${row("NODE % BADGES", `<div class="set-opts">${opt2("10m")}${opt2("1h")}</div><div class="set-opts" style="margin-top:6px;">${["1", "3", "5", "10"].map(v => opt("badgeMin", v, `${v}%+`)).join("")}</div>`,
           "Timeframe for the % change on nodes, and the smallest change that gets a badge.")}
