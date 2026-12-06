@@ -694,6 +694,8 @@
     .zd-chips button.on { background: #22d3ee; border-color: #22d3ee; color: #022; font-weight: 800; } .zd-chips .sp { flex: 1; }
     .zd-feed { margin: 5px 10px; border: 1px solid #0e3b47; border-radius: 9px; padding: 7px 9px; background: #03141a; display: grid; grid-template-columns: 1fr 70px; gap: 4px; cursor: pointer; }
     .zd-feed.on { box-shadow: inset 3px 0 #22d3ee; }
+    .zd-cf { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; font-size: 8.5px; font-weight: 800; letter-spacing: .3px; vertical-align: 1px; border: 1px solid #334155; color: #94a3b8; }
+    .zd-cf.w { border-color: #16a34a; color: #86efac; background: #052e16; } .zd-cf.a { border-color: #b91c1c; color: #fca5a5; background: #2a0a0a; } .zd-cf.top { box-shadow: 0 0 0 1px #facc15; }
     .zd-feed .t { font-size: 11.5px; font-weight: 800; color: #fff; } .zd-feed .t .c { color: #4ade80; } .zd-feed .t .p { color: #f87171; } .zd-feed .t .far { color: #c084fc; }
     .zd-feed .s { font-size: 9px; color: #94a3b8; margin-top: 2px; } .zd-feed .s i { font-style: normal; color: #22d3ee; }
     .zd-feed .g { font-size: 14px; font-weight: 800; color: #22d3ee; text-align: right; } .zd-feed .g .mvs { width: 60px; height: 14px; display: block; margin: 2px 0 0 auto; }
@@ -1013,7 +1015,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.98";
+    const APP_VERSION = "v3.99";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5169,8 +5171,14 @@
       if (!byT.length) return `<div class="empty-msg">No climbers yet for ${z40Tf}.${z40Tf !== "TODAY" ? ` <button class="gx-more cy" style="display:inline-block;width:auto;margin:0 0 0 6px;padding:4px 9px" onclick="setZ40('tf','TODAY')">View TODAY movers →</button>` : ""}</div>`;
       const shown = zdFeedAll ? byT : byT.slice(0, 6);
       const tag = h => h.mv === "NEW" ? "NEW in top 10" : h.mv === "RE" ? "back in" : `▲${h.mv} places`;
+      // v3.99: the ticker's 🧭 CONFLUENCE read when the bot has one (0DTE map tickers + DARVAS names); green = it leans the
+      // way this strike sits (call side ▲ / put side ▼), red = the other way, grey = MIXED. γ×2 = the gamma vote is in it.
+      const cfBy = Object.fromEntries((liveData?.confluence?.rows || []).map(r => [r.sym, r]));
+      const cfTag = h => { const c = cfBy[h.sym]; if (!c) return "";
+        const side = h.r.d >= 0 ? 1 : -1, cls = !c.dir ? "" : c.dir === side ? "w" : "a";
+        return `<span class="zd-cf ${cls} ${c.label === "STACKED" ? "top" : ""}" title="${esc((c.aligned || []).join(" · "))}">🧭 ${c.label}${c.dir ? (c.dir > 0 ? " ▲" : " ▼") : ""}${(c.aligned || []).includes("GAMMA") ? " · γ×2" : ""}</span>`; };
       return shown.map(h => `<div class="zd-feed ${h.sym === z40Ticker ? "on" : ""}" onclick="setZ40('ticker','${h.sym}')">
-          <div><div class="t">${h.sym} <span class="${h.far ? "far" : h.r.d >= 0 ? "c" : "p"}">${h.r.k} ${h.r.d >= 0 ? "C" : "P"}</span></div>
+          <div><div class="t">${h.sym} <span class="${h.far ? "far" : h.r.d >= 0 ? "c" : "p"}">${h.r.k} ${h.r.d >= 0 ? "C" : "P"}</span>${cfTag(h)}</div>
           <div class="s">${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}% ${h.pct >= 0 ? "above" : "below"} spot · ${z40Money(h.val)} · <i>${tag(h)}</i>${h.both ? " · ◆ GEX + VEX" : ""}${h.r.x > 1 ? ` · ×${h.r.x} expiries` : ""}</div></div>
           <div class="g">${h.r.g != null ? gPct(Math.round(h.r.g)) : "№" + h.r.rank}${z40Spark(h.trail, h.mv === "NEW")}</div></div>`).join("")
         + (byT.length > 6 ? `<button class="gx-more cy" onclick="zdFeedAll=!zdFeedAll;renderView()">${zdFeedAll ? "SHOW TOP 6 ▴" : `SHOW ALL ${byT.length} STOCKS ▾`}</button>` : "");
@@ -5275,7 +5283,7 @@
       const cur = bldOn && z40 ? "BLD" : z40On && z40 ? "Z40" : g25 ? "GHOST" : views[0]?.[0];
       const body = cur === "BLD" ? renderBuilding() : cur === "Z40" ? renderZ40() : renderGhostMain();
       const sw = views.length > 1 ? `<div class="gx-sw" style="grid-template-columns:repeat(${views.length},1fr)">${views.map(([k, l, d, c]) => `<button class="${c} ${cur === k ? "on" : ""}" onclick="setZ40('sub','${k}')">${l}<small>${d}</small></button>`).join("")}</div>` : "";
-      const why = cur === "BLD" ? `<div class="gx-why"><b>Which strikes are building fastest right now?</b> One card per stock, the 40 most-active plus SPY/QQQ and your lists (TERMINAL › MARKET SCANNER leaves those out). Tap a card for its price ladder.</div>`
+      const why = cur === "BLD" ? `<div class="gx-why"><b>Which strikes are building fastest right now?</b> One card per stock, the 40 most-active plus SPY/QQQ and your lists (TERMINAL › MARKET SCANNER leaves those out). Tap a card for its price ladder. 🧭 = that ticker's CONFLUENCE read where the bot has one: green = it agrees with the strike's side, red = against.</div>`
         : cur === "Z40" ? `<div class="gx-why"><b>What is being built right now?</b> The ticker you tap above: its next expiries (0DTE, 1DTE, 2DTE, 3DTE) or ALL combined. The market-wide fastest builders are on TERMINAL › MARKET SCANNER.</div>`
         : `<div class="gx-why"><b>Where is each ticker headed?</b> Its №1 magnet across all expiries, graded by R:R, with any overnight dampener in the way.</div>`;
       return sw + why + body + ghostManual();
