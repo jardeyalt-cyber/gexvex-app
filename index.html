@@ -582,6 +582,8 @@
     .set-lbl { font-size: 11px; font-weight: 700; color: var(--yellow); margin-bottom: 6px; letter-spacing: 0.3px; }
     .set-pu { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 10px; color: #cbd5e1; } .set-pu label { display: flex; align-items: center; gap: 4px; }
     .al-row { display: grid; grid-template-columns: 40px 1fr; gap: 6px; padding: 7px 10px; border-bottom: 1px solid #0d1320; font-size: 10px; color: #cbd5e1; cursor: pointer; } .al-row b { color: #f8fafc; } .al-row .hm { color: #64748b; } .al-row small { display: block; color: #94a3b8; white-space: pre-line; margin-top: 2px; }
+    .ru-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 10.5px; color: #e2e8f0; } .ru-row.off { opacity: .45; } .ru-row span { flex: 1; } .ru-row small { display: block; color: #64748b; font-size: 9px; } .ru-row button { padding: 2px 8px; min-height: 26px; }
+    .ru-b { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; } .ru-b select, .ru-b input { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 5px; font: inherit; font-size: 11px; padding: 5px 6px; min-height: 30px; min-width: 0; } .ru-b .w { grid-column: 1 / -1; } .ru-b label { font-size: 10px; color: #cbd5e1; display: flex; align-items: center; gap: 4px; }
     .set-note { font-size: 9px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
     .set-opts { display: flex; flex-wrap: wrap; gap: 6px; }
     .set-opts button, .set-btn { background: var(--panel); color: var(--muted); border: 1px solid var(--border); font: inherit; font-size: 11px; font-weight: 700; min-height: 30px; padding: 4px 10px; border-radius: 5px; cursor: pointer; }
@@ -1011,7 +1013,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.96";
+    const APP_VERSION = "v3.97";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5544,7 +5546,7 @@
       }
       return `<span class="conn ${c}">● ${t}</span>`;
     }
-    function openSettings() { pushRefresh(); renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
+    function openSettings() { pushRefresh(); ruLoad(); renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
     function closeSettings() { document.getElementById("settingsSheet").classList.remove("open"); }
     function settingsSaveGist() {
       const v = document.getElementById("setGist").value.trim();
@@ -5606,6 +5608,7 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. Tap a notification to open the app on that tab. SCORES › DISCORD lists today's alerts.")}
+        ${row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
         ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
           "Untick a panel to remove it from that tab. Removed panels aren't drawn at all; tick to bring them back.")}
@@ -5666,6 +5669,86 @@
       const btns = PUSH.on ? `<button class="set-btn" onclick="pushTest()">SEND TEST</button><button class="set-btn" onclick="pushOff()">TURN OFF</button>` : `<button class="set-btn" onclick="pushOn()">TURN ON</button>`;
       const cats = PUSH.list.length ? `<div class="set-pu">${PUSH.list.map(([k, l]) => `<label><input type="checkbox" ${pushCats().includes(k) ? "checked" : ""} onchange="pushCat('${k}',this.checked)">${l}</label>`).join("")}</div>` : "";
       return `<div class="set-opts"><b style="align-self:center;color:${PUSH.on ? "#86efac" : "#94a3b8"}">${PUSH.on ? "ON" : "OFF"}</b>${btns}</div>${cats}${perm}${PUSH.msg ? `<div class="set-note">${esc(PUSH.msg)}</div>` : ""}`;
+    }
+    // 🎯 MY ALERTS (v3.97): rules saved on the server (/api/rules), checked by the bot (rules.py), pushed to phones.
+    const RULES = { list: null, msg: "", b: { sym: "", kind: "king_dist" } };
+    const RK = { king_dist: "King far from spot", king_move: "King changes strike", king_sign: "King flips +γ / −γ", node_grow: "A node grows fast",
+      near: "Price near a level", cross: "Price crosses a level", conf: "CONFLUENCE label", desk: "DESK setup goes GO", ghost: "GHOST №1 magnet changes",
+      net_flow: "Net flow passes $", print: "Big opening print" };
+    const RLV = [["gex_king", "GEX king"], ["vex_king", "VEX king"], ["call_wall", "call wall"], ["put_wall", "put wall"], ["flip", "γ flip"], ["price", "a price"]];
+    const RUSD = [25e4, 5e5, 1e6, 2e6, 5e6, 1e7, 2.5e7, 5e7, 1e8, 2.5e8, 5e8, 1e9];
+    const ruMoney = v => v >= 1e9 ? `$${v / 1e9}B` : v >= 1e6 ? `$${v / 1e6}M` : `$${v / 1e3}K`;
+    function ruDesc(r) {
+      const p = r.p || {}, w = (p.which || "gex").toUpperCase(), lv = p.level === "price" ? p.px : (RLV.find(x => x[0] === p.level) || ["", ""])[1];
+      return { king_dist: `${w} king ≥ ${p.pct}% from spot`, king_move: `${w} king changes strike`, king_sign: `${w} king flips +γ/−γ`,
+        node_grow: `a node grows ≥ ${p.pct}% in ${p.tf}`, near: `price within ${p.pct}% of ${lv}`, cross: `price crosses ${lv}`,
+        conf: `CONFLUENCE turns ${(p.labels || []).join("/")}`, desk: `DESK ${p.side === "ANY" ? "" : p.side + " "}setup goes GO${p.star ? " with ⭐" : ""}`,
+        ghost: "GHOST №1 magnet changes", net_flow: `net flow today passes ±${ruMoney(p.usd)}`, print: `opening print ≥ ${ruMoney(p.usd)}` }[r.kind] || r.kind;
+    }
+    function ruSyms() {
+      const s = liveData?.rules?.syms;
+      if (s && Object.keys(s).length) return s;
+      const all = Object.keys(RK);
+      return Object.fromEntries([...new Set([...lsCur().t, "SPY", "QQQ"])].filter(t => !isSpx(t)).map(t => [t, all]).concat([["ANY", ["desk", "print"]]]));
+    }
+    async function ruLoad() {
+      if (!srvUrl()) return;
+      try { RULES.list = (await pushApi("/api/rules")).rules || []; } catch (e) { RULES.msg = `Couldn't load your rules: ${e.message}`; RULES.list = RULES.list || []; }
+      pushDraw();
+    }
+    async function ruSave(list, ok) {
+      try { RULES.list = (await pushApi("/api/rules", { rules: list })).rules; RULES.msg = ok; }
+      catch (e) { RULES.msg = `Not saved: ${e.message}`; }
+      pushDraw();
+    }
+    function ruPick(k, v) {
+      RULES.b[k] = v;
+      if (k === "sym") { const ks = ruSyms()[v] || []; if (!ks.includes(RULES.b.kind)) RULES.b.kind = ks[0]; }
+      pushDraw();
+    }
+    function ruAdd() {
+      const v = id => document.getElementById(id)?.value, b = RULES.b, p = {}, kd = b.kind;
+      if (["king_dist", "king_move", "king_sign"].includes(kd)) p.which = v("ruWhich");
+      if (["king_dist", "node_grow", "near"].includes(kd)) p.pct = parseFloat(v("ruPct"));
+      if (kd === "node_grow") p.tf = v("ruTf");
+      if (["near", "cross"].includes(kd)) { p.level = v("ruLvl"); if (p.level === "price") p.px = parseFloat(v("ruPx")); }
+      if (kd === "conf") p.labels = ["STACKED", "BUILDING", "LEANING"].filter(l => document.getElementById("ruL" + l)?.checked);
+      if (kd === "desk") { p.side = v("ruSide"); p.star = !!document.getElementById("ruStar")?.checked; }
+      if (["net_flow", "print"].includes(kd)) p.usd = parseFloat(v("ruUsd"));
+      const r = { id: "r" + Date.now().toString(36), sym: b.sym, kind: kd, p, cool: parseInt(v("ruCool"), 10), on: true };
+      ruSave([...(RULES.list || []), r], `Added: ${b.sym} ${ruDesc(r)}.`);
+    }
+    function ruToggle(id) { ruSave((RULES.list || []).map(r => r.id === id ? { ...r, on: !r.on } : r), "Saved."); }
+    function ruDel(id) { ruSave((RULES.list || []).filter(r => r.id !== id), "Deleted."); }
+    function ruleRow() {
+      if (!srvUrl()) return `<div class="set-note">Set up the live server above first: your rules live there.</div>`;
+      if (RULES.list === null) return `<div class="set-note">Loading your rules…</div>`;
+      const hits = liveData?.discord?.rule_hits || {};
+      const list = RULES.list.map(r => `<div class="ru-row ${r.on ? "" : "off"}"><span><b>${esc(r.sym)}</b> · ${esc(ruDesc(r))}<small>cool-down ${r.cool} min${hits[r.id] ? ` · fired ${hits[r.id].n}× today, last ${hits[r.id].hm}` : ""}${r.on ? "" : " · paused"}</small></span>`
+        + `<button class="set-btn" onclick="ruToggle('${r.id}')">${r.on ? "⏸" : "▶"}</button><button class="set-btn" onclick="ruDel('${r.id}')">✕</button></div>`).join("")
+        || `<div class="set-note">No rules yet. Build one below.</div>`;
+      const syms = ruSyms(), b = RULES.b;
+      if (!syms[b.sym]) b.sym = Object.keys(syms).includes("SPY") ? "SPY" : Object.keys(syms)[0];
+      const kinds = syms[b.sym] || [];
+      if (!kinds.includes(b.kind)) b.kind = kinds[0];
+      const sel = (id, opts, cur, js) => `<select id="${id}" ${js ? `onchange="${js}"` : ""}>${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+      const k = b.kind, f = [];
+      if (["king_dist", "king_move", "king_sign"].includes(k)) f.push(sel("ruWhich", [["gex", "GEX king"], ["vex", "VEX king"]], "gex"));
+      if (k === "king_dist") f.push(`<label>at least <input id="ruPct" type="number" step="0.1" min="0.05" value="0.5" style="width:60px"> % from spot</label>`);
+      if (k === "node_grow") f.push(`<label>grows <input id="ruPct" type="number" step="5" min="5" value="50" style="width:60px"> %</label>`, sel("ruTf", [["10m", "in 10 min"], ["1h", "in 1 hour"]], "10m"));
+      if (["near", "cross"].includes(k)) {
+        f.push(sel("ruLvl", RLV, b.lvl || "gex_king", "ruPick('lvl',this.value)"));
+        if ((b.lvl || "gex_king") === "price") f.push(`<label>price <input id="ruPx" type="number" step="0.01" style="width:80px"></label>`);
+        if (k === "near") f.push(`<label>within <input id="ruPct" type="number" step="0.05" min="0.01" value="0.2" style="width:60px"> %</label>`);
+      }
+      if (k === "conf") f.push(`<span class="w">${["STACKED", "BUILDING", "LEANING"].map(l => `<label><input type="checkbox" id="ruL${l}" ${l === "STACKED" ? "checked" : ""}>${l}</label>`).join("")}</span>`);
+      if (k === "desk") f.push(sel("ruSide", [["ANY", "long or short"], ["LONG", "long only"], ["SHORT", "short only"]], "ANY"), `<label><input type="checkbox" id="ruStar">only with ⭐</label>`);
+      if (["net_flow", "print"].includes(k)) f.push(sel("ruUsd", RUSD.map(v => [v, ruMoney(v)]), k === "print" ? 1e6 : 1e8));
+      f.push(sel("ruCool", [[5, "cool-down 5 min"], [15, "cool-down 15 min"], [30, "cool-down 30 min"], [60, "cool-down 1 hour"], [240, "cool-down 4 hours"]], 15));
+      const build = `<div class="ru-b">${sel("ruSym", Object.keys(syms).map(t => [t, t === "ANY" ? "ANY ticker" : t]), b.sym, "ruPick('sym',this.value)")}`
+        + `${sel("ruKind", kinds.map(x => [x, RK[x]]), k, "ruPick('kind',this.value)")}${f.join("")}<button class="set-btn w" onclick="ruAdd()">＋ ADD RULE</button></div>`;
+      const nophone = PUSH.on ? "" : `<div class="set-note">Turn on 📲 PHONE NOTIFICATIONS above, or your rules have nowhere to go.</div>`;
+      return list + build + nophone + (RULES.msg ? `<div class="set-note">${esc(RULES.msg)}</div>` : "");
     }
     function openFromPush() {  // ?tab= from a tapped notification; the service worker also posts {gexvexTab} to an open app
       try {
