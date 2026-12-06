@@ -950,7 +950,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.86";
+    const APP_VERSION = "v3.87";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -3939,14 +3939,6 @@
         <span class="rr ${r.rr >= 3 ? "hi" : ""}">${r.rr}</span>
         <span class="c">${r.lw || "—"}</span><span class="c">${r.ramp ? `<b style="color:var(--yellow)">${r.ramp.t}</b>` : z40 ? "—" : r.pk || "—"}</span><span class="c">${r.wk || 1}</span></div>`;
     }
-    // Long calls/puts only: on +γ nights the ghost-direction buy lost about 13% a trade in the backtest,
-    // so the contract idea is shown greyed as "none tonight" (the would-be contract stays visible).
-    function ghostNote(n, gamma) {
-      const ln = (lab, txt, cls = "") => txt ? `<div class="ln"><b class="${cls}">${lab}</b><span>${txt}</span></div>` : "";
-      return `<div class="g-note"><div class="nh"><b>${n.k}</b>${n.rank ? `<span class="no">№${n.rank}</span>` : ""}<span>${gMoney(n.d)} · ${n.side}${n.flip ? " · flip side" : ""}</span><span class="sc">${n.s ?? "—"} · R:R ${n.rr}</span></div>
-        ${ln("HOURS", n.hours)}${ln("DAYS", n.days)}${ln("WEEKS", n.weeks)}${ln("READ", n.read, "rd")}${ln("WATCH", n.watch, "wt")}
-        ${n.idea ? (gamma === "+" ? `<div class="idea skip">Contract idea: <em>none tonight</em> · +γ, moves get damped (would be ${n.idea.split(" · ").slice(0, 2).join(" ")})</div>` : `<div class="idea">Contract idea: <em>${n.idea}</em></div>`) : ""}</div>`;
-    }
     function ghostRun(run) {
       const labels = run?.labels || [], series = run?.series || {};
       const keys = Object.keys(series);
@@ -4053,22 +4045,16 @@
         ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
         <div class="g-foot">One row per ticker: its GHOST 25 №1 node (the chart below shows all 25 for the ticker you tap). PLAY: green = long, red = short; solid = GO, outlined = WATCH, grey = SKIP. Best R:R first within each play. GO = −γ (moves run) + that №1 node at R:R 2+ with no dampener ◆ between price and it. A dampener in the way caps the R:R at the dampener. C = confluence: tabs leaning toward the target minus against (green +, red −). Tap a row for its chart. ${scLine}</div>`;
     }
-    // MORE (v3.81): node notes, hot movers, chart run and the scorecard behind one chip row, one open at a time.
+    // MORE (v3.81; NOTES cut v3.87): hot movers, chart run and the scorecard behind one chip row, one open at a time.
     let ghostMore = pref("gexvex_ghost_more", "");
     function setGhostMore(k) { ghostMore = ghostMore === k ? "" : k; savePref("gexvex_ghost_more", ghostMore); renderView(); }
     function renderGhostMore(g, base) {
-      const parts = [["notes", "📝 NOTES", () => renderGhostNotes(g)], ["movers", "🔥 MOVERS", () => renderGhostMovers(base)],
+      const parts = [["movers", "🔥 MOVERS", () => renderGhostMovers(base)],
                      ["run", "📈 RUN", () => ghostRun(g.run)], ["score", "🧮 SCORECARD", renderGhostScore]];
       const cur = parts.find(p => p[0] === ghostMore);
       const body = cur ? cur[2]().replace(/^\s*<div class="section-head">[\s\S]*?<\/div>/, "") : "";
-      return `<div class="section-head">📚 MORE · ${cur ? cur[1].slice(3) : "notes · movers · run · scorecard"}</div>`
+      return `<div class="section-head">📚 MORE · ${cur ? cur[1].slice(3) : "movers · run · scorecard"}</div>`
         + `<div class="g-more-chips">${parts.map(([k, l]) => `<button class="${k === ghostMore ? "on" : ""}" onclick="setGhostMore('${k}')">${l}</button>`).join("")}</div>${body}`;
-    }
-    function renderGhostNotes(g) {
-      const notes = g.notes || [];
-      return `<div class="section-head">📝 NODE NOTES · TOP 3</div>
-
-        ${notes.length ? notes.map(n => ghostNote(n, g.gamma)).join("") : `<div class="empty-msg">Notes appear with the first chart.</div>`}`;
     }
     function renderGhostScore() {
       const sc = ghostData?.scorecard || {}, ev = sc.events || {};
