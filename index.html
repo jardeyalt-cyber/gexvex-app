@@ -1011,7 +1011,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.95";
+    const APP_VERSION = "v3.96";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5197,17 +5197,8 @@
       return `<div class="section-head" style="font-size:11px">${sym} · ${d0 === 0 ? "0DTE" : `${d0 ?? "?"}DTE ${b.exp.slice(5)}`} LADDER <span class="sub">${b.gamma}γ · king ${fk(b.king)}${d0 === 0 ? "" : " · no 0DTE today"}</span></div>
         <div class="zd-lad">${out}<div class="zd-leg"><span><b style="color:#a855f7">◀ GEX</b> <b style="color:#f472b6">(−)</b></span><span><b style="color:#22d3ee">VEX ▶</b> <b style="color:#3b82f6">(−)</b></span><span>${lag ? `${m === "v" ? "VEX" : "GEX"} growth · ${z40Tf}` : `growth fills in after ${z40Tf}`}</span></div></div>`;
     }
-    function renderZ40() {
-      const z = liveData?.zero40;
-      if (!z || !z.blocks) return `<div class="empty-msg">The 0DTE magnet starts when the bot runs during market hours (every 2 min).</div>`;
-      if (!z.blocks[z40Ticker]) z40Ticker = lsCur().t.find(t => z.blocks[t]) || (z.order || [])[0];
-      const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
-      return `<div class="zd-chips">${Z40_TFS.map(t => btn(t === z40Tf, `setZ40('tf','${t}')`, t)).join("")}<span class="sp"></span>${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>
-        <div class="section-head" style="font-size:11px">⚡ BUILDING NOW <span class="sub">fastest-growing strikes · ${z40Tf} · ${z.updated_at || ""}</span></div>
-        ${zdFeed(z)}
-        ${z40Ticker ? zdLadder(z, z40Ticker) : ""}
-        <button class="gx-more cy" onclick="setZ40Full()">${z40Full ? "HIDE THE STRIKE TABLE ▴" : `FULL ${z40Ticker || ""} STRIKE TABLE · EXPIRIES · OI ▾`}</button>
-        ${z40Full ? renderZ40Table() : ""}`;
+    function renderZ40() {  // v3.96: back to the per-ticker tracker (pills pick the ticker; 0DTE/1DTE/2DTE/3DTE/ALL chips)
+      return renderZ40Table();
     }
     function renderZ40Table() {
       const z = liveData?.zero40;
@@ -5270,7 +5261,7 @@
       const cur = z40On && z40 ? "Z40" : g25 ? "GHOST" : views[0]?.[0];
       const body = cur === "Z40" ? renderZ40() : renderGhostMain();
       const sw = views.length > 1 ? `<div class="gx-sw">${views.map(([k, l, d, c]) => `<button class="${c} ${cur === k ? "on" : ""}" onclick="setZ40('sub','${k}')">${l}<small>${d}</small></button>`).join("")}</div>` : "";
-      const why = cur === "Z40" ? `<div class="gx-why"><b>What is being built right now?</b> Today's expiry only, the 40 most-active stocks. Resets every morning.</div>`
+      const why = cur === "Z40" ? `<div class="gx-why"><b>What is being built right now?</b> The ticker you tap above: its next expiries (0DTE, 1DTE, 2DTE, 3DTE) or ALL combined. The market-wide fastest builders are on TERMINAL › MARKET SCANNER.</div>`
         : `<div class="gx-why"><b>Where is each ticker headed?</b> Its №1 magnet across all expiries, graded by R:R, with any overnight dampener in the way.</div>`;
       return sw + why + body + ghostManual();
     }
