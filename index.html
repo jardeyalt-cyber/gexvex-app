@@ -742,6 +742,8 @@
     .ivt { font: 800 9.5px system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
     .ivt.CHEAP { background: #0e7490; color: #cffafe; } .ivt.RICH { background: #7f1d1d; color: #fecaca; }
     .ivt.ER { background: #78350f; color: #fde68a; } .ivt.ER.hot { background: #9a3412; color: #ffedd5; }
+    .ph { font: 800 9.5px system-ui, sans-serif; padding: 1px 6px; border-radius: 5px; margin-right: 3px; }
+    .ph-ru { background: #14532d; color: #bbf7d0; } .ph-dz { background: #7f1d1d; color: #fecaca; } .ph-po { background: #1e3a8a; color: #bfdbfe; } .ph-dn { background: #334155; color: #cbd5e1; }
     .tk-iv { margin-top: 8px; border-top: 1px solid #1e293b; padding-top: 6px; font-size: 11px; }
     .tk-iv b { display: block; font: 800 11px system-ui, sans-serif; margin-bottom: 3px; color: #cbd5e1; } .tk-iv.CHEAP b { color: #22d3ee; } .tk-iv.RICH b { color: #f87171; }
     .tk-iv .y { color: #4ade80; } .tk-iv .x { color: #f87171; } .tk-iv .n { color: #94a3b8; } .tk-iv div { margin: 2px 0; }
@@ -1117,7 +1119,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.33";
+    const APP_VERSION = "v4.34";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4843,6 +4845,7 @@
     function erTag(sym) {
       const e = liveData?.earnings?.rows?.[sym === "SPX" ? "SPY" : sym];
       if (!e?.d) return "";
+      if (e.z === "DANGER") return `<span class="ivt ER hot">⚠ ER danger zone</span>`;
       const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
       const days = Math.round((Date.parse(e.d) - Date.parse(today)) / 864e5);
       if (days < 0 || days > 7 || (days === 0 && e.h === "bmo")) return "";
@@ -5294,36 +5297,44 @@
     // the move the options price in). IV is always rich before a report, so it is not counted against here.
     const earnOpen = new Set();
     const LQ_DOT = { G: "🟢", Y: "🟡", R: "🔴" };
+    const PH = { RUNUP: ["run-up", "ph-ru"], DANGER: ["⚠ danger zone", "ph-dz"], POST: ["post-earnings", "ph-po"], DONE: ["done", "ph-dn"] };
     function earnRow(p) {
-      const lq = p.liq || {}, k = `${p.sym}|${p.d}`, on = earnOpen.has(k), side = p.side || null;
+      const lq = p.liq || {}, pr = p.priced || {}, k = `${p.sym}|${p.d}`, on = earnOpen.has(k), side = p.side || null;
       let q = null;
       if (side && liveData?.zero40?.blocks?.[p.sym]) {
         const r = ripQ(p.sym, side, { own: ["earnings plan", p.status === "GO"] });
-        q = { ...r, iv: null, ag: r.ag.filter(a => !/^IV rich/.test(a)), T: p.node != null ? { ...(r.T || {}), px: p.node, kind: "NODE", x: p.x, half: null, note: "" } : r.T };
+        q = { ...r, iv: null, ag: r.ag.filter(a => !/^IV rich/.test(a)), S: p.stop ?? r.S,
+              T: p.node != null ? { ...(r.T || {}), px: p.node, kind: "NODE", x: p.x, half: null, note: "" } : r.T };
       } else if (side) {  // no 0DTE 40 block in the app yet: the bot's own score and node
-        q = { sym: p.sym, sg: side === "LONG" ? 1 : -1, pts: p.net ?? 0, ag: [], why: [], iv: null, S: null, E: p.entry,
+        q = { sym: p.sym, sg: side === "LONG" ? 1 : -1, pts: p.net ?? 0, ag: [], why: [], iv: null, S: p.stop ?? null, E: p.entry,
               T: p.node != null ? { px: p.node, kind: "NODE", x: p.x } : null };
       }
-      const name = `${p.when}${lq.priced != null ? ` · ±${lq.priced}% priced` : ""} · ${LQ_DOT[lq.grade] || "…"}${lq.grade === "R" ? " skip: thin" : ""}`;
-      const det = [p.status !== "GO" && p.why ? `<div>🟠 ${p.why}</div>` : "",
+      const ph = PH[p.phase] || ["", ""];
+      const name = `<span class="ph ${ph[1]}">${ph[0]}</span> ${p.when.replace(/^reported /, "was ").replace(" after the close", " PM").replace(" before the open", " AM").replace(" during the day", " midday")}${pr.move != null && p.phase !== "POST" ? ` · ±${pr.move}% priced` : ""} · ${LQ_DOT[lq.grade] || "…"}${lq.grade === "R" ? " thin" : ""}`;
+      const ivh = p.ivh?.iv0 && p.ivh?.iv ? `IV ${Math.round(p.ivh.iv0 * 100)}% → ${Math.round(p.ivh.iv * 100)}% since ${+p.ivh.d0.slice(5, 7)}/${+p.ivh.d0.slice(8, 10)}` : "";
+      const det = [p.status !== "GO" && p.why ? `<div>${p.phase === "DANGER" ? "⚠" : "🟠"} ${p.why}</div>` : "",
+        p.zone ? `<div class="${p.phase === "DANGER" ? "rd" : ""}">⚠ ${p.zone}${p.phase === "RUNUP" ? ` · run-up out by ${p.exit}` : ""}</div>` : "",
+        ivh ? `<div>${ivh} (the ramp: each day costs more for the same target)</div>` : "",
         lq.gap != null ? `<div>Liquidity ${LQ_DOT[lq.grade]} · buy/sell gap ${lq.gap}% · OI ${lq.oi?.toLocaleString()} at the money · ${lq.vol?.toLocaleString()} traded today${lq.why ? ` · ${lq.why}` : ""}</div>` : lq.why ? `<div>${lq.why}</div>` : "",
-        lq.k != null && side ? `<div>📄 ${lq.k}${side === "LONG" ? "C" : "P"} ${lq.exp?.slice(5).replace("-", "/")} $${(side === "LONG" ? lq.c : lq.p)?.toFixed(2)}${p.pays != null ? ` pays ${p.pays}x at the node after the IV crush` : ""}</div>` : "",
-        p.iv ? `<div>IV ${p.iv.toLowerCase()} (normal before a report: the move is priced in)</div>` : "",
-        !side ? `<div>Nodes: ${Object.entries(p.sides || {}).filter(([, v]) => v.node != null).map(([sd, v]) => `${sd === "LONG" ? "▲" : "▼"} ${ripPx(v.node)} (${v.level})`).join(" · ") || "none inside the priced move"}</div>` : ""].join("");
+        lq.k != null && side ? `<div>📄 ${lq.k}${side === "LONG" ? "C" : "P"} ${lq.exp?.slice(5).replace("-", "/")} $${(side === "LONG" ? lq.c : lq.p)?.toFixed(2)}${p.pays != null ? ` pays ${p.pays}x at the node` : ""}${p.holds_event ? " (holds the event IV)" : ""}</div>` : ""].join("");
       return ripCard({ q, sym: p.sym, side, st: p.status === "GO" ? "GO" : "WAIT", name, on, det,
         click: `earnOpen.has('${k}')?earnOpen.delete('${k}'):earnOpen.add('${k}');renderView()` });
     }
     function renderRipEarn() {
-      const E = liveData?.earnings, head = `<div class="section-head">📅 EARNINGS PLAYS<span class="sub">next 2 days · liquid options only</span></div>`;
+      const E = liveData?.earnings, head = `<div class="section-head">📅 EARNINGS PLAYS<span class="sub">run-up or post-earnings · never through the report</span></div>`;
       if (!E) return head + `<div class="empty-msg">Needs the Finnhub key on the server (GitHub secret FINNHUB_API_KEY, then a deploy).</div>`;
       const ps = E.plays || [], live = ps.filter(p => p.liq?.grade !== "R"), thin = ps.filter(p => p.liq?.grade === "R");
+      const ord = { POST: 0, RUNUP: 1, DANGER: 2, DONE: 3 };
+      live.sort((a, b) => (a.status === "GO" ? 0 : 1) - (b.status === "GO" ? 0 : 1) || (ord[a.phase] ?? 4) - (ord[b.phase] ?? 4) || a.d.localeCompare(b.d));
       const st = E.stats || {}, lg = E.log || [], done = lg.filter(r => r.out !== "OPEN");
-      const rec = st.n ? `<div class="cl-by">Record: ${st.go} GO alerts, node hit ${st.hit ?? "—"}% · moved more than priced ${st.beat_priced ?? "—"}% of the time (avg ${st.avg_vs_priced ?? "—"}× the priced move) · ${st.n} graded</div>` : "";
-      const past = done.map(r => `<div class="cl-old"><b>${r.sym}</b> ${r.d.slice(5).replace("-", "/")} ${r.status === "GO" ? (r.side === "LONG" ? "▲" : "▼") : "WAIT"} · ${r.out}${r.big != null ? ` · moved ${r.big}% vs ±${r.priced}% priced` : ""}</div>`).join("");
-      return head + (live.length ? live.map(earnRow).join("") : `<div class="empty-msg">No liquid reporters in the next 2 days.</div>`) + rec
+      const sl = (x, n) => x?.n ? `${n}: ${x.n} graded, node hit ${x.hit}%, avg ${x.avg_r > 0 ? "+" : ""}${x.avg_r}R` : "";
+      const rec = [sl(st.runup, "Run-up"), sl(st.post, "Post-earnings")].filter(Boolean).join(" · ");
+      const past = done.map(r => `<div class="cl-old"><b>${r.sym}</b> ${r.on.slice(5).replace("-", "/")} ${r.phase === "RUNUP" ? "run-up" : "post"} ${r.side === "LONG" ? "▲" : "▼"} · ${r.out} ${r.r > 0 ? "+" : ""}${r.r}R</div>`).join("");
+      return head + (live.length ? live.map(earnRow).join("") : `<div class="empty-msg">No liquid reporters in the next 2 weeks.</div>`)
+        + (rec ? `<div class="cl-by">Record · ${rec}</div>` : "")
         + ripMore("earnthin", `SKIPPED · THIN OPTIONS · ${thin.length}`, thin.map(earnRow).join(""))
         + ripMore("earnpast", `GRADED · ${done.length}`, past)
-        + ripMore("earnhow", "HOW IT WORKS", `<div class="g-foot">Two trading days before a report, names in the top 100 by options open interest join the 0DTE 40 map, so they get gamma nodes, confluence and IV like any ticker. Liquidity is read from the first expiry after the report: buy/sell gap at the money (🟢 under 5%, 🟡 under 10%), open interest at the 3 strikes nearest price (🟢 2,000+, 🟡 500+), and today's volume. 🔴 thin never alerts. GO = confluence GOOD or better on the side it leans and a gamma node inside the move the options price in. Alert at 2:30 PM on the last session before the report (the day before a before-open report), on Discord and your phone. Graded on the next session: did it reach the node, and was the move bigger or smaller than priced.</div>`);
+        + ripMore("earnhow", "HOW IT WORKS", `<div class="g-foot"><b>Run-up:</b> from 2 weeks before the report, names in the top 100 by options open interest join the 0DTE 40 map (gamma nodes, confluence, IV). An entry needs confluence GOOD or better on the side it leans, a gamma node in reach, liquid options, and the option must still pay 1.5× at the node: as IV ramps into the report the same move pays less, so entries stop once it doesn't ("IV ate the R:R"). Run-up trades are out by 3:45 PM on the last session before the report. The contract is the last expiry that ends before the report when there is one (no event premium in it).<br><b>⚠ Danger zone:</b> the last 2 sessions before the report through 10:00 AM on the first session after it. No new entries: IV is at its most expensive, then the report crushes it. The desk's other plays avoid it too.<br><b>Post-earnings:</b> from 10:00 AM on the reaction session (IV crushed, opening range set), scored the same way.<br><b>Liquidity:</b> buy/sell gap at the money (🟢 under 5%, 🟡 under 10%), open interest at the 3 strikes nearest price (🟢 2,000+, 🟡 500+), and today's volume. 🔴 thin never alerts.<br><b>Alerts</b> (Discord + phone): a run-up GO (once a day per name), the danger zone starting, the run-up exit at 3:30 PM, a post-earnings GO. Graded to the node, the 0.5 ATR stop, or the exit, in R.</div>`);
     }
     function renderRipClaude() {
       const C = liveData?.claude, head = `<div class="section-head">🤖 CLAUDE DESK<span class="sub">the top 3 that pass every gate</span></div>`;
@@ -5345,7 +5356,7 @@
       return head + bar + main + ripMore("clold", `EARLIER TODAY · ${B.filter(x => x !== full && x !== b && x.kind !== "same").length}`, older)
         + ripMore("clscore", `📊 SCORECARD · desk ${C.score?.stats?.desk?.hit != null ? C.score.stats.desk.hit + "% hit" : "building"} vs plain ${C.score?.stats?.base?.hit != null ? C.score.stats.base.hit + "%" : "—"}`, cdScore(C))
         + ripMore("clsetup", "💬 ASK CLAUDE: SET UP", cdSetup())
-        + ripMore("clrules", "HOW IT PICKS", `<div class="g-foot">The bot scores every live play the same way as the TOP 10 and keeps only the ones that pass every gate: LONG ▲ / SHORT ▼ (triggered), level GOOD or better, IV not RICH, the target is a gamma node, options liquid (top 25 by open interest), the strategy's scorecard is not CUT, and no earnings report lands while the play is held (📅 ER tag). Claude picks up to 3 of those and writes the words; every number comes from the desk. Briefs at 9:40 and every hour at :30 until 3:30. A brief is pushed only when the top 3 changes; a pick hitting its node or stop, or changing status, is pushed right away (12 pushes a day at most). Ask now: 4 a day.</div>`);
+        + ripMore("clrules", "HOW IT PICKS", `<div class="g-foot">The bot scores every live play the same way as the TOP 10 and keeps only the ones that pass every gate: LONG ▲ / SHORT ▼ (triggered), level GOOD or better, IV not RICH, the target is a gamma node, options liquid (top 25 by open interest), the strategy's scorecard is not CUT, and the play is not in (or held into) an earnings danger zone (⚠ ER tag). Claude picks up to 3 of those and writes the words; every number comes from the desk. Briefs at 9:40 and every hour at :30 until 3:30. A brief is pushed only when the top 3 changes; a pick hitting its node or stop, or changing status, is pushed right away (12 pushes a day at most). Ask now: 4 a day.</div>`);
     }
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
     function renderRipster() {
