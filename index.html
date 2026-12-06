@@ -677,7 +677,6 @@
     .gx-sw button { font-size: 13px !important; padding: 8px 4px !important; white-space: nowrap; } .gx-sw button.on small { color: inherit; }
     .gx-sw button.sw.on { background: #2a1f05; border-color: #facc15; color: #facc15; } .gx-sw button.bd.on { background: #2a1405; border-color: #fb923c; color: #fb923c; } .gx-sw button.zd.on { background: #042430; border-color: #22d3ee; color: #22d3ee; }
     .gx-why { font-size: 12px; line-height: 1.45; padding: 3px 12px 7px; color: #cbd5e1; border-bottom: 1px solid #111827; } .gx-why b { color: #fff; }
-    .gx-more { display: inline; } .gx-more summary { display: inline; color: #facc15; cursor: pointer; list-style: none; } .gx-more summary::after { content: " ▸"; } .gx-more[open] summary::after { content: " ▾"; } .gx-more[open] { display: block; color: #94a3b8; }
     .sw-card { margin: 8px 10px; border: 1px solid #3f3410; border-radius: 10px; background: #0d0b04; padding: 9px 10px; }
     .sw-card .ct { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; color: #facc15; }
     .sw-card .why2 { font-size: 9px; color: #94a3b8; margin-top: 3px; line-height: 1.35; }
@@ -687,9 +686,9 @@
     .sw-mk u { display: block; width: 11px; height: 11px; border-radius: 50%; margin: 7px auto 3px; text-decoration: none; }
     .sw-kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 4px; }
     .sw-kv div { background: #141006; border-radius: 6px; padding: 4px; font-size: 8.5px; color: #94a3b8; text-align: center; } .sw-kv b { display: block; font-size: 12px; color: #fff; }
-    .sw-nx { display: grid; grid-template-columns: 22px 56px 1fr 38px 34px; gap: 4px; font-size: 9.5px; padding: 4px 12px; border-bottom: 1px solid #0d1320; align-items: center; color: #cbd5e1; }
-    .sw-nx.h { color: #64748b; font-size: 8.5px; } .sw-nx b.up { color: #4ade80; } .sw-nx b.dn { color: #f87171; }
-    .gx-more { display: block; width: calc(100% - 20px); margin: 8px 10px; background: #0b1220; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; font-family: inherit; font-size: 10px; font-weight: 700; padding: 7px 0; }
+    .sw-nx { display: grid; grid-template-columns: 26px 76px 1fr 46px 36px; gap: 6px; font-size: 13px; padding: 9px 12px; border-bottom: 1px solid #0d1320; align-items: center; color: #cbd5e1; }
+    .sw-nx.h { color: #94a3b8; font-size: 11px; padding: 6px 12px; } .sw-nx b.up { color: #4ade80; } .sw-nx b.dn { color: #f87171; }
+    .gx-more { display: block; width: calc(100% - 20px); margin: 8px 10px; background: #0b1220; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; font-family: inherit; font-size: 13px; font-weight: 700; padding: 11px 0; }
     .gx-more.cy { border-color: #0e3b47; color: #22d3ee; } .gx-more.gd { border-color: #3f3410; color: #facc15; }
     .zd-chips { display: flex; gap: 4px; padding: 6px 10px 2px; flex-wrap: wrap; }
     .zd-chips button { background: #0b1220; border: 1px solid #1e293b; color: #94a3b8; border-radius: 5px; font-family: inherit; font-size: 10px; padding: 4px 9px; }
@@ -1036,7 +1035,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.04";
+    const APP_VERSION = "v4.05";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4091,7 +4090,7 @@
       const rows = (t.rows || []).filter(r => +r.k !== +tk).sort((a, b) => (b.rr ?? 0) - (a.rr ?? 0) || a.rank - b.rank).slice(0, 4);
       if (!rows.length) return "";
       const fk = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
-      return `<div class="section-head" style="font-size:11px">NEXT TARGETS · ${sym} <span class="sub">best R:R first</span></div>
+      return `<div class="section-head" style="font-size:13px">NEXT TARGETS · ${sym} <span class="sub">best R:R first</span></div>
         <div class="sw-nx h"><span>#</span><span>STRIKE</span><span>${t.ready ? `${ghostTf} GROWTH · OI` : "SIZE"}</span><span>R:R</span><span>WKS</span></div>`
         + rows.map(r => `<div class="sw-nx"><b>${r.rank}</b><b class="${r.k > spot ? "up" : "dn"}">${r.k > spot ? "▲" : "▼"} ${fk(r.k)}</b><span>${t.ready ? `${gPct(r.g)} · OI ${gPct(r.o)}` : gMoney(r.d)}</span><b style="color:${(r.rr ?? 0) >= 2 ? "#fff" : "#64748b"}">${r.rr ?? "—"}</b><span>${r.wk || 1}</span></div>`).join("");
     }
