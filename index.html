@@ -914,6 +914,11 @@
     .rp-more { margin: 6px 10px; border: 1px solid #1e293b; border-radius: 8px; background: #070b14; }
     .rp-more > .h { padding: 11px 12px; color: #facc15; font-weight: 800; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; }
     .rp-more > .b { padding: 0 2px 8px; } .rp-more .g-foot, .rp-more .rp-dfoot { font-size: 12px !important; line-height: 1.5; color: #cbd5e1; }
+    .rc-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; } .rc-tags i { font-style: normal; font-size: 11.5px; font-weight: 800; padding: 1px 7px; border-radius: 5px; border: 1px solid #334155; color: #94a3b8; }
+    .rc-tags .lq.t3 { border-color: #0e7490; color: #67e8f9; background: #042f3a; } .rc-tags .lq.t2 { border-color: #155e75; color: #a5f3fc; } .rc-tags .lq.t1 { border-color: #7f1d1d; color: #fca5a5; }
+    .rc-tags .mn { border-color: #a16207; color: #fde047; } .rc-tags .gm { border-color: #166534; color: #86efac; }
+    .zd-feed.rc-thin { opacity: .55; }
+    .rc-lane { margin: 10px 10px 2px; font-size: 13px; font-weight: 800; color: #94a3b8; } .rc-lane.l0 { color: #facc15; } .rc-lane.l1 { color: #fde047; }
     .zd-feed .t .rc-n { font-size: 12.5px; color: #cbd5e1; font-weight: 600; }
     .zd-feed .rc-det { grid-column: 1 / -1; margin-top: 6px; padding-top: 6px; border-top: 1px solid #0e3b47; font-size: 12.5px; color: #cbd5e1; line-height: 1.55; }
     .zd-feed .rc-det .dk-det, .zd-feed .rc-det .rp-det { padding: 0; background: none; border: 0; font-size: 12.5px; color: #cbd5e1; }
@@ -1055,7 +1060,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.17";
+    const APP_VERSION = "v4.18";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4576,6 +4581,18 @@
     // γ target that pays 2:1 = 2 · −γ (moves run) · 🧭 CONFLUENCE with it · options flow with it · the play's own trigger = 1 each.
     // Against (✗): +γ (dealers pin), 🧭 or flow the other way. ⭐ = 5/6 with nothing against, ⭐⭐ = 6/6.
     const ripCf = sym => (liveData?.confluence?.rows || []).find(x => x.sym === (isSpx(sym) ? "SPY" : sym));
+    // liquidity: open interest across the ticker's listed expiries on the 0DTE 40 map, ranked against every ticker there
+    let ripLiqAt = 0, ripLiqMap = {};
+    function ripLiq(sym) {
+      const z = liveData?.zero40;
+      if (z && ripLiqAt !== z.updated_at) {
+        const tot = Object.entries(z.blocks || {}).filter(([k]) => !isSpx(k) && k !== "VIX").map(([k, tb]) => [k, z40Exps(tb).reduce((t, e) => t + (e.oi || []).reduce((a, c) => a + (c || 0), 0), 0)]).sort((a, c) => c[1] - a[1]);
+        ripLiqMap = Object.fromEntries(tot.map(([k, v], i) => [k, { rank: i + 1, oi: v, tier: i < 10 ? 3 : i < 25 ? 2 : 1 }])); ripLiqAt = z.updated_at;
+      }
+      return ripLiqMap[isSpx(sym) ? "SPY" : sym] || { rank: null, oi: 0, tier: 0 };
+    }
+    const ripMine = sym => lsGet().some(l => l.t.includes(sym));
+    const LIQ_TXT = ["💧 no options data", "💧 thin options", "💧💧 liquid", "💧💧💧 deep options"];
     function ripQ(sym, side, o = {}) {
       const sg = side === "LONG" ? 1 : side === "SHORT" ? -1 : 0, cf = ripCf(sym), b = z40Exps(liveData?.zero40?.blocks?.[sym])[0];
       const why = [], ag = [];
@@ -4596,16 +4613,36 @@
       const fw = o.fw ?? (cf?.votes?.FLOW?.dir ? cf.votes.FLOW.dir * sg : 0);
       why.push(["flow with it", fw > 0, 1]); if (fw < 0) ag.push("flow against");
       why.push([o.own ? o.own[0] : "trigger", !!(o.own && o.own[1]), 1]);
+      let L = ripLiq(sym); if (!L.tier && o.liq) L = o.liq; const mine = ripMine(sym), V = window.RIP_VAR || "C";
+      if (V === "B") {  // liquidity 2 (deep) / 1 (liquid), thin = against; your list = 1 → out of 9
+        why.unshift([`${LIQ_TXT[L.tier]}${L.rank ? ` #${L.rank}` : ""}`, L.tier >= 2, L.tier === 3 ? 2 : 1]);
+        if (L.tier === 2) why[0][2] = 1; else if (L.tier < 2) why[0][2] = 2;
+        why.splice(1, 0, ["★ your list", mine, 1]);
+        if (L.tier === 1) ag.push("thin options");
+        const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0);
+        return { pts, of: 9, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 7 ? (pts >= 8 && gOk && L.tier === 3 ? 2 : 1) : 0 };
+      }
       const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0);
-      return { pts, why, ag, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0 };
+      if (L.tier === 1) ag.push("thin options");
+      return { pts, of: 6, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0 };
     }
-    const qChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/6</span>`;
+    const qChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/${q.of || 6}</span>`;
+    const qTags = q => (window.RIP_VAR || "C") === "B" || !q.L ? "" : `<div class="rc-tags"><i class="lq t${q.L.tier}">${LIQ_TXT[q.L.tier]}${q.L.rank ? ` · #${q.L.rank} by OI` : ""}</i>${q.mine ? `<i class="mn">★ your list</i>` : ""}${q.gam ? `<i class="gm">γ 2:1+</i>` : ""}</div>`;
     const qWhy = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
-    const qSort = (a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length);
+    const qSort = (a, c) => (window.RIP_VAR || "C") === "A"
+      ? (c.q.L.tier - a.q.L.tier) || (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || ((c.q.mine ? 1 : 0) - (a.q.mine ? 1 : 0)) || (a.q.ag.length - c.q.ag.length)
+      : (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.q.L.tier - a.q.L.tier);
+    // C: priority lanes — liquid + γ target 2:1 first, then your list, then the rest
+    const ripLane = q => (q.L.tier >= 2 && q.gam) ? 0 : q.mine ? 1 : 2;
+    const RIP_LANES = ["🎯 TOP PRIORITY · liquid options + γ target 2:1", "★ YOUR LIST", "OTHERS"];
+    function ripLanes(items, render) {
+      if ((window.RIP_VAR || "C") !== "C") return items.map(render).join("");
+      return [0, 1, 2].map(l => { const xs = items.filter(x => ripLane(x.q) === l); return xs.length ? `<div class="rc-lane l${l}">${RIP_LANES[l]} (${xs.length})</div>` + xs.map(render).join("") : ""; }).join("");
+    }
     function ripCard({ q, sym, side, name, sub, big, bigLab, click, on, det }) {
       const sd = side === "LONG" ? `<span class="c">LONG ▲</span>` : side === "SHORT" ? `<span class="p">SHORT ▼</span>` : side ? `<span class="far">${side}</span>` : "";
-      return `<div class="zd-feed ${on ? "on" : ""}" onclick="${click || ""}"><div><div class="t">${q ? qChip(q) : ""}${sym} ${sd}${name ? ` <span class="rc-n">${name}</span>` : ""}</div><div class="s">${sub || ""}</div></div>
-        <div class="g">${big ?? "—"}<small style="display:block;font-size:11px;color:#94a3b8">${bigLab || ""}</small></div>${q ? qWhy(q) : ""}${det ? `<div class="rc-det">${det}</div>` : ""}</div>`;
+      return `<div class="zd-feed ${on ? "on" : ""}${q && q.L?.tier === 1 && (window.RIP_VAR || "C") === "A" ? " rc-thin" : ""}" onclick="${click || ""}"><div><div class="t">${q ? qChip(q) : ""}${sym} ${sd}${name ? ` <span class="rc-n">${name}</span>` : ""}</div><div class="s">${sub || ""}</div></div>
+        <div class="g">${big ?? "—"}<small style="display:block;font-size:11px;color:#94a3b8">${bigLab || ""}</small></div>${q ? qTags(q) + qWhy(q) : ""}${det ? `<div class="rc-det">${det}</div>` : ""}</div>`;
     }
     const ripFold = new Set();
     function ripMore(key, label, html) {
@@ -4691,7 +4728,7 @@
           <div class="ln"><span class="rp-mu">·</span><span><b>Trigger</b> <s>after 9:40 the opening range breaks + 10m 5/12 agrees · stop past the day's high/low · none after 11:30 · half off at T1, stop to entry</s></span><u class="rp-mu">ALL</u></div></div>`;
       return head + old + chips + (sel && sel.play !== "SKIP" ? ripHero(sel) : "")
         + `<div class="section-head" style="font-size:13px">GAP PLAYS · BEST SCORE FIRST</div>`
-        + (live.map(r => ripRow(r, r === sel)).join("") || `<div class="empty-msg">No gap ≥ 0.3 ATR today.</div>`)
+        + (ripLanes(live, r => ripRow(r, r === sel)) || `<div class="empty-msg">No gap ≥ 0.3 ATR today.</div>`)
         + ripMore("gskip", `SKIPPED (${skip.length})`, skip.map(r => `<div class="g-foot"><b>${r.sym}</b> ${r.gap_pct > 0 ? "+" : ""}${r.gap_pct ?? "—"}% · ${esc(r.why || "no play")}</div>`).join(""))
         + ripMore("grules", "HOW THE PLAY IS PICKED", rules) + ripMore("gscore", "SCORECARD", `<div class="g-foot">${foot}</div>`);
     }
@@ -4745,7 +4782,7 @@
       const sc = D.score || {}, pc = x => x == null ? "—" : `${x}%`;
       const foot = k => { const s = sc[k]; return s && s.n ? `<div class="rp-dfoot">Graded: ${s.hit}% hit +1 ATR before −0.5 (n ${s.n}, avg ${ripR(s.avg_r)}) vs ${pc(s.base?.hit)} for the whole board (n ${s.base?.n || 0})</div>` : `<div class="rp-dfoot">Graded after each close: +1 ATR before −0.5 ATR, vs the whole board entered at 9:45.</div>`; };
       const sec = k => `<div class="section-head" style="font-size:13px">${RIPD_HEAD[k][0]}</div>`
-        + ((b[k] || []).map((r, i) => ripdRow(k, r, i)).join("") || `<div class="empty-msg" style="padding:8px 10px">${k === "day1" ? "No 1+ ATR movers yet (checked from 9:40)." : k === "day2" ? `No day 1 names on ${(D.d1 || "").slice(5)}.` : "No day 3 setups today."}</div>`);
+        + (ripLanes(b[k] || [], r => ripdRow(k, r, 0)) || `<div class="empty-msg" style="padding:8px 10px">${k === "day1" ? "No 1+ ATR movers yet (checked from 9:40)." : k === "day2" ? `No day 1 names on ${(D.d1 || "").slice(5)}.` : "No day 3 setups today."}</div>`);
       return head + old + aw + sec("day1") + sec("day2") + sec("day3")
         + ripMore("dscore", "SCORECARD", ["day1", "day2", "day3"].map(k => `<div class="g-foot"><b>${RIPD_HEAD[k][0]}</b></div>${foot(k)}`).join(""))
         + ripMore("drules", "RULES", `<div class="g-foot">Day 1 = close-to-close move of 1.5+ ATR on 1.5×+ the 20-day volume (price $10+, 2M+ shares a day). Day 1 live = the 0DTE 40 names already 1+ ATR from yesterday's close. Clouds = 10m 5/12 and 34/50. Every board name is entered at 9:45 as the baseline; a trade opens at the first actionable state; both graded +1 ATR target / −0.5 ATR stop. Tap a row for its detail.</div>`);
@@ -4828,7 +4865,7 @@
       const tab = st.all ? `<div class="rs-tab"><span></span><b>n</b><b>T1 hit</b><b>stopped</b><b>avg R</b>${["A+", "A", "B", "C", "all"].filter(g => st[g]).map(g => `<b>${g === "all" ? "ALL" : g}</b><span>${st[g].n}</span><span>${pc(st[g].hit)}</span><span>${pc(st[g].stop)}</span><span>${ripR(st[g].avg_r)}</span>`).join("")}</div>`
         + (st.checks ? `<div class="rp-dfoot">Each check, avg R when it said yes vs no: ${Object.entries(st.checks).map(([k, c]) => `${SC_LAB[k]} ${ripR(c.y)} vs ${ripR(c.n)}`).join(" · ")}</div>` : "")
         : `<div class="rp-dfoot">Graded after each close: every grade's plan (entry, cloud stop, node T1) is followed on the day's prices, so you see whether A+ really beats B.</div>`;
-      return head + old + hero + `<div class="section-head" style="font-size:13px">ALL GRADES · BEST SCORE FIRST</div>` + graded.map(row).join("")
+      return head + old + hero + `<div class="section-head" style="font-size:13px">ALL GRADES · BEST SCORE FIRST</div>` + ripLanes(graded, row)
         + ripMore("snodir", `NO DIRECTION (${nodir.length})`, nodir.length ? `<div class="g-foot">${nodir.map(r => r.sym).join(" · ")}: 10m 5/12 inside its cloud</div>` : "")
         + ripMore("sscore", "SCORECARD", tab) + ripMore("srules", "RULES", `<div class="g-foot">Direction = the 10m 5/12 cloud. Checks: 10m 34/50, 1h and daily 5/12 clouds with it; VIX on your side (read upside down); under 75% of the ATR used; a strong GEX node ahead inside the room with R:R ≥ 1; today's net options premium with it ($1M+); dealers short gamma (−γ, moves run). A+ = 8+ with both 10m clouds and the node, nothing against on 1h/daily; A = 7+ with both 10m clouds; B = 5+; C = the rest. Stop = the cloud edge; T1 = the node. SPY grades from SPY's own map.</div>`);
     }
@@ -4882,8 +4919,8 @@
         const cfFirst = xs => dkSide === "NEWS" ? [...xs].sort((a, b) => (b.conf?.pass ? 1 : 0) - (a.conf?.pass ? 1 : 0) || (b.conf ? cfPts(b.conf) : 0) - (a.conf ? cfPts(a.conf) : 0)) : xs;
         const sc = xs => xs.map(r => ({ ...r, q: dkQ(r) })).sort(qSort);
         const go = sc(rows.filter(r => r.state === "GO" && keep(r))), wt = sc(rows.filter(r => r.state !== "GO" && keep(r)));
-        body = `<div class="section-head" style="font-size:13px">GO NOW (${go.length}) · BEST SCORE FIRST</div>` + (go.map(row).join("") || `<div class="empty-msg">No GO right now in this filter.</div>`)
-          + ripMore("dkwait", `WATCH / WAIT (${wt.length})`, wt.map(row).join(""));
+        body = `<div class="section-head" style="font-size:13px">GO NOW (${go.length}) · BEST SCORE FIRST</div>` + (ripLanes(go, row) || `<div class="empty-msg">No GO right now in this filter.</div>`)
+          + ripMore("dkwait", `WATCH / WAIT (${wt.length})`, ripLanes(wt, row));
       }
       const st = D.stats || {}, pc = x => x == null ? "—" : `${x}%`;
       const tab = st.all ? `<div class="rs-tab dk-tab"><span></span><b>n</b><b>magnet</b><b>random</b><b>avg R</b>${DK_KINDS.filter(([k]) => k !== "ALL" && st[k]).map(([k, l]) => `<b>${l}</b><span>${st[k].n}</span><span>${pc(st[k].hit)}</span><span>${pc(st[k].b_hit)}</span><span>${ripR(st[k].avg_r)}</span>`).join("")}<b>ALL</b><span>${st.all.n}</span><span>${pc(st.all.hit)}</span><span>${pc(st.all.b_hit)}</span><span>${ripR(st.all.avg_r)}</span></div>`
@@ -4959,16 +4996,16 @@
             <span class="nw-b ${s === "LONG" ? "up" : s === "SHORT" ? "dn" : "wt"}">${s === "LONG" ? "LONG ▲" : s === "SHORT" ? "SHORT ▼" : "WAIT"}</span></div>
           <div class="nw-hl">${esc(r.items?.[0]?.t || "")}</div>
           <div class="nw-plan"><i class="nw-src ${p.src === "claude" ? "c" : ""}">${p.src === "claude" ? "🤖 CLAUDE" : "RULE"}</i>${esc(p.line || "No levels yet: bars load a few names a minute.")}</div>
-          <div class="nw-lv"><span class="nw-lh">S</span>${(r.pv?.s || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-lh">R</span>${(r.pv?.r || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-liq">opts #${q.rank ?? "—"}</span></div>${qWhy(qq)}${dkLine}${det}</div>`;
+          <div class="nw-lv"><span class="nw-lh">S</span>${(r.pv?.s || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-lh">R</span>${(r.pv?.r || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-liq">opts #${q.rank ?? "—"}</span></div>${qTags(qq)}${qWhy(qq)}${dkLine}${det}</div>`;
       };
-      rows.forEach(r => { const p = r.plan || {}, sd = side(r); r.q = ripQ(r.sym, sd, { entry: r.lv?.ref, stop: p.key, tgt: p.target, own: [sd === "WAIT" ? "plan: wait" : `plan ${sd === "LONG" ? "▲" : "▼"}`, sd !== "WAIT"] }); });
+      rows.forEach(r => { const p = r.plan || {}, sd = side(r); r.q = ripQ(r.sym, sd, { entry: r.lv?.ref, stop: p.key, tgt: p.target, liq: { tier: 2, rank: null, oi: 0 }, own: [sd === "WAIT" ? "plan: wait" : `plan ${sd === "LONG" ? "▲" : "▼"}`, sd !== "WAIT"] }); });
       const list = rows.filter(r => nwFil === "ALL" || side(r) === nwFil).sort(qSort);
       const S = N.stats || {}, pc = x => x == null ? "—" : `${x}%`;
       const sr = (l, c) => c?.n ? `<b>${l}</b><span>${c.n}</span><span>${pc(c.hit)}</span><span>${pc(c.base)}</span>` : "";
       const tab = (S.claude || S.rule) ? `<div class="rs-tab nw-tab"><span></span><b>n</b><b>target</b><b>other way</b>${sr("🤖 Claude", S.claude)}${sr("Rule", S.rule)}${sr("Long", S.bull)}${sr("Short", S.bear)}</div>`
         + (S.gap?.news?.n ? `<div class="rp-dfoot">Gap plays with news hit T1 ${pc(S.gap.news.t1)} (n ${S.gap.news.n}) vs ${pc(S.gap.none?.t1)} without (n ${S.gap.none?.n ?? 0}).</div>` : "")
         : `<div class="rp-dfoot">Scorecard starts after the first graded morning: each plan's target vs the same distance the other way, Claude and rule plans side by side.</div>`;
-      return head + old + st + fil + (list.map(card).join("") || `<div class="empty-msg">${rows.length ? "Nothing in this filter." : "No catalysts on liquid names yet. Earnings, guidance, up/downgrades, offerings, deals and FDA news show up here."}</div>`) + ripMore("nwscore", "SCORECARD", tab)
+      return head + old + st + fil + (ripLanes(list, card) || `<div class="empty-msg">${rows.length ? "Nothing in this filter." : "No catalysts on liquid names yet. Earnings, guidance, up/downgrades, offerings, deals and FDA news show up here."}</div>`) + ripMore("nwscore", "SCORECARD", tab)
         + ripMore("nwrules", "RULES", `<div class="g-foot">Only names with liquid options: ≥100k contracts open and ≥$1B open interest. News = Massive's feed since yesterday's 3:30 PM (Zacks earnings headlines, press releases, Motley Fool), the headline's own ticker only; recaps, law-firm alerts and "is it a buy" pieces dropped. No Benzinga on our plan, so analyst calls and guidance can be missed or late. Levels: yesterday's high/low/close, premarket high/low (bars are 15 min delayed), the 1h 34/50 cloud, round numbers, call/put wall and γ flip. Gold levels = the plan's trigger and target. Claude must use these levels; if it names any other price the rule plan stands. Tap a card for headlines and the full read. At the bell up to 8 of these names join the 🖥️ DESK (📰 NEWS filter there), and every desk setup is marked with or against the plan. ⭐ CONFLUENCE = 5 of 6 points with the setup and nothing against; ⭐⭐ = 6 of 6. Points: news plan 1, desk GO 1, gamma node 2, today's call vs put premium 1, 1h 34/50 cloud 1. The gamma node only counts when a strong node sits within about 1 ATR on the trade's side and pays at least 2:1 against the stop, with more gamma ahead than behind; more gamma behind counts against. Added names only reach Discord with ⭐.</div>`);
     }
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
