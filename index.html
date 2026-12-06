@@ -726,6 +726,15 @@
     .tk-ct small { display: block; font-size: 9.5px; } .tk-ct b { display: block; font-size: 13px; } .tk-ct b.c { color: #4ade80; } .tk-ct b.p { color: #f87171; }
     .tk-ct span { display: block; font-size: 14px; font-weight: 800; color: #e2e8f0; } .tk-ct i { display: block; font-style: normal; font-size: 9px; color: #64748b; }
     .tk-ct > div.best { border-color: #facc15; }
+    .cl-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #94a3b8; margin: 4px 0 8px; } .cl-bar span { flex: 1; }
+    .cl-ask { background: #7c3aed; color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; font: 800 11.5px system-ui, sans-serif; }
+    .cl-ask:disabled { background: #334155; color: #94a3b8; } .cl-bar small { font-size: 10.5px; }
+    .cl-msg { font-size: 11.5px; color: #cbd5e1; margin: -4px 0 8px; } .cl-msg.rd { color: #f87171; }
+    .cl-card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
+    .cl-tape { font-size: 12.5px; color: #cbd5e1; margin-bottom: 6px; line-height: 1.45; } .cl-same { font-size: 11px; color: #64748b; margin-bottom: 6px; }
+    .cl-ch, .cl-sk, .cl-by { font-size: 11.5px; color: #94a3b8; margin-top: 7px; line-height: 1.45; } .cl-ch b { color: #cbd5e1; } .cl-by { font-size: 10.5px; color: #64748b; }
+    .cl-det { font: 12px system-ui, sans-serif; color: #cbd5e1; line-height: 1.5; margin-top: 6px; }
+    .cl-old { font-size: 12px; color: #94a3b8; padding: 4px 0; border-bottom: 1px solid #1e293b; } .cl-old b { color: #cbd5e1; }
     .ivt { font: 800 9.5px system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
     .ivt.CHEAP { background: #0e7490; color: #cffafe; } .ivt.RICH { background: #7f1d1d; color: #fecaca; }
     .tk-iv { margin-top: 8px; border-top: 1px solid #1e293b; padding-top: 6px; font-size: 11px; }
@@ -1103,7 +1112,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.28";
+    const APP_VERSION = "v4.29";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1503,6 +1512,7 @@
     }
 
     function setTab(tab) {
+      if (tab === "claude") { ripSub = "claude"; savePref("gexvex_rip_sub", "claude"); tab = "ripster"; }  // v4.29: a 🤖 push opens the CLAUDE desk
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
       if (tab === "weekly" || tab === "7dte") {  // v3.79: HEATMAP and SCANNERS are TERMINAL panes
         const k = "map"; if (tab === "weekly") { heatMode = "all"; savePref("gexvex_heat_mode", "all"); }
@@ -4621,8 +4631,8 @@
     // Bot: ripster.py (gap vs yesterday's close in ATR, the 0DTE king picks FADE / FILL / GO, opening-range + 10m 5/12
     // trigger, stop past the day's extreme, followed to T1/T2, graded after the close). SPY's king comes from the SPX
     // map scaled to SPY prices; SPX itself never shows here.
-    const RIP_SUBS = [["desk", "🖥️ DESK"], ["news", "📰 NEWS"], ["score", "☁️ SCORE"], ["days", "📅 1·2·3 DAY"], ["gaps", "↕️ GAPS"], ["smart", "🐋 SMART $"], ["sectors", "🔥 SECTORS"]];
-    const RIP_LIVE = ["desk", "news", "score", "gaps", "days"];
+    const RIP_SUBS = [["claude", "🤖 CLAUDE"], ["desk", "🖥️ DESK"], ["news", "📰 NEWS"], ["score", "☁️ SCORE"], ["days", "📅 1·2·3 DAY"], ["gaps", "↕️ GAPS"], ["smart", "🐋 SMART $"], ["sectors", "🔥 SECTORS"]];
+    const RIP_LIVE = ["claude", "desk", "news", "score", "gaps", "days"];
     let ripSub = pref("gexvex_rip_sub", "desk");
     if (!RIP_LIVE.includes(ripSub)) ripSub = "desk";
     let dkKind = pref("gexvex_dk_kind", "ALL"), dkSide = pref("gexvex_dk_side", "ALL"), dkView = pref("gexvex_dk_view", "board");
@@ -5212,10 +5222,51 @@
       return head + old + st + fil + ((trades.length || waitF.length ? body : "") || `<div class="empty-msg">${rows.length ? "Nothing in this filter." : "No catalysts on liquid names yet. Earnings, guidance, up/downgrades, offerings, deals and FDA news show up here."}</div>`) + ripMore("nwscore", "SCORECARD", tab)
         + ripMore("nwrules", "RULES", `<div class="g-foot">Only names with liquid options: ≥100k contracts open and ≥$1B open interest. News = Massive's feed since yesterday's 3:30 PM (Zacks earnings headlines, press releases, Motley Fool), the headline's own ticker only; recaps, law-firm alerts and "is it a buy" pieces dropped. No Benzinga on our plan, so analyst calls and guidance can be missed or late. Levels: yesterday's high/low/close, premarket high/low (bars are 15 min delayed), the 1h 34/50 cloud, round numbers, call/put wall and γ flip. Gold levels = the plan's trigger and target. Claude must use these levels; if it names any other price the rule plan stands. Tap a card for headlines and the full read. At the bell up to 8 of these names join the 🖥️ DESK (📰 NEWS filter there), and every desk setup is marked with or against the plan. ⭐ CONFLUENCE = 5 of 6 points with the setup and nothing against; ⭐⭐ = 6 of 6. Points: news plan 1, desk GO 1, gamma node 2, today's call vs put premium 1, 1h 34/50 cloud 1. The gamma node only counts when a strong node sits within about 1 ATR on the trade's side and pays at least 2:1 against the stop, with more gamma ahead than behind; more gamma behind counts against. Added names only reach Discord with ⭐.</div>`);
     }
+    // ---------- 🤖 CLAUDE DESK (v4.29): the bot's briefs (brief.py). The bot ranks the plays like the TOP 10 and keeps the
+    // ones that pass every gate (GO, GOOD+, IV not rich, node target, liquid, strategy not CUT); Claude picks up to 3 and
+    // writes the words. Rows here are the same live C rows (tap for the ticket), so the level and target are live.
+    let cdMsg = "";
+    const cdOpen = new Set();
+    async function clAskNow() {
+      cdMsg = "Asking…"; renderView();
+      try { await pushApi("/api/claude/ask", {}); cdMsg = "Asked. The brief shows here in a minute or two."; }
+      catch (e) { cdMsg = `Couldn't ask: ${e.message}`; }
+      renderView();
+    }
+    const clHm = t => { const [h, m] = String(t || "").split(":").map(Number); return isNaN(h) ? t || "" : `${h > 12 ? h - 12 : h}:${String(m).padStart(2, "0")}`; };
+    function clRows(b, key) {
+      return (b.top || []).map((t, i) => {
+        const k = `${key}:${t.sym}${t.side}`, on = cdOpen.has(k);
+        const q = ripQ(t.sym, t.side, { own: ["Claude pick", t.status === "GO"] });
+        const det = `<div class="cl-det"><div>🤖 ${t.why || ""}</div>${t.contract ? `<div>📄 At ${clHm(b.hm)}: ${t.contract}</div>` : ""}${t.half != null ? `<div>Half off at ${ripPx(t.half)} (1× ATR)</div>` : ""}</div>`;
+        return ripCard({ q, sym: t.sym, side: t.side, st: t.status, name: `${i + 1} · ${t.why || ""}`, on, det,
+          click: `cdOpen.has('${k}')?cdOpen.delete('${k}'):cdOpen.add('${k}');renderView()` });
+      }).join("");
+    }
+    function renderRipClaude() {
+      const C = liveData?.claude, head = `<div class="section-head">🤖 CLAUDE DESK<span class="sub">the top 3 that pass every gate</span></div>`;
+      if (!C) return head + `<div class="empty-msg">Starts in market hours: a brief at 9:40, then every hour at :30 until 3:30. Your phone gets one only when the top 3 changes, plus right away when a pick hits its node or stop.</div>`;
+      const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+      const B = C.date === todayEt ? C.briefs || [] : [], b = B[0], full = B.find(x => x.kind !== "same");
+      const can = !!(srvUrl() && srvKey()) && C.asks_left > 0;
+      const bar = `<div class="cl-bar"><span>${b ? `${clHm(b.hm)} brief` : "No brief yet today"}${C.next ? ` · next ${clHm(C.next)}` : ""}</span>`
+        + `<button class="cl-ask" ${can ? "" : "disabled"} onclick="clAskNow()">↻ ask now</button><small>${C.asks_left ?? 0} left today</small></div>`
+        + (cdMsg ? `<div class="cl-msg">${cdMsg}</div>` : "") + (C.note ? `<div class="cl-msg rd">${C.note}</div>` : "");
+      if (!full) return head + bar + `<div class="empty-msg">${C.date === todayEt ? "Waiting for the first brief (9:40)." : "No brief yet today. The first one comes at 9:40."}</div>`;
+      const sameNote = b !== full ? `<div class="cl-same">${clHm(b.hm)}: no change since ${clHm(full.hm)}</div>` : "";
+      const main = `<div class="cl-card"><div class="cl-tape"><b>Market:</b> ${full.tape || ""}</div>${sameNote}`
+        + (full.top?.length ? clRows(full, "now") : `<div class="empty-msg" style="padding:8px">Nothing passes every gate right now.</div>`)
+        + (full.changed && full.changed !== "no change" ? `<div class="cl-ch"><b>Changed:</b> ${full.changed}</div>` : "")
+        + (full.skipped?.length ? `<div class="cl-sk">Skipped: ${full.skipped.map(x => `${x.sym} (${x.why})`).join(", ")}</div>` : "")
+        + `<div class="cl-by">${full.by === "claude" ? `Written by Claude (${(C.ai?.model || "").replace("claude-", "")}) on the desk's numbers` : "Written by rule (no Claude call)"} · ${C.ai?.calls ?? 0}/${C.ai?.max ?? "—"} calls today</div></div>`;
+      const older = B.filter(x => x !== full && x !== b && x.kind !== "same").map(x => `<div class="cl-old"><b>${clHm(x.hm)}</b>${x.kind === "ask" ? " (asked)" : ""} · ${(x.top || []).map(t => `${t.sym} ${t.status === "GO" ? (t.side === "LONG" ? "▲" : "▼") : "WAIT"}`).join(" · ") || "nothing passed"}</div>`).join("");
+      return head + bar + main + ripMore("clold", `EARLIER TODAY · ${B.filter(x => x !== full && x !== b && x.kind !== "same").length}`, older)
+        + ripMore("clrules", "HOW IT PICKS", `<div class="g-foot">The bot scores every live play the same way as the TOP 10 and keeps only the ones that pass every gate: LONG ▲ / SHORT ▼ (triggered), level GOOD or better, IV not RICH, the target is a gamma node, options liquid (top 25 by open interest), and the strategy's scorecard is not CUT. Claude picks up to 3 of those and writes the words; every number comes from the desk. Briefs at 9:40 and every hour at :30 until 3:30. A brief is pushed only when the top 3 changes; a pick hitting its node or stop, or changing status, is pushed right away (12 pushes a day at most). Ask now: 4 a day.</div>`);
+    }
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
     function renderRipster() {
       const subs = `<div class="rsub">${RIP_SUBS.map(([k, l]) => `<button class="${k === ripSub ? "on" : ""}${RIP_LIVE.includes(k) ? "" : " soon"}" onclick="setRip('sub','${k}')">${l}${RIP_LIVE.includes(k) ? "" : "<small>soon</small>"}</button>`).join("")}</div>`;
-      return subs + (ripSub === "desk" ? renderRipDesk() : ripSub === "news" ? renderRipNews() : ripSub === "days" ? renderRipDays() : ripSub === "score" ? renderRipScore() : renderRipGaps());
+      return subs + (ripSub === "claude" ? renderRipClaude() : ripSub === "desk" ? renderRipDesk() : ripSub === "news" ? renderRipNews() : ripSub === "days" ? renderRipDays() : ripSub === "score" ? renderRipScore() : renderRipGaps());
     }
 
     // ---------- 📦 DARVAS tab (v3.72): 4h / daily Darvas boxes read against the gamma map ----------
