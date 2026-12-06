@@ -923,6 +923,8 @@
     .matrix-table td, .matrix-table th { font-size: 12.5px; }
     .tm-h { margin: 12px 10px 4px; font-size: 13px; font-weight: 800; color: #94a3b8; }
     .cc-plus { color: #facc15; } .cc-w2 { color: #94a3b8 !important; } .cc-y { color: #facc15; } .cc-top { font-size: 13px; } .cc-more { font-size: 13px; }
+    .dv-s2 { color: #94a3b8 !important; } .dv-px { display: block; font-size: 12px; color: #94a3b8; margin-top: 4px; } .zd-feed .g .rp-st { font-size: 12px; }
+    .ls-meter { font-size: 12.5px !important; } .ls .t { font-size: 15px; } .ls .chips i { font-size: 13.5px; padding: 3px 8px; } .lsx { font-size: 12px !important; }
     .rc-lane { margin: 10px 10px 2px; font-size: 13px; font-weight: 800; color: #94a3b8; } .rc-lane.l0 { color: #facc15; } .rc-lane.l1 { color: #fde047; }
     .zd-feed .t .rc-n { font-size: 12.5px; color: #cbd5e1; font-weight: 600; }
     .zd-feed .rc-det { grid-column: 1 / -1; margin-top: 6px; padding-top: 6px; border-top: 1px solid #0e3b47; font-size: 12.5px; color: #cbd5e1; line-height: 1.55; }
@@ -1065,7 +1067,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.22";
+    const APP_VERSION = "v4.23";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1159,11 +1161,11 @@
       };
       const all = [...new Set(lists.flatMap(x => x.t))];
       const out = `<div class="section-head">📋 LISTS · YOUR WATCHLISTS<span class="sub">pick one in the 📋 ▾ on any tab</span></div>
-        <div class="ls-meter">${all.filter(t => TICKERS.includes(t)).length} FULL · ${all.filter(t => !TICKERS.includes(t)).length} LIGHT of 30 <span class="ls-key">FULL = maps + heatmap + GHOST · LIGHT = GHOST, TONIGHT, 0DTE 40</span>${all.some(t => tier(t) === "n") ? ` · <b>${all.filter(t => tier(t) === "n").length} new</b>` : ""} · ${lsSync.state === "ok" ? `☁ synced with the bot${lsSync.at ? " " + lsSync.at.toTimeString().slice(0, 5) : ""}` : lsSync.state === "saving" ? "☁ saving…" : lsSync.state.startsWith("err") ? `<b>sync failed: ${esc(lsSync.state.slice(4))}</b>` : "on this phone only (add the live server link in ⚙ to sync)"}</div>
+        <div class="ls-meter">${all.filter(t => TICKERS.includes(t)).length} FULL · ${all.filter(t => !TICKERS.includes(t)).length} LIGHT of 30 ${all.some(t => tier(t) === "n") ? ` · <b>${all.filter(t => tier(t) === "n").length} new</b>` : ""} · ${lsSync.state === "ok" ? `☁ synced with the bot${lsSync.at ? " " + lsSync.at.toTimeString().slice(0, 5) : ""}` : lsSync.state === "saving" ? "☁ saving…" : lsSync.state.startsWith("err") ? `<b>sync failed: ${esc(lsSync.state.slice(4))}</b>` : "on this phone only (add the live server link in ⚙ to sync)"}</div>
         ${lists.map(card).join("")}
         <div class="ls mac"><div class="t">🌐 MACRO · background only<span>${MACRO_TICKERS.length} · locked</span></div><div class="chips">${MACRO_TICKERS.map(t => `<i>${t}</i>`).join("")}</div><div class="lsx" style="margin-top:4px">Logged once a day at the close for market studies. Never in alerts, scans, movers or pickers.</div></div>
         <div class="ls-btns" style="margin:6px 10px"><button class="y" onclick="lsNew()">＋ NEW LIST</button></div>
-        <div class="g-foot">FULL = maps, heatmap, GHOST, TONIGHT and 0DTE 40. LIGHT = GHOST, TONIGHT and 0DTE 40 (up to 30 tickers). Gold chips are FULL, grey LIGHT, dashed new. With the live server link, lists sync to the bot and to your other devices; a new ticker's history starts the day you add it. MACRO stays background only.</div>`;
+        ${ripMore("lsi", "ⓘ FULL vs LIGHT, syncing", `FULL = maps, heatmap, GHOST, TONIGHT and 0DTE 40. LIGHT = GHOST, TONIGHT and 0DTE 40 (up to 30 tickers). Gold chips are FULL, grey LIGHT, dashed new. With the live server link, lists sync to the bot and to your other devices; a new ticker's history starts the day you add it. MACRO stays background only.`)}`;
       setTimeout(() => { const i = document.getElementById("lsQ"); if (i && lsEdit && lsQ) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0);
       return out;
     }
@@ -5158,6 +5160,16 @@
       return `<small class="dv-cf ${c.ref ? (c.v > 0 ? "ok" : c.v < 0 ? "bad" : "") : ""}" title="${c.who}">${t}</small>`;
     }
     const dvConfLine = (sym, ref) => { const c = dvConf(sym, ref); return c ? `<div class="dv-cfl">confluence ${dvConfBadge(sym, ref)} · ${c.who}</div>` : ""; };
+    function dvCards(key, rows, sel, sideOf, why, sub, st, rowFn) {
+      const it = rows.map(r => { const sd = sideOf(r) > 0 ? "LONG" : sideOf(r) < 0 ? "SHORT" : ""; return { r, sd, q: ripQ(r.sym, sd, { own: [st(r)[0], !!sd] }) }; });
+      const live = it.filter(x => x.sd && x.q.L?.tier !== 1).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length)), wait = it.filter(x => !x.sd);
+      const card = x => { const r = x.r, [t, cls] = st(r);
+        return `<div class="zd-feed ${r === sel ? "on" : ""}" onclick="setDv('sel','${r.sym}')"><div><div class="t">${qChip(x.q)}${r.sym} ${x.sd === "LONG" ? `<span class="c">LONG ▲</span>` : `<span class="p">SHORT ▼</span>`}</div>`
+          + `<div class="s">${why(r)}</div><div class="s dv-s2">${sub(r)}</div></div>`
+          + `<div class="g"><span class="rp-st ${cls}">${t}</span><small class="dv-px">${r.spot != null ? (+r.spot).toFixed(2) : ""}</small></div>${qWhy(x.q)}</div>`; };
+      return `<div class="tm-h">🎯 ACTIVE · best score first (${live.length})</div>` + (ripLanes(live, card) || `<div class="empty-msg">Nothing breaking right now.</div>`)
+        + ripMore(key + "w", `WATCH · ${wait.length} forming${wait.length ? ": " + wait.slice(0, 6).map(x => x.r.sym).join(" · ") + (wait.length > 6 ? " …" : "") : ""}`, wait.map(x => rowFn(x.r)).join(""));
+    }
     function renderMartis(D) {
       const tfLab = dvTf === "4h" ? "4H" : "DAILY";
       const head = `<div class="section-head">📐 PATTERNS<span class="sub">${tfLab} · nodes behind the thesis</span></div>`;
@@ -5189,9 +5201,10 @@
         e.beyond ? `edges with a node building past them broke ${p(e.beyond.break)} vs ${p(e.all.break)} (n ${e.beyond.n})` : "",
         br.BACKED ? `backed breaks hit the target ${p(br.BACKED.target)} vs ${p(br.all.target)} (n ${br.BACKED.n})` : "",
         br.all ? `breaks made half the move ${p(br.all.half)} (n ${br.all.n})` : ""].filter(Boolean);
-      return head + dvSubBar() + old + tfs + chart + (rows.map(row).join("") || `<div class="empty-msg">No clean patterns on ${tfLab} right now.</div>`)
-        + (none ? `<div class="g-sub"><span>${none} ticker${none > 1 ? "s" : ""} with no clean pattern</span></div>` : "")
-        + `<div class="g-foot">${parts.length ? "Scorecard: " + parts.join(" · ") + ". " : ""}Patterns from the latest swings (a 1.5 ATR zigzag), lines through 5+ touch points with every close inside: rising / falling wedge, symmetrical / ascending / descending triangle, broadening (megaphone), head & shoulders (and inverse), double top / bottom. Wedges target where they started; triangles and broadenings the opening height; H&S and doubles the depth past the neckline. REVERT = a +γ wall on the edge or a node building back inside; BREAKOUT/BREAKDOWN WATCH = a node building past the edge (or −γ on it); NECKLINE WATCH = price on the neckline with the node read; BACKTEST = broke, came back to the line and held (break · backtest · resumption). Breaks read their run to the target like a Darvas step: BACKED / CAPPED / AIR POCKET. Every edge visit and break is graded after the close.</div>`;
+      return head + dvSubBar() + old + tfs + chart + (rows.length ? dvCards("dvm", rows, sel, r => dvArrow(r[dvTf].mt.state), r => `${r[dvTf].mt.pattern}${r[dvTf].mt.touches ? ` · ${r[dvTf].mt.touches} touches` : ""}`,
+          r => { const a = r[dvTf].mt; return `${a.why || ""}${a.target ? ` · target ${a.target}` : ""}${a.verdict ? ` · ${verd(a.verdict)}` : ""}`; }, r => [r[dvTf].mt.state, MT_CLS[r[dvTf].mt.state] || "sk"], row)
+          : `<div class="empty-msg">No clean patterns on ${tfLab} right now.</div>`)
+        + ripMore("dvmi", "ⓘ How patterns work", `Patterns from the latest swings (a 1.5 ATR zigzag), lines through 5+ touch points with every close inside: rising / falling wedge, symmetrical / ascending / descending triangle, broadening (megaphone), head & shoulders (and inverse), double top / bottom. Wedges target where they started; triangles and broadenings the opening height; H&S and doubles the depth past the neckline. REVERT = a +γ wall on the edge or a node building back inside; BREAKOUT/BREAKDOWN WATCH = a node building past the edge (or −γ on it); NECKLINE WATCH = price on the neckline with the node read; BACKTEST = broke, came back to the line and held (break · backtest · resumption). Breaks read their run to the target like a Darvas step: BACKED / CAPPED / AIR POCKET. Every edge visit and break is graded after the close.`);
     }
     function renderDarvas() {
       fetchDarvas();
@@ -5223,8 +5236,10 @@
         b.wall ? `bottom wall ${p(b.wall.revert)} vs ${p(b.all.revert)} (n ${b.wall.n})` : "",
         br.beyond ? `breakouts with a node past the edge ran ½ box ${p(br.beyond.hit)} vs ${p(br.all.hit)} (n ${br.beyond.n})` : "",
         sc.proj?.BACKED ? `backed projections reached the step ${p(sc.proj.BACKED.hit)} vs ${p(sc.proj.all.hit)} of all (n ${sc.proj.BACKED.n})` : ""].filter(Boolean);
-      return head + old + loading + tfs + chart + rows.map(row).join("")
-        + `<div class="g-foot">${parts.length ? "Scorecard: " + parts.join(" · ") + ". " : ""}Boxes: a high the next 3 bars don't beat sets the top, the lowest low after it that 3 bars don't undercut sets the bottom (mirrored after a breakdown); a close through an edge starts the next box. Faint boxes = the run between boxes (a breakout leg or a V-turn). NEXT STEP (dashed) = after 2+ breaks the same way: the edge + the median step height, dotted line = measured move (edge + the box height); BACKED = a node building inside it since the open (the target), CAPPED = a +γ wall right past the edge, AIR POCKET = net −γ across it. REVERT = a +γ wall sits on the edge price is testing; WATCH = a node sits past the edge with no wall (or −γ on it); BREAKOUT/BREAKDOWN = closed through in the last 2 bars. Nodes = every listed expiry summed. 4H = 9:30–13:30 and 13:30–16:00. Every edge visit and breakout is graded after the close.</div>`;
+      return head + old + loading + tfs + chart
+        + dvCards("dvb", rows, sel, r => dvArrow(r[dvTf].state), r => r[dvTf].why || "", r => { const a = r[dvTf], o = r[other]; return `${a.bot ? `box ${a.bot}–${a.top}` : ""}${a.since ? ` · since ${a.since}` : ""}${o ? ` · ${other === "4h" ? "4H" : "daily"} ${o.state}` : ""}${dvProj(a.proj)}`; },
+          r => [r[dvTf].state, DV_CLS[r[dvTf].state] || "sk"], row)
+        + ripMore("dvbi", "ⓘ How boxes work", `Boxes: a high the next 3 bars don't beat sets the top, the lowest low after it that 3 bars don't undercut sets the bottom (mirrored after a breakdown); a close through an edge starts the next box. Faint boxes = the run between boxes (a breakout leg or a V-turn). NEXT STEP (dashed) = after 2+ breaks the same way: the edge + the median step height, dotted line = measured move (edge + the box height); BACKED = a node building inside it since the open (the target), CAPPED = a +γ wall right past the edge, AIR POCKET = net −γ across it. REVERT = a +γ wall sits on the edge price is testing; WATCH = a node sits past the edge with no wall (or −γ on it); BREAKOUT/BREAKDOWN = closed through in the last 2 bars. Nodes = every listed expiry summed. 4H = 9:30–13:30 and 13:30–16:00. Every edge visit and breakout is graded after the close.`);
     }
     // HOT MOVERS for the active list only (bottom of GHOST › 0DTE MAGNET). The market-wide scan lives on SCANNERS.
     function z40ListMovers(z) {
