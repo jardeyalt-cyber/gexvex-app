@@ -721,6 +721,10 @@
     .tk-bar .m b { display: block; margin-top: 8px; font-size: 10.5px; }
     .tk-bar .en { color: #e2e8f0; } .tk-bar .tg { color: #c084fc; } .tk-bar .st { color: #f87171; } .tk-bar .hf { color: #fbbf24; }
     .tk-l { font-size: 10.5px; color: #94a3b8; text-align: center; margin-top: 4px; } .tk-n, .tk-w, .tk-s { font-size: 11px; margin-top: 4px; } .tk-s { color: #94a3b8; }
+    .tk-ct { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .tk-ct > div { background: #111c2e; border: 1px solid #1e293b; border-radius: 8px; padding: 5px 4px; text-align: center; font-size: 10px; color: #94a3b8; }
+    .tk-ct small { display: block; font-size: 9.5px; } .tk-ct b { display: block; font-size: 13px; } .tk-ct b.c { color: #4ade80; } .tk-ct b.p { color: #f87171; }
+    .tk-ct span { display: block; font-size: 14px; font-weight: 800; color: #e2e8f0; } .tk-ct i { display: block; font-style: normal; font-size: 9px; color: #64748b; }
     .pr .zd-why { margin-top: 6px; display: block; } .pr .zd-why span { display: block; margin: 2px 0; } .pr .rc-det { margin-top: 6px; }
     .zd-feed { margin: 5px 10px; border: 1px solid #0e3b47; border-radius: 9px; padding: 7px 9px; background: #03141a; display: grid; grid-template-columns: 1fr 70px; gap: 4px; cursor: pointer; }
     .zd-feed.on { box-shadow: inset 3px 0 #22d3ee; }
@@ -1093,7 +1097,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.26";
+    const APP_VERSION = "v4.27";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4709,7 +4713,7 @@
       }
       const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0);
       if (L.tier === 1) ag.push("thin options");
-      return { pts, of: 6, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0, T, E, S, own };
+      return { pts, of: 6, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0, T, E, S, own, sym, sg };
     }
     // v4.26: confluence level = points minus one for each thing against, in words
     const LVL = ["LOW", "LOW", "LOW", "FAIR", "GOOD", "HIGH", "MAX"];
@@ -4730,6 +4734,14 @@
       return (ps.k === "DEAD" ? b("dd", ps.tag || "DONE") : ps.k === "GO" && side === "LONG" ? b("lg", "LONG ▲") : ps.k === "GO" && side === "SHORT" ? b("sh", "SHORT ▼") : b("wt", "WAIT"))
         + (ps.k === "GO" && ps.tag ? `<span class="pt">${ps.tag}</span>` : "");
     }
+    // v4.27: the at-the-money call (long) or put (short) at mid for the next 3 expiries (bot: zero40.atm_quotes)
+    function pContracts(q) {
+      const A = (liveData?.zero40?.blocks?.[isSpx(q.sym) ? "SPY" : q.sym]?.atm || []).slice(0, 3);
+      if (!q.sg || !A.length) return "";
+      const lg = q.sg > 0, d = e => `${+e.slice(5, 7)}/${+e.slice(8, 10)}`;
+      return `<div class="tk-ct">${A.map(x => { const px = lg ? x.c : x.p, iv = lg ? x.civ : x.piv;
+        return `<div><small>${d(x.e)}</small><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b><span>$${(+px).toFixed(2)}</span>${iv ? `<i>IV ${Math.round(iv * 100)}%</i>` : ""}</div>`; }).join("")}</div>`;
+    }
     // v4.26: the ticket (tap open): confluence bar, price line stop → entry → target, then the plain-English reasons
     function pTicket(q, { sub, big, bigLab, det }) {
       if (!q) return det ? `<div class="tk"><div class="rc-det">${det}</div></div>` : "";
@@ -4747,7 +4759,7 @@
       const line = [T && E != null ? `${T.px > E ? "+" : "−"}${ripPx(Math.abs(T.px - E))}${T.x != null ? ` = ${T.x}× ${T.days > 1 ? `${T.days}-day` : "day"} ATR${T.est ? " (est.)" : ""}` : ""}` : "",
         rr != null ? `${rr} to 1` : "", big != null && big !== "—" && bigLab === "now" ? `now ${big}` : ""].filter(Boolean).join(" · ");
       return `<div class="tk" onclick="event.stopPropagation()"><div class="tk-c ${L}"><span>CONFLUENCE ${L}</span><i><b style="width:${Math.round(net / 6 * 100)}%"></b></i><span>${net}/6</span></div>`
-        + bar + (line ? `<div class="tk-l">${line}</div>` : "") + (T?.note ? `<div class="tk-n">${T.note}</div>` : "")
+        + bar + (line ? `<div class="tk-l">${line}</div>` : "") + pContracts(q) + (T?.note ? `<div class="tk-n">${T.note}</div>` : "")
         + (q.ag.length ? `<div class="tk-w">⚠ ${q.ag.join(" · ")}</div>` : "") + (sub ? `<div class="tk-s">${sub}</div>` : "") + qWhy(q)
         + (det ? `<div class="rc-det">${det}</div>` : "") + `</div>`;
     }
