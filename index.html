@@ -910,6 +910,23 @@
     .dk-feed { display: grid; grid-template-columns: 44px 44px auto 1fr; gap: 6px; align-items: baseline; padding: 6px 10px; border-bottom: 1px solid #0d1320; font-size: 9px; color: #cbd5e1; }
     .dk-feed .hm { color: #64748b; } .dk-feed b { color: #fff; } .dk-feed i { font-style: normal; }
     .dk-tab { grid-template-columns: 1.6fr repeat(4, 1fr) !important; }
+    /* v4.17 RIPSTER cards: bigger text everywhere, rules/scorecards fold away */
+    .rp-more { margin: 6px 10px; border: 1px solid #1e293b; border-radius: 8px; background: #070b14; }
+    .rp-more > .h { padding: 11px 12px; color: #facc15; font-weight: 800; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; }
+    .rp-more > .b { padding: 0 2px 8px; } .rp-more .g-foot, .rp-more .rp-dfoot { font-size: 12px !important; line-height: 1.5; color: #cbd5e1; }
+    .zd-feed .t .rc-n { font-size: 12.5px; color: #cbd5e1; font-weight: 600; }
+    .zd-feed .rc-det { grid-column: 1 / -1; margin-top: 6px; padding-top: 6px; border-top: 1px solid #0e3b47; font-size: 12.5px; color: #cbd5e1; line-height: 1.55; }
+    .zd-feed .rc-det .dk-det, .zd-feed .rc-det .rp-det { padding: 0; background: none; border: 0; font-size: 12.5px; color: #cbd5e1; }
+    .rp-hero .h b { font-size: 16px !important; } .rp-hero .s { font-size: 13px !important; }
+    .rp-lad .lv { font-size: 12px !important; } .rp-plan div { font-size: 11px !important; } .rp-plan b { font-size: 15px !important; }
+    .rp-bk .t { font-size: 12px !important; } .rp-bk .ln { font-size: 13px !important; grid-template-columns: 18px 1fr 52px !important; } .rp-bk .ln s { font-size: 12px !important; }
+    .rs-why .h b { font-size: 16px !important; } .rs-why ul { font-size: 13px !important; }
+    .dk-ban { font-size: 12.5px !important; } .dk-ban b { font-size: 18px !important; }
+    .dk-cfl, .dk-nwd { font-size: 12.5px !important; }
+    .g-aw .t { font-size: 11px; } .g-aw .v { font-size: 14px; } .g-aw .d { font-size: 11px; }
+    .nw-row .nw-hl, .nw-row .nw-plan { font-size: 13px !important; line-height: 1.45; } .nw-row .nw-sym b { font-size: 16px !important; }
+    .nw-row .nw-l, .nw-row .nw-tag, .nw-row .nw-b, .nw-row .nw-dk, .nw-row .nw-k, .nw-row .nw-h { font-size: 12px !important; }
+    .nw-row .zd-why { margin-top: 6px; }
     .rp-hero { margin: 8px 10px; border-radius: 9px; padding: 9px 10px; border: 1.5px solid #334155; background: #0b0f17; }
     .rp-hero.sh { border-color: #a855f7; background: linear-gradient(135deg, #1e0b33, #0b0f17); }
     .rp-hero.lg { border-color: #22c55e; background: linear-gradient(135deg, #062a14, #0b0f17); }
@@ -1038,7 +1055,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.16";
+    const APP_VERSION = "v4.17";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4555,6 +4572,47 @@
     const RIP_ST = { "TRIGGERED": "go", "T1 HIT": "go", "T2 HIT": "y", "ARMED": "ar", "FORMING": "sk", "STOPPED": "fl", "FILLED EARLY": "sk", "EXPIRED": "sk", "SKIP": "sk" };
     const ripPx = v => v == null ? "—" : (+v).toFixed(2);
     const ripPlay = r => r.play === "FADE" ? "FADE SHORT" : r.play === "FILL" ? "FILL LONG" : r.play === "GO" ? `GAP & GO ${r.side === "LONG" ? "↑" : "↓"}` : "SKIP";
+    // ===== v4.17: every RIPSTER play scored /6 the same way as the GHOST cards =====
+    // γ target that pays 2:1 = 2 · −γ (moves run) · 🧭 CONFLUENCE with it · options flow with it · the play's own trigger = 1 each.
+    // Against (✗): +γ (dealers pin), 🧭 or flow the other way. ⭐ = 5/6 with nothing against, ⭐⭐ = 6/6.
+    const ripCf = sym => (liveData?.confluence?.rows || []).find(x => x.sym === (isSpx(sym) ? "SPY" : sym));
+    function ripQ(sym, side, o = {}) {
+      const sg = side === "LONG" ? 1 : side === "SHORT" ? -1 : 0, cf = ripCf(sym), b = z40Exps(liveData?.zero40?.blocks?.[sym])[0];
+      const why = [], ag = [];
+      let gOk = false, gT = "γ target —";
+      if (sg && o.tgt != null && o.stop != null && o.entry != null && (o.tgt - o.entry) * sg > 0) {
+        const risk = Math.max(Math.abs(o.entry - o.stop), Math.abs(o.entry) * 0.003), rr = +((o.tgt - o.entry) * sg / risk).toFixed(1);
+        gOk = rr >= 2; gT = `γ target ${ripPx(o.tgt)} · ${rr}R${gOk ? "" : " (<2)"}`;
+      } else if (sg && b?.k?.length) {
+        const tf = ["TODAY", "1h", "15m"].find(t => b.lag?.[t]) || "TODAY", mid = ghostBands(sym, b.spot)[1];
+        const n = z40Rows(b, tf, "GEX").filter(r => r.d * sg > 0 && r.sz >= 0.25 && Math.abs(r.d) <= mid && typeof r.rr === "number").sort((a, c) => c.rr - a.rr)[0];
+        if (n) { gOk = n.rr >= 2; gT = `γ node ${n.k} · ${n.rr}R${gOk ? "" : " (<2)"}`; }
+      }
+      why.push([gT, gOk, 2]);
+      const gm = o.gamma ?? b?.gamma;
+      why.push(["−γ: moves run", gm === "-", 1]); if (sg && gm === "+") ag.push("+γ: dealers pin");
+      why.push([cf ? `🧭 ${cf.label}${cf.dir ? (cf.dir > 0 ? " ▲" : " ▼") : ""}` : "🧭 no read", !!(sg && cf && cf.dir === sg), 1]);
+      if (sg && cf && cf.dir === -sg) ag.push(`🧭 ${cf.label} against`);
+      const fw = o.fw ?? (cf?.votes?.FLOW?.dir ? cf.votes.FLOW.dir * sg : 0);
+      why.push(["flow with it", fw > 0, 1]); if (fw < 0) ag.push("flow against");
+      why.push([o.own ? o.own[0] : "trigger", !!(o.own && o.own[1]), 1]);
+      const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0);
+      return { pts, why, ag, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0 };
+    }
+    const qChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/6</span>`;
+    const qWhy = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
+    const qSort = (a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length);
+    function ripCard({ q, sym, side, name, sub, big, bigLab, click, on, det }) {
+      const sd = side === "LONG" ? `<span class="c">LONG ▲</span>` : side === "SHORT" ? `<span class="p">SHORT ▼</span>` : side ? `<span class="far">${side}</span>` : "";
+      return `<div class="zd-feed ${on ? "on" : ""}" onclick="${click || ""}"><div><div class="t">${q ? qChip(q) : ""}${sym} ${sd}${name ? ` <span class="rc-n">${name}</span>` : ""}</div><div class="s">${sub || ""}</div></div>
+        <div class="g">${big ?? "—"}<small style="display:block;font-size:11px;color:#94a3b8">${bigLab || ""}</small></div>${q ? qWhy(q) : ""}${det ? `<div class="rc-det">${det}</div>` : ""}</div>`;
+    }
+    const ripFold = new Set();
+    function ripMore(key, label, html) {
+      if (!html) return "";
+      const on = ripFold.has(key);
+      return `<div class="rp-more"><div class="h" onclick="ripFold.has('${key}')?ripFold.delete('${key}'):ripFold.add('${key}');renderView()"><span>${label}</span><span>${on ? "▾" : "▸"}</span></div>${on ? `<div class="b">${html}</div>` : ""}</div>`;
+    }
     function ripLadder(r) {
       const long_ = r.side === "LONG", lv = [];
       const add = (v, cls, lab) => { if (v != null && !lv.some(x => Math.abs(x.v - v) < 1e-6 && x.cls === cls)) lv.push({ v: +v, cls, lab }); };
@@ -4595,16 +4653,22 @@
       return `<div class="rp-hero ${cls}"><div class="h"><b>${r.sym} GAP ${up ? "UP" : "DOWN"} ${r.gap_pct > 0 ? "+" : ""}${r.gap_pct ?? "—"}%${kSide && r.play !== "SKIP" ? ` · KING ${kSide}` : ""}</b><span class="rp-st ${r.play === "SKIP" ? "sk" : long_ ? "go" : "sh"}">${ripPlay(r)}</span></div><div class="s">${line}</div></div>`
         + (r.play === "SKIP" ? "" : ripLadder(r) + (r.king_src === "SPX" ? `<div class="rp-note">King from the SPX map, shown in SPY prices</div>` : "")) + plan + res + checks;
     }
+    function ripGapQ(r) {
+      if (r.play === "SKIP") return null;
+      const sg = r.side === "LONG" ? 1 : -1, en = r.entry ?? r.spot, st = r.stop ?? (sg > 0 ? r.day_l : r.day_h);
+      const tgt = r.king != null && (r.king - en) * sg > 0 ? r.king : r.t1;
+      return ripQ(r.sym, r.side, { entry: en, stop: st, tgt, gamma: r.king_gex != null ? (r.king_gex < 0 ? "-" : "+") : undefined,
+        own: [r.entry != null ? `trigger fired ${r.trig_hm || ""}` : r.status === "ARMED" ? "armed: waiting for the trigger" : "trigger", r.entry != null] });
+    }
     function ripRow(r, on) {
       const long_ = r.side === "LONG", kS = r.king == null || r.play === "SKIP" ? "" : `king ${ripPx(r.king)} ${r.king < r.open ? "below" : "above"}`;
-      const edge = r.play === "FADE" ? `PDH ${ripPx(r.pdh)}` : r.play === "FILL" ? `PDL ${ripPx(r.pdl)}` : "";
-      const l2 = r.play === "SKIP" ? (r.why || "") : r.status === "FORMING" ? "opening range forming"
+      const l2 = r.status === "FORMING" ? "opening range forming"
         : r.status === "ARMED" ? `waiting: ${long_ ? `over ${ripPx(r.or_h)}` : `under ${ripPx(r.or_l)}`}${r.checks && !r.checks.cloud ? " + 5/12" : ""}`
-        : r.entry != null ? `in ${r.trig_hm} @ ${ripPx(r.entry)} · ${r.r_now != null ? `${r.r_now > 0 ? "+" : ""}${r.r_now}R` : ""}` : (r.why || "");
-      const st = r.play === "SKIP" ? "SKIP" : `${r.play}<br>${r.status}`;
-      return `<div class="rp-gp ${on ? "on" : ""}" onclick="setRip('sel','${r.sym}')"><span style="font-weight:800;color:#fff;text-align:right">${r.sym === ripSel ? "▶" : ""}</span>
-        <span class="tk"><b>${r.sym}</b><small style="color:${r.gap_pct > 0 ? "#4ade80" : "#f87171"}">${r.gap_pct > 0 ? "+" : ""}${r.gap_pct ?? "—"}%</small>${r.gap_atr != null ? `<small style="color:#94a3b8">${Math.abs(r.gap_atr)} ATR</small>` : ""}</span>
-        <span class="mid">${[kS, edge].filter(Boolean).join(" · ") || "&nbsp;"}<br><span>${l2}</span></span><span class="rp-st ${RIP_ST[r.status] || "sk"}">${st}</span></div>`;
+        : r.entry != null ? `in ${r.trig_hm} @ ${ripPx(r.entry)}` : (r.why || "");
+      return ripCard({ q: r.q, sym: r.sym, side: r.side, name: `${r.play} · ${r.status}`, on,
+        sub: `gap ${r.gap_pct > 0 ? "+" : ""}${r.gap_pct ?? "—"}% (${Math.abs(r.gap_atr ?? 0)} ATR) · ${[kS, l2].filter(Boolean).join(" · ")}`,
+        big: r.r_now != null ? `${r.r_now > 0 ? "+" : ""}${r.r_now}R` : r.rr1 ? `${r.rr1}R` : "—", bigLab: r.r_now != null ? "now" : "to T1",
+        click: `setRip('sel','${r.sym}')` });
     }
     function renderRipGaps() {
       const R = liveData?.ripster, g = R?.gaps;
@@ -4612,8 +4676,8 @@
       if (!g || !Array.isArray(g.rows) || !g.rows.length) return head + `<div class="empty-msg">Starts at 9:30 ET when the bot runs: each ticker's gap, read against its 0DTE king.</div>`;
       const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
       const old = R.date && R.date !== todayEt ? `<div class="rp-old">Last session (${R.date.slice(5)}). Today's gaps show from 9:30 ET.</div>` : "";
-      const rows = g.rows.filter(r => !isSpx(r.sym));
-      const live = rows.filter(r => r.play !== "SKIP");
+      const rows = g.rows.filter(r => !isSpx(r.sym)).map(r => ({ ...r, q: ripGapQ(r) }));
+      const live = rows.filter(r => r.play !== "SKIP").sort(qSort), skip = rows.filter(r => r.play === "SKIP");
       const sel = rows.find(r => r.sym === ripSel) || live[0] || rows[0];
       const n = s => rows.filter(r => r.status === s).length;
       const chips = `<div class="g-sub">${n("TRIGGERED") + n("T1 HIT") ? `<span class="g-chip pg">${n("TRIGGERED") + n("T1 HIT")} in play</span>` : ""}${n("ARMED") ? `<span class="g-chip fl">${n("ARMED")} armed</span>` : ""}<span>${live.length} gap${live.length === 1 ? "" : "s"} ≥ 0.3 ATR · ${rows.length - live.length} skipped</span></div>`;
@@ -4621,15 +4685,15 @@
       const scl = ["FADE", "FILL", "GO"].map(f).filter(Boolean);
       const foot = scl.length ? `Scorecard${sc.since ? ` since ${sc.since.slice(5)}` : ""}: ${scl.join(" · ")}${sc.any_t1 ? ` · T1 traded at all on ${sc.any_t1.pct}% of gap days (the bar to beat)` : ""}.`
         : "Scorecard: every play is graded after the close (T1 before the stop, R at the close) and shows here from the first graded day.";
-      return head + old + chips + ripHero(sel)
-        + `<div class="sc2-hdr" style="grid-template-columns:16px 46px 1fr 72px"><span></span><span>TICKER</span><span>KING · EDGE · TRIGGER</span><span>PLAY</span></div>`
-        + rows.map(r => ripRow(r, r === sel)).join("")
-        + `<div class="rp-bk"><div class="t"><span>HOW THE PLAY IS PICKED</span><span>rules</span></div>
-          <div class="ln"><span class="rp-pu">↓</span><span><b>Gap up, king below</b> <s>short to yesterday's high, then the king</s></span><u class="rp-pu">FADE</u></div>
+      const rules = `<div class="rp-bk" style="margin:4px 8px"><div class="ln"><span class="rp-pu">↓</span><span><b>Gap up, king below</b> <s>short to yesterday's high, then the king</s></span><u class="rp-pu">FADE</u></div>
           <div class="ln"><span class="rp-ok">↑</span><span><b>Gap down, king above</b> <s>long to yesterday's low, then the king</s></span><u class="rp-ok">FILL</u></div>
           <div class="ln"><span class="rp-yl">→</span><span><b>King past the gap</b> <s>trade with the gap to the king</s></span><u class="rp-yl">GO</u></div>
-          <div class="ln"><span class="rp-mu">·</span><span><b>Trigger</b> <s>after 9:40 the opening range breaks + 10m 5/12 agrees · stop past the day's high/low · none after 11:30 · half off at T1, stop to entry</s></span><u class="rp-mu">ALL</u></div></div>`
-        + `<div class="g-foot">${foot}</div>`;
+          <div class="ln"><span class="rp-mu">·</span><span><b>Trigger</b> <s>after 9:40 the opening range breaks + 10m 5/12 agrees · stop past the day's high/low · none after 11:30 · half off at T1, stop to entry</s></span><u class="rp-mu">ALL</u></div></div>`;
+      return head + old + chips + (sel && sel.play !== "SKIP" ? ripHero(sel) : "")
+        + `<div class="section-head" style="font-size:13px">GAP PLAYS · BEST SCORE FIRST</div>`
+        + (live.map(r => ripRow(r, r === sel)).join("") || `<div class="empty-msg">No gap ≥ 0.3 ATR today.</div>`)
+        + ripMore("gskip", `SKIPPED (${skip.length})`, skip.map(r => `<div class="g-foot"><b>${r.sym}</b> ${r.gap_pct > 0 ? "+" : ""}${r.gap_pct ?? "—"}% · ${esc(r.why || "no play")}</div>`).join(""))
+        + ripMore("grules", "HOW THE PLAY IS PICKED", rules) + ripMore("gscore", "SCORECARD", `<div class="g-foot">${foot}</div>`);
     }
 
     // ---------- RIPSTER › 📅 1·2·3 DAY (v3.71): follow a mover across the week (bot: ripster_days.py) ----------
@@ -4647,15 +4711,22 @@
       const key = `${board}:${r.sym}`, on = ripDSel === key, up = r.dir === "up";
       const mv = board === "day1" ? `${r.move_atr > 0 ? "+" : ""}${r.move_atr} ATR` : board === "day2" ? `${r.move_atr > 0 ? "+" : ""}${r.move_atr} ATR d1` : `${r.run_atr != null ? (up ? "+" : "−") + Math.abs(r.run_atr) : "—"} ATR 2d`;
       const l2 = r.trade ? ripdTrade(r.trade) : [r.king != null ? `king ${ripPx(r.king)}` : "", r.room_atr != null ? `room ${r.room_atr} ATR` : "", r.vol_x ? `${r.vol_x}× vol` : ""].filter(Boolean).join(" · ");
-      const det = on ? `<div class="rp-det">${r.why ? `<b>${r.why}</b><br>` : ""}`
+      const det = on ? `${r.why ? `<b>${r.why}</b><br>` : ""}`
         + (board !== "day1" ? `Day 1 (${(r.day1 || "").slice(5)}): ${r.move_atr > 0 ? "+" : ""}${r.move_atr} ATR on ${r.vol_x}× volume · close ${ripPx(r.c)} · ${up ? "high" : "low"} ${ripPx(up ? r.h : r.l)}<br>` : `Yesterday's close ${ripPx(r.pc)} · ATR ${r.atr}<br>`)
         + (r.d2 ? `Day 2: close ${ripPx(r.d2.c)} · low ${ripPx(r.d2.l)} · high ${ripPx(r.d2.h)}<br>` : "")
         + (r.king != null ? `0DTE king ${ripPx(r.king)}${r.king_gex != null ? ` (${r.king_gex < 0 ? "−γ" : "+γ"})` : ""}${r.room_atr != null ? ` · ${r.room_atr} ATR away` : ""}<br>` : "")
         + (r.trade ? `Trade: entry ${ripPx(r.trade.entry)} · target ${ripPx(r.trade.target)} · stop ${ripPx(r.trade.stop)} · ${r.trade.out === "OPEN" ? `now ${ripR(r.trade.r)}` : r.trade.out}`
-          : `Trade opens on ${({ day1: "BREAKOUT / BREAKDOWN", day2: "CONTINUE", day3: "DIP BUY" })[board]}: +1 ATR target, −0.5 ATR stop.`) + `</div>` : "";
-      return `<div class="rp-gp ${on ? "on" : ""}" onclick="setRip('dsel','${key}')"><span style="font-weight:800;color:#fff;text-align:right">${i + 1}</span>
-        <span class="tk"><b>${r.sym}</b><small style="color:${up ? "#4ade80" : "#f87171"}">${mv}</small></span>
-        <span class="mid">${r.why || ""}<br><span>${l2 || "&nbsp;"}</span></span><span class="rp-st ${RIPD_ST[r.state] || "sk"}">${r.state}</span></div>${det}`;
+          : `Trade opens on ${({ day1: "BREAKOUT / BREAKDOWN", day2: "CONTINUE", day3: "DIP BUY" })[board]}: +1 ATR target, −0.5 ATR stop.`) : "";
+      return ripCard({ q: r.q, sym: r.sym, side: up ? "LONG" : "SHORT", name: r.state, on, det,
+        sub: `${mv} · ${l2 || esc(r.why || "")}`, big: r.trade ? ripR(r.trade.r) || "0R" : r.room_atr != null ? `${r.room_atr}` : "—",
+        bigLab: r.trade ? (r.trade.out === "OPEN" ? "now" : r.trade.out) : "ATR room", click: `setRip('dsel','${key}')` });
+    }
+    const RIPD_GO = ["DIP BUY", "CONTINUE", "BREAKOUT", "BREAKDOWN"];
+    function ripdQ(r) {
+      const sg = r.dir === "up" ? 1 : -1, en = r.trade?.entry ?? r.spot ?? r.c, atr = r.atr || 0;
+      const st = r.trade?.stop ?? (en != null && atr ? en - 0.5 * atr * sg : null);
+      const tgt = r.king != null && en != null && (r.king - en) * sg > 0 ? r.king : r.trade?.target ?? (en != null && atr ? en + atr * sg : null);
+      return ripQ(r.sym, sg > 0 ? "LONG" : "SHORT", { entry: en, stop: st, tgt, gamma: r.king_gex != null ? (r.king_gex < 0 ? "-" : "+") : undefined, own: [r.state.toLowerCase(), RIPD_GO.includes(r.state)] });
     }
     function renderRipDays() {
       const R = liveData?.ripster, D = R?.days;
@@ -4664,7 +4735,8 @@
       if ((D.sessions || 0) < 15) return head + `<div class="empty-msg">Building daily history: ${D.sessions || 0} of 15 sessions loaded (a few a minute while the bot runs). The boards show once it's done.</div>`;
       const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
       const old = R.date && R.date !== todayEt ? `<div class="rp-old">Last session (${R.date.slice(5)}). Today's boards show when the bot runs.</div>` : "";
-      const b = D.boards || {}, all = ["day3", "day2", "day1"].flatMap(k => (b[k] || []).map(r => ({ ...r, board: k })));
+      const b = Object.fromEntries(Object.entries(D.boards || {}).map(([k, xs]) => [k, (xs || []).map(r => ({ ...r, q: ripdQ(r) })).sort(qSort)]));
+      const all = ["day3", "day2", "day1"].flatMap(k => (b[k] || []).map(r => ({ ...r, board: k })));
       const best = all.find(r => ["DIP BUY", "CONTINUE", "BREAKOUT", "BREAKDOWN"].includes(r.state));
       const d1 = [...(b.day1 || [])].sort((x, y) => Math.abs(y.move_atr) - Math.abs(x.move_atr))[0];
       const bad = all.find(r => r.state === "EXTENDED") || all.find(r => r.state === "FAILED");
@@ -4672,10 +4744,11 @@
       const aw = `<div class="g-aw">${card("gold", "BEST PLAY NOW", best ? `${best.sym} ${best.dir === "up" ? "▲" : "▼"} ${best.board.replace("day", "day ")}` : "—", best ? best.state.toLowerCase() : "none yet")}${card("hot", "NEW DAY 1", d1 ? `${d1.sym} ${d1.move_atr > 0 ? "+" : ""}${d1.move_atr}` : "—", d1 ? `ATR · ${d1.state.toLowerCase()}` : "after 9:40")}${card("deb", bad?.state === "EXTENDED" ? "TOO EXTENDED" : "FAILED", bad ? bad.sym : "—", bad ? bad.why : "none")}</div>`;
       const sc = D.score || {}, pc = x => x == null ? "—" : `${x}%`;
       const foot = k => { const s = sc[k]; return s && s.n ? `<div class="rp-dfoot">Graded: ${s.hit}% hit +1 ATR before −0.5 (n ${s.n}, avg ${ripR(s.avg_r)}) vs ${pc(s.base?.hit)} for the whole board (n ${s.base?.n || 0})</div>` : `<div class="rp-dfoot">Graded after each close: +1 ATR before −0.5 ATR, vs the whole board entered at 9:45.</div>`; };
-      const sec = k => `<div class="rp-dh"><b>${RIPD_HEAD[k][0]}</b><span>${RIPD_HEAD[k][1]}</span></div>`
-        + ((b[k] || []).map((r, i) => ripdRow(k, r, i)).join("") || `<div class="empty-msg" style="padding:8px 10px">${k === "day1" ? "No 1+ ATR movers yet (checked from 9:40)." : k === "day2" ? `No day 1 names on ${(D.d1 || "").slice(5)}.` : "No day 3 setups today."}</div>`) + foot(k);
+      const sec = k => `<div class="section-head" style="font-size:13px">${RIPD_HEAD[k][0]}</div>`
+        + ((b[k] || []).map((r, i) => ripdRow(k, r, i)).join("") || `<div class="empty-msg" style="padding:8px 10px">${k === "day1" ? "No 1+ ATR movers yet (checked from 9:40)." : k === "day2" ? `No day 1 names on ${(D.d1 || "").slice(5)}.` : "No day 3 setups today."}</div>`);
       return head + old + aw + sec("day1") + sec("day2") + sec("day3")
-        + `<div class="g-foot">Day 1 = close-to-close move of 1.5+ ATR on 1.5×+ the 20-day volume (price $10+, 2M+ shares a day). Day 1 live = the 0DTE 40 names already 1+ ATR from yesterday's close. Clouds = 10m 5/12 and 34/50. Every board name is entered at 9:45 as the baseline; a trade opens at the first actionable state; both graded +1 ATR target / −0.5 ATR stop. Tap a row for its detail.</div>`;
+        + ripMore("dscore", "SCORECARD", ["day1", "day2", "day3"].map(k => `<div class="g-foot"><b>${RIPD_HEAD[k][0]}</b></div>${foot(k)}`).join(""))
+        + ripMore("drules", "RULES", `<div class="g-foot">Day 1 = close-to-close move of 1.5+ ATR on 1.5×+ the 20-day volume (price $10+, 2M+ shares a day). Day 1 live = the 0DTE 40 names already 1+ ATR from yesterday's close. Clouds = 10m 5/12 and 34/50. Every board name is entered at 9:45 as the baseline; a trade opens at the first actionable state; both graded +1 ATR target / −0.5 ATR stop. Tap a row for its detail.</div>`);
     }
 
     // ---------- ☁️ RIPSTER COMMAND CENTER (TERMINAL, v3.71): what the RIPSTER tab is tracking, in one glance ----------
@@ -4734,8 +4807,11 @@
       if (!S || !Array.isArray(S.rows)) return head + `<div class="empty-msg">Starts when the bot runs: every ticker on the map gets a grade from its clouds (10m, 1h, daily), VIX, ATR room, a node target, flow and dealer gamma.</div>`;
       const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
       const old = R.date && R.date !== todayEt ? `<div class="rp-old">Last session (${R.date.slice(5)}). Grades refresh when the bot runs.</div>` : "";
-      const rows = S.rows.filter(r => !isSpx(r.sym));
-      const sel = rows.find(r => r.sym === ripSSel && r.grade) || rows.find(r => r.grade);
+      const yn = v => v === "y" ? 1 : v === "n" ? -1 : 0;
+      const rows = S.rows.filter(r => !isSpx(r.sym)).map(r => ({ ...r, q: r.grade ? ripQ(r.sym, r.side, { entry: r.plan?.entry, stop: r.plan?.stop, tgt: r.plan?.t1,
+        gamma: r.checks?.gamma === "y" ? "-" : r.checks?.gamma === "n" ? "+" : undefined, fw: yn(r.checks?.flow), own: [`grade ${r.grade} (${r.pts}/9)`, r.grade === "A+" || r.grade === "A"] }) : null }));
+      const graded = rows.filter(r => r.grade).sort(qSort), nodir = rows.filter(r => !r.grade);
+      const sel = graded.find(r => r.sym === ripSSel) || graded[0];
       const chips = r => `<div class="rs-ck">${SC_CK.map(([k, l]) => `<i class="${(r.checks || {})[k] || "m"}">${l}</i>`).join("")}</div>`;
       let hero = "";
       if (sel) {
@@ -4745,15 +4821,16 @@
           <ul>${SC_CK.map(([k]) => { const v = (sel.checks || {})[k] || "m"; return `<li class="${v}"><span>${v === "y" ? "✓" : v === "n" ? "✗" : "·"}</span>${SC_LAB[k]}: ${(sel.why || {})[k] || "—"}</li>`; }).join("")}</ul></div>`
           + (pl ? `<div class="rp-plan"><div>ENTRY<b class="rp-yl">${ripPx(pl.entry)}</b></div><div>STOP · cloud<b class="rp-no">${ripPx(pl.stop)}</b></div><div>T1 · node<b class="rp-ok">${ripPx(pl.t1)}</b></div><div>R:R<b>${pl.rr ?? "—"}${pl.inside ? "" : " ⚠"}</b></div></div>` : `<div class="rp-note" style="padding:0 10px 6px;font-size:9.5px;color:#94a3b8">No plan: no strong node ahead.</div>`);
       }
-      const row = r => r.grade ? `<div class="rs-row ${r === sel ? "on" : ""}" onclick="setRip('ssel','${r.sym}')"><span class="rs-gr ${scCls(r.grade)}">${r.grade}</span><span><b>${r.sym}</b><small>${ripPx(r.spot)}</small></span>
-          <span><span class="rs-dir ${r.side === "LONG" ? "l" : "s"}">${r.side}</span> <span style="font-size:9.5px;color:#94a3b8">${r.pts}/9${r.plan ? ` · T1 ${ripPx(r.plan.t1)} · R:R ${r.plan.rr ?? "—"}` : ""}</span>${chips(r)}</span></div>`
-        : `<div class="rs-row" style="cursor:default"><span class="rs-gr c">—</span><span><b>${r.sym}</b><small>${ripPx(r.spot)}</small></span><span style="font-size:9.5px;color:#64748b">no direction: 10m 5/12 inside its cloud</span></div>`;
+      const row = r => ripCard({ q: r.q, sym: r.sym, side: r.side, name: `grade ${r.grade}`, on: r === sel,
+        sub: `${ripPx(r.spot)}${r.plan ? ` · stop ${ripPx(r.plan.stop)} · T1 ${ripPx(r.plan.t1)}` : ""} · ${r.pts}/9 checks`,
+        big: r.plan?.rr ?? "—", bigLab: "R:R", click: `setRip('ssel','${r.sym}')` });
       const st = S.stats || {}, pc = x => x == null ? "—" : `${x}%`;
       const tab = st.all ? `<div class="rs-tab"><span></span><b>n</b><b>T1 hit</b><b>stopped</b><b>avg R</b>${["A+", "A", "B", "C", "all"].filter(g => st[g]).map(g => `<b>${g === "all" ? "ALL" : g}</b><span>${st[g].n}</span><span>${pc(st[g].hit)}</span><span>${pc(st[g].stop)}</span><span>${ripR(st[g].avg_r)}</span>`).join("")}</div>`
         + (st.checks ? `<div class="rp-dfoot">Each check, avg R when it said yes vs no: ${Object.entries(st.checks).map(([k, c]) => `${SC_LAB[k]} ${ripR(c.y)} vs ${ripR(c.n)}`).join(" · ")}</div>` : "")
         : `<div class="rp-dfoot">Graded after each close: every grade's plan (entry, cloud stop, node T1) is followed on the day's prices, so you see whether A+ really beats B.</div>`;
-      return head + old + hero + rows.map(row).join("") + tab
-        + `<div class="g-foot">Direction = the 10m 5/12 cloud. Checks: 10m 34/50, 1h and daily 5/12 clouds with it; VIX on your side (read upside down); under 75% of the ATR used; a strong GEX node ahead inside the room with R:R ≥ 1; today's net options premium with it ($1M+); dealers short gamma (−γ, moves run). A+ = 8+ with both 10m clouds and the node, nothing against on 1h/daily; A = 7+ with both 10m clouds; B = 5+; C = the rest. Stop = the cloud edge; T1 = the node. SPY grades from SPY's own map.</div>`;
+      return head + old + hero + `<div class="section-head" style="font-size:13px">ALL GRADES · BEST SCORE FIRST</div>` + graded.map(row).join("")
+        + ripMore("snodir", `NO DIRECTION (${nodir.length})`, nodir.length ? `<div class="g-foot">${nodir.map(r => r.sym).join(" · ")}: 10m 5/12 inside its cloud</div>` : "")
+        + ripMore("sscore", "SCORECARD", tab) + ripMore("srules", "RULES", `<div class="g-foot">Direction = the 10m 5/12 cloud. Checks: 10m 34/50, 1h and daily 5/12 clouds with it; VIX on your side (read upside down); under 75% of the ATR used; a strong GEX node ahead inside the room with R:R ≥ 1; today's net options premium with it ($1M+); dealers short gamma (−γ, moves run). A+ = 8+ with both 10m clouds and the node, nothing against on 1h/daily; A = 7+ with both 10m clouds; B = 5+; C = the rest. Stop = the cloud edge; T1 = the node. SPY grades from SPY's own map.</div>`);
     }
     // ---------- RIPSTER › 🖥️ DESK (v3.78): the day type and named 10m cloud setups (bot: desk.py) ----------
     const DK_KINDS = [["ALL", "All"], ["CURL", "5/12 Curl"], ["HOLD", "5/12 Hold"], ["BOUNCE", "34/50 Bounce"], ["RECLAIM", "34/50 Reclaim"], ["HIGHS", "Cloud Hi/Lo"], ["FAIL", "5/12 Fail"]];
@@ -4784,6 +4861,7 @@
       const cfLine = r => !r.conf ? "" : `<div class="dk-cfl">${Object.entries(r.conf.votes).map(([k, v]) => `<span class="${v > 0 ? "y" : v < 0 ? "n" : "o"}">${v > 0 ? "✓" : v < 0 ? "✗" : "·"} ${CF_NM[k] || k}${k === "GAMMA" && v > 0 && r.conf.node?.k ? ` ${r.conf.node.k} · ${r.conf.node.rr}R` : ""}</span>`).join("")}<b>${cfPts(r.conf)}/${r.conf.of || 6}${r.conf.pass ? " " + "⭐".repeat(r.conf.star || 1) : r.conf.against ? " · something against" : " · need 5"}</b>${r.conf.node?.why && !(r.conf.votes.GAMMA > 0) ? `<small>γ: ${esc(r.conf.node.why)}</small>` : ""}</div>`;
       const nwChip = n => !n ? "" : `<i class="dk-nw ${n.with === true ? "w" : n.with === false ? "a" : ""}">📰 ${esc(n.tags.join(" + "))}${n.bias === "bull" ? " · plan ▲" : n.bias === "bear" ? " · plan ▼" : ""}${n.with === true ? " ✓" : n.with === false ? " ✗" : ""}</i>`;
       const money = v => v == null ? "" : `${v >= 0 ? "+" : "−"}$${(Math.abs(v) / 1e6).toFixed(1)}M`;
+      const dkQ = r => ripQ(r.sym, r.side, { entry: r.spot, stop: r.stop, tgt: r.magnet?.px, fw: r.flow ? Math.sign(r.flow) * (r.side === "LONG" ? 1 : -1) : undefined, own: [r.state === "GO" ? "desk GO" : `desk ${r.state.toLowerCase()}`, r.state === "GO"] });
       const row = r => {
         const k = `${r.sym}|${r.side}`, open = dkOpen.has(k), long_ = r.side === "LONG", mg = r.magnet;
         const fr = r.fresh === "FRESH" ? "FRESH" : r.fresh === "OFFSIDE" ? "OFFSIDE" : r.fresh === "RAN" ? "RAN" : "MOVING";
@@ -4791,10 +4869,9 @@
           <div>Stop ${ripPx(r.stop)} · trail ${ripPx(r.trail)} (5/12 edge) · ATR ${ripPx(r.atr)}, ${r.used != null ? Math.round(r.used * 100) + "% used" : "—"}${r.flow != null ? ` · flow ${money(r.flow)}` : ""}</div>
           ${r.state === "WAIT" ? `<div class="dk-w">Waiting: ${esc(r.why)}</div>` : ""}
           ${cfLine(r)}${r.news ? `<div class="dk-nwd">📰 ${esc(r.news.head || "")}<br><b>${r.news.src === "claude" ? "🤖 " : ""}Plan:</b> ${esc(r.news.line || "")}${r.news.with === false ? `<br><span class="dn">This setup is against the news plan.</span>` : ""}${r.news_only ? `<br><small>On the desk from NEWS PLAY (not on the 0DTE map): magnet and flow from its own options chain (next 2 weeks, refreshed every 3 min).</small>` : ""}</div>` : ""}</div>`;
-        return `<div class="dk-row ${r.state === "GO" ? "go" : ""}${dkSide === "NEWS" && r.conf && !r.conf.pass ? " dim" : ""}" onclick="setRip('dkOpen','${k}')"><span class="dk-bar ${long_ ? "l" : "s"}"></span>
-          <span class="dk-sym"><b>${r.sym}</b><small>${ripPx(r.spot)}${r.gap_pct != null ? ` · gap ${r.gap_pct > 0 ? "+" : ""}${r.gap_pct}%` : ""}</small></span>
-          <span class="dk-set"><b>${esc(r.name)}</b><small>stop ${ripPx(r.stop)} · ${mg ? `→ ${ripPx(mg.px)} ${esc(mg.kind)}${r.r_to != null ? ` · ${r.r_to}R` : ""}` : "no magnet"}</small></span>
-          <span class="dk-st"><i class="rs-dir ${long_ ? "l" : "s"}">${long_ ? "LONG" : "SHORT"} ${r.state}</i><i class="rs-gr ${scCls(r.grade)}">${r.grade}</i><br><i class="dk-ch ${DK_FRESH[fr]}">${fr}</i><i class="dk-ch ${r.chop ? "ar" : (r.cond || "").endsWith("3/3") ? "go" : "sk"}">${r.chop ? "CHOP" : esc(r.cond || "")}</i></span>${r.news || r.conf?.pass ? `<span class="dk-tg">${nwChip(r.news)}${cfChip(r)}</span>` : ""}</div>` + det;
+        return ripCard({ q: r.q, sym: r.sym, side: r.side, name: `${esc(r.name)} · ${r.grade}`, on: open, det,
+          sub: `${r.state} · ${fr} · ${r.chop ? "CHOP" : esc(r.cond || "")} · stop ${ripPx(r.stop)} → ${mg ? `${ripPx(mg.px)} ${esc(mg.kind)}` : "no magnet"}${r.news ? ` · 📰 ${esc(r.news.tags.join(" + "))}` : ""}`,
+          big: r.r_to != null ? `${r.r_to}R` : "—", bigLab: "to magnet", click: `setRip('dkOpen','${k}')` });
       };
       let body;
       if (dkView === "feed") {
@@ -4803,9 +4880,10 @@
           || `<div class="empty-msg">No GO signals yet today. Each new GO lands here with the 10m 34/50 rule beside it.</div>`;
       } else {
         const cfFirst = xs => dkSide === "NEWS" ? [...xs].sort((a, b) => (b.conf?.pass ? 1 : 0) - (a.conf?.pass ? 1 : 0) || (b.conf ? cfPts(b.conf) : 0) - (a.conf ? cfPts(a.conf) : 0)) : xs;
-        const go = cfFirst(rows.filter(r => r.state === "GO" && keep(r))), wt = cfFirst(rows.filter(r => r.state !== "GO" && keep(r)));
-        body = `<div class="dk-sec">ACTIVE GO SIGNALS (${go.length})<span>tap a row for the details</span></div>` + (go.map(row).join("") || `<div class="empty-msg">No GO right now in this filter.</div>`)
-          + `<div class="dk-sec">WATCH / WAIT (${wt.length})</div>` + (wt.map(row).join("") || `<div class="empty-msg">Nothing waiting.</div>`);
+        const sc = xs => xs.map(r => ({ ...r, q: dkQ(r) })).sort(qSort);
+        const go = sc(rows.filter(r => r.state === "GO" && keep(r))), wt = sc(rows.filter(r => r.state !== "GO" && keep(r)));
+        body = `<div class="section-head" style="font-size:13px">GO NOW (${go.length}) · BEST SCORE FIRST</div>` + (go.map(row).join("") || `<div class="empty-msg">No GO right now in this filter.</div>`)
+          + ripMore("dkwait", `WATCH / WAIT (${wt.length})`, wt.map(row).join(""));
       }
       const st = D.stats || {}, pc = x => x == null ? "—" : `${x}%`;
       const tab = st.all ? `<div class="rs-tab dk-tab"><span></span><b>n</b><b>magnet</b><b>random</b><b>avg R</b>${DK_KINDS.filter(([k]) => k !== "ALL" && st[k]).map(([k, l]) => `<b>${l}</b><span>${st[k].n}</span><span>${pc(st[k].hit)}</span><span>${pc(st[k].b_hit)}</span><span>${ripR(st[k].avg_r)}</span>`).join("")}<b>ALL</b><span>${st.all.n}</span><span>${pc(st.all.hit)}</span><span>${pc(st.all.b_hit)}</span><span>${ripR(st.all.avg_r)}</span></div>`
@@ -4813,8 +4891,8 @@
         + (st.news ? `<div class="rp-dfoot">With the news plan ${pc(st.news.with?.hit)} vs ${pc(st.news.with?.b_hit)} random (n ${st.news.with?.n ?? 0}) · against ${pc(st.news.against?.hit)} (n ${st.news.against?.n ?? 0}) · no news ${pc(st.news.none?.hit)} (n ${st.news.none?.n ?? 0})</div>` : "")
         + (st.day ? `<div class="rp-dfoot">By day type: ${Object.entries(st.day).map(([k, c]) => `${k} ${pc(c.hit)} vs ${pc(c.b_hit)} random (n ${c.n})`).join(" · ")}</div>` : "")
         : `<div class="rp-dfoot">Graded after each close: every GO is followed to its magnet or its stop and compared with the same trade taken at a random time that day. A 2-week replay before launch (no GEX magnets) had 5/12 Fail, 34/50 Reclaim and 34/50 Bounce ahead of random and 5/12 Hold and Cloud Highs behind, so let the scorecard decide.</div>`;
-      return head + old + dayBanner(false) + views + kinds + body + tab
-        + `<div class="g-foot">The 10m 34/50 rule: over it no shorts, under it no longs, inside it both (chop). GO = triggered on one of the last 3 closed 10m bars, on the allowed side, not run more than 0.35 ATR, ATR room left, before 15:30. Stop = the setup's cloud edge, at least 0.2 ATR away; trail = the 5/12 edge. Magnet = the nearest of a strong GEX node, the prior-day high/low or the day's ATR target (50% on a CHOP day, 100% on a TREND day). COND n/3 = 1h cloud, daily cloud and the day type with you. Grade A+ = all three outside the 34/50 chop.</div>`;
+      return head + old + dayBanner(false) + views + ripMore("dkkinds", `SETUP TYPE: ${(DK_KINDS.find(x => x[0] === dkKind) || DK_KINDS[0])[1]}`, kinds) + body + ripMore("dkscore", "SCORECARD", tab)
+        + ripMore("dkrules", "RULES", `<div class="g-foot">The 10m 34/50 rule: over it no shorts, under it no longs, inside it both (chop). GO = triggered on one of the last 3 closed 10m bars, on the allowed side, not run more than 0.35 ATR, ATR room left, before 15:30. Stop = the setup's cloud edge, at least 0.2 ATR away; trail = the 5/12 edge. Magnet = the nearest of a strong GEX node, the prior-day high/low or the day's ATR target (50% on a CHOP day, 100% on a TREND day). COND n/3 = 1h cloud, daily cloud and the day type with you. Grade A+ = all three outside the 34/50 chop.</div>`);
     }
     // ---------- 📰 NEWS PLAY (v3.91): overnight catalysts on liquid-options names, our pivots, a one-line plan ----------
     // Bot: news.py. Gist file gexvex_news.json (written premarket, so it has its own file), fetched while this sub-tab is open.
@@ -4875,21 +4953,23 @@
           <div class="nw-k">Prev day ${ripPx(L.pdl)}–${ripPx(L.pdh)}, close ${ripPx(L.pdc)} · premarket ${ripPx(L.pml)}–${ripPx(L.pmh)} · ATR ${ripPx(L.atr)}${L.gap_atr != null ? ` (gap ${L.gap_atr} ATR)` : ""}${L.cloud ? ` · 1h cloud ${ripPx(L.cloud[0])}–${ripPx(L.cloud[1])}` : ""}</div>
           <div class="nw-k">${g.g ? `γ ${g.g}` : "γ n/a (Massive has no greeks for this name)"}${g.flip ? ` · flip ${ripPx(g.flip)}` : ""}${g.cw ? ` · call wall ${ripPx(g.cw)}` : ""}${g.pw ? ` · put wall ${ripPx(g.pw)}` : ""}${g.tgt ? ` · GHOST №1 ${ripPx(g.tgt)}` : ""}</div>
           <div class="nw-k">Options: ${(q.oi || 0).toLocaleString()} contracts open · ${nwBig(q.doi)} · P/C ${q.pcr ?? "—"}</div>${both}</div>`;
+        const qq = r.q;
         return `<div class="nw-row" onclick="setNw('open','${r.sym}')">
-          <div class="nw-top"><span class="nw-sym"><b>${r.sym}</b><small>${ripPx(L.ref)} ${gap}</small></span><span class="nw-tags">${tags}${sent}</span>
+          <div class="nw-top"><span class="nw-sym"><b>${r.sym}</b><small>${ripPx(L.ref)} ${gap}</small></span><span class="nw-tags">${qChip(qq)}${tags}${sent}</span>
             <span class="nw-b ${s === "LONG" ? "up" : s === "SHORT" ? "dn" : "wt"}">${s === "LONG" ? "LONG ▲" : s === "SHORT" ? "SHORT ▼" : "WAIT"}</span></div>
           <div class="nw-hl">${esc(r.items?.[0]?.t || "")}</div>
           <div class="nw-plan"><i class="nw-src ${p.src === "claude" ? "c" : ""}">${p.src === "claude" ? "🤖 CLAUDE" : "RULE"}</i>${esc(p.line || "No levels yet: bars load a few names a minute.")}</div>
-          <div class="nw-lv"><span class="nw-lh">S</span>${(r.pv?.s || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-lh">R</span>${(r.pv?.r || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-liq">opts #${q.rank ?? "—"}</span></div>${dkLine}${det}</div>`;
+          <div class="nw-lv"><span class="nw-lh">S</span>${(r.pv?.s || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-lh">R</span>${(r.pv?.r || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-liq">opts #${q.rank ?? "—"}</span></div>${qWhy(qq)}${dkLine}${det}</div>`;
       };
-      const list = rows.filter(r => nwFil === "ALL" || side(r) === nwFil);
+      rows.forEach(r => { const p = r.plan || {}, sd = side(r); r.q = ripQ(r.sym, sd, { entry: r.lv?.ref, stop: p.key, tgt: p.target, own: [sd === "WAIT" ? "plan: wait" : `plan ${sd === "LONG" ? "▲" : "▼"}`, sd !== "WAIT"] }); });
+      const list = rows.filter(r => nwFil === "ALL" || side(r) === nwFil).sort(qSort);
       const S = N.stats || {}, pc = x => x == null ? "—" : `${x}%`;
       const sr = (l, c) => c?.n ? `<b>${l}</b><span>${c.n}</span><span>${pc(c.hit)}</span><span>${pc(c.base)}</span>` : "";
       const tab = (S.claude || S.rule) ? `<div class="rs-tab nw-tab"><span></span><b>n</b><b>target</b><b>other way</b>${sr("🤖 Claude", S.claude)}${sr("Rule", S.rule)}${sr("Long", S.bull)}${sr("Short", S.bear)}</div>`
         + (S.gap?.news?.n ? `<div class="rp-dfoot">Gap plays with news hit T1 ${pc(S.gap.news.t1)} (n ${S.gap.news.n}) vs ${pc(S.gap.none?.t1)} without (n ${S.gap.none?.n ?? 0}).</div>` : "")
         : `<div class="rp-dfoot">Scorecard starts after the first graded morning: each plan's target vs the same distance the other way, Claude and rule plans side by side.</div>`;
-      return head + old + st + fil + (list.map(card).join("") || `<div class="empty-msg">${rows.length ? "Nothing in this filter." : "No catalysts on liquid names yet. Earnings, guidance, up/downgrades, offerings, deals and FDA news show up here."}</div>`) + tab
-        + `<div class="g-foot">Only names with liquid options: ≥100k contracts open and ≥$1B open interest. News = Massive's feed since yesterday's 3:30 PM (Zacks earnings headlines, press releases, Motley Fool), the headline's own ticker only; recaps, law-firm alerts and "is it a buy" pieces dropped. No Benzinga on our plan, so analyst calls and guidance can be missed or late. Levels: yesterday's high/low/close, premarket high/low (bars are 15 min delayed), the 1h 34/50 cloud, round numbers, call/put wall and γ flip. Gold levels = the plan's trigger and target. Claude must use these levels; if it names any other price the rule plan stands. Tap a card for headlines and the full read. At the bell up to 8 of these names join the 🖥️ DESK (📰 NEWS filter there), and every desk setup is marked with or against the plan. ⭐ CONFLUENCE = 5 of 6 points with the setup and nothing against; ⭐⭐ = 6 of 6. Points: news plan 1, desk GO 1, gamma node 2, today's call vs put premium 1, 1h 34/50 cloud 1. The gamma node only counts when a strong node sits within about 1 ATR on the trade's side and pays at least 2:1 against the stop, with more gamma ahead than behind; more gamma behind counts against. Added names only reach Discord with ⭐.</div>`;
+      return head + old + st + fil + (list.map(card).join("") || `<div class="empty-msg">${rows.length ? "Nothing in this filter." : "No catalysts on liquid names yet. Earnings, guidance, up/downgrades, offerings, deals and FDA news show up here."}</div>`) + ripMore("nwscore", "SCORECARD", tab)
+        + ripMore("nwrules", "RULES", `<div class="g-foot">Only names with liquid options: ≥100k contracts open and ≥$1B open interest. News = Massive's feed since yesterday's 3:30 PM (Zacks earnings headlines, press releases, Motley Fool), the headline's own ticker only; recaps, law-firm alerts and "is it a buy" pieces dropped. No Benzinga on our plan, so analyst calls and guidance can be missed or late. Levels: yesterday's high/low/close, premarket high/low (bars are 15 min delayed), the 1h 34/50 cloud, round numbers, call/put wall and γ flip. Gold levels = the plan's trigger and target. Claude must use these levels; if it names any other price the rule plan stands. Tap a card for headlines and the full read. At the bell up to 8 of these names join the 🖥️ DESK (📰 NEWS filter there), and every desk setup is marked with or against the plan. ⭐ CONFLUENCE = 5 of 6 points with the setup and nothing against; ⭐⭐ = 6 of 6. Points: news plan 1, desk GO 1, gamma node 2, today's call vs put premium 1, 1h 34/50 cloud 1. The gamma node only counts when a strong node sits within about 1 ATR on the trade's side and pays at least 2:1 against the stop, with more gamma ahead than behind; more gamma behind counts against. Added names only reach Discord with ⭐.</div>`);
     }
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
     function renderRipster() {
