@@ -1002,7 +1002,7 @@
     .dv-pos { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #7f1d1d55, #1e293b 25%, #1e293b 75%, #14532d55); margin: 3px 0 2px; }
     .dv-pos i { position: absolute; top: -2px; width: 3px; height: 10px; border-radius: 1px; background: #facc15; }
     .dv-row .rp-st { white-space: normal; line-height: 1.2; }
-    .g-foot { font-size: 9px; color: var(--muted); padding: 2px 10px 8px; line-height: 1.4; }
+    .g-foot { font-size: 12px; color: #cbd5e1; padding: 4px 10px 10px; line-height: 1.5; }
   </style>
 </head>
 <body>
@@ -1035,7 +1035,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.06";
+    const APP_VERSION = "v4.07";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4189,7 +4189,7 @@
         <div class="tb-hdr"><span>#</span><span>γ</span><span>TICKER</span><span>№1 NODE · R:R · C = CONFLUENCE · ◆ · FLIP</span><span>PLAY</span></div>
         ${shown.map(row).join("")}
         ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
-        <div class="g-foot">One row per ticker: its GHOST 25 №1 node (the chart below shows all 25 for the ticker you tap). PLAY: green = long, red = short; solid = GO, outlined = WATCH, grey = SKIP. Best R:R first within each play. GO = −γ (moves run) + that №1 node at R:R 2+ with no dampener ◆ between price and it. A dampener in the way caps the R:R at the dampener. C = confluence: tabs leaning toward the target minus against (green +, red −). Tap a row for its chart. ${scLine}</div>`;
+        <div class="g-foot">GO = −γ + R:R 2+, no ◆ in the way. Green long · red short. C = confluence. Tap a row for its chart.${scLine ? `<br>${scLine}` : ""}</div>`;
     }
     // MORE (v3.81; NOTES cut v3.87, MOVERS cut v3.88): chart run and the scorecard behind one chip row, one open at a time.
     let ghostMore = pref("gexvex_ghost_more", "");
