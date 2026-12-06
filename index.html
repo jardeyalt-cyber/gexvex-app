@@ -639,12 +639,18 @@
     .tb-hdr, .tb-row { display: grid; grid-template-columns: 17px 30px 50px 1fr 50px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
     .tb-hdr { font-size: 8.5px; color: var(--muted); font-weight: 700; height: 16px; }
     .tb-row { font-size: 9.5px; min-height: 30px; border-bottom: 1px solid #0d1320; cursor: pointer; }
-    .tb-row.go { background: linear-gradient(90deg, rgba(74,222,128,.10), rgba(74,222,128,0) 70%); }
+    .tb-row.go.up { background: linear-gradient(90deg, rgba(74,222,128,.10), rgba(74,222,128,0) 70%); } .tb-row.go.dn { background: linear-gradient(90deg, rgba(248,113,113,.10), rgba(248,113,113,0) 70%); }
+    /* v3.86 PLAY badge: color = direction (green long, red short), fill = strength (solid GO, outline WATCH, grey SKIP) */
+    .tbv { border-radius: 3px; font-size: 9px; font-weight: 800; text-align: center; padding: 3px 0; letter-spacing: .3px; }
+    .tbv.go.up { background: #22c55e; color: #04210f; } .tbv.go.dn { background: #ef4444; color: #2a0606; }
+    .tbv.wt.up { color: #4ade80; box-shadow: inset 0 0 0 1px #166534; } .tbv.wt.dn { color: #f87171; box-shadow: inset 0 0 0 1px #7f1d1d; } .tbv.wt { color: #cbd5e1; box-shadow: inset 0 0 0 1px #334155; }
+    .tbv.sk { background: #1e293b; color: #94a3b8; }
+    .g-chip.gm { color: #fbbf24; border-color: #a16207; } .g-chip.nt { color: #e2e8f0; border-color: #334155; }
     .tb-row.skip { opacity: .6; }
     .tb-row .rk { font-weight: 800; color: #fff; text-align: right; }
     .tb-row .k { font-weight: 800; color: #fff; display: flex; flex-direction: column; line-height: 1.05; } .tb-row .k small { font-size: 8.5px; color: var(--muted); font-weight: 400; }
     .tb-row .tg { display: flex; flex-direction: column; line-height: 1.25; overflow: hidden; color: #cbd5e1; } .tb-row .tg > span { overflow: hidden; text-overflow: ellipsis; } .tb-row .tg small { font-size: 8.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
-    .tb-row .tg b.up { color: #4ade80; } .tb-row .tg b.dn { color: #f87171; } .tb-row .tg b.ok { color: #4ade80; } .tb-row .tg b.bad { color: #fbbf24; } .tb-row .tg b.cf.ok { color: #4ade80; } .tb-row .tg b.cf.bad { color: #f87171; } .tb-row .tg b.cf { color: #94a3b8; } .tb-row .tg .mu { color: var(--muted); }
+    .tb-row .tg b.up { color: #4ade80; } .tb-row .tg b.dn { color: #f87171; } .tb-row .tg b.ok { color: #fff; } .tb-row .tg b.bad { color: #64748b; } .tb-row .tg b.cf.ok { color: #4ade80; } .tb-row .tg b.cf.bad { color: #f87171; } .tb-row .tg b.cf { color: #94a3b8; } .tb-row .tg .mu { color: var(--muted); }
     .g-chip.go { color: #4ade80; border-color: #166534; } .g-chip.sk { color: #94a3b8; border-color: #334155; } .g-chip.wt { color: #fbbf24; border-color: #a16207; }
     .g-more-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 10px; }
     .g-more-chips button { font: inherit; font-size: 9px; padding: 5px 0; border-radius: 5px; border: 1px solid #1e293b; background: #0b1220; color: #94a3b8; }
@@ -944,7 +950,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.85";
+    const APP_VERSION = "v3.86";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4008,9 +4014,9 @@
     let tbAll = false;
     function tbPlay(r) {
       const t = r.tgt, arrow = t ? (t.dir > 0 ? "▲" : "▼") : "";
-      if (r.play) return { k: r.play, l: r.play === "GO" ? `GO ${arrow}` : r.play, why: r.why || "" };
+      if (r.play) return { k: r.play, d: t ? t.dir : 0, l: r.play === "GO" ? (t.dir > 0 ? "LONG ▲" : "SHORT ▼") : r.play === "WATCH" && t ? `WATCH ${arrow}` : r.play, why: r.why || "" };
       const k = r.gamma === "+" ? "SKIP" : r.verdict === "WATCH" ? "WATCH" : "WATCH";
-      return { k, l: k, why: r.gamma === "+" ? "+γ: moves get damped" : r.damp?.length ? `◆ dampener ${r.damp[0].k} near price` : "−γ · target arrives with the bot's next GHOST run" };
+      return { k, d: 0, l: k, why: r.gamma === "+" ? "+γ: moves get damped" : r.damp?.length ? `◆ dampener ${r.damp[0].k} near price` : "−γ · target arrives with the bot's next GHOST run" };
     }
     // Confluence net for a board row (v3.83): up strength minus down across the tabs, from the bot's row, else the live
     // CONFLUENCE read; shown toward the target (+ = the tabs lean the target's way).
@@ -4034,18 +4040,18 @@
         const t = r.tgt, rr = r.rr ?? t?.rr;
         const tg = t ? `<b class="${t.dir > 0 ? "up" : "dn"}">${t.dir > 0 ? "▲" : "▼"} ${fk(t.k)}</b> ${t.dist > 0 ? "+" : ""}${t.dist}%${rr != null ? ` · R:R <b class="${rr >= 2 ? "ok" : "bad"}">${rr}</b>` : ""}${tbConf(r)}` : `<span class="mu">no target yet</span>${tbConf(r)}`;
         const sub = [r.damp?.length ? `◆ ${dampWhere(r, r.damp[0])}${r.block != null ? " · in the way" : ""}` : "", r.flip && Math.abs(r.flip_dist) <= 5 ? `flip ${r.flip} (${r.flip_dist > 0 ? "+" : ""}${r.flip_dist}%)` : "", `move ${r.score}`].filter(Boolean).join(" · ");
-        return `<div class="tb-row ${p.k.toLowerCase()}" onclick="ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()">
-          <span class="rk">${i + 1}</span><span class="g-chip ${r.gamma === "+" ? "pg" : "ng"}" style="text-align:center;padding:0">${r.gamma}γ</span>
-          <span class="k">${r.sym}<small>${money(r.net)}</small></span><span class="tg"><span>${tg}</span><small>${sub}</small></span><span class="vd ${p.k === "GO" ? "go" : p.k === "WATCH" ? "wt" : "sk"}">${p.l}</span></div>`;
+        return `<div class="tb-row ${p.k.toLowerCase()} ${p.d > 0 ? "up" : p.d < 0 ? "dn" : ""}" onclick="ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()">
+          <span class="rk">${i + 1}</span><span class="g-chip ${r.gamma === "+" ? "sk" : "gm"}" style="text-align:center;padding:0">${r.gamma}γ</span>
+          <span class="k">${r.sym}<small>${money(r.net)}</small></span><span class="tg"><span>${tg}</span><small>${sub}</small></span><span class="tbv ${p.k === "GO" ? "go" : p.k === "WATCH" ? "wt" : "sk"} ${p.d > 0 ? "up" : p.d < 0 ? "dn" : ""}">${p.l}</span></div>`;
       };
       const shown = tbAll ? rows : rows.slice(0, 10);
       const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.dir != null ? `${o.dir}% toward the target, ` : ""}${o.big}% 1.5%+ move (n ${o.n})` : "—";
       const scLine = sc.play_GO?.n ? `Next session · GO ${f(sc.play_GO)}${sc["play_GO+"]?.n ? ` (C+ ${f(sc["play_GO+"])} · C− ${f(sc["play_GO-"])})` : ""} · WATCH ${f(sc.play_WATCH)} · SKIP ${f(sc.play_SKIP)}` : sc.ALL?.n ? `Next session 1.5%+ move · −γ no dampener ${sc["LONG OK"]?.n ? `${sc["LONG OK"].big}% (n ${sc["LONG OK"].n})` : "—"} · +γ ${sc.SKIP?.n ? `${sc.SKIP.big}% (n ${sc.SKIP.n})` : "—"} · GO grading starts with Monday's close` : "Scorecard: logging each close.";
-      return head + `<div class="g-sub"><span class="g-chip go">${n("GO")} GO</span><span class="g-chip wt">${n("WATCH")} WATCH</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
+      return head + `<div class="g-sub"><span class="g-chip nt">${n("GO")} GO</span><span class="g-chip nt">${n("WATCH")} WATCH</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
         <div class="tb-hdr"><span>#</span><span>γ</span><span>TICKER</span><span>№1 NODE · R:R · C = CONFLUENCE · ◆ · FLIP</span><span>PLAY</span></div>
         ${shown.map(row).join("")}
         ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
-        <div class="g-foot">One row per ticker: its GHOST 25 №1 node (the chart below shows all 25 for the ticker you tap). Best R:R first within each play. GO = −γ (moves run) + that №1 node at R:R 2+ with no dampener ◆ between price and it. A dampener in the way caps the R:R at the dampener. C = confluence: tabs leaning toward the target minus against (green +, red −). Tap a row for its chart. ${scLine}</div>`;
+        <div class="g-foot">One row per ticker: its GHOST 25 №1 node (the chart below shows all 25 for the ticker you tap). PLAY: green = long, red = short; solid = GO, outlined = WATCH, grey = SKIP. Best R:R first within each play. GO = −γ (moves run) + that №1 node at R:R 2+ with no dampener ◆ between price and it. A dampener in the way caps the R:R at the dampener. C = confluence: tabs leaning toward the target minus against (green +, red −). Tap a row for its chart. ${scLine}</div>`;
     }
     // MORE (v3.81): node notes, hot movers, chart run and the scorecard behind one chip row, one open at a time.
     let ghostMore = pref("gexvex_ghost_more", "");
