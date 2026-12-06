@@ -1065,7 +1065,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.19";
+    const APP_VERSION = "v4.20";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -3863,7 +3863,7 @@
       if (activeTab === "0dte") {
         const mapHtml = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
         // v3.58: with VIX picked, VIX CRUSH leads the TERMINAL (above every pane).
-        const vixTop = sessionBanner() + (zeroView === "TRINITY" ? thesisTop() : "") + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "") + renderTkCard();
+        const vixTop = sessionBanner() + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "") + renderTkCard();
         if (!chartTicker) {
           box.innerHTML = vixTop + `<div id="zeroWrap">${mapBody(mapHtml)}</div>`;
           if (heatMode === "all") heatAfter(true);
