@@ -986,7 +986,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.89";
+    const APP_VERSION = "v3.90";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1107,7 +1107,7 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["market", "manual"],   // SCANNERS = market scanner only (12-03). Setups + magnet panels off the screen; the bot still logs and scores them (SETUPS rows on SCORES)
-      terminal: ["structure", "conf", "trend", "flow", "map", "heat", "manual"],  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
+      terminal: ["structure", "conf", "trend", "flow", "map", "heat", "scan", "manual"],  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
       ghost: ["tonight", "chart", "more"],  // v3.81: TONIGHT + DAMPENERS + №1 target = GHOST BOARD; notes/run/score/movers fold into MORE
     };
     const SEC_NEW_FIRST = { terminal: ["conf"] };   // panels added later that should open at the top on phones with a saved order
@@ -1124,7 +1124,7 @@
     // Panels can be removed in Settings (unticked = not built at all); saved per phone as gexvex_off_<tab>_<key>.
     const secShown = (tab, key) => pref(`gexvex_off_${tab}_${key}`, "0") !== "1";
     const SEC_NAMES = {
-      terminal: { structure: "Structure", trend: "Ripster command center", flow: "Flow", map: "0DTE map", conf: "Confluence", heat: "Weekly heatmap", manual: "User manual" },
+      terminal: { structure: "Structure", trend: "Ripster command center", flow: "Flow", map: "0DTE map", conf: "Confluence", heat: "Weekly heatmap", scan: "Market scanner", manual: "User manual" },
       scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
       ghost: { tonight: "Swing board · every ticker's №1 magnet", chart: "Path to target · next targets · all 25", more: "Run · scorecard" },
       ghostsub: { g25: "🎯 Swing magnet · all expiries", z40: "⚡ 0DTE magnet" },
@@ -1386,9 +1386,8 @@
 
     function setTab(tab) {
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
-      if (tab === "7dte") { z40On = true; savePref("gexvex_ghost_sub", "Z40"); tab = "ghost"; }  // v3.89: the scanner is GHOST › 0DTE MAGNET
-      if (tab === "weekly") {  // v3.79: HEATMAP is a TERMINAL pane
-        const k = "heat";
+      if (tab === "weekly" || tab === "7dte") {  // v3.79: HEATMAP and SCANNERS are TERMINAL panes
+        const k = tab === "weekly" ? "heat" : "scan";
         paneOpen[k] = true; savePref(`gexvex_pane_${k}`, "1"); tab = "0dte";
         setTimeout(() => { const h = document.getElementById(`paneHead-${k}`); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
       }
@@ -3642,6 +3641,7 @@
           box.innerHTML = vixTop + mapHtml
             + `${paneHead("conf", confLabel())}<div id="confWrap" style="${paneOpen.conf ? "" : "display:none"}">${renderConf()}</div>`
             + `${paneHead("heat", heatLabel())}<div id="heatWrap" style="${paneOpen.heat ? "" : "display:none"}">${paneOpen.heat ? renderHeat() : ""}</div>`
+            + `${paneHead("scan", PANE_LABEL.scan)}<div id="scanWrap" style="${paneOpen.scan ? "" : "display:none"}">${paneOpen.scan ? renderScanPane() : ""}</div>`
             + `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`;
           if (paneOpen.heat) heatAfter(true);
         } else if (box.dataset.term === chartTicker && document.getElementById("zeroWrap") && document.getElementById("flowWrap")) {
@@ -3671,6 +3671,7 @@
             structure: `${paneHead("structure", PANE_LABEL.structure)}<div id="structWrap" style="${paneOpen.structure ? "" : "display:none"}">${renderStructure()}</div>`,
             flow: `${paneHead("flow", PANE_LABEL.flow)}<div id="flowWrap" style="${paneOpen.flow ? "" : "display:none"}">${renderFlowShell(chartTicker)}</div>`,
             map: `${paneHead("map", mapPaneLabel())}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapHtml}</div>`,
+            scan: `${paneHead("scan", PANE_LABEL.scan)}<div id="scanWrap" style="${paneOpen.scan ? "" : "display:none"}">${paneOpen.scan ? renderScanPane() : ""}</div>`,
             manual: `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`,
             heat: `${paneHead("heat", heatLabel())}<div id="heatWrap" style="${paneOpen.heat ? "" : "display:none"}">${paneOpen.heat ? renderHeat() : ""}</div>`,
             conf: `${paneHead("conf", confLabel())}<div id="confWrap" style="${paneOpen.conf ? "" : "display:none"}">${renderConf()}</div>`,
@@ -4789,7 +4790,7 @@
       return head + old + loading + tfs + chart + rows.map(row).join("")
         + `<div class="g-foot">${parts.length ? "Scorecard: " + parts.join(" · ") + ". " : ""}Boxes: a high the next 3 bars don't beat sets the top, the lowest low after it that 3 bars don't undercut sets the bottom (mirrored after a breakdown); a close through an edge starts the next box. Faint boxes = the run between boxes (a breakout leg or a V-turn). NEXT STEP (dashed) = after 2+ breaks the same way: the edge + the median step height, dotted line = measured move (edge + the box height); BACKED = a node building inside it since the open (the target), CAPPED = a +γ wall right past the edge, AIR POCKET = net −γ across it. REVERT = a +γ wall sits on the edge price is testing; WATCH = a node sits past the edge with no wall (or −γ on it); BREAKOUT/BREAKDOWN = closed through in the last 2 bars. Nodes = every listed expiry summed. 4H = 9:30–13:30 and 13:30–16:00. Every edge visit and breakout is graded after the close.</div>`;
     }
-    // HOT MOVERS for the active list only (bottom of GHOST › 0DTE 40). The market-wide scan lives on SCANNERS.
+    // HOT MOVERS for the active list only (bottom of GHOST › 0DTE MAGNET). The market-wide scan lives on SCANNERS.
     function z40ListMovers(z) {
       const L = lsCur().t.filter(t => z.blocks?.[t] && !isSpx(t));
       if (!L.length) return "";
@@ -4801,7 +4802,7 @@
         <div class="g-tfs" style="grid-template-columns:repeat(3,1fr)">${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>
         ${hot.map(h => `<div class="lm-row" onclick="setZ40('ticker','${h.sym}')"><b>${h.sym}</b><span class="k">${h.r.k} <small class="${h.r.d >= 0 ? "c" : "p"}">${h.r.d >= 0 ? "C" : "P"}</small></span>${tag(h)}<span class="nr">№${h.r.rank}</span><span class="mo">${z40Money(h.val)} · ${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}%${h.both ? " ◆" : ""}</span></div>`).join("") || `<div class="empty-msg">No climbers on your list yet for ${z40Tf}.</div>`}`;
     }
-    // 🌐 MARKET SCANNER (SCANNERS tab): the 0DTE 40 top-by-OI hot movers. Tap a row to open it on GHOST › 0DTE 40.
+    // 🌐 MARKET SCANNER (SCANNERS tab): the 0DTE 40 top-by-OI hot movers. Tap a row to open it on GHOST › 0DTE MAGNET.
     function z40Go(sym) { z40On = true; dampOn = false; savePref("gexvex_ghost_sub", "Z40"); z40Ticker = sym; savePref("gexvex_z40_ticker", sym); setTab("ghost"); }
     function renderMarketScanner() {
       // Stocks only (12-03): index ETFs and anything on your lists are left out; one full-width list, up to 40 rows.
@@ -4837,7 +4838,7 @@
         + (cards.length ? `<div class="g-aw${cards.length === 3 ? "" : cards.length === 2 ? " two" : " solo"}">${cards.join("")}</div>` : "")
         + (byT.length ? `<div class="sc2-hdr"><span>#</span><span>TICKER</span><span>GHOST SCORE · STRIKE · FROM SPOT · SIZE</span><span>MOVE</span><span>TRAIL</span></div>` : "")
         + (byT.slice(0, 25).map(row).join("") || `<div class="empty-msg">No climbers yet for ${z40Tf}.${z40Tf !== "TODAY" ? ` <button class="fb-btn" onclick="setZ40('tf','TODAY')">View TODAY movers →</button>` : ""}</div>`)
-        + `<div class="g-foot">${syms.length} stocks from today's top by open interest, minus index ETFs and your lists. One row per stock: its fastest-climbing strike (C = call side, P = put side); tap for all its strikes. MOVE = places climbed in the ${z40Tf} window; ◆ = on both the GEX and VEX top 10; purple ticker = far strike. Tap a row to open it on GHOST › 0DTE 40.</div>`;
+        + `<div class="g-foot">${syms.length} stocks from today's top by open interest, minus index ETFs and your lists. One row per stock: its fastest-climbing strike (C = call side, P = put side); tap for all its strikes. MOVE = places climbed in the ${z40Tf} window; ◆ = on both the GEX and VEX top 10; purple ticker = far strike. Tap a row to open it on GHOST › 0DTE MAGNET.</div>`;
     }
     // HOT MOVERS (0DTE 40), built like GHOST 25's: top 5 per group, up to 2 nodes per ticker, award cards,
     // C/P side + size + distance + rank trail on each row, RE re-entries, purple far strikes, ◆ = on both the GEX and VEX top 10.
