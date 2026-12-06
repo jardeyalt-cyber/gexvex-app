@@ -677,6 +677,7 @@
     .gx-sw button { font-size: 13px !important; padding: 8px 4px !important; white-space: nowrap; } .gx-sw button.on small { color: inherit; }
     .gx-sw button.sw.on { background: #2a1f05; border-color: #facc15; color: #facc15; } .gx-sw button.bd.on { background: #2a1405; border-color: #fb923c; color: #fb923c; } .gx-sw button.zd.on { background: #042430; border-color: #22d3ee; color: #22d3ee; }
     .gx-why { font-size: 12px; line-height: 1.45; padding: 3px 12px 7px; color: #cbd5e1; border-bottom: 1px solid #111827; } .gx-why b { color: #fff; }
+    .gx-more { display: inline; } .gx-more summary { display: inline; color: #facc15; cursor: pointer; list-style: none; } .gx-more summary::after { content: " ▸"; } .gx-more[open] summary::after { content: " ▾"; } .gx-more[open] { display: block; color: #94a3b8; }
     .sw-card { margin: 8px 10px; border: 1px solid #3f3410; border-radius: 10px; background: #0d0b04; padding: 9px 10px; }
     .sw-card .ct { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; color: #facc15; }
     .sw-card .why2 { font-size: 9px; color: #94a3b8; margin-top: 3px; line-height: 1.35; }
@@ -1035,7 +1036,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.02";
+    const APP_VERSION = "v4.03";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5347,9 +5348,9 @@
       const cur = bldOn && z40 ? "BLD" : z40On && z40 ? "Z40" : g25 ? "GHOST" : views[0]?.[0];
       const body = cur === "BLD" ? renderBuilding() : cur === "Z40" ? renderZ40() : renderGhostMain();
       const sw = views.length > 1 ? `<div class="gx-sw" style="grid-template-columns:repeat(${views.length},1fr)">${views.map(([k, l, d, c]) => `<button class="${c} ${cur === k ? "on" : ""}" onclick="setZ40('sub','${k}')">${l}<small>${d}</small></button>`).join("")}</div>` : "";
-      const why = cur === "BLD" ? `<div class="gx-why"><b>Which strikes are building fastest right now?</b> One card per stock, the 40 most-active plus SPY/QQQ and your lists (TERMINAL › MARKET SCANNER leaves those out). Tap a card for its price ladder. Score /6: γ target that pays 2:1 = 2, steady build across windows, ◆ GEX + VEX, ×2+ expiries, OI up 10%+ = 1 each. ⭐ = 5/6 with nothing against, ⭐⭐ = 6/6. Against: +γ (dealers pin) or the ticker's 🧭 CONFLUENCE read the other way.</div>`
-        : cur === "Z40" ? `<div class="gx-why"><b>What is being built right now?</b> The ticker you tap above: its next expiries (0DTE, 1DTE, 2DTE, 3DTE) or ALL combined. The market-wide fastest builders are on TERMINAL › MARKET SCANNER.</div>`
-        : `<div class="gx-why"><b>Where is each ticker headed?</b> Its №1 magnet across all expiries, graded by R:R, with any overnight dampener in the way.</div>`;
+      const why = cur === "BLD" ? `<div class="gx-why"><b>Fastest-building strike per stock.</b> Tap a card for its ladder. <details class="gx-more"><summary>Score /6</summary>γ target 2:1 = 2 · steady build, ◆ GEX+VEX, ×2 expiries, OI +10% = 1 each. ⭐ 5/6 · ⭐⭐ 6/6. Red = +γ pin or 🧭 against.</details></div>`
+        : cur === "Z40" ? `<div class="gx-why"><b>What's building on this ticker.</b> Tap a ticker above to switch.</div>`
+        : `<div class="gx-why"><b>Where each ticker is headed.</b> №1 magnet, graded by R:R.</div>`;
       return sw + why + body + ghostManual();
     }
     // 🛑 DAMPENERS (v3.54): both-building nodes within 1% of price (GEX and VEX both up 10%+ vs yesterday's close),
