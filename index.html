@@ -674,7 +674,7 @@
     .gx-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 8px 4px; }
     .gx-sw button { background: #0b1220; color: #64748b; border: 1px solid #1e293b; border-radius: 8px; font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 6px 4px; line-height: 1.25; }
     .gx-sw button small { display: block; font-size: 9px; font-weight: 400; }
-    .gx-sw button.sw.on { background: #2a1f05; border-color: #facc15; color: #facc15; } .gx-sw button.zd.on { background: #042430; border-color: #22d3ee; color: #22d3ee; }
+    .gx-sw button.sw.on { background: #2a1f05; border-color: #facc15; color: #facc15; } .gx-sw button.bd.on { background: #2a1405; border-color: #fb923c; color: #fb923c; } .gx-sw button.zd.on { background: #042430; border-color: #22d3ee; color: #22d3ee; }
     .gx-why { font-size: 10px; line-height: 1.4; padding: 3px 12px 7px; color: #cbd5e1; border-bottom: 1px solid #111827; } .gx-why b { color: #fff; }
     .sw-card { margin: 8px 10px; border: 1px solid #3f3410; border-radius: 10px; background: #0d0b04; padding: 9px 10px; }
     .sw-card .ct { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 800; color: #facc15; }
@@ -1013,7 +1013,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.97";
+    const APP_VERSION = "v3.98";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4201,7 +4201,8 @@
     // ---- ⚡ 0DTE 40 (bot zero40.py): GHOST-style node charts for the top 40 tickers by OI (UW) ----
     // Nearest expiry per ticker (0DTE for index tickers, next expiry for the rest, incl. my list).
     // Ghost score = 60% size vs the biggest strike + 40% growth rank over the timeframe (same as the bot).
-    let z40On = pref("gexvex_ghost_sub", "GHOST") === "Z40", dampOn = pref("gexvex_ghost_sub", "GHOST") === "DAMP";
+    let bldOn = pref("gexvex_ghost_sub", "GHOST") === "BLD";  // v3.98: ⚡ BUILDING NOW, the third GHOST tab (shares the 0DTE ticker)
+    let z40On = ["Z40", "BLD"].includes(pref("gexvex_ghost_sub", "GHOST")), dampOn = pref("gexvex_ghost_sub", "GHOST") === "DAMP";
     function z40Fix() { const a = secShown("ghostsub", "g25"), b = secShown("ghostsub", "z40"); if (a !== b) z40On = b; }  // one view removed in Settings
     z40Fix();
     let z40Ticker = pref("gexvex_z40_ticker", "SPY"), z40Mode = pref("gexvex_z40_mode", "GEX");
@@ -4209,7 +4210,7 @@
     let z40Exp = pref("gexvex_z40_exp", "0");  // index into the ticker's expiries, or "ALL"
     const Z40_TFS = ["5m", "15m", "1h", "TODAY"], Z40_FILS = [["STR5", "±5 STRIKES"], ["USD10", "±$10"], ["TOPOI", "TOP OI"], ["CALLS", "CALLS"], ["PUTS", "PUTS"], ["ALL", "ALL"]];
     function setZ40(k, v) {
-      if (k === "sub") { z40On = v === "Z40"; dampOn = v === "DAMP"; savePref("gexvex_ghost_sub", v); renderPills(); }
+      if (k === "sub") { z40On = v === "Z40" || v === "BLD"; bldOn = v === "BLD"; dampOn = v === "DAMP"; savePref("gexvex_ghost_sub", v); renderPills(); }
       if (k === "mode") { z40Mode = v; savePref("gexvex_z40_mode", v); }
       if (k === "tf") { z40Tf = v; savePref("gexvex_z40_tf", v); }
       if (k === "fil") { z40Fil = v; savePref("gexvex_z40_fil", v); }
@@ -4923,7 +4924,7 @@
         ${hot.map(h => `<div class="lm-row" onclick="setZ40('ticker','${h.sym}')"><b>${h.sym}</b><span class="k">${h.r.k} <small class="${h.r.d >= 0 ? "c" : "p"}">${h.r.d >= 0 ? "C" : "P"}</small></span>${tag(h)}<span class="nr">№${h.r.rank}</span><span class="mo">${z40Money(h.val)} · ${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}%${h.both ? " ◆" : ""}</span></div>`).join("") || `<div class="empty-msg">No climbers on your list yet for ${z40Tf}.</div>`}`;
     }
     // 🌐 MARKET SCANNER (SCANNERS tab): the 0DTE 40 top-by-OI hot movers. Tap a row to open it on GHOST › 0DTE MAGNET.
-    function z40Go(sym) { z40On = true; dampOn = false; savePref("gexvex_ghost_sub", "Z40"); z40Ticker = sym; savePref("gexvex_z40_ticker", sym); setTab("ghost"); }
+    function z40Go(sym) { z40On = true; bldOn = false; dampOn = false; savePref("gexvex_ghost_sub", "Z40"); z40Ticker = sym; savePref("gexvex_z40_ticker", sym); setTab("ghost"); }
     function renderMarketScanner() {
       // Stocks only (12-03): index ETFs and anything on your lists are left out; one full-width list, up to 40 rows.
       const z = liveData?.zero40;
@@ -5199,6 +5200,16 @@
       return `<div class="section-head" style="font-size:11px">${sym} · ${d0 === 0 ? "0DTE" : `${d0 ?? "?"}DTE ${b.exp.slice(5)}`} LADDER <span class="sub">${b.gamma}γ · king ${fk(b.king)}${d0 === 0 ? "" : " · no 0DTE today"}</span></div>
         <div class="zd-lad">${out}<div class="zd-leg"><span><b style="color:#a855f7">◀ GEX</b> <b style="color:#f472b6">(−)</b></span><span><b style="color:#22d3ee">VEX ▶</b> <b style="color:#3b82f6">(−)</b></span><span>${lag ? `${m === "v" ? "VEX" : "GEX"} growth · ${z40Tf}` : `growth fills in after ${z40Tf}`}</span></div></div>`;
     }
+    function renderBuilding() {  // v3.98: the v3.89 BUILDING NOW feed + price ladder, as its own GHOST tab
+      const z = liveData?.zero40;
+      if (!z || !z.blocks) return `<div class="empty-msg">Starts when the bot runs during market hours (every 2 min).</div>`;
+      if (!z.blocks[z40Ticker]) z40Ticker = lsCur().t.find(t => z.blocks[t]) || (z.order || [])[0];
+      const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
+      return `<div class="zd-chips">${Z40_TFS.map(t => btn(t === z40Tf, `setZ40('tf','${t}')`, t)).join("")}<span class="sp"></span>${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>
+        <div class="section-head" style="font-size:11px">🔥 BUILDING NOW <span class="sub">fastest-growing strikes · ${z40Tf} · ${z.updated_at || ""}</span></div>
+        ${zdFeed(z)}
+        ${z40Ticker ? zdLadder(z, z40Ticker) : ""}`;
+    }
     function renderZ40() {  // v3.96: back to the per-ticker tracker (pills pick the ticker; 0DTE/1DTE/2DTE/3DTE/ALL chips)
       return renderZ40Table();
     }
@@ -5259,11 +5270,13 @@
       const g25 = secShown("ghostsub", "g25"), z40 = secShown("ghostsub", "z40");
       // v3.89: two tabs, two jobs. SWING MAGNET = where a ticker is headed over days to weeks (all expiries; the
       // overnight dampener lives here). 0DTE MAGNET = what is being built right now in today's expiry.
-      const views = [["GHOST", "🎯 SWING MAGNET", "days → weeks · all expiries", "sw", g25], ["Z40", "⚡ 0DTE MAGNET", "today's expiry · right now", "zd", z40]].filter(v => v[4]);
-      const cur = z40On && z40 ? "Z40" : g25 ? "GHOST" : views[0]?.[0];
-      const body = cur === "Z40" ? renderZ40() : renderGhostMain();
-      const sw = views.length > 1 ? `<div class="gx-sw">${views.map(([k, l, d, c]) => `<button class="${c} ${cur === k ? "on" : ""}" onclick="setZ40('sub','${k}')">${l}<small>${d}</small></button>`).join("")}</div>` : "";
-      const why = cur === "Z40" ? `<div class="gx-why"><b>What is being built right now?</b> The ticker you tap above: its next expiries (0DTE, 1DTE, 2DTE, 3DTE) or ALL combined. The market-wide fastest builders are on TERMINAL › MARKET SCANNER.</div>`
+      const views = [["GHOST", "🎯 SWING", "days → weeks", "sw", g25], ["Z40", "⚡ 0DTE MAGNET", "one ticker · by expiry", "zd", z40],
+                     ["BLD", "🔥 BUILDING NOW", "40 stocks + your list", "bd", z40]].filter(v => v[4]);
+      const cur = bldOn && z40 ? "BLD" : z40On && z40 ? "Z40" : g25 ? "GHOST" : views[0]?.[0];
+      const body = cur === "BLD" ? renderBuilding() : cur === "Z40" ? renderZ40() : renderGhostMain();
+      const sw = views.length > 1 ? `<div class="gx-sw" style="grid-template-columns:repeat(${views.length},1fr)">${views.map(([k, l, d, c]) => `<button class="${c} ${cur === k ? "on" : ""}" onclick="setZ40('sub','${k}')">${l}<small>${d}</small></button>`).join("")}</div>` : "";
+      const why = cur === "BLD" ? `<div class="gx-why"><b>Which strikes are building fastest right now?</b> One card per stock, the 40 most-active plus SPY/QQQ and your lists (TERMINAL › MARKET SCANNER leaves those out). Tap a card for its price ladder.</div>`
+        : cur === "Z40" ? `<div class="gx-why"><b>What is being built right now?</b> The ticker you tap above: its next expiries (0DTE, 1DTE, 2DTE, 3DTE) or ALL combined. The market-wide fastest builders are on TERMINAL › MARKET SCANNER.</div>`
         : `<div class="gx-why"><b>Where is each ticker headed?</b> Its №1 magnet across all expiries, graded by R:R, with any overnight dampener in the way.</div>`;
       return sw + why + body + ghostManual();
     }
