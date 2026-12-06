@@ -3,7 +3,7 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, Google Fonts) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v126";
+const CACHE_VERSION = "gexvex-v127";
 const SHELL = [
   "./",
   "./index.html",
@@ -52,4 +52,24 @@ self.addEventListener("fetch", (event) => {
         ).then((hit) => hit || Response.error())
       )
   );
+});
+
+// Phone notifications (v3.95): our server sends {title, body, tag, tab}; tapping opens the app on that tab.
+self.addEventListener("push", (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : "" }; }
+  event.waitUntil(self.registration.showNotification(d.title || "GEX/VEX", {
+    body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, icon: "./icons/icon-192.png",
+    timestamp: d.ts ? d.ts * 1000 : Date.now(), data: { tab: d.tab || "0dte" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const tab = (event.notification.data && event.notification.data.tab) || "0dte";
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
+    const c = cs.find((x) => x.url.startsWith(self.registration.scope));
+    if (c) { c.postMessage({ gexvexTab: tab }); return c.focus(); }
+    return self.clients.openWindow("./?tab=" + encodeURIComponent(tab));
+  }));
 });

@@ -580,6 +580,8 @@
     .set-done { background: var(--yellow); color: #000; border: none; font: inherit; font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 5px; cursor: pointer; }
     .set-row { padding: 10px 12px; border-bottom: 1px solid #111827; }
     .set-lbl { font-size: 11px; font-weight: 700; color: var(--yellow); margin-bottom: 6px; letter-spacing: 0.3px; }
+    .set-pu { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 10px; color: #cbd5e1; } .set-pu label { display: flex; align-items: center; gap: 4px; }
+    .al-row { display: grid; grid-template-columns: 40px 1fr; gap: 6px; padding: 7px 10px; border-bottom: 1px solid #0d1320; font-size: 10px; color: #cbd5e1; cursor: pointer; } .al-row b { color: #f8fafc; } .al-row .hm { color: #64748b; } .al-row small { display: block; color: #94a3b8; white-space: pre-line; margin-top: 2px; }
     .set-note { font-size: 9px; color: var(--muted); margin-top: 5px; line-height: 1.4; }
     .set-opts { display: flex; flex-wrap: wrap; gap: 6px; }
     .set-opts button, .set-btn { background: var(--panel); color: var(--muted); border: 1px solid var(--border); font: inherit; font-size: 11px; font-weight: 700; min-height: 30px; padding: 4px 10px; border-radius: 5px; cursor: pointer; }
@@ -1009,7 +1011,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.94";
+    const APP_VERSION = "v3.95";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1776,7 +1778,7 @@
       if (scoresFil === "DARVAS") scoresFil = "MARTIS";  // the tab was renamed (v3.74)
       const shown = rows.filter(r => scoresFil === "ALL" || (scoresFil === "DISCORD" ? live.has(r.name) : r.label === scoresFil || r.grp.toUpperCase() === scoresFil));
       const bell = r => live.has(r.name) ? `<b class="dg-bell ${provN.has(r.name) ? "pv" : ""}" title="${provN.has(r.name) ? "Provisional: alerts on Discord until 3 rows are KEEP" : "Alerts on Discord"}">🔔</b>` : "";
-      const dgStrip = !dg ? "" : `<div class="dg-strip"><b>🔔 DISCORD</b><span>${dg.keep} KEEP row${dg.keep === 1 ? "" : "s"} live${dg.warmup ? ` + ${dg.provisional.length} provisional (warm-up until 3 are KEEP)` : ""}</span><span>${dg.sent} sent · ${dg.muted} muted today</span></div>`;
+      const dgStrip = !dg ? "" : `<div class="dg-strip"><b>🔔 DISCORD</b><span>${dg.keep} KEEP row${dg.keep === 1 ? "" : "s"} live${dg.warmup ? ` + ${dg.provisional.length} provisional (warm-up until 3 are KEEP)` : ""}</span><span>${dg.sent} sent · ${dg.muted} muted today</span>${dg.push ? `<span>📲 ${dg.push.phones} phone${dg.push.phones === 1 ? "" : "s"} · ${dg.push.sent} pushed</span>` : ""}</div>`;
       const row = (r, i) => {
         const w = Math.min(Math.abs(r.lift), 25) / 25 * 50;
         const bar = `<span class="lift"><u></u><i style="${r.lift >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${r.lift >= 0 ? "#22c55e" : "#f87171"}"></i><em>${r.lift > 0 ? "+" : ""}${r.lift}</em><s>${r.hit}% vs ${r.base}%${r.note ? " · " + r.note : ""}</s></span>`;
@@ -1784,6 +1786,10 @@
       };
       // today's MARTIS alerts (graded after the close into the rows above)
       const al = liveData?.darvas?.alerts || [];
+      const dgFeed = dg?.feed || [];
+      const alFeed = scoresFil !== "DISCORD" ? "" : `<div class="section-head">🔔 TODAY'S ALERTS<span class="sub">${dgFeed.length} · sent to Discord and phones</span></div>`
+        + ([...dgFeed].reverse().map(a => `<div class="al-row" onclick="setTab('${a.tab || "0dte"}')"><span class="hm">${a.hm}</span><span><b>${esc(a.title)}</b><small>${esc(a.body || "")}</small></span></div>`).join("")
+          || `<div class="empty-msg">No alerts yet today. Every alert that passes the gate shows here, the same as on Discord and your phone.</div>`);
       const mtFeed = scoresFil !== "MARTIS" ? "" : `<div class="section-head">🔔 TODAY'S MARTIS ALERTS<span class="sub">${al.length} · graded after the close</span></div>`
         + (al.map(a => `<div class="mt-al" onclick="setTab('darvas');setDv('sub','${/^Darvas/.test(a.what) ? "boxes" : "martis"}');setDv('tf','${a.tf}');setDv('sel','${a.sym}')"><b>${a.sym}</b><span class="hm">${a.hm}</span><span>${a.tf === "4h" ? "4H" : "Daily"} ${a.what} · <em>${a.state}</em>${a.verdict ? ` · ${a.verdict}` : a.node_class && a.node_class !== "none" ? ` · node ${a.node_class === "beyond" ? "past the edge" : a.node_class}` : ""}</span></div>`).join("")
           || `<div class="empty-msg">No MARTIS alerts yet today. Darvas breakouts, steps and node-backed edges, and pattern breaks and edges, show here as they fire.</div>`);
@@ -1794,7 +1800,7 @@
         + `<div class="g-fil">${fils}</div>`
         + `<div class="sc-hdr"><span>#</span><span>SIGNAL</span><span>LIFT vs BASELINE (pts)</span><span>LABEL</span></div>`
         + (shown.map(row).join("") || `<div class="empty-msg">Nothing in this filter.</div>`)
-        + mtFeed + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. 🔔 = this row's alerts go to Discord: only KEEP rows fire (until 3 rows are KEEP, rows with n 10+ and a positive lift fire as provisional), and each Discord alert shows its row's record. Rows move on and off Discord on their own as the numbers change. WHALES = marked whales by status, hitting +50% at any point vs every marked whale. RIPSTER = gap plays from the RIPSTER tab, from Dec 7: a triggered play hitting T1 before its stop vs how often T1 traded at all on that kind of gap day. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers. SIGNALS = every Signal History event, graded on whether price reaches its level within 60 min vs how often price travels that far that way from any time that day; repeats within 30 min count once.</div>`;
+        + alFeed + mtFeed + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. 🔔 = this row's alerts go to Discord: only KEEP rows fire (until 3 rows are KEEP, rows with n 10+ and a positive lift fire as provisional), and each Discord alert shows its row's record. Rows move on and off Discord on their own as the numbers change. WHALES = marked whales by status, hitting +50% at any point vs every marked whale. RIPSTER = gap plays from the RIPSTER tab, from Dec 7: a triggered play hitting T1 before its stop vs how often T1 traded at all on that kind of gap day. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers. SIGNALS = every Signal History event, graded on whether price reaches its level within 60 min vs how often price travels that far that way from any time that day; repeats within 30 min count once.</div>`;
     }
     function trinityPanel(t) {
       if (!t || !t.env) return "";
@@ -5547,7 +5553,7 @@
       }
       return `<span class="conn ${c}">● ${t}</span>`;
     }
-    function openSettings() { renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
+    function openSettings() { pushRefresh(); renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
     function closeSettings() { document.getElementById("settingsSheet").classList.remove("open"); }
     function settingsSaveGist() {
       const v = document.getElementById("setGist").value.trim();
@@ -5608,11 +5614,74 @@
         ${row(`LIVE SERVER (PUSH) ${connDot("srv")}`, `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
+        ${row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. Tap a notification to open the app on that tab. SCORES › DISCORD lists today's alerts.")}
         ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
           "Untick a panel to remove it from that tab. Removed panels aren't drawn at all; tick to bring them back.")}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW + PANELS</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
         <div class="set-foot">GexVex ${APP_VERSION} · settings are saved on this phone only.</div>`;
+    }
+    // PHONE NOTIFICATIONS (v3.95): Web Push from our own server (bot push.py, API /api/push/*). No third-party service.
+    const PUSH = { on: false, cats: null, list: [], msg: "", busy: false };
+    const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    async function pushApi(path, body) {
+      const r = await fetch(apiUrl(path), body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok && !("status" in j)) throw new Error(j.error || `server said ${r.status}`);
+      return j;
+    }
+    const b64key = s => { const b = atob((s + "=".repeat((4 - s.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+    async function pushSub() { const reg = await navigator.serviceWorker.ready; return [reg, await reg.pushManager.getSubscription()]; }
+    function pushDraw() { if (document.getElementById("settingsSheet")?.classList.contains("open")) renderSettings(); }
+    async function pushRefresh() {
+      if (!srvUrl() || !pushOk()) return;
+      try {
+        const k = await pushApi("/api/push/key"); PUSH.list = k.cats || []; pushDraw();
+        const [, sub] = await pushSub();
+        const st = sub ? await pushApi("/api/push/status", { endpoint: sub.endpoint }) : { on: false, cats: PUSH.list.map(c => c[0]) };
+        PUSH.on = !!st.on; PUSH.cats = st.cats;
+      } catch (e) { PUSH.msg = `Couldn't reach the server: ${e.message}`; }
+      pushDraw();
+    }
+    async function pushStep(fn) { if (PUSH.busy) return; PUSH.busy = true; PUSH.msg = "…"; pushDraw(); try { await fn(); } catch (e) { PUSH.msg = `Didn't work: ${e.message}`; } PUSH.busy = false; pushDraw(); }
+    function pushOn() {
+      pushStep(async () => {
+        if (await Notification.requestPermission() !== "granted") { PUSH.msg = "Notifications are blocked for this app. Allow them in Android Settings › Apps › GEX/VEX (or Chrome › Site settings › Notifications), then try again."; return; }
+        const k = await pushApi("/api/push/key"); PUSH.list = k.cats || [];
+        let [reg, sub] = await pushSub();
+        const want = b64key(k.key);
+        if (sub && sub.options?.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).join() !== want.join()) { await sub.unsubscribe(); sub = null; }
+        sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+        const r = await pushApi("/api/push/sub", { sub: sub.toJSON(), cats: pushCats(), name: /Android/.test(navigator.userAgent) ? "Android" : "phone" });
+        PUSH.on = true; PUSH.cats = r.cats; PUSH.msg = "On. Tap SEND TEST to check.";
+      });
+    }
+    function pushOff() {
+      pushStep(async () => { const [, sub] = await pushSub(); if (sub) { await pushApi("/api/push/unsub", { endpoint: sub.endpoint }); await sub.unsubscribe(); } PUSH.on = false; PUSH.msg = "Off for this phone."; });
+    }
+    function pushTest() {
+      pushStep(async () => { const [, sub] = await pushSub(); const r = await pushApi("/api/push/test", { endpoint: sub?.endpoint }); PUSH.msg = r.ok ? "Test sent: it should show on this phone in a few seconds." : `Push service said ${r.status} ${r.detail || r.error || ""}`; });
+    }
+    const pushCats = () => PUSH.cats || PUSH.list.map(c => c[0]);
+    function pushCat(c, on) {
+      PUSH.cats = pushCats();
+      PUSH.cats = on ? [...new Set([...(PUSH.cats || []), c])] : (PUSH.cats || []).filter(x => x !== c);
+      if (PUSH.on) pushStep(async () => { const [, sub] = await pushSub(); await pushApi("/api/push/sub", { sub: sub.toJSON(), cats: PUSH.cats }); PUSH.msg = "Saved."; });
+    }
+    function pushRow() {
+      if (!pushOk()) return `<div class="set-note">This browser can't take web notifications. On Android, open GEX/VEX in Chrome and add it to the home screen.</div>`;
+      if (!srvUrl()) return `<div class="set-note">Set up the live server above first: phone notifications come from it.</div>`;
+      const perm = Notification.permission === "denied" ? `<div class="set-note dn">Notifications are blocked for this app in Android settings.</div>` : "";
+      const btns = PUSH.on ? `<button class="set-btn" onclick="pushTest()">SEND TEST</button><button class="set-btn" onclick="pushOff()">TURN OFF</button>` : `<button class="set-btn" onclick="pushOn()">TURN ON</button>`;
+      const cats = PUSH.list.length ? `<div class="set-pu">${PUSH.list.map(([k, l]) => `<label><input type="checkbox" ${pushCats().includes(k) ? "checked" : ""} onchange="pushCat('${k}',this.checked)">${l}</label>`).join("")}</div>` : "";
+      return `<div class="set-opts"><b style="align-self:center;color:${PUSH.on ? "#86efac" : "#94a3b8"}">${PUSH.on ? "ON" : "OFF"}</b>${btns}</div>${cats}${perm}${PUSH.msg ? `<div class="set-note">${esc(PUSH.msg)}</div>` : ""}`;
+    }
+    function openFromPush() {  // ?tab= from a tapped notification; the service worker also posts {gexvexTab} to an open app
+      try {
+        const q = new URLSearchParams(window.location.search), t = q.get("tab");
+        if (t) { q.delete("tab"); const rest = q.toString(); history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash); setTab(t); }
+      } catch (e) {}
+      if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => { if (e.data?.gexvexTab) setTab(e.data.gexvexTab); });
     }
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
@@ -5623,6 +5692,7 @@
     }
     renderPills();
     captureServerLink();
+    openFromPush();
     startStream();
     fetchLive();
 
