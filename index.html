@@ -476,6 +476,7 @@
     .sc-row { height: 30px; border-bottom: 1px solid #0d1320; font-size: 9.5px; }
     .sc-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); }
     .sc-row .rk { font-weight: 800; color: #fff; text-align: right; } .sc-row .nm { display: flex; flex-direction: column; line-height: 1.1; color: #fff; font-weight: 700; font-size: 9px; overflow: hidden; text-overflow: ellipsis; } .sc-row .nm small { font-size: 8.5px; color: var(--muted); font-weight: 400; }
+    .sc-card .t .rk { color: #64748b; margin-right: 2px; } .sc-card .s b { color: #fff; } .sc-card .sc-d { color: #e2e8f0; }
     .sc-row .lift { position: relative; height: 22px; background: #0f172a; border-radius: 2px; overflow: hidden; }
     .sc-row .lift u { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #475569; }
     .sc-row .lift i { position: absolute; top: 0; height: 11px; } .sc-row .lift s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 8.5px; color: #cbd5e1; white-space: nowrap; overflow: hidden; right: 3px; }
@@ -1036,7 +1037,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.13";
+    const APP_VERSION = "v4.14";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1785,6 +1786,55 @@
       out.forEach(r => r.label = r.n < 30 ? "WATCH" : r.lift >= 3 ? "KEEP" : r.lift <= 0 ? "CUT" : "WATCH");
       return out.sort((a, b) => b.lift - a.lift || b.n - a.n);
     }
+    // v4.14: one plain line per signal saying what the play is
+    const SC_DESC = [
+      [/^MOVE OK/, "End-of-day −γ ticker with a clear target: does it move 1.5%+ the next day?"],
+      [/^WATCH → 1\.5/, "End-of-day WATCH ticker: does it still move 1.5%+ the next day?"],
+      [/^SKIP stays/, "+γ ticker we skip: does it stay quiet the next day?"],
+      [/^Grade [AB]/, "TRINITY: SPY, QQQ and SPX maps agree. Does SPX go that way in the next hour?"],
+      [/^Debut into top 10/, "A strike jumps into the swing magnet's top 10: does price reach it?"],
+      [/^№1 on the chart/, "The swing magnet's №1 strike: does price reach it?"],
+      [/^Bullet/, "The fastest-growing swing strike: does price reach it?"],
+      [/^Far climber/, "A far-away strike climbing 5+ places: does price reach it?"],
+      [/^№1.*touch/, "Today's №1 0DTE strike: does price touch it, vs the strike the same distance the other way?"],
+      [/^×\d.*touch/, "A strike building on several expiries: does price touch it, vs the mirror strike?"],
+      [/^Ramp/, "A strike whose gamma ramped fast: does price touch it, vs the mirror strike?"],
+      [/^Setup/, "0DTE setup: does it hit target more often than break-even needs?"],
+      [/^Gap FADE/, "Ripster gap fade (short a gap into the king): T1 before the stop?"],
+      [/^Gap FILL/, "Ripster gap fill (long back to yesterday's close): T1 before the stop?"],
+      [/^Gap & Go/, "Ripster gap and go (ride the gap to the king): reaches it?"],
+      [/^Gap play with news/, "Gap plays on a news day vs gap plays without news: T1 hit rate"],
+      [/^Darvas .*wall/, "Price at a Darvas box edge with a +γ wall: does it bounce back inside?"],
+      [/^Darvas node past/, "A node just past the Darvas box edge: does price break out?"],
+      [/^Darvas breakout/, "Darvas breakout with a node behind it: does it run half a box?"],
+      [/^Darvas projection/, "Darvas next-box projection: does price make the step?"],
+      [/^Martis edge/, "Martis box edge with a +γ wall: does price revert?"],
+      [/^Martis node past/, "A node past the Martis edge: does price break?"],
+      [/^Martis node building inside/, "A node building inside the Martis box: does price revert?"],
+      [/^Martis .*break/, "Martis box or pattern break: does it reach the target?"],
+      [/^Ripster score/, "Ripster setup score: does this grade hit T1 more than the others?"],
+      [/^Confluence/, "Several tabs agree plus a gamma target: does price reach the target?"],
+      [/^Desk news GO ⭐/, "Desk GO with 5/6 confluence on a news day: reaches the magnet?"],
+      [/^Desk news GO no/, "Desk GO on a news day without confluence: reaches the magnet?"],
+      [/^Desk GO with/, "Desk GO in the same direction as the news: reaches the magnet?"],
+      [/^Desk GO against/, "Desk GO against the news: reaches the magnet?"],
+      [/^Desk/, "Ripster desk setup: does it reach the gamma magnet?"],
+      [/^News · Claude/, "Claude's morning news plan: does price reach its target?"],
+      [/^News · rule/, "Rule-based morning news plan: does price reach its target?"],
+      [/^Day 1/, "Day-1 breakout: does it add another ATR?"],
+      [/^Day 2/, "Day-2 continuation: does it add another ATR?"],
+      [/^Day 3/, "Day-3 dip buy: does it add another ATR?"],
+      [/^TREND GO ·/, "TREND GO trades in this bucket: hit rate vs random entries"],
+      [/^TREND GO/, "TREND GO (clouds and the 1h agree, a node ahead): target before the stop?"],
+      [/^TREND filter/, "Trades the TREND filter skipped: was skipping them right?"],
+      [/^Whale still in/, "A big options buyer we flagged, still holding: does the contract gain 50%?"],
+      [/^Whale exited/, "A big options buyer we flagged who sold: did the contract still gain 50%?"],
+      [/→ level 60m/, "Intraday signal: does price touch its level within 60 min?"],
+      [/→ 60m$/, "Price crosses a key level: does it keep going for 60 min?"],
+    ];
+    const SC_GRP = { whales: "Whale prints we mark: does price go their way?", signals: "Intraday signal: does price reach its level?" };
+    const scDesc = r => (SC_DESC.find(([re]) => re.test(r.name)) || [])[1] || SC_GRP[r.grp] || "";
+    let scAll = false;
     function renderScores() {
       fetchGhost();
       const rows = scoreRows();
@@ -1809,6 +1859,13 @@
         const bar = `<span class="lift"><u></u><i style="${r.lift >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${r.lift >= 0 ? "#22c55e" : "#f87171"}"></i><em>${r.lift > 0 ? "+" : ""}${r.lift}</em><s>${r.hit}% vs ${r.base}%${r.note ? " · " + r.note : ""}</s></span>`;
         return `<div class="sc-row ${i === 0 && r.lift > 0 ? "one" : ""}"><span class="rk">${i + 1}</span><span class="nm"><span>${bell(r)}${r.name}</span><small>${r.grp} · n ${r.n.toLocaleString()}</small></span>${bar}<span class="vd ${r.label === "KEEP" ? "go" : r.label === "CUT" ? "cut" : "sk"}">${r.label}</span></div>`;
       };
+      // v4.14: top 10 as cards — label chip, big lift, what the play is, hit vs baseline
+      const card10 = (r, i) => {
+        const lc = r.label === "KEEP" ? "s2" : r.label === "CUT" ? "ag" : "s1", d = scDesc(r);
+        return `<div class="zd-feed sc-card"><div><div class="t"><span class="zd-pt ${lc}">${r.label}</span><span class="rk">${i + 1}</span> ${bell(r)}${esc(r.name)}</div>
+          ${d ? `<div class="s sc-d">${d}</div>` : ""}<div class="s">hit <b>${r.hit}%</b> vs ${r.base}% baseline · n ${r.n.toLocaleString()} · ${r.grp}${r.note ? ` · ${esc(r.note)}` : ""}</div></div>
+          <div class="g" style="color:${r.lift >= 3 ? "#4ade80" : r.lift <= 0 ? "#f87171" : "#facc15"}">${r.lift > 0 ? "+" : ""}${r.lift}<small style="display:block;font-size:11px;color:#94a3b8">pts</small></div></div>`;
+      };
       // today's MARTIS alerts (graded after the close into the rows above)
       const al = liveData?.darvas?.alerts || [];
       const dgFeed = dg?.feed || [];
@@ -1823,8 +1880,8 @@
       return head + dgStrip + `<div class="g-sub"><span class="g-chip pg">${cnt("KEEP")} KEEP</span><span class="g-chip fl">${cnt("WATCH")} WATCH</span><span class="g-chip ng">${cnt("CUT")} CUT</span><span>${rows.length} signals</span></div>`
         + `<div class="g-aw">${card("gold", "BEST EDGE · №1", best.name.replace(/ →.*$/, ""), `${best.lift > 0 ? "+" : ""}${best.lift} pts · n ${best.n}`)}${card("hot", "MOST DATA", most.name.replace(/ →.*$/, ""), `n ${most.n.toLocaleString()} · ${most.lift > 0 ? "+" : ""}${most.lift} pts`)}${card("deb", "WEAKEST", worst ? worst.name.replace(/ →.*$/, "") : "—", worst ? `${worst.lift > 0 ? "+" : ""}${worst.lift} pts · n ${worst.n}` : "needs n ≥ 10")}</div>`
         + `<div class="g-fil">${fils}</div>`
-        + `<div class="sc-hdr"><span>#</span><span>SIGNAL</span><span>LIFT vs BASELINE (pts)</span><span>LABEL</span></div>`
-        + (shown.map(row).join("") || `<div class="empty-msg">Nothing in this filter.</div>`)
+        + (shown.slice(0, scAll ? shown.length : 10).map(card10).join("") || `<div class="empty-msg">Nothing in this filter.</div>`)
+        + (shown.length > 10 ? `<button class="gx-more gd" onclick="scAll=!scAll;renderView()">${scAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${shown.length} ▾`}</button>` : "")
         + alFeed + mtFeed + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. 🔔 = this row's alerts go to Discord: only KEEP rows fire (until 3 rows are KEEP, rows with n 10+ and a positive lift fire as provisional), and each Discord alert shows its row's record. Rows move on and off Discord on their own as the numbers change. WHALES = marked whales by status, hitting +50% at any point vs every marked whale. RIPSTER = gap plays from the RIPSTER tab, from Dec 7: a triggered play hitting T1 before its stop vs how often T1 traded at all on that kind of gap day. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers. SIGNALS = every Signal History event, graded on whether price reaches its level within 60 min vs how often price travels that far that way from any time that day; repeats within 30 min count once.</div>`;
     }
     function trinityPanel(t) {
