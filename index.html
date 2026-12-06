@@ -1065,7 +1065,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.20";
+    const APP_VERSION = "v4.21";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1204,7 +1204,7 @@
     // Panels can be removed in Settings (unticked = not built at all); saved per phone as gexvex_off_<tab>_<key>.
     const secShown = (tab, key) => pref(`gexvex_off_${tab}_${key}`, "0") !== "1";
     const SEC_NAMES = {
-      terminal: { structure: "Structure", trend: "Ripster command center", flow: "Flow", map: "0DTE map", conf: "Confluence", heat: "Weekly heatmap", scan: "Market scanner", manual: "User manual" },
+      terminal: { map: "🔥 Heatmap", trend: "Ripster command center", flow: "Flow" },
       scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
       ghost: { tonight: "Swing board · every ticker's №1 magnet", chart: "Path to target · next targets · all 25", more: "Run · scorecard" },
       ghostsub: { g25: "🎯 Swing magnet · all expiries", z40: "⚡ 0DTE magnet" },
