@@ -1036,7 +1036,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.11";
+    const APP_VERSION = "v4.12";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4952,15 +4952,20 @@
       const L = lsCur().t.filter(t => z.blocks?.[t] && !isSpx(t));
       if (!L.length) return "";
       const pool = z40MoverPool(z);
-      const hot = L.flatMap(s => pool[s] || []).sort((a, c) => c.sc - a.sc).slice(0, 3);  // v4.11: 3 cards
+      // v4.12: scored /6 like 🔥 BUILDING and sorted by score (⭐ first, then points, fewest against, then climb speed)
+      const cfBy = Object.fromEntries((liveData?.confluence?.rows || []).map(r => [r.sym, r]));
+      const hot = L.flatMap(s => pool[s] || []).map(h => Object.assign(h, { q: bldScore(h, cfBy) }))
+        .sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.sc - a.sc)).slice(0, 3);
+      const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/6</span>`;
+      const whyLine = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
       const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
       const tag = h => h.mv === "NEW" ? `<span class="new">NEW</span>` : h.mv === "RE" ? `<span class="re">RE</span>` : `<span class="u">▲${h.mv}</span>`;
-      return `<div class="section-head">🔥 HOT MOVERS · ${esc(lsCur().name)}<span class="sub">${z40Tf} · your tickers only</span></div>
+      return `<div class="section-head">🔥 HOT MOVERS · ${esc(lsCur().name)}<span class="sub">best score first · your tickers</span></div>
         <div class="g-tfs" style="grid-template-columns:repeat(3,1fr)">${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>
         ${hot.map(h => `<div class="zd-feed" onclick="setZ40('ticker','${h.sym}')">
-          <div><div class="t">${h.sym} <span class="${h.r.d >= 0 ? "c" : "p"}">${h.r.k} ${h.r.d >= 0 ? "C" : "P"}</span></div>
+          <div><div class="t">${ptChip(h.q)}${h.sym} <span class="${h.r.d >= 0 ? "c" : "p"}">${h.r.k} ${h.r.d >= 0 ? "C" : "P"}</span></div>
           <div class="s">${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}% ${h.pct >= 0 ? "above" : "below"} spot · ${z40Money(h.val)} · №${h.r.rank} · <i>${h.mv === "NEW" ? "NEW in top 25" : h.mv === "RE" ? "back in" : `▲${h.mv} places`}</i>${h.both ? " · ◆ GEX + VEX" : ""}</div></div>
-          <div class="g">${h.r.g != null ? gPct(Math.round(h.r.g)) : "№" + h.r.rank}${h.trail ? z40Spark(h.trail, h.mv === "NEW") : ""}</div></div>`).join("") || `<div class="empty-msg">No climbers on your list yet for ${z40Tf}.</div>`}`;
+          <div class="g">${h.r.g != null ? gPct(Math.round(h.r.g)) : "№" + h.r.rank}${h.trail ? z40Spark(h.trail, h.mv === "NEW") : ""}</div>${whyLine(h.q)}</div>`).join("") || `<div class="empty-msg">No climbers on your list yet for ${z40Tf}.</div>`}`;
     }
     // 🌐 MARKET SCANNER (SCANNERS tab): the 0DTE 40 top-by-OI hot movers. Tap a row to open it on GHOST › 0DTE MAGNET.
     function z40Go(sym) { z40On = true; bldOn = false; dampOn = false; savePref("gexvex_ghost_sub", "Z40"); z40Ticker = sym; savePref("gexvex_z40_ticker", sym); setTab("ghost"); }
