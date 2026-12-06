@@ -476,7 +476,7 @@
     .sc-row { height: 30px; border-bottom: 1px solid #0d1320; font-size: 9.5px; }
     .sc-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); }
     .sc-row .rk { font-weight: 800; color: #fff; text-align: right; } .sc-row .nm { display: flex; flex-direction: column; line-height: 1.1; color: #fff; font-weight: 700; font-size: 9px; overflow: hidden; text-overflow: ellipsis; } .sc-row .nm small { font-size: 8.5px; color: var(--muted); font-weight: 400; }
-    .sc-card .t .rk { color: #64748b; margin-right: 2px; } .sc-card .s b { color: #fff; } .sc-card .sc-d { color: #e2e8f0; }
+    .sc-card .t .rk { color: #64748b; margin-right: 2px; } .sc-card .s b { color: #fff; } .sc-card .sc-d { color: #e2e8f0; } .sc-card .sc-w { color: #facc15; font-weight: 700; cursor: pointer; }
     .sc-row .lift { position: relative; height: 22px; background: #0f172a; border-radius: 2px; overflow: hidden; }
     .sc-row .lift u { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #475569; }
     .sc-row .lift i { position: absolute; top: 0; height: 11px; } .sc-row .lift s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 8.5px; color: #cbd5e1; white-space: nowrap; overflow: hidden; right: 3px; }
@@ -1037,7 +1037,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.14";
+    const APP_VERSION = "v4.15";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1834,6 +1834,34 @@
     ];
     const SC_GRP = { whales: "Whale prints we mark: does price go their way?", signals: "Intraday signal: does price reach its level?" };
     const scDesc = r => (SC_DESC.find(([re]) => re.test(r.name)) || [])[1] || SC_GRP[r.grp] || "";
+    // v4.15: where each signal lives in the app and what to set to see it; tap the line to go there
+    const GO_SW = "setTab('ghost');setZ40('sub','GHOST')", GO_0D = "setTab('ghost');setZ40('sub','Z40')", GO_T = "setTab('0dte')";
+    const goRip = k => `setTab('ripster');setRip('sub','${k}')`, goDv = k => `setTab('darvas');setDv('sub','${k}')`;
+    const SC_WHERE = [
+      [/^(MOVE OK|WATCH → 1\.5|SKIP stays)/, "GHOST › 🎯 SWING › SWING BOARD · the GO / WATCH / SKIP chip on each card", GO_SW],
+      [/^Grade [AB]/, "TERMINAL › TRINITY · GRADE TODAY shows A or B", GO_T],
+      [/→ 60m$/, "TERMINAL › TRINITY · price crossing the flip or king", GO_T],
+      [/^Debut into top 10/, "GHOST › 🎯 SWING · pick the ticker › HOT DEBUT box (1D)", GO_SW],
+      [/^№1 on the chart/, "GHOST › 🎯 SWING · pick the ticker › PATH TO TARGET (the №1)", GO_SW],
+      [/^Bullet/, "GHOST › 🎯 SWING · pick the ticker › GREATEST GAINER box", GO_SW],
+      [/^Far climber/, "GHOST › 🎯 SWING › ALL 25 NODES · far strikes with ▲5+", GO_SW],
+      [/^№1.*touch/, "GHOST › ⚡ 0DTE · pick the ticker › №1 box (♛ card)", GO_0D],
+      [/^×\d.*touch/, "GHOST › ⚡ 0DTE › BUILDING ON MULTIPLE EXPIRIES cards", GO_0D],
+      [/^Ramp/, "GHOST › ⚡ 0DTE · the ⚡ ramp time on a card (or RAMP in the full table)", GO_0D],
+      [/^Setup/, "Not on screen: the bot grades these map reads in the background", ""],
+      [/^Gap (FADE|FILL)|^Gap & Go/, "RIPSTER › ↕️ GAPS · the FADE / FILL / GO play on a gap day", goRip("gaps")],
+      [/^Gap play with news|^News ·/, "RIPSTER › 📰 NEWS · the morning plan", goRip("news")],
+      [/^Darvas/, "MARTIS › Darvas boxes · price at a box edge / breakout", goDv("boxes")],
+      [/^Martis/, "MARTIS › Martis boxes · edges, breaks and patterns", goDv("martis")],
+      [/^Ripster score/, "RIPSTER › ☁️ SCORE · the A+ / A / B grade", goRip("score")],
+      [/^Confluence/, "TERMINAL › 🧭 CONFLUENCE · STACKED or BUILDING rows", GO_T],
+      [/^Desk/, "RIPSTER › 🖥️ DESK · the GO card for that setup", goRip("desk")],
+      [/^Day [123]/, "RIPSTER › 📅 1·2·3 DAY · the Day 1 / 2 / 3 card", goRip("days")],
+      [/^TREND/, "TERMINAL › TREND · a GO row", GO_T],
+      [/^Whale/, "TERMINAL › FLOW › WHALES preset", GO_T],
+      [/→ level 60m/, "Not on screen: logged to Signal History and graded by the bot", ""],
+    ];
+    const scWhere = r => SC_WHERE.find(([re]) => re.test(r.name)) || (r.grp === "whales" ? SC_WHERE.find(w => w[1].includes("WHALES")) : null);
     let scAll = false;
     function renderScores() {
       fetchGhost();
@@ -1863,7 +1891,7 @@
       const card10 = (r, i) => {
         const lc = r.label === "KEEP" ? "s2" : r.label === "CUT" ? "ag" : "s1", d = scDesc(r);
         return `<div class="zd-feed sc-card"><div><div class="t"><span class="zd-pt ${lc}">${r.label}</span><span class="rk">${i + 1}</span> ${bell(r)}${esc(r.name)}</div>
-          ${d ? `<div class="s sc-d">${d}</div>` : ""}<div class="s">hit <b>${r.hit}%</b> vs ${r.base}% baseline · n ${r.n.toLocaleString()} · ${r.grp}${r.note ? ` · ${esc(r.note)}` : ""}</div></div>
+          ${d ? `<div class="s sc-d">${d}</div>` : ""}${(() => { const w = scWhere(r); return w ? `<div class="s sc-w"${w[2] ? ` onclick="${w[2]}"` : ""}>📍 ${w[1]}${w[2] ? " →" : ""}</div>` : ""; })()}<div class="s">hit <b>${r.hit}%</b> vs ${r.base}% baseline · n ${r.n.toLocaleString()} · ${r.grp}${r.note ? ` · ${esc(r.note)}` : ""}</div></div>
           <div class="g" style="color:${r.lift >= 3 ? "#4ade80" : r.lift <= 0 ? "#f87171" : "#facc15"}">${r.lift > 0 ? "+" : ""}${r.lift}<small style="display:block;font-size:11px;color:#94a3b8">pts</small></div></div>`;
       };
       // today's MARTIS alerts (graded after the close into the rows above)
