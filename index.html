@@ -696,6 +696,32 @@
     .zd-chips { display: flex; gap: 4px; padding: 6px 10px 2px; flex-wrap: wrap; }
     .zd-chips button { background: #0b1220; border: 1px solid #1e293b; color: #94a3b8; border-radius: 5px; font-family: inherit; font-size: 10px; padding: 4px 9px; }
     .zd-chips button.on { background: #22d3ee; border-color: #22d3ee; color: #022; font-weight: 800; } .zd-chips .sp { flex: 1; }
+    /* v4.26: one row per play (level · ticker · status button · target); tap opens the ticket */
+    .pr { display: grid; grid-template-columns: 50px minmax(0,1fr) auto; gap: 4px 9px; align-items: center; margin: 5px 10px; padding: 8px 10px; border: 1px solid #1e3a5f; border-radius: 10px; background: #0f1a2b; cursor: pointer; }
+    .pr.on { border-color: #facc15; } .pr.dead { opacity: .5; }
+    .pl { border-radius: 8px; text-align: center; font: 800 9.5px system-ui, sans-serif; padding: 4px 0; background: #1e293b; color: #94a3b8; letter-spacing: .3px; }
+    .pl b { display: block; font-size: 16px; line-height: 1.1; } .pl small { font-size: 9.5px; }
+    .pl.MAX { background: #facc1522; color: #facc15; } .pl.HIGH { background: #4ade8022; color: #4ade80; } .pl.GOOD { background: #60a5fa22; color: #60a5fa; }
+    .pl.FAIR { background: #94a3b822; color: #cbd5e1; } .pl.LOW { background: #f8717122; color: #f87171; }
+    .pr-1 { display: flex; align-items: center; gap: 6px; font-size: 15px; flex-wrap: wrap; } .pr-1 > b { font-weight: 800; }
+    .pr-2 { font-size: 10.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .pr-2 .rd, .tk-w { color: #f87171; } .pr-2 .yl, .tk-n { color: #fbbf24; }
+    .pb { font: 800 10.5px system-ui, sans-serif; padding: 3px 9px; border-radius: 7px; letter-spacing: .3px; white-space: nowrap; }
+    .pb.lg { background: #16a34a; color: #fff; } .pb.sh { background: #dc2626; color: #fff; } .pb.wt { background: #ea580c; color: #fff; } .pb.dd { background: #334155; color: #94a3b8; }
+    .pt { font: 700 9.5px system-ui, sans-serif; background: #1e293b; color: #94a3b8; padding: 2px 6px; border-radius: 5px; white-space: nowrap; }
+    .pr-r { text-align: right; white-space: nowrap; } .pr-t small { font: 700 9px system-ui, sans-serif; color: #94a3b8; } .pr-t b { font-size: 16px; color: #c084fc; } .pr-x { font-size: 10px; color: #94a3b8; }
+    .pr .tk { grid-column: 1 / -1; border-top: 1px solid #1e293b; padding-top: 8px; margin-top: 3px; cursor: default; }
+    .tk-c { display: flex; align-items: center; gap: 8px; font: 800 10.5px system-ui, sans-serif; } .tk-c i { flex: 1; height: 6px; background: #1e293b; border-radius: 3px; }
+    .tk-c i b { display: block; height: 6px; border-radius: 3px; background: currentColor; }
+    .tk-c.MAX { color: #facc15; } .tk-c.HIGH { color: #4ade80; } .tk-c.GOOD { color: #60a5fa; } .tk-c.FAIR { color: #cbd5e1; } .tk-c.LOW { color: #f87171; }
+    .tk-bar { position: relative; height: 50px; margin: 8px 8px 0; }
+    .tk-bar .rk, .tk-bar .rw { position: absolute; top: 21px; height: 5px; border-radius: 3px; } .tk-bar .rk { background: #7f1d1d; } .tk-bar .rw { background: #166534; }
+    .tk-bar .m { position: absolute; top: 0; transform: translateX(-50%); text-align: center; font-size: 9px; white-space: nowrap; }
+    .tk-bar .m em { font-style: normal; display: block; } .tk-bar .m u { display: block; width: 2px; height: 10px; margin: 2px auto 0; background: currentColor; }
+    .tk-bar .m b { display: block; margin-top: 8px; font-size: 10.5px; }
+    .tk-bar .en { color: #e2e8f0; } .tk-bar .tg { color: #c084fc; } .tk-bar .st { color: #f87171; } .tk-bar .hf { color: #fbbf24; }
+    .tk-l { font-size: 10.5px; color: #94a3b8; text-align: center; margin-top: 4px; } .tk-n, .tk-w, .tk-s { font-size: 11px; margin-top: 4px; } .tk-s { color: #94a3b8; }
+    .pr .zd-why { margin-top: 6px; display: block; } .pr .zd-why span { display: block; margin: 2px 0; } .pr .rc-det { margin-top: 6px; }
     .zd-feed { margin: 5px 10px; border: 1px solid #0e3b47; border-radius: 9px; padding: 7px 9px; background: #03141a; display: grid; grid-template-columns: 1fr 70px; gap: 4px; cursor: pointer; }
     .zd-feed.on { box-shadow: inset 3px 0 #22d3ee; }
     .zd-pt { float: right; margin-left: 6px; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 800; border: 1px solid #334155; color: #94a3b8; }
@@ -1067,7 +1093,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.25";
+    const APP_VERSION = "v4.26";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1814,7 +1840,7 @@
       (sig.rows || []).filter(r => r.win === "60m" && r.tn).forEach(r =>
         add(`${r.signal.replace(/_/g, " ")} → level 60m`, "signals", r.tn, r.touch, r.base,
           `toward ${r.tw > 0 ? "+" : ""}${r.tw}%${r.med_min != null ? ` · ${r.med_min}m` : ""}${fired[r.signal] > r.n ? ` · fired ${fired[r.signal]}×` : ""}`));
-      out.forEach(r => r.label = r.n < 30 ? "WATCH" : r.lift >= 3 ? "KEEP" : r.lift <= 0 ? "CUT" : "WATCH");
+      out.forEach(r => r.label = r.n < 30 ? "TESTING" : r.lift >= 3 ? "KEEP" : r.lift <= 0 ? "CUT" : "TESTING");
       return out.sort((a, b) => b.lift - a.lift || b.n - a.n);
     }
     // v4.14: one plain line per signal saying what the play is
@@ -1930,7 +1956,7 @@
       const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
       const dg = liveData?.discord || null, live = new Set(Object.values(dg?.names || {}));
       const provN = new Set((dg?.provisional || []).map(i => dg.names?.[i]));
-      const fils = ["ALL", "DISCORD", "KEEP", "WATCH", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "CONF", "MARTIS", "SIGNALS", "WHALES"]
+      const fils = ["ALL", "DISCORD", "KEEP", "TESTING", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "CONF", "MARTIS", "SIGNALS", "WHALES"]
         .map(f => `<button class="${scoresFil === f ? "on" : ""}" onclick="setScoresFil('${f}')">${f}</button>`).join("");
       if (scoresFil === "DARVAS") scoresFil = "MARTIS";  // the tab was renamed (v3.74)
       const shown = rows.filter(r => scoresFil === "ALL" || (scoresFil === "DISCORD" ? live.has(r.name) : r.label === scoresFil || r.grp.toUpperCase() === scoresFil));
@@ -1959,7 +1985,7 @@
           || `<div class="empty-msg">No MARTIS alerts yet today. Darvas breakouts, steps and node-backed edges, and pattern breaks and edges, show here as they fire.</div>`);
       const tri = liveData?.zero_dte?.trinity?.scorecard || {};
       const nt = tri.none_move != null ? `TRINITY NO TRADE stretches: SPX moved ${tri.none_move}% an hour vs ${tri.graded_move}% when graded. ` : "";
-      return head + dgStrip + `<div class="g-sub"><span class="g-chip pg">${cnt("KEEP")} KEEP</span><span class="g-chip fl">${cnt("WATCH")} WATCH</span><span class="g-chip ng">${cnt("CUT")} CUT</span><span>${rows.length} signals</span></div>`
+      return head + dgStrip + `<div class="g-sub"><span class="g-chip pg">${cnt("KEEP")} KEEP</span><span class="g-chip fl">${cnt("TESTING")} TESTING</span><span class="g-chip ng">${cnt("CUT")} CUT</span><span>${rows.length} signals</span></div>`
         + `<div class="g-aw">${card("gold", "BEST EDGE · №1", best.name.replace(/ →.*$/, ""), `${best.lift > 0 ? "+" : ""}${best.lift} pts · n ${best.n}`)}${card("hot", "MOST DATA", most.name.replace(/ →.*$/, ""), `n ${most.n.toLocaleString()} · ${most.lift > 0 ? "+" : ""}${most.lift} pts`)}${card("deb", "WEAKEST", worst ? worst.name.replace(/ →.*$/, "") : "—", worst ? `${worst.lift > 0 ? "+" : ""}${worst.lift} pts · n ${worst.n}` : "needs n ≥ 10")}</div>`
         + `<div class="g-fil">${fils}</div>`
         + (shown.slice(0, scAll ? shown.length : 10).map(card10).join("") || `<div class="empty-msg">Nothing in this filter.</div>`)
@@ -1980,7 +2006,7 @@
         const was = [has(e.floor_was) && e.floor_was !== e.floor ? `floor was ${n(e.floor_was)}` : "", has(e.ceiling_was) && e.ceiling_was !== e.ceiling ? `ceil was ${n(e.ceiling_was)}` : ""].filter(Boolean).join(" · ");
         return `<div class="tr-row ${i === 0 ? "one" : ""}"><b>${s}</b><span class="tr-env ${envCls(e.env)}">${e.env}</span>
           <span class="tr-lv"><span>floor ${n(e.floor)}${mv(e.floor, e.floor_was)} · ceil ${n(e.ceiling)}${mv(e.ceiling, e.ceiling_was)}</span><i>king ${n(e.king)}${was ? " · " + was : ""}</i></span>
-          <span class="tr-ch">${ch}</span><span class="tr-bs ${b === "bull" ? "bu" : b === "bear" ? "be" : "ne"}">${b === "bull" ? "BULL ▲" : b === "bear" ? "BEAR ▼" : "NEUTRAL"}</span></div>`;
+          <span class="tr-ch">${ch}</span><span class="tr-bs ${b === "bull" ? "bu" : b === "bear" ? "be" : "ne"}">${b === "bull" ? "LONG ▲" : b === "bear" ? "SHORT ▼" : "NO LEAN"}</span></div>`;
       };
       const up = t.bias === "bull", g = t.grade, agree = t.agree || 0, mp = t.maps || {};
       const chip = g ? `<span class="g-chip ${up ? "pg" : "ng"}">${g} ${up ? "▲" : "▼"}</span>` : `<span class="g-chip ng">NO TRADE</span>`;
@@ -3662,7 +3688,7 @@
       const roomOk = c.room != null && c.atr ? c.room >= 0.5 * c.atr : false;
       const tk = [["5/12 cloud", w(c.c512)], ["34/50 cloud", w(c.c3450)], ["1h", w(c.c1h)], [`VIX${vixOk === false ? " against" : ""}`, vixOk === true], [`ATR room ${c.room != null ? fmt(c.room) : "—"}`, roomOk]];
       const sd = c.side === "LONG" ? `<span class="c">LONG ▲</span>` : c.side === "SHORT" ? `<span class="p">SHORT ▼</span>` : "";
-      return `<div class="zd-feed ${open ? "on" : ""}" onclick="trendToggle('${c.sym}')"><div><div class="t"><span class="zd-pt ${go ? "s2" : v === "WAIT" ? "s1" : "ag"}">${go ? "GO" : v}${c.half ? " ½" : ""}</span>${c.sym} ${sd}</div>`
+      return `<div class="zd-feed ${open ? "on" : ""}" onclick="trendToggle('${c.sym}')"><div><div class="t">${c.sym} ${pBtn(c.side, pState(v))}${c.half ? ` <span class="pt">½ size</span>` : ""}</div>`
         + `<div class="s">${go ? `target <b class="cc-y">${fmt(c.target)}</b> · stop ${fmt(c.stop)}${c.half ? " · half size" : ""}` : esc(c.why || "")}</div></div>`
         + `<div class="g">${go ? (c.rr ?? "—") : fmt(c.spot)}<small style="display:block;font-size:11px;color:#94a3b8">${go ? "R:R" : "spot"}</small></div>`
         + `<div class="zd-why">${tk.map(([l, ok]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}</span>`).join("")}</div>${open ? `<div class="rc-det">${trChart(c)}</div>` : ""}</div>`;
@@ -3840,8 +3866,8 @@
       const sd = r.dir > 0 ? "LONG" : r.dir < 0 ? "SHORT" : "", q = ripQ(sym, sd, {}), z = liveData?.zero_dte?.tickers?.[sym] || {};
       const n = (r.aligned || []).length, ag = (r.against || []).length;
       const det = cfOpen.has(sym) ? CF_SRC.map(([k, l]) => { const v = r.votes?.[k]; return v ? `<div><b>${l} ${cfArrow(v.dir)}</b> ${esc(v.why || "")}</div>` : ""; }).join("") : "";
-      return `<div id="tkCard">` + ripCard({ q, sym, side: sd, name: `🧭 ${r.label}`, sub: `${r.dir ? `${n}/${r.have} tabs agree${ag ? ` · ${ag} against` : ""}` : `${r.have} tabs split`}${z.king ? ` · king ${z.king}` : ""} · tap for each tab`,
-        big: z.spot != null ? fmt(z.spot) : "—", bigLab: "spot", on: true, click: `cfToggle('${sym}')`, det }) + `</div>`;
+      return `<div id="tkCard">` + ripCard({ q, sym, side: sd, st: r.dir && (r.label === "STACKED" || r.label === "BUILDING") ? "GO" : "WAIT", name: `${r.dir ? `${n}/${r.have} tabs agree` : "tabs split"} · 🧭 ${r.label.toLowerCase()}`, sub: `${r.dir ? `${n}/${r.have} tabs agree${ag ? ` · ${ag} against` : ""}` : `${r.have} tabs split`}${z.king ? ` · king ${z.king}` : ""} · tap for each tab`,
+        big: z.spot != null ? fmt(z.spot) : "—", bigLab: "spot", on: cfOpen.has(sym), click: `cfToggle('${sym}')`, det }) + `</div>`;
     }
 
     // The map is always one expiry (v3.67): today's 0DTE, or with no 0DTE today the next expiry (bot label e.g. "MON 12-07").
@@ -4226,7 +4252,7 @@
       if (!tg && t.no1 && spot) tg = { k: t.no1.k, dir: t.no1.k > spot ? 1 : -1, dist: +(100 * (t.no1.k / spot - 1)).toFixed(2), rr: t.no1.rr, stop: t.no1.stop };
       if (!tg || !spot) return `<div class="sw-card"><div class="ct"><span>${sym} · PATH TO TARGET</span></div><div class="why2">No target yet: it arrives with the bot's next GHOST run.</div></div>`;
       const p = tn ? tbPlay(tn) : { k: "", d: tg.dir, l: tg.dir > 0 ? "▲ target" : "▼ target", why: "" };
-      const badge = p.k ? `<span class="tbv ${p.k === "GO" ? "go" : p.k === "WATCH" ? "wt" : "sk"} ${p.d > 0 ? "up" : p.d < 0 ? "dn" : ""}" style="padding:2px 7px">${p.l}</span>` : "";
+      const badge = p.k ? pBtn(p.d > 0 ? "LONG" : p.d < 0 ? "SHORT" : "", pState(p.k)) : "";
       const way = (tn?.damp || []).filter(d => (d.k - spot) * tg.dir > 0 && Math.abs(d.k - spot) < Math.abs(tg.k - spot)).sort((a, b) => Math.abs(a.k - spot) - Math.abs(b.k - spot))[0];
       const col = tg.dir > 0 ? "#22c55e" : "#ef4444";
       const pts = [["target", tg.k, col, tg.dir > 0 ? "#4ade80" : "#f87171"], ["spot", spot, "#facc15", "#facc15"]];
@@ -4349,14 +4375,14 @@
                      [cv == null ? "C —" : `C${cv > 0 ? "+" : ""}${cv} confluence`, cv == null || cv === 0 ? "n" : cv > 0 ? "y" : "x"]];
         const pt = p.k === "GO" ? "s2" : p.k === "WATCH" ? "s1" : "ag";
         return `<div class="zd-feed ${r.sym === ghostTicker ? "on" : ""}" onclick="ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()">
-          <div><div class="t"><span class="zd-pt ${pt}">${p.l}</span>${r.sym} ${title}</div><div class="s">${det}</div></div>
+          <div><div class="t">${r.sym} ${pBtn(t ? (t.dir > 0 ? "LONG" : "SHORT") : "", pState(p.k))} ${title}</div><div class="s">${det}</div></div>
           <div class="g" style="color:${rr != null && rr >= 2 ? "#22d3ee" : "#64748b"}">${rr ?? "—"}<small style="display:block;font-size:11px;color:#94a3b8">R:R</small></div>
           <div class="zd-why">${why.map(([l, c]) => `<span class="${c}">${c === "y" ? "✓" : c === "x" ? "✗" : "·"} ${l}</span>`).join("")}</div></div>`;
       };
       const shown = tbAll ? rows : rows.slice(0, 10);
       const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.dir != null ? `${o.dir}% toward the target, ` : ""}${o.big}% 1.5%+ move (n ${o.n})` : "—";
       const scLine = sc.play_GO?.n ? `Next session · GO ${f(sc.play_GO)}${sc["play_GO+"]?.n ? ` (C+ ${f(sc["play_GO+"])} · C− ${f(sc["play_GO-"])})` : ""} · WATCH ${f(sc.play_WATCH)} · SKIP ${f(sc.play_SKIP)}` : sc.ALL?.n ? `Next session 1.5%+ move · −γ no dampener ${sc["LONG OK"]?.n ? `${sc["LONG OK"].big}% (n ${sc["LONG OK"].n})` : "—"} · +γ ${sc.SKIP?.n ? `${sc.SKIP.big}% (n ${sc.SKIP.n})` : "—"} · GO grading starts with Monday's close` : "Scorecard: logging each close.";
-      return head + `<div class="g-sub"><span class="g-chip nt">${n("GO")} GO</span><span class="g-chip nt">${n("WATCH")} WATCH</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
+      return head + `<div class="g-sub"><span class="g-chip nt">${n("GO")} GO</span><span class="g-chip nt">${n("WATCH")} WAIT</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
         ${shown.map(row).join("")}
         ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
         <div class="g-foot">GO = −γ + R:R 2+, no ◆ in the way. Green long · red short. C = confluence. Tap a row for its chart.${scLine ? `<br>${scLine}` : ""}</div>`;
@@ -4400,7 +4426,7 @@
     let z40Ticker = pref("gexvex_z40_ticker", "SPY"), z40Mode = pref("gexvex_z40_mode", "GEX");
     let z40Tf = pref("gexvex_z40_tf", "15m"), z40Fil = pref("gexvex_z40_fil", "STR5"), z40List = pref("gexvex_z40_list", "TOP");
     let z40Exp = pref("gexvex_z40_exp", "0");  // index into the ticker's expiries, or "ALL"
-    const Z40_TFS = ["5m", "15m", "1h", "TODAY"], Z40_FILS = [["STR5", "±5 STRIKES"], ["USD10", "±$10"], ["TOPOI", "TOP OI"], ["CALLS", "CALLS"], ["PUTS", "PUTS"], ["ALL", "ALL"]];
+    const Z40_TFS = ["5m", "15m", "1h", "TODAY"], Z40_FILS = [["STR5", "±5 STRIKES"], ["USD10", "±$10"], ["TOPOI", "TOP OI"], ["CALLS", "ABOVE ▲"], ["PUTS", "BELOW ▼"], ["ALL", "ALL"]];
     function setZ40(k, v) {
       if (k === "sub") { z40On = v === "Z40" || v === "BLD"; bldOn = v === "BLD"; dampOn = v === "DAMP"; savePref("gexvex_ghost_sub", v); renderPills(); }
       if (k === "mode") { z40Mode = v; savePref("gexvex_z40_mode", v); }
@@ -4624,42 +4650,110 @@
     }
     const ripMine = sym => lsGet().some(l => l.t.includes(sym));
     const LIQ_TXT = ["💧 no options data", "💧 thin options", "💧💧 liquid", "💧💧💧 deep options"];
+    // v4.26: the target is the gamma node first; ATR only when the node is out of reach. Reach = the ticker's daily ATR × √days.
+    const ripAtr = sym => liveData?.confluence?.atr?.[isSpx(sym) ? "SPY" : sym];
+    function ripTgt(sym, sg, b, o, entry) {
+      const atr = ripAtr(sym) || o.atr, days = o.days || 1, A0 = atr || (entry ? entry * 0.015 : 0), A = A0 * Math.sqrt(days);
+      const base = { atr: A0, est: !atr, A, days };
+      if (!sg || !entry || !A) return o.tgt != null ? { ...base, px: +o.tgt, kind: "PLAN", x: null } : null;
+      let nodes = [];
+      if (b?.k?.length) {
+        const tf = ["TODAY", "1h", "15m"].find(t => b.lag?.[t]) || "TODAY";
+        nodes = z40Rows(b, tf, "GEX").filter(r => (r.k - entry) * sg > 0 && r.sz >= 0.25).sort((p, c) => c.sz - p.sz);
+      }
+      const xs = k => +(Math.abs(k - entry) / A).toFixed(1), atrPx = +(entry + sg * A).toFixed(2);
+      const n = nodes.find(r => xs(r.k) <= 1.5);
+      if (n) { const x = xs(n.k); return { ...base, px: n.k, kind: "NODE", x, half: x > 1 ? atrPx : null, note: x > 1 ? `Stretch: take half at ${ripPx(atrPx)} (1× ATR), runner to the node` : "" }; }
+      if (nodes[0]) return { ...base, px: atrPx, kind: "ATR", x: 1, note: `Node ${nodes[0].k} is ${xs(nodes[0].k)}× ATR away: out of reach${days > 1 ? "" : " today"}, so the target is 1× ATR` };
+      if (o.tgt != null && (o.tgt - entry) * sg > 0) return { ...base, px: +o.tgt, kind: "PLAN", x: xs(o.tgt) };
+      return { ...base, px: atrPx, kind: "ATR", x: 1, note: "No gamma node ahead: target is 1× ATR" };
+    }
     function ripQ(sym, side, o = {}) {
       const sg = side === "LONG" ? 1 : side === "SHORT" ? -1 : 0, cf = ripCf(sym), b = z40Exps(liveData?.zero40?.blocks?.[sym])[0];
       const why = [], ag = [];
-      let gOk = false, gT = "γ target —";
+      let gOk = false, gT = "No gamma node ahead";
       if (sg && o.tgt != null && o.stop != null && o.entry != null && (o.tgt - o.entry) * sg > 0) {
         const risk = Math.max(Math.abs(o.entry - o.stop), Math.abs(o.entry) * 0.003), rr = +((o.tgt - o.entry) * sg / risk).toFixed(1);
-        gOk = rr >= 2; gT = `γ target ${ripPx(o.tgt)} · ${rr}R${gOk ? "" : " (<2)"}`;
+        gOk = rr >= 2; gT = `Target ${ripPx(o.tgt)} pays ${rr} to 1${gOk ? "" : " (under 2)"}`;
       } else if (sg && b?.k?.length) {
         const tf = ["TODAY", "1h", "15m"].find(t => b.lag?.[t]) || "TODAY", mid = ghostBands(sym, b.spot)[1];
         const n = z40Rows(b, tf, "GEX").filter(r => r.d * sg > 0 && r.sz >= 0.25 && Math.abs(r.d) <= mid && typeof r.rr === "number").sort((a, c) => c.rr - a.rr)[0];
-        if (n) { gOk = n.rr >= 2; gT = `γ node ${n.k} · ${n.rr}R${gOk ? "" : " (<2)"}`; }
+        if (n) { gOk = n.rr >= 2; gT = `Node ${n.k} pays ${n.rr} to 1${gOk ? "" : " (under 2)"}`; }
       }
+      const E = o.entry ?? b?.spot ?? liveData?.zero_dte?.tickers?.[sym]?.spot ?? cf?.spot ?? null;
+      const T = ripTgt(sym, sg, b, o, E), S = o.stop ?? null;
+      if (T && T.kind !== "ATR" && S != null && E != null) {
+        const rr = +(Math.abs(T.px - E) / Math.max(Math.abs(E - S), Math.abs(E) * 0.003)).toFixed(1);
+        gOk = rr >= 2; gT = `${T.kind === "NODE" ? "Node" : "Target"} ${ripPx(T.px)} pays ${rr} to 1${gOk ? "" : " (under 2)"}`;
+      } else if (T && T.kind === "ATR") { gOk = false; gT = T.note || "No gamma node in reach"; }
       why.push([gT, gOk, 2]);
-      const gm = o.gamma ?? b?.gamma;
-      why.push(["−γ: moves run", gm === "-", 1]); if (sg && gm === "+") ag.push("+γ: dealers pin");
-      why.push([cf ? `🧭 ${cf.label}${cf.dir ? (cf.dir > 0 ? " ▲" : " ▼") : ""}` : "🧭 no read", !!(sg && cf && cf.dir === sg), 1]);
-      if (sg && cf && cf.dir === -sg) ag.push(`🧭 ${cf.label} against`);
+      const gm = o.gamma ?? b?.gamma, pin = !!(sg && gm === "+");
+      why.push([gm === "-" ? "Dealers short gamma: moves run" : gm === "+" ? "Dealers long gamma: moves stall" : "Dealer gamma: no read", gm === "-", 1, pin]);
+      if (pin) ag.push("dealers pin it (+γ)");
+      const cAg = !!(sg && cf && cf.dir === -sg), cOk = !!(sg && cf && cf.dir === sg), cl = (cf?.label || "").toLowerCase();
+      why.push([cOk ? `Confluence agrees (${cl})` : cAg ? `Confluence points the other way (${cl})` : cf ? `Confluence ${cl}, no lean` : "Confluence: no read", cOk, 1, cAg]);
+      if (cAg) ag.push("confluence the other way");
       const fw = o.fw ?? (cf?.votes?.FLOW?.dir ? cf.votes.FLOW.dir * sg : 0);
-      why.push(["flow with it", fw > 0, 1]); if (fw < 0) ag.push("flow against");
+      why.push([fw > 0 ? "Options flow agrees" : fw < 0 ? "Options flow is the other way" : "Options flow: no lean", fw > 0, 1, fw < 0]);
+      if (fw < 0) ag.push("flow the other way");
       why.push([o.own ? o.own[0] : "trigger", !!(o.own && o.own[1]), 1]);
       let L = ripLiq(sym); if (!L.tier && o.liq) L = o.liq; const mine = ripMine(sym), V = window.RIP_VAR || "C";
+      const own = !!(o.own && o.own[1]);
       if (V === "B") {  // liquidity 2 (deep) / 1 (liquid), thin = against; your list = 1 → out of 9
         why.unshift([`${LIQ_TXT[L.tier]}${L.rank ? ` #${L.rank}` : ""}`, L.tier >= 2, L.tier === 3 ? 2 : 1]);
         if (L.tier === 2) why[0][2] = 1; else if (L.tier < 2) why[0][2] = 2;
         why.splice(1, 0, ["★ your list", mine, 1]);
         if (L.tier === 1) ag.push("thin options");
         const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0);
-        return { pts, of: 9, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 7 ? (pts >= 8 && gOk && L.tier === 3 ? 2 : 1) : 0 };
+        return { pts, of: 9, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 7 ? (pts >= 8 && gOk && L.tier === 3 ? 2 : 1) : 0, T, E, S, own };
       }
       const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0);
       if (L.tier === 1) ag.push("thin options");
-      return { pts, of: 6, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0 };
+      return { pts, of: 6, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0, T, E, S, own };
+    }
+    // v4.26: confluence level = points minus one for each thing against, in words
+    const LVL = ["LOW", "LOW", "LOW", "FAIR", "GOOD", "HIGH", "MAX"];
+    const qNet = q => Math.max(0, Math.min(6, q.pts - q.ag.filter(a => !/thin/.test(a)).length));
+    // v4.26: one status everywhere: green LONG ▲ / red SHORT ▼ = take it, orange WAIT (no arrow) = not yet, grey = the play is dead
+    const P_DEAD = /^(STOP|EXPIRED|FILLED EARLY|FAILED|SKIP|RAN|OFFSIDE|EXTENDED|TARGET|T2 HIT|DONE|CLOSE|NO( TRADE)?$|CUT)/;
+    const P_WAIT = /(WATCH|ARMED|FORMING|WAIT|BREAKING|NECKLINE|BACKTEST|AT TOP|AT BOTTOM|INSIDE|NO BOX|REVERT|READY)/;
+    const P_GO = /^(GO|TRIGGERED|T1 HIT|BREAKOUT|BREAKDOWN|BREAK|DIP BUY|CONTINUE|OPEN|FRESH|LONG|SHORT|IN TRADE)/;
+    function pState(raw) {
+      const s = String(raw || "").toUpperCase().trim();
+      if (P_DEAD.test(s)) return { k: "DEAD", tag: /^NO/.test(s) ? "SKIP" : /^STOP/.test(s) ? "STOPPED" : /^TARGET/.test(s) ? "TARGET HIT" : s.replace(/\s*[·(].*$/, "") };
+      if (P_WAIT.test(s)) return { k: "WAIT", tag: "" };
+      if (P_GO.test(s)) return { k: "GO", tag: /T1 HIT/.test(s) ? "T1 HIT" : "" };
+      return { k: "WAIT", tag: "" };
+    }
+    function pBtn(side, ps) {
+      const b = (c, t) => `<span class="pb ${c}">${t}</span>`;
+      return (ps.k === "DEAD" ? b("dd", ps.tag || "DONE") : ps.k === "GO" && side === "LONG" ? b("lg", "LONG ▲") : ps.k === "GO" && side === "SHORT" ? b("sh", "SHORT ▼") : b("wt", "WAIT"))
+        + (ps.k === "GO" && ps.tag ? `<span class="pt">${ps.tag}</span>` : "");
+    }
+    // v4.26: the ticket (tap open): confluence bar, price line stop → entry → target, then the plain-English reasons
+    function pTicket(q, { sub, big, bigLab, det }) {
+      if (!q) return det ? `<div class="tk"><div class="rc-det">${det}</div></div>` : "";
+      const net = qNet(q), L = LVL[net], T = q.T, E = q.E;
+      let bar = "";
+      if (T && E != null) {
+        const pts = [[E, "ENTRY", "en"], [T.px, "🎯 " + T.kind, "tg"]];
+        if (q.S != null) pts.push([q.S, "STOP", "st"]);
+        if (T.half != null) pts.push([T.half, "½", "hf"]);
+        const lo = Math.min(...pts.map(p => p[0])), hi = Math.max(...pts.map(p => p[0])), sp = (hi - lo) || 1, X = v => 6 + 88 * (v - lo) / sp;
+        bar = `<div class="tk-bar">${q.S != null ? `<i class="rk" style="left:${Math.min(X(q.S), X(E))}%;width:${Math.abs(X(E) - X(q.S))}%"></i>` : ""}<i class="rw" style="left:${Math.min(X(T.px), X(E))}%;width:${Math.abs(X(T.px) - X(E))}%"></i>`
+          + pts.map(([v, l, c]) => `<span class="m ${c}" style="left:${X(v)}%"><em>${l}</em><u></u><b>${ripPx(v)}</b></span>`).join("") + `</div>`;
+      }
+      const rr = q.S != null && T && E != null ? +(Math.abs(T.px - E) / Math.max(Math.abs(E - q.S), E * 0.003)).toFixed(1) : null;
+      const line = [T && E != null ? `${T.px > E ? "+" : "−"}${ripPx(Math.abs(T.px - E))}${T.x != null ? ` = ${T.x}× ${T.days > 1 ? `${T.days}-day` : "day"} ATR${T.est ? " (est.)" : ""}` : ""}` : "",
+        rr != null ? `${rr} to 1` : "", big != null && big !== "—" && bigLab === "now" ? `now ${big}` : ""].filter(Boolean).join(" · ");
+      return `<div class="tk" onclick="event.stopPropagation()"><div class="tk-c ${L}"><span>CONFLUENCE ${L}</span><i><b style="width:${Math.round(net / 6 * 100)}%"></b></i><span>${net}/6</span></div>`
+        + bar + (line ? `<div class="tk-l">${line}</div>` : "") + (T?.note ? `<div class="tk-n">${T.note}</div>` : "")
+        + (q.ag.length ? `<div class="tk-w">⚠ ${q.ag.join(" · ")}</div>` : "") + (sub ? `<div class="tk-s">${sub}</div>` : "") + qWhy(q)
+        + (det ? `<div class="rc-det">${det}</div>` : "") + `</div>`;
     }
     const qChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/${q.of || 6}</span>`;
     const qTags = q => true ? "" : `<div class="rc-tags"><i class="lq t${q.L.tier}">${LIQ_TXT[q.L.tier]}${q.L.rank ? ` · #${q.L.rank} by OI` : ""}</i>${q.mine ? `<i class="mn">★ your list</i>` : ""}${q.gam ? `<i class="gm">γ 2:1+</i>` : ""}</div>`;
-    const qWhy = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
+    const qWhy = q => `<div class="zd-why">${q.why.map(([l, ok, w, x]) => `<span class="${ok ? "y" : x ? "x" : "n"}">${ok ? "✓" : x ? "✗" : "·"} ${l}${w === 2 ? ` <i style="color:#64748b;font-style:normal">(counts 2)</i>` : ""}</span>`).join("")}</div>`;
     const qSort = (a, c) => (window.RIP_VAR || "C") === "A"
       ? (c.q.L.tier - a.q.L.tier) || (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || ((c.q.mine ? 1 : 0) - (a.q.mine ? 1 : 0)) || (a.q.ag.length - c.q.ag.length)
       : (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.q.L.tier - a.q.L.tier);
@@ -4671,10 +4765,15 @@
       if ((window.RIP_VAR || "C") !== "C") return items.map(render).join("");
       return [0, 1, 2].map(l => { const xs = items.filter(x => ripLane(x.q) === l); return xs.length ? `<div class="rc-lane l${l}">${RIP_LANES[l]} (${xs.length})</div>` + xs.map(render).join("") : ""; }).join("");
     }
-    function ripCard({ q, sym, side, name, sub, big, bigLab, click, on, det }) {
-      const sd = side === "LONG" ? `<span class="c">LONG ▲</span>` : side === "SHORT" ? `<span class="p">SHORT ▼</span>` : side ? `<span class="far">${side}</span>` : "";
-      return `<div class="zd-feed ${on ? "on" : ""}${q && q.L?.tier === 1 && (window.RIP_VAR || "C") === "A" ? " rc-thin" : ""}" onclick="${click || ""}"><div><div class="t">${q ? qChip(q) : ""}${sym} ${sd}${name ? ` <span class="rc-n">${name}</span>` : ""}</div><div class="s">${sub || ""}</div></div>
-        <div class="g">${big ?? "—"}<small style="display:block;font-size:11px;color:#94a3b8">${bigLab || ""}</small></div>${q ? qTags(q) + qWhy(q) : ""}${det ? `<div class="rc-det">${det}</div>` : ""}</div>`;
+    function ripCard({ q, sym, side, name, sub, big, bigLab, click, on, det, st }) {
+      const ps = pState(st ?? (q?.own ? "GO" : "WAIT")), net = q ? qNet(q) : null, L = net == null ? "" : LVL[net], T = q?.T;
+      const idea = side && ps.k !== "GO" ? `<span class="${side === "LONG" ? "c" : "p"}">${side === "LONG" ? "long" : "short"} idea</span> · ` : "";
+      const l2 = [name || "", q?.S != null ? `stop ${ripPx(q.S)}` : ""].filter(Boolean).join(" · ");
+      return `<div class="pr${on ? " on" : ""}${ps.k === "DEAD" ? " dead" : ""}" onclick="${click || ""}">`
+        + (q ? `<div class="pl ${L}">${L}<b>${net}<small>/6</small></b></div>` : `<div class="pl">—</div>`)
+        + `<div><div class="pr-1"><b>${sym}</b>${pBtn(side, ps)}</div><div class="pr-2">${idea}${l2}${q?.ag?.length ? ` <span class="rd">⚠</span>` : ""}${T?.half != null ? ` <span class="yl">stretch</span>` : ""}</div></div>`
+        + `<div class="pr-r">${T ? `<div class="pr-t"><small>🎯 ${T.kind}</small> <b>${ripPx(T.px)}</b></div><div class="pr-x">${T.x != null ? `${T.x}× ATR` : ""}</div>` : `<div class="pr-t"><b>—</b></div>`}</div>`
+        + (on ? pTicket(q, { sub, big, bigLab, det }) : "") + `</div>`;
     }
     const ripFold = new Set();
     function ripMore(key, label, html) {
@@ -4734,7 +4833,7 @@
       const l2 = r.status === "FORMING" ? "opening range forming"
         : r.status === "ARMED" ? `waiting: ${long_ ? `over ${ripPx(r.or_h)}` : `under ${ripPx(r.or_l)}`}${r.checks && !r.checks.cloud ? " + 5/12" : ""}`
         : r.entry != null ? `in ${r.trig_hm} @ ${ripPx(r.entry)}` : (r.why || "");
-      return ripCard({ q: r.q, sym: r.sym, side: r.side, name: `${r.play} · ${r.status}`, on,
+      return ripCard({ q: r.q, sym: r.sym, side: r.side, st: r.status, name: `gap ${String(r.play).toLowerCase()}${r.entry != null ? ` · in ${r.trig_hm}` : ""}`, on,
         sub: `gap ${r.gap_pct > 0 ? "+" : ""}${r.gap_pct ?? "—"}% (${Math.abs(r.gap_atr ?? 0)} ATR) · ${[kS, l2].filter(Boolean).join(" · ")}`,
         big: r.r_now != null ? `${r.r_now > 0 ? "+" : ""}${r.r_now}R` : r.rr1 ? `${r.rr1}R` : "—", bigLab: r.r_now != null ? "now" : "to T1",
         click: `setRip('sel','${r.sym}')` });
@@ -4786,7 +4885,7 @@
         + (r.king != null ? `0DTE king ${ripPx(r.king)}${r.king_gex != null ? ` (${r.king_gex < 0 ? "−γ" : "+γ"})` : ""}${r.room_atr != null ? ` · ${r.room_atr} ATR away` : ""}<br>` : "")
         + (r.trade ? `Trade: entry ${ripPx(r.trade.entry)} · target ${ripPx(r.trade.target)} · stop ${ripPx(r.trade.stop)} · ${r.trade.out === "OPEN" ? `now ${ripR(r.trade.r)}` : r.trade.out}`
           : `Trade opens on ${({ day1: "BREAKOUT / BREAKDOWN", day2: "CONTINUE", day3: "DIP BUY" })[board]}: +1 ATR target, −0.5 ATR stop.`) : "";
-      return ripCard({ q: r.q, sym: r.sym, side: up ? "LONG" : "SHORT", name: r.state, on, det,
+      return ripCard({ q: r.q, sym: r.sym, side: up ? "LONG" : "SHORT", st: r.trade && r.trade.out !== "OPEN" ? r.trade.out : r.state, name: `${({ day1: "day 1", day2: "day 2", day3: "day 3" })[board] || board} · ${r.state.toLowerCase()}`, on, det,
         sub: `${mv} · ${l2 || esc(r.why || "")}`, big: r.trade ? ripR(r.trade.r) || "0R" : r.room_atr != null ? `${r.room_atr}` : "—",
         bigLab: r.trade ? (r.trade.out === "OPEN" ? "now" : r.trade.out) : "ATR room", click: `setRip('dsel','${key}')` });
     }
@@ -4847,24 +4946,25 @@
         w2: `stop ${ripPx(c.stop)} · R:R ${c.rr ?? "—"}${c.half ? " · half size" : ""}`, st: "GO", cls: "go" }));
       return out.sort((a, c) => a.p - c.p);
     }
+    const ccOpen = new Set();
     function renderRipCommand() {
       const R = liveData?.ripster, v = liveData?.trend?.vix || R?.gaps?.vix_dir && { dir: R.gaps.vix_dir } || {};
       const items = ripCmdItems(), live = items.filter(x => x.p < 3).length, armed = items.length - live;
       const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
       const old = R?.date && R.date !== todayEt ? `<span class="g-chip fl">last session ${R.date.slice(5)}</span>` : "";
       const lean = v.backs ? `VIX backs ${v.backs}` : v.dir === "down" ? "VIX backs longs" : v.dir === "up" ? "VIX backs shorts" : "VIX no lean";
-      const top = `<div class="cc-top">${old}<span class="g-chip pg">${live} live</span><span class="g-chip fl">${armed} armed</span><span>${lean}</span></div><div class="tm-h">🎯 TOP 3 · best score first</div>`;
+      const top = `<div class="cc-top">${old}<span class="g-chip pg">${live} live</span><span class="g-chip fl">${armed} armed</span><span>${lean}</span></div><div class="tm-h">🎯 TOP 10 · best confluence first</div>`;
       // v4.19: one card per ticker + side (its plays stack), scored /6, thin options left out, best score first
       const by = {};
       items.forEach(x => { const sd = /short|fade/i.test(x.w) ? "SHORT" : "LONG"; (by[x.sym + sd] = by[x.sym + sd] || { sym: x.sym, side: sd, xs: [] }).xs.push(x); });
       const T = Object.values(by).map(g => ({ ...g, q: ripQ(g.sym, g.side, { own: [`${g.xs.length} Ripster play${g.xs.length > 1 ? "s" : ""}`, g.xs.some(x => x.p < 3)] }) }))
-        .filter(g => g.q.L.tier !== 1).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (c.xs.length - a.xs.length));
-      const card = g => { const x = g.xs[0]; return `<div class="zd-feed" onclick="${x.go}"><div><div class="t">${qChip(g.q)}${g.sym} ${g.side === "LONG" ? `<span class="c">LONG ▲</span>` : `<span class="p">SHORT ▼</span>`}</div>`
-        + `<div class="s">${x.ic} ${x.w}${g.xs.length > 1 ? ` <b class="cc-plus">+${g.xs.length - 1} ${g.xs.slice(1).map(y => y.ic).join("")}</b>` : ""}</div><div class="s cc-w2">${x.w2 || ""}</div></div>`
-        + `<div class="g"><span class="rp-st ${x.cls || "sk"}">${x.st}</span></div>${qWhy(g.q)}</div>`; };
-      const rows = T.slice(0, 3).map(card).join("")
+        .filter(g => g.q.L.tier !== 1).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (c.xs.length - a.xs.length));
+      const card = g => { const x = g.xs[0], k = g.sym + g.side, on = ccOpen.has(k);
+        const det = g.xs.map(y => `<div>${y.ic} <b>${y.sym}</b> ${y.w} · ${y.st}${y.w2 ? ` · ${y.w2}` : ""}</div>`).join("") + `<div class="cc-more" style="margin:6px 0 0" onclick="event.stopPropagation();${x.go}">Open on RIPSTER →</div>`;
+        return ripCard({ q: g.q, sym: g.sym, side: g.side, st: x.st, name: `${x.ic} ${x.w}${g.xs.length > 1 ? ` +${g.xs.length - 1}` : ""}`, sub: x.w2 || "", on, det, click: `ccOpen.has('${k}')?ccOpen.delete('${k}'):ccOpen.add('${k}');renderView()` }); };
+      const rows = T.slice(0, 10).map(card).join("")
         || `<div class="empty-msg" style="padding:10px">${R ? "Nothing live: no triggered gap, day play or clouds GO right now." : "Fills in when the bot runs: gap plays, 1·2·3 day plays and clouds GO in one list."}</div>`;
-      const more = `<div class="cc-more" onclick="setTab('ripster')">${T.length > 3 ? `+${T.length - 3} more on RIPSTER →` : "Open RIPSTER →"}</div>`;
+      const more = `<div class="cc-more" onclick="setTab('ripster')">${T.length > 10 ? `+${T.length - 10} more on RIPSTER →` : "Open RIPSTER →"}</div>`;
       const g = R?.gaps?.score || {}, d = R?.days?.score || {}, tr = liveData?.trend?.score || {};
       const ss = R?.score?.stats || {};
       const parts = [ss["A+"]?.n && ss.all ? `Score A+ ${ss["A+"].hit}% vs ${ss.all.hit}% (n ${ss["A+"].n})` : "", tr.n ? `Clouds GO ${Math.round(100 * tr.hit / tr.n)}% vs ${Math.round(100 * tr.b_hit / tr.n)}% (n ${tr.n})` : "",
@@ -4897,7 +4997,7 @@
           <ul>${SC_CK.map(([k]) => { const v = (sel.checks || {})[k] || "m"; return `<li class="${v}"><span>${v === "y" ? "✓" : v === "n" ? "✗" : "·"}</span>${SC_LAB[k]}: ${(sel.why || {})[k] || "—"}</li>`; }).join("")}</ul></div>`
           + (pl ? `<div class="rp-plan"><div>ENTRY<b class="rp-yl">${ripPx(pl.entry)}</b></div><div>STOP · cloud<b class="rp-no">${ripPx(pl.stop)}</b></div><div>T1 · node<b class="rp-ok">${ripPx(pl.t1)}</b></div><div>R:R<b>${pl.rr ?? "—"}${pl.inside ? "" : " ⚠"}</b></div></div>` : `<div class="rp-note" style="padding:0 10px 6px;font-size:9.5px;color:#94a3b8">No plan: no strong node ahead.</div>`);
       }
-      const row = r => ripCard({ q: r.q, sym: r.sym, side: r.side, name: `grade ${r.grade}`, on: r === sel,
+      const row = r => ripCard({ q: r.q, sym: r.sym, side: r.side, st: r.grade === "A+" || r.grade === "A" ? "GO" : "WAIT", name: `grade ${r.grade}`, on: r === sel,
         sub: `${ripPx(r.spot)}${r.plan ? ` · stop ${ripPx(r.plan.stop)} · T1 ${ripPx(r.plan.t1)}` : ""} · ${r.pts}/9 checks`,
         big: r.plan?.rr ?? "—", bigLab: "R:R", click: `setRip('ssel','${r.sym}')` });
       const st = S.stats || {}, pc = x => x == null ? "—" : `${x}%`;
@@ -4945,8 +5045,8 @@
           <div>Stop ${ripPx(r.stop)} · trail ${ripPx(r.trail)} (5/12 edge) · ATR ${ripPx(r.atr)}, ${r.used != null ? Math.round(r.used * 100) + "% used" : "—"}${r.flow != null ? ` · flow ${money(r.flow)}` : ""}</div>
           ${r.state === "WAIT" ? `<div class="dk-w">Waiting: ${esc(r.why)}</div>` : ""}
           ${cfLine(r)}${r.news ? `<div class="dk-nwd">📰 ${esc(r.news.head || "")}<br><b>${r.news.src === "claude" ? "🤖 " : ""}Plan:</b> ${esc(r.news.line || "")}${r.news.with === false ? `<br><span class="dn">This setup is against the news plan.</span>` : ""}${r.news_only ? `<br><small>On the desk from NEWS PLAY (not on the 0DTE map): magnet and flow from its own options chain (next 2 weeks, refreshed every 3 min).</small>` : ""}</div>` : ""}</div>`;
-        return ripCard({ q: r.q, sym: r.sym, side: r.side, name: `${esc(r.name)} · ${r.grade}`, on: open, det,
-          sub: `${r.state} · ${fr} · ${r.chop ? "CHOP" : esc(r.cond || "")} · stop ${ripPx(r.stop)} → ${mg ? `${ripPx(mg.px)} ${esc(mg.kind)}` : "no magnet"}${r.news ? ` · 📰 ${esc(r.news.tags.join(" + "))}` : ""}`,
+        return ripCard({ q: r.q, sym: r.sym, side: r.side, st: r.fresh === "RAN" || r.fresh === "OFFSIDE" ? r.fresh : r.state, name: `${esc(r.name)} · ${r.grade}`, on: open, det,
+          sub: `${r.chop ? "chop" : esc(r.cond || "").toLowerCase()} · stop ${ripPx(r.stop)} → ${mg ? `${ripPx(mg.px)} ${esc(mg.kind)}` : "no magnet"}${r.news ? ` · 📰 ${esc(r.news.tags.join(" + "))}` : ""}`,
           big: r.r_to != null ? `${r.r_to}R` : "—", bigLab: "to magnet", click: `setRip('dkOpen','${k}')` });
       };
       let body;
@@ -5029,13 +5129,10 @@
           <div class="nw-k">Prev day ${ripPx(L.pdl)}–${ripPx(L.pdh)}, close ${ripPx(L.pdc)} · premarket ${ripPx(L.pml)}–${ripPx(L.pmh)} · ATR ${ripPx(L.atr)}${L.gap_atr != null ? ` (gap ${L.gap_atr} ATR)` : ""}${L.cloud ? ` · 1h cloud ${ripPx(L.cloud[0])}–${ripPx(L.cloud[1])}` : ""}</div>
           <div class="nw-k">${g.g ? `γ ${g.g}` : "γ n/a (Massive has no greeks for this name)"}${g.flip ? ` · flip ${ripPx(g.flip)}` : ""}${g.cw ? ` · call wall ${ripPx(g.cw)}` : ""}${g.pw ? ` · put wall ${ripPx(g.pw)}` : ""}${g.tgt ? ` · GHOST №1 ${ripPx(g.tgt)}` : ""}</div>
           <div class="nw-k">Options: ${(q.oi || 0).toLocaleString()} contracts open · ${nwBig(q.doi)} · P/C ${q.pcr ?? "—"}</div>${both}</div>`;
-        const qq = r.q;
-        return `<div class="nw-row" onclick="setNw('open','${r.sym}')">
-          <div class="nw-top"><span class="nw-sym"><b>${r.sym}</b><small>${ripPx(L.ref)} ${gap}</small></span><span class="nw-tags">${qChip(qq)}${tags}${sent}</span>
-            <span class="nw-b ${s === "LONG" ? "up" : s === "SHORT" ? "dn" : "wt"}">${s === "LONG" ? "LONG ▲" : s === "SHORT" ? "SHORT ▼" : "WAIT"}</span></div>
-          <div class="nw-hl">${esc(r.items?.[0]?.t || "")}</div>
-          <div class="nw-plan"><i class="nw-src ${p.src === "claude" ? "c" : ""}">${p.src === "claude" ? "🤖 CLAUDE" : "RULE"}</i>${esc(p.line || "No levels yet: bars load a few names a minute.")}</div>
-          ${!open ? "" : `<div class="nw-lv"><span class="nw-lh">S</span>${(r.pv?.s || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-lh">R</span>${(r.pv?.r || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-liq">opts #${q.rank ?? "—"}</span></div>`}${qTags(qq)}${qWhy(qq)}${dkLine}${det}</div>`;
+        const lvs = `<div class="nw-lv"><span class="nw-lh">S</span>${(r.pv?.s || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-lh">R</span>${(r.pv?.r || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-liq">opts #${q.rank ?? "—"}</span></div>`;
+        return ripCard({ q: r.q, sym: r.sym, side: s === "WAIT" ? (p.lean > 0 ? "LONG" : p.lean < 0 ? "SHORT" : "") : s, st: s === "WAIT" ? "WAIT" : "GO", name: `📰 ${esc((r.tags || []).map(t => (NW_TAG[t] || [t])[0]).join(" + ") || "news")}`,
+          sub: `<b>${esc(r.items?.[0]?.t || "")}</b><br><i class="nw-src ${p.src === "claude" ? "c" : ""}">${p.src === "claude" ? "🤖 CLAUDE" : "RULE"}</i> ${esc(p.line || "No levels yet: bars load a few names a minute.")}`,
+          on: open, click: `setNw('open','${r.sym}')`, det: (open ? lvs : "") + dkLine + det });
       };
       rows.forEach(r => { const p = r.plan || {}, sd = side(r); r.q = ripQ(r.sym, sd, { entry: r.lv?.ref, stop: p.key, tgt: p.target, liq: { tier: 2, rank: null, oi: 0 }, own: [sd === "WAIT" ? "plan: wait" : `plan ${sd === "LONG" ? "▲" : "▼"}`, sd !== "WAIT"] }); });
       const list = rows.filter(r => nwFil === "ALL" || side(r) === nwFil).sort(qSort);
@@ -5046,7 +5143,7 @@
         : `<div class="rp-dfoot">Scorecard starts after the first graded morning: each plan's target vs the same distance the other way, Claude and rule plans side by side.</div>`;
       // v4.24: compact — WAIT names fold into one line (except your list's), top 5 trades show, the rest behind "+n more"
       const foldW = nwFil === "ALL", waitF = foldW ? list.filter(r => side(r) === "WAIT" && !ripMine(r.sym)) : [];
-      const trades = list.filter(r => !waitF.includes(r)), cap = nwFil === "WAIT" ? trades.length : 5;
+      const trades = list.filter(r => !waitF.includes(r)), cap = nwFil === "WAIT" ? trades.length : 10;
       const body = ripLanes(trades.slice(0, cap), card)
         + ripMore("nwmore", `+${trades.length - cap} more trade${trades.length - cap > 1 ? "s" : ""}`, trades.length > cap ? ripLanes(trades.slice(cap), card) : "")
         + ripMore("nwwait", `WAIT · ${waitF.length}: ${waitF.map(r => r.sym).join(" · ")}`, waitF.length ? ripLanes(waitF, card) : "");
@@ -5167,12 +5264,9 @@
     }
     const dvConfLine = (sym, ref) => { const c = dvConf(sym, ref); return c ? `<div class="dv-cfl">confluence ${dvConfBadge(sym, ref)} · ${c.who}</div>` : ""; };
     function dvCards(key, rows, sel, sideOf, why, sub, st, rowFn) {
-      const it = rows.map(r => { const sd = sideOf(r) > 0 ? "LONG" : sideOf(r) < 0 ? "SHORT" : ""; return { r, sd, q: ripQ(r.sym, sd, { own: [st(r)[0], !!sd] }) }; });
+      const it = rows.map(r => { const sd = sideOf(r) > 0 ? "LONG" : sideOf(r) < 0 ? "SHORT" : ""; return { r, sd, q: ripQ(r.sym, sd, { own: [st(r)[0], !!sd], days: dvTf === "1d" ? 5 : 2 }) }; });
       const live = it.filter(x => x.sd && x.q.L?.tier !== 1).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length)), wait = it.filter(x => !x.sd);
-      const card = x => { const r = x.r, [t, cls] = st(r);
-        return `<div class="zd-feed ${r === sel ? "on" : ""}" onclick="setDv('sel','${r.sym}')"><div><div class="t">${qChip(x.q)}${r.sym} ${x.sd === "LONG" ? `<span class="c">LONG ▲</span>` : `<span class="p">SHORT ▼</span>`}</div>`
-          + `<div class="s">${why(r)}</div><div class="s dv-s2">${sub(r)}</div></div>`
-          + `<div class="g"><span class="rp-st ${cls}">${t}</span><small class="dv-px">${r.spot != null ? (+r.spot).toFixed(2) : ""}</small></div>${qWhy(x.q)}</div>`; };
+      const card = x => { const r = x.r; return ripCard({ q: x.q, sym: r.sym, side: x.sd, st: st(r)[0], name: why(r), sub: sub(r), on: r === sel, click: `setDv('sel','${r.sym}')` }); };
       return `<div class="tm-h">🎯 ACTIVE · best score first (${live.length})</div>` + (ripLanes(live, card) || `<div class="empty-msg">Nothing breaking right now.</div>`)
         + ripMore(key + "w", `WATCH · ${wait.length} forming${wait.length ? ": " + wait.slice(0, 6).map(x => x.r.sym).join(" · ") + (wait.length > 6 ? " …" : "") : ""}`, wait.map(x => rowFn(x.r)).join(""));
     }
