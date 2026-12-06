@@ -733,6 +733,8 @@
     .cl-card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 10px; margin-bottom: 8px; }
     .cl-tape { font-size: 12.5px; color: #cbd5e1; margin-bottom: 6px; line-height: 1.45; } .cl-same { font-size: 11px; color: #64748b; margin-bottom: 6px; }
     .cl-ch, .cl-sk, .cl-by { font-size: 11.5px; color: #94a3b8; margin-top: 7px; line-height: 1.45; } .cl-ch b { color: #cbd5e1; } .cl-by { font-size: 10.5px; color: #64748b; }
+    .cl-setup { font-size: 12.5px; color: #cbd5e1; line-height: 1.5; } .cl-setup > b { display: block; margin-bottom: 8px; }
+    .cl-setup .cl-ask { width: 100%; padding: 10px; font-size: 13px; } .cl-setup ol { padding-left: 18px; margin: 10px 0 6px; } .cl-setup small { color: #94a3b8; }
     .cl-det { font: 12px system-ui, sans-serif; color: #cbd5e1; line-height: 1.5; margin-top: 6px; }
     .cl-old { font-size: 12px; color: #94a3b8; padding: 4px 0; border-bottom: 1px solid #1e293b; } .cl-old b { color: #cbd5e1; }
     .ivt { font: 800 9.5px system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
@@ -1112,7 +1114,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.29";
+    const APP_VERSION = "v4.30";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5243,16 +5245,33 @@
           click: `cdOpen.has('${k}')?cdOpen.delete('${k}'):cdOpen.add('${k}');renderView()` });
       }).join("");
     }
+    // v4.30: one tap copies the address claude.ai needs for the GexVex connector (server address + /mcp/ + the app key)
+    async function cdCopy() {
+      const u = `${srvUrl().replace(/\/+$/, "")}/mcp/${srvKey()}`;
+      try { await navigator.clipboard.writeText(u); cdMsg = "Copied. Now paste it in claude.ai (steps below)."; }
+      catch (e) { cdMsg = "Couldn't copy on this phone. Long-press to copy: " + u; }
+      renderView();
+    }
+    function cdSetup() {
+      const ok = !!(srvUrl() && srvKey());
+      return `<div class="cl-card cl-setup"><b>💬 Ask Claude from the Claude app</b>`
+        + (ok ? `<button class="cl-ask" onclick="cdCopy()">📋 Copy my connector address</button>` : `<div class="cl-msg rd">Connect the app to your server first (Settings → server link).</div>`)
+        + `<ol><li>Tap the purple button above.</li><li>On a computer or phone browser, open <b>claude.ai</b> → your picture/name → <b>Settings</b> → <b>Connectors</b>.</li>`
+        + `<li>Tap <b>Add custom connector</b>. Name: <b>GexVex</b>. URL: paste. Leave everything else empty. Tap <b>Add</b>.</li>`
+        + `<li>In any Claude chat (app or web), open the <b>+</b> / tools menu and make sure <b>GexVex</b> is switched on.</li>`
+        + `<li>Ask: <i>"What should I trade right now?"</i> or <i>"Is NVDA still good?"</i> Voice works too.</li></ol>`
+        + `<small>Do this once. The address has your private key in it: don't share it or paste it anywhere else.</small></div>`;
+    }
     function renderRipClaude() {
       const C = liveData?.claude, head = `<div class="section-head">🤖 CLAUDE DESK<span class="sub">the top 3 that pass every gate</span></div>`;
-      if (!C) return head + `<div class="empty-msg">Starts in market hours: a brief at 9:40, then every hour at :30 until 3:30. Your phone gets one only when the top 3 changes, plus right away when a pick hits its node or stop.</div>`;
+      if (!C) return head + (cdMsg ? `<div class="cl-msg">${cdMsg}</div>` : "") + cdSetup() + `<div class="empty-msg">Starts in market hours: a brief at 9:40, then every hour at :30 until 3:30. Your phone gets one only when the top 3 changes, plus right away when a pick hits its node or stop.</div>`;
       const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
       const B = C.date === todayEt ? C.briefs || [] : [], b = B[0], full = B.find(x => x.kind !== "same");
       const can = !!(srvUrl() && srvKey()) && C.asks_left > 0;
       const bar = `<div class="cl-bar"><span>${b ? `${clHm(b.hm)} brief` : "No brief yet today"}${C.next ? ` · next ${clHm(C.next)}` : ""}</span>`
         + `<button class="cl-ask" ${can ? "" : "disabled"} onclick="clAskNow()">↻ ask now</button><small>${C.asks_left ?? 0} left today</small></div>`
         + (cdMsg ? `<div class="cl-msg">${cdMsg}</div>` : "") + (C.note ? `<div class="cl-msg rd">${C.note}</div>` : "");
-      if (!full) return head + bar + `<div class="empty-msg">${C.date === todayEt ? "Waiting for the first brief (9:40)." : "No brief yet today. The first one comes at 9:40."}</div>`;
+      if (!full) return head + bar + `<div class="empty-msg">${C.date === todayEt ? "Waiting for the first brief (9:40)." : "No brief yet today. The first one comes at 9:40."}</div>` + ripMore("clsetup", "💬 ASK CLAUDE: SET UP", cdSetup());
       const sameNote = b !== full ? `<div class="cl-same">${clHm(b.hm)}: no change since ${clHm(full.hm)}</div>` : "";
       const main = `<div class="cl-card"><div class="cl-tape"><b>Market:</b> ${full.tape || ""}</div>${sameNote}`
         + (full.top?.length ? clRows(full, "now") : `<div class="empty-msg" style="padding:8px">Nothing passes every gate right now.</div>`)
@@ -5261,6 +5280,7 @@
         + `<div class="cl-by">${full.by === "claude" ? `Written by Claude (${(C.ai?.model || "").replace("claude-", "")}) on the desk's numbers` : "Written by rule (no Claude call)"} · ${C.ai?.calls ?? 0}/${C.ai?.max ?? "—"} calls today</div></div>`;
       const older = B.filter(x => x !== full && x !== b && x.kind !== "same").map(x => `<div class="cl-old"><b>${clHm(x.hm)}</b>${x.kind === "ask" ? " (asked)" : ""} · ${(x.top || []).map(t => `${t.sym} ${t.status === "GO" ? (t.side === "LONG" ? "▲" : "▼") : "WAIT"}`).join(" · ") || "nothing passed"}</div>`).join("");
       return head + bar + main + ripMore("clold", `EARLIER TODAY · ${B.filter(x => x !== full && x !== b && x.kind !== "same").length}`, older)
+        + ripMore("clsetup", "💬 ASK CLAUDE: SET UP", cdSetup())
         + ripMore("clrules", "HOW IT PICKS", `<div class="g-foot">The bot scores every live play the same way as the TOP 10 and keeps only the ones that pass every gate: LONG ▲ / SHORT ▼ (triggered), level GOOD or better, IV not RICH, the target is a gamma node, options liquid (top 25 by open interest), and the strategy's scorecard is not CUT. Claude picks up to 3 of those and writes the words; every number comes from the desk. Briefs at 9:40 and every hour at :30 until 3:30. A brief is pushed only when the top 3 changes; a pick hitting its node or stop, or changing status, is pushed right away (12 pushes a day at most). Ask now: 4 a day.</div>`);
     }
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
