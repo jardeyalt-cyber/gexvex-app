@@ -821,6 +821,19 @@
     .sd-sum .k { margin-left: auto; font-size: 9px; } .sd-sum i { font-style: normal; }
     .z40l .g-hdr, .z40l .g-row { grid-template-columns: 17px 28px 44px 1fr 24px 15px 27px 22px; }
     .z40l .g-row .c b { font-size: 9px; letter-spacing: -.3px; }
+    /* v4.00: bigger text on the 0DTE MAGNET strike table, legend and scorecard (was 8.5-9.5px, too small on a phone) */
+    .z40l .g-hdr, .z40l .g-row { grid-template-columns: 20px 32px 56px 1fr 30px 20px 38px 30px; }
+    .z40l .g-hdr { font-size: 10.5px; } .z40l .g-hdr span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .z40l .g-row { font-size: 12.5px; height: 36px; }
+    .z40l .g-row .mv { font-size: 11.5px; }
+    .z40l .g-row .k small { font-size: 10.5px; }
+    .z40l .g-row .fd { top: 6px; width: 5px; height: 5px; }
+    .z40l .g-row .sg { width: 12px; height: 13px; line-height: 13px; font-size: 11.5px; }
+    .z40l .g-bar { height: 28px; } .z40l .g-bar i, .z40l .g-bar u { height: 14px; }
+    .z40l .g-bar em { font-size: 11.5px; } .z40l .g-bar s { font-size: 10.5px; }
+    .z40l .g-row .rr, .z40l .g-row .c, .z40l .g-row .c b { font-size: 11.5px; letter-spacing: 0; }
+    .z40-legend { font-size: 11.5px; gap: 6px 14px; padding: 8px 10px; } .z40-legend .sg { width: 12px; height: 13px; line-height: 13px; font-size: 11.5px; }
+    .z40-legend ~ .g-foot { font-size: 11.5px; line-height: 1.5; }
     .g-more { display: block; width: 100%; text-align: center; font: inherit; font-size: 10px; font-weight: 800; color: var(--yellow); padding: 9px; background: none; border: 0; border-bottom: 1px solid #111827; cursor: pointer; }
     .g-drop { font-size: 9px; color: var(--muted); padding: 4px 10px; } .g-drop b { color: #cbd5e1; }
     .g-hid { margin: 2px 10px 6px; font-size: 9px; color: var(--muted); border-left: 2px solid #334155; padding: 2px 6px; } .g-hid b { color: #cbd5e1; }
@@ -1015,7 +1028,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.99";
+    const APP_VERSION = "v4.00";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
