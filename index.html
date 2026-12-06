@@ -745,7 +745,7 @@
     .tk-iv { margin-top: 8px; border-top: 1px solid #1e293b; padding-top: 6px; font-size: 11px; }
     .tk-iv b { display: block; font: 800 11px system-ui, sans-serif; margin-bottom: 3px; color: #cbd5e1; } .tk-iv.CHEAP b { color: #22d3ee; } .tk-iv.RICH b { color: #f87171; }
     .tk-iv .y { color: #4ade80; } .tk-iv .x { color: #f87171; } .tk-iv .n { color: #94a3b8; } .tk-iv div { margin: 2px 0; }
-    .pr .zd-why { margin-top: 6px; display: block; } .pr .zd-why span { display: block; margin: 2px 0; } .pr .rc-det { margin-top: 6px; }
+    .pr .zd-why { margin-top: 6px; display: block; } .pr .zd-why span { display: block; margin: 2px 0; } .pr .rc-det { margin-top: 6px; font-size: 11.5px; color: #cbd5e1; line-height: 1.5; }
     .zd-feed { margin: 5px 10px; border: 1px solid #0e3b47; border-radius: 9px; padding: 7px 9px; background: #03141a; display: grid; grid-template-columns: 1fr 70px; gap: 4px; cursor: pointer; }
     .zd-feed.on { box-shadow: inset 3px 0 #22d3ee; }
     .zd-pt { float: right; margin-left: 6px; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 800; border: 1px solid #334155; color: #94a3b8; }
@@ -1117,7 +1117,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.32";
+    const APP_VERSION = "v4.33";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1517,7 +1517,7 @@
     }
 
     function setTab(tab) {
-      if (tab === "claude") { ripSub = "claude"; savePref("gexvex_rip_sub", "claude"); tab = "ripster"; }  // v4.29: a 🤖 push opens the CLAUDE desk
+      if (tab === "claude" || tab === "earn") { ripSub = tab; savePref("gexvex_rip_sub", tab); tab = "ripster"; }  // a 🤖 / 📅 push opens its section  // v4.29: a 🤖 push opens the CLAUDE desk
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
       if (tab === "weekly" || tab === "7dte") {  // v3.79: HEATMAP and SCANNERS are TERMINAL panes
         const k = "map"; if (tab === "weekly") { heatMode = "all"; savePref("gexvex_heat_mode", "all"); }
@@ -4636,8 +4636,8 @@
     // Bot: ripster.py (gap vs yesterday's close in ATR, the 0DTE king picks FADE / FILL / GO, opening-range + 10m 5/12
     // trigger, stop past the day's extreme, followed to T1/T2, graded after the close). SPY's king comes from the SPX
     // map scaled to SPY prices; SPX itself never shows here.
-    const RIP_SUBS = [["claude", "🤖 CLAUDE"], ["desk", "🖥️ DESK"], ["news", "📰 NEWS"], ["score", "☁️ SCORE"], ["days", "📅 1·2·3 DAY"], ["gaps", "↕️ GAPS"], ["smart", "🐋 SMART $"], ["sectors", "🔥 SECTORS"]];
-    const RIP_LIVE = ["claude", "desk", "news", "score", "gaps", "days"];
+    const RIP_SUBS = [["claude", "🤖 CLAUDE"], ["earn", "📅 EARN"], ["desk", "🖥️ DESK"], ["news", "📰 NEWS"], ["score", "☁️ SCORE"], ["days", "📅 1·2·3 DAY"], ["gaps", "↕️ GAPS"], ["smart", "🐋 SMART $"], ["sectors", "🔥 SECTORS"]];
+    const RIP_LIVE = ["claude", "earn", "desk", "news", "score", "gaps", "days"];
     let ripSub = pref("gexvex_rip_sub", "desk");
     if (!RIP_LIVE.includes(ripSub)) ripSub = "desk";
     let dkKind = pref("gexvex_dk_kind", "ALL"), dkSide = pref("gexvex_dk_side", "ALL"), dkView = pref("gexvex_dk_view", "board");
@@ -5289,6 +5289,42 @@
         + `<div class="cl-sk">${verdict}</div>` + (today ? `<div class="cl-sk"><b>Today's picks</b></div>${today}` : "")
         + `<div class="g-foot">Each brief logs its picks and, at the same moment, the plain TOP 10's top 3 live plays (no gates). Both are followed on the live price: hit the node before the stop = a hit; still open at 3:58 = scored where it closed. R = the result over the risk (entry to stop; 0.5 ATR when the play has no stop). Price is checked once a minute or so, the same for both.</div>`;
     }
+    // ---------- 📅 EARN (v4.33): the bot's earnings plays (earn_plays.py). Reporters in the next 2 days from the top 100 by
+    // options open interest, scored like every play (confluence on the side it leans, target = the biggest gamma node inside
+    // the move the options price in). IV is always rich before a report, so it is not counted against here.
+    const earnOpen = new Set();
+    const LQ_DOT = { G: "🟢", Y: "🟡", R: "🔴" };
+    function earnRow(p) {
+      const lq = p.liq || {}, k = `${p.sym}|${p.d}`, on = earnOpen.has(k), side = p.side || null;
+      let q = null;
+      if (side && liveData?.zero40?.blocks?.[p.sym]) {
+        const r = ripQ(p.sym, side, { own: ["earnings plan", p.status === "GO"] });
+        q = { ...r, iv: null, ag: r.ag.filter(a => !/^IV rich/.test(a)), T: p.node != null ? { ...(r.T || {}), px: p.node, kind: "NODE", x: p.x, half: null, note: "" } : r.T };
+      } else if (side) {  // no 0DTE 40 block in the app yet: the bot's own score and node
+        q = { sym: p.sym, sg: side === "LONG" ? 1 : -1, pts: p.net ?? 0, ag: [], why: [], iv: null, S: null, E: p.entry,
+              T: p.node != null ? { px: p.node, kind: "NODE", x: p.x } : null };
+      }
+      const name = `${p.when}${lq.priced != null ? ` · ±${lq.priced}% priced` : ""} · ${LQ_DOT[lq.grade] || "…"}${lq.grade === "R" ? " skip: thin" : ""}`;
+      const det = [p.status !== "GO" && p.why ? `<div>🟠 ${p.why}</div>` : "",
+        lq.gap != null ? `<div>Liquidity ${LQ_DOT[lq.grade]} · buy/sell gap ${lq.gap}% · OI ${lq.oi?.toLocaleString()} at the money · ${lq.vol?.toLocaleString()} traded today${lq.why ? ` · ${lq.why}` : ""}</div>` : lq.why ? `<div>${lq.why}</div>` : "",
+        lq.k != null && side ? `<div>📄 ${lq.k}${side === "LONG" ? "C" : "P"} ${lq.exp?.slice(5).replace("-", "/")} $${(side === "LONG" ? lq.c : lq.p)?.toFixed(2)}${p.pays != null ? ` pays ${p.pays}x at the node after the IV crush` : ""}</div>` : "",
+        p.iv ? `<div>IV ${p.iv.toLowerCase()} (normal before a report: the move is priced in)</div>` : "",
+        !side ? `<div>Nodes: ${Object.entries(p.sides || {}).filter(([, v]) => v.node != null).map(([sd, v]) => `${sd === "LONG" ? "▲" : "▼"} ${ripPx(v.node)} (${v.level})`).join(" · ") || "none inside the priced move"}</div>` : ""].join("");
+      return ripCard({ q, sym: p.sym, side, st: p.status === "GO" ? "GO" : "WAIT", name, on, det,
+        click: `earnOpen.has('${k}')?earnOpen.delete('${k}'):earnOpen.add('${k}');renderView()` });
+    }
+    function renderRipEarn() {
+      const E = liveData?.earnings, head = `<div class="section-head">📅 EARNINGS PLAYS<span class="sub">next 2 days · liquid options only</span></div>`;
+      if (!E) return head + `<div class="empty-msg">Needs the Finnhub key on the server (GitHub secret FINNHUB_API_KEY, then a deploy).</div>`;
+      const ps = E.plays || [], live = ps.filter(p => p.liq?.grade !== "R"), thin = ps.filter(p => p.liq?.grade === "R");
+      const st = E.stats || {}, lg = E.log || [], done = lg.filter(r => r.out !== "OPEN");
+      const rec = st.n ? `<div class="cl-by">Record: ${st.go} GO alerts, node hit ${st.hit ?? "—"}% · moved more than priced ${st.beat_priced ?? "—"}% of the time (avg ${st.avg_vs_priced ?? "—"}× the priced move) · ${st.n} graded</div>` : "";
+      const past = done.map(r => `<div class="cl-old"><b>${r.sym}</b> ${r.d.slice(5).replace("-", "/")} ${r.status === "GO" ? (r.side === "LONG" ? "▲" : "▼") : "WAIT"} · ${r.out}${r.big != null ? ` · moved ${r.big}% vs ±${r.priced}% priced` : ""}</div>`).join("");
+      return head + (live.length ? live.map(earnRow).join("") : `<div class="empty-msg">No liquid reporters in the next 2 days.</div>`) + rec
+        + ripMore("earnthin", `SKIPPED · THIN OPTIONS · ${thin.length}`, thin.map(earnRow).join(""))
+        + ripMore("earnpast", `GRADED · ${done.length}`, past)
+        + ripMore("earnhow", "HOW IT WORKS", `<div class="g-foot">Two trading days before a report, names in the top 100 by options open interest join the 0DTE 40 map, so they get gamma nodes, confluence and IV like any ticker. Liquidity is read from the first expiry after the report: buy/sell gap at the money (🟢 under 5%, 🟡 under 10%), open interest at the 3 strikes nearest price (🟢 2,000+, 🟡 500+), and today's volume. 🔴 thin never alerts. GO = confluence GOOD or better on the side it leans and a gamma node inside the move the options price in. Alert at 2:30 PM on the last session before the report (the day before a before-open report), on Discord and your phone. Graded on the next session: did it reach the node, and was the move bigger or smaller than priced.</div>`);
+    }
     function renderRipClaude() {
       const C = liveData?.claude, head = `<div class="section-head">🤖 CLAUDE DESK<span class="sub">the top 3 that pass every gate</span></div>`;
       if (!C) return head + (cdMsg ? `<div class="cl-msg">${cdMsg}</div>` : "") + cdSetup() + `<div class="empty-msg">Starts in market hours: a brief at 9:40, then every hour at :30 until 3:30. Your phone gets one only when the top 3 changes, plus right away when a pick hits its node or stop.</div>`;
@@ -5314,7 +5350,7 @@
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
     function renderRipster() {
       const subs = `<div class="rsub">${RIP_SUBS.map(([k, l]) => `<button class="${k === ripSub ? "on" : ""}${RIP_LIVE.includes(k) ? "" : " soon"}" onclick="setRip('sub','${k}')">${l}${RIP_LIVE.includes(k) ? "" : "<small>soon</small>"}</button>`).join("")}</div>`;
-      return subs + (ripSub === "claude" ? renderRipClaude() : ripSub === "desk" ? renderRipDesk() : ripSub === "news" ? renderRipNews() : ripSub === "days" ? renderRipDays() : ripSub === "score" ? renderRipScore() : renderRipGaps());
+      return subs + (ripSub === "claude" ? renderRipClaude() : ripSub === "earn" ? renderRipEarn() : ripSub === "desk" ? renderRipDesk() : ripSub === "news" ? renderRipNews() : ripSub === "days" ? renderRipDays() : ripSub === "score" ? renderRipScore() : renderRipGaps());
     }
 
     // ---------- 📦 DARVAS tab (v3.72): 4h / daily Darvas boxes read against the gamma map ----------
