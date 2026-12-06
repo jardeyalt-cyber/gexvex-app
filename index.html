@@ -1065,7 +1065,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.21";
+    const APP_VERSION = "v4.22";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6016,7 +6016,7 @@
         <div class="set-foot">GexVex ${APP_VERSION} · settings are saved on this phone only.</div>`;
     }
     // PHONE NOTIFICATIONS (v3.95): Web Push from our own server (bot push.py, API /api/push/*). No third-party service.
-    const PUSH = { on: false, cats: null, list: [], msg: "", busy: false };
+    const PUSH = { on: false, cats: null, list: [], msg: "", busy: false, gen: 0 };
     const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
     async function pushApi(path, body) {
       const r = await fetch(apiUrl(path), body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
@@ -6029,15 +6029,22 @@
     function pushDraw() { if (document.getElementById("settingsSheet")?.classList.contains("open")) renderSettings(); }
     async function pushRefresh() {
       if (!srvUrl() || !pushOk()) return;
+      const g = PUSH.gen;  // v4.22: a TURN ON / OFF tapped while this check runs wins; this stale answer is dropped
       try {
         const k = await pushApi("/api/push/key"); PUSH.list = k.cats || []; pushDraw();
         const [, sub] = await pushSub();
-        const st = sub ? await pushApi("/api/push/status", { endpoint: sub.endpoint }) : { on: false, cats: PUSH.list.map(c => c[0]) };
+        let st = sub ? await pushApi("/api/push/status", { endpoint: sub.endpoint }) : { on: false, cats: PUSH.list.map(c => c[0]) };
+        // this phone still holds a subscription the server doesn't know (server reset or a missed save): register it again
+        if (sub && !st.on && Notification.permission === "granted" && g === PUSH.gen) {
+          const r = await pushApi("/api/push/sub", { sub: sub.toJSON(), cats: st.cats, name: /Android/.test(navigator.userAgent) ? "Android" : "phone" });
+          st = { on: true, cats: r.cats };
+        }
+        if (g !== PUSH.gen || PUSH.busy) return;
         PUSH.on = !!st.on; PUSH.cats = st.cats;
-      } catch (e) { PUSH.msg = `Couldn't reach the server: ${e.message}`; }
+      } catch (e) { if (g === PUSH.gen) PUSH.msg = `Couldn't reach the server: ${e.message}`; }
       pushDraw();
     }
-    async function pushStep(fn) { if (PUSH.busy) return; PUSH.busy = true; PUSH.msg = "…"; pushDraw(); try { await fn(); } catch (e) { PUSH.msg = `Didn't work: ${e.message}`; } PUSH.busy = false; pushDraw(); }
+    async function pushStep(fn) { if (PUSH.busy) return; PUSH.busy = true; PUSH.gen++; PUSH.msg = "…"; pushDraw(); try { await fn(); } catch (e) { PUSH.msg = `Didn't work: ${e.message}`; } PUSH.busy = false; pushDraw(); }
     function pushOn() {
       pushStep(async () => {
         if (await Notification.requestPermission() !== "granted") { PUSH.msg = "Notifications are blocked for this app. Allow them in Android Settings › Apps › GEX/VEX (or Chrome › Site settings › Notifications), then try again."; return; }
