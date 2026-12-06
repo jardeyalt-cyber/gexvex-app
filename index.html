@@ -1067,7 +1067,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.23";
+    const APP_VERSION = "v4.24";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5035,7 +5035,7 @@
             <span class="nw-b ${s === "LONG" ? "up" : s === "SHORT" ? "dn" : "wt"}">${s === "LONG" ? "LONG ▲" : s === "SHORT" ? "SHORT ▼" : "WAIT"}</span></div>
           <div class="nw-hl">${esc(r.items?.[0]?.t || "")}</div>
           <div class="nw-plan"><i class="nw-src ${p.src === "claude" ? "c" : ""}">${p.src === "claude" ? "🤖 CLAUDE" : "RULE"}</i>${esc(p.line || "No levels yet: bars load a few names a minute.")}</div>
-          <div class="nw-lv"><span class="nw-lh">S</span>${(r.pv?.s || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-lh">R</span>${(r.pv?.r || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-liq">opts #${q.rank ?? "—"}</span></div>${qTags(qq)}${qWhy(qq)}${dkLine}${det}</div>`;
+          ${!open ? "" : `<div class="nw-lv"><span class="nw-lh">S</span>${(r.pv?.s || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-lh">R</span>${(r.pv?.r || []).slice(0, 2).map(x => lv(x, on(x))).join("")}<span class="nw-liq">opts #${q.rank ?? "—"}</span></div>`}${qTags(qq)}${qWhy(qq)}${dkLine}${det}</div>`;
       };
       rows.forEach(r => { const p = r.plan || {}, sd = side(r); r.q = ripQ(r.sym, sd, { entry: r.lv?.ref, stop: p.key, tgt: p.target, liq: { tier: 2, rank: null, oi: 0 }, own: [sd === "WAIT" ? "plan: wait" : `plan ${sd === "LONG" ? "▲" : "▼"}`, sd !== "WAIT"] }); });
       const list = rows.filter(r => nwFil === "ALL" || side(r) === nwFil).sort(qSort);
@@ -5044,7 +5044,13 @@
       const tab = (S.claude || S.rule) ? `<div class="rs-tab nw-tab"><span></span><b>n</b><b>target</b><b>other way</b>${sr("🤖 Claude", S.claude)}${sr("Rule", S.rule)}${sr("Long", S.bull)}${sr("Short", S.bear)}</div>`
         + (S.gap?.news?.n ? `<div class="rp-dfoot">Gap plays with news hit T1 ${pc(S.gap.news.t1)} (n ${S.gap.news.n}) vs ${pc(S.gap.none?.t1)} without (n ${S.gap.none?.n ?? 0}).</div>` : "")
         : `<div class="rp-dfoot">Scorecard starts after the first graded morning: each plan's target vs the same distance the other way, Claude and rule plans side by side.</div>`;
-      return head + old + st + fil + (ripLanes(list, card) || `<div class="empty-msg">${rows.length ? "Nothing in this filter." : "No catalysts on liquid names yet. Earnings, guidance, up/downgrades, offerings, deals and FDA news show up here."}</div>`) + ripMore("nwscore", "SCORECARD", tab)
+      // v4.24: compact — WAIT names fold into one line (except your list's), top 5 trades show, the rest behind "+n more"
+      const foldW = nwFil === "ALL", waitF = foldW ? list.filter(r => side(r) === "WAIT" && !ripMine(r.sym)) : [];
+      const trades = list.filter(r => !waitF.includes(r)), cap = nwFil === "WAIT" ? trades.length : 5;
+      const body = ripLanes(trades.slice(0, cap), card)
+        + ripMore("nwmore", `+${trades.length - cap} more trade${trades.length - cap > 1 ? "s" : ""}`, trades.length > cap ? ripLanes(trades.slice(cap), card) : "")
+        + ripMore("nwwait", `WAIT · ${waitF.length}: ${waitF.map(r => r.sym).join(" · ")}`, waitF.length ? ripLanes(waitF, card) : "");
+      return head + old + st + fil + ((trades.length || waitF.length ? body : "") || `<div class="empty-msg">${rows.length ? "Nothing in this filter." : "No catalysts on liquid names yet. Earnings, guidance, up/downgrades, offerings, deals and FDA news show up here."}</div>`) + ripMore("nwscore", "SCORECARD", tab)
         + ripMore("nwrules", "RULES", `<div class="g-foot">Only names with liquid options: ≥100k contracts open and ≥$1B open interest. News = Massive's feed since yesterday's 3:30 PM (Zacks earnings headlines, press releases, Motley Fool), the headline's own ticker only; recaps, law-firm alerts and "is it a buy" pieces dropped. No Benzinga on our plan, so analyst calls and guidance can be missed or late. Levels: yesterday's high/low/close, premarket high/low (bars are 15 min delayed), the 1h 34/50 cloud, round numbers, call/put wall and γ flip. Gold levels = the plan's trigger and target. Claude must use these levels; if it names any other price the rule plan stands. Tap a card for headlines and the full read. At the bell up to 8 of these names join the 🖥️ DESK (📰 NEWS filter there), and every desk setup is marked with or against the plan. ⭐ CONFLUENCE = 5 of 6 points with the setup and nothing against; ⭐⭐ = 6 of 6. Points: news plan 1, desk GO 1, gamma node 2, today's call vs put premium 1, 1h 34/50 cloud 1. The gamma node only counts when a strong node sits within about 1 ATR on the trade's side and pays at least 2:1 against the stop, with more gamma ahead than behind; more gamma behind counts against. Added names only reach Discord with ⭐.</div>`);
     }
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
