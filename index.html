@@ -944,7 +944,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v3.84";
+    const APP_VERSION = "v3.85";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4748,7 +4748,7 @@
     function renderMarketScanner() {
       // Stocks only (12-03): index ETFs and anything on your lists are left out; one full-width list, up to 40 rows.
       const z = liveData?.zero40;
-      const head = `<div class="section-head">🌐 MARKET SCANNER<span class="sub">${z40Tf} · ${z40MvMode}</span></div>`;
+      const head = "";  // v3.85: the pane head already says MARKET SCANNER; the buttons show the window and list
       if (!z || !z.blocks) return head + `<div class="empty-msg">Starts when the bot runs during market hours.</div>`;
       const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
       const mine = new Set(lsGet().flatMap(l => l.t)), idx = new Set([...(z.groups?.INDEX || []), "SPY", "QQQ", "SPX", "IWM", "DIA", "VIX", "XSP", "NDX", "RUT"]);
