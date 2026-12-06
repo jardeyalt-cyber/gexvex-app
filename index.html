@@ -725,6 +725,12 @@
     .tk-ct > div { background: #111c2e; border: 1px solid #1e293b; border-radius: 8px; padding: 5px 4px; text-align: center; font-size: 10px; color: #94a3b8; }
     .tk-ct small { display: block; font-size: 9.5px; } .tk-ct b { display: block; font-size: 13px; } .tk-ct b.c { color: #4ade80; } .tk-ct b.p { color: #f87171; }
     .tk-ct span { display: block; font-size: 14px; font-weight: 800; color: #e2e8f0; } .tk-ct i { display: block; font-style: normal; font-size: 9px; color: #64748b; }
+    .tk-ct > div.best { border-color: #facc15; }
+    .ivt { font: 800 9.5px system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+    .ivt.CHEAP { background: #0e7490; color: #cffafe; } .ivt.RICH { background: #7f1d1d; color: #fecaca; }
+    .tk-iv { margin-top: 8px; border-top: 1px solid #1e293b; padding-top: 6px; font-size: 11px; }
+    .tk-iv b { display: block; font: 800 11px system-ui, sans-serif; margin-bottom: 3px; color: #cbd5e1; } .tk-iv.CHEAP b { color: #22d3ee; } .tk-iv.RICH b { color: #f87171; }
+    .tk-iv .y { color: #4ade80; } .tk-iv .x { color: #f87171; } .tk-iv .n { color: #94a3b8; } .tk-iv div { margin: 2px 0; }
     .pr .zd-why { margin-top: 6px; display: block; } .pr .zd-why span { display: block; margin: 2px 0; } .pr .rc-det { margin-top: 6px; }
     .zd-feed { margin: 5px 10px; border: 1px solid #0e3b47; border-radius: 9px; padding: 7px 9px; background: #03141a; display: grid; grid-template-columns: 1fr 70px; gap: 4px; cursor: pointer; }
     .zd-feed.on { box-shadow: inset 3px 0 #22d3ee; }
@@ -1097,7 +1103,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.27";
+    const APP_VERSION = "v4.28";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4702,7 +4708,8 @@
       if (fw < 0) ag.push("flow the other way");
       why.push([o.own ? o.own[0] : "trigger", !!(o.own && o.own[1]), 1]);
       let L = ripLiq(sym); if (!L.tier && o.liq) L = o.liq; const mine = ripMine(sym), V = window.RIP_VAR || "C";
-      const own = !!(o.own && o.own[1]);
+      const own = !!(o.own && o.own[1]), iv = ripIv(sym, sg, T, o.days);
+      if (iv?.v === "RICH") ag.push(`IV rich: ${iv.why}`);
       if (V === "B") {  // liquidity 2 (deep) / 1 (liquid), thin = against; your list = 1 → out of 9
         why.unshift([`${LIQ_TXT[L.tier]}${L.rank ? ` #${L.rank}` : ""}`, L.tier >= 2, L.tier === 3 ? 2 : 1]);
         if (L.tier === 2) why[0][2] = 1; else if (L.tier < 2) why[0][2] = 2;
@@ -4713,7 +4720,7 @@
       }
       const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0);
       if (L.tier === 1) ag.push("thin options");
-      return { pts, of: 6, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0, T, E, S, own, sym, sg };
+      return { pts, of: 6, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0, T, E, S, own, sym, sg, iv };
     }
     // v4.26: confluence level = points minus one for each thing against, in words
     const LVL = ["LOW", "LOW", "LOW", "FAIR", "GOOD", "HIGH", "MAX"];
@@ -4734,13 +4741,53 @@
       return (ps.k === "DEAD" ? b("dd", ps.tag || "DONE") : ps.k === "GO" && side === "LONG" ? b("lg", "LONG ▲") : ps.k === "GO" && side === "SHORT" ? b("sh", "SHORT ▼") : b("wt", "WAIT"))
         + (ps.k === "GO" && ps.tag ? `<span class="pt">${ps.tag}</span>` : "");
     }
+    // v4.28: IV gate. Bot (iv_edge.py): IV rank, IV vs real moves, event priced in, skew. Here: payoff at target =
+    // each ATM contract's Black-Scholes value at the target (same IV, half the time left or the hold, whichever is
+    // shorter) over its price now. RICH = 2+ against, or the event or payoff check against: holds GO at WAIT, −1 level.
+    function ivErf(x) { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; }
+    function bsPx(S, K, T, v, call) {
+      if (T <= 0 || !v) return Math.max(0, call ? S - K : K - S);
+      const sq = v * Math.sqrt(T), d1 = (Math.log(S / K) + 0.5 * v * v * T) / sq, d2 = d1 - sq, N = x => 0.5 * (1 + ivErf(x / Math.SQRT2));
+      return call ? S * N(d1) - K * N(d2) : K * N(-d2) - S * N(-d1);
+    }
+    const ivDay = e => `${+e.slice(5, 7)}/${+e.slice(8, 10)}`;
+    function ripIv(sym, sg, T, days) {
+      const blk = liveData?.zero40?.blocks?.[isSpx(sym) ? "SPY" : sym], r = blk?.iv;
+      if (!sg || !r) return null;
+      const ck = (r[sg > 0 ? "L" : "S"] || []).map(c => [...c]), A = (blk.atm || []).slice(0, 3), pays = [];
+      let best = null;
+      if (T && A.length) {
+        const now = Date.now();
+        A.forEach((x, i) => {
+          const prem = sg > 0 ? x.c : x.p, v = (sg > 0 ? x.civ : x.piv) || r.iv30;
+          if (!prem || !v) return;
+          const Ty = Math.max(0, (Date.parse(x.e + "T16:00:00-05:00") - now) / (365 * 864e5)), hold = Math.min(Ty * 0.5, (days || 1) / 365);
+          const val = bsPx(T.px, x.k, Ty - hold, v, sg > 0), m = +(val / prem).toFixed(1);
+          pays[i] = m;
+          if (!best || m > best.m) best = { i, m, val, x, prem };
+        });
+      }
+      if (best) ck.push([`At ${ripPx(T.px)} the ${ivDay(best.x.e)} ${best.x.k}${sg > 0 ? "C" : "P"} is worth ~$${best.val.toFixed(2)} vs $${best.prem.toFixed(2)}: pays ${best.m}×`, best.m >= 2 ? "y" : best.m < 1.2 ? "x" : "n", "payoff"]);
+      const x = ck.filter(c => c[1] === "x"), y = ck.filter(c => c[1] === "y");
+      const v = x.length >= 2 || x.some(c => c[2] === "event" || c[2] === "payoff") ? "RICH" : y.length >= 3 && !x.length ? "CHEAP" : "FAIR";
+      return { v, ck, pays, best: best ? best.i : null, y: y.length, why: x.length ? x[0][0].split(":")[0].toLowerCase() : "" };
+    }
     // v4.27: the at-the-money call (long) or put (short) at mid for the next 3 expiries (bot: zero40.atm_quotes)
     function pContracts(q) {
       const A = (liveData?.zero40?.blocks?.[isSpx(q.sym) ? "SPY" : q.sym]?.atm || []).slice(0, 3);
       if (!q.sg || !A.length) return "";
       const lg = q.sg > 0, d = e => `${+e.slice(5, 7)}/${+e.slice(8, 10)}`;
-      return `<div class="tk-ct">${A.map(x => { const px = lg ? x.c : x.p, iv = lg ? x.civ : x.piv;
-        return `<div><small>${d(x.e)}</small><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b><span>$${(+px).toFixed(2)}</span>${iv ? `<i>IV ${Math.round(iv * 100)}%</i>` : ""}</div>`; }).join("")}</div>`;
+      const pays = q.iv?.pays || [], bi = q.iv?.best;
+      return `<div class="tk-ct">${A.map((x, i) => { const px = lg ? x.c : x.p, iv = lg ? x.civ : x.piv;
+        return `<div class="${i === bi ? "best" : ""}"><small>${d(x.e)}${i === bi ? " ★ best" : ""}</small><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b><span>$${(+px).toFixed(2)}</span>${pays[i] != null ? `<i>pays ${pays[i]}×</i>` : ""}${iv ? `<i>IV ${Math.round(iv * 100)}%</i>` : ""}</div>`; }).join("")}</div>`
+        + pIvBox(q);
+    }
+    function pIvBox(q) {
+      const v = q.iv;
+      if (!v) return "";
+      const n = v.ck.length, head = v.v === "CHEAP" ? `IV CHEAP · ${v.y} of ${n} with you` : v.v === "RICH" ? "IV RICH · held at WAIT until IV is fair" : `IV FAIR · ${v.y} of ${n} with you`;
+      return `<div class="tk-iv ${v.v}"><b>${head}</b>${v.ck.map(([l, st]) => `<div class="${st}">${st === "y" ? "✓" : st === "x" ? "✗" : "·"} ${l}</div>`).join("")}`
+        + (v.v === "RICH" ? `<div class="n">Better: shares, a spread, or wait for IV to settle.</div>` : "") + `</div>`;
     }
     // v4.26: the ticket (tap open): confluence bar, price line stop → entry → target, then the plain-English reasons
     function pTicket(q, { sub, big, bigLab, det }) {
@@ -4778,12 +4825,15 @@
       return [0, 1, 2].map(l => { const xs = items.filter(x => ripLane(x.q) === l); return xs.length ? `<div class="rc-lane l${l}">${RIP_LANES[l]} (${xs.length})</div>` + xs.map(render).join("") : ""; }).join("");
     }
     function ripCard({ q, sym, side, name, sub, big, bigLab, click, on, det, st }) {
-      const ps = pState(st ?? (q?.own ? "GO" : "WAIT")), net = q ? qNet(q) : null, L = net == null ? "" : LVL[net], T = q?.T;
+      let ps = pState(st ?? (q?.own ? "GO" : "WAIT"));
+      if (q?.iv?.v === "RICH" && ps.k === "GO") ps = { k: "WAIT", tag: "" };
+      const net = q ? qNet(q) : null, L = net == null ? "" : LVL[net], T = q?.T;
+      const ivt = q?.iv && q.iv.v !== "FAIR" && ps.k !== "DEAD" ? `<span class="ivt ${q.iv.v}">IV ${q.iv.v}</span>` : "";
       const idea = side && ps.k !== "GO" ? `<span class="${side === "LONG" ? "c" : "p"}">${side === "LONG" ? "long" : "short"} idea</span> · ` : "";
       const l2 = [name || "", q?.S != null ? `stop ${ripPx(q.S)}` : ""].filter(Boolean).join(" · ");
       return `<div class="pr${on ? " on" : ""}${ps.k === "DEAD" ? " dead" : ""}" onclick="${click || ""}">`
         + (q ? `<div class="pl ${L}">${L}<b>${net}<small>/6</small></b></div>` : `<div class="pl">—</div>`)
-        + `<div><div class="pr-1"><b>${sym}</b>${pBtn(side, ps)}</div><div class="pr-2">${idea}${l2}${q?.ag?.length ? ` <span class="rd">⚠</span>` : ""}${T?.half != null ? ` <span class="yl">stretch</span>` : ""}</div></div>`
+        + `<div><div class="pr-1"><b>${sym}</b>${pBtn(side, ps)}${ivt}</div><div class="pr-2">${idea}${l2}${q?.ag?.length ? ` <span class="rd">⚠</span>` : ""}${T?.half != null ? ` <span class="yl">stretch</span>` : ""}</div></div>`
         + `<div class="pr-r">${T ? `<div class="pr-t"><small>🎯 ${T.kind}</small> <b>${ripPx(T.px)}</b></div><div class="pr-x">${T.x != null ? `${T.x}× ATR` : ""}</div>` : `<div class="pr-t"><b>—</b></div>`}</div>`
         + (on ? pTicket(q, { sub, big, bigLab, det }) : "") + `</div>`;
     }
