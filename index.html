@@ -1067,7 +1067,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.24";
+    const APP_VERSION = "v4.25";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4958,8 +4958,8 @@
         const cfFirst = xs => dkSide === "NEWS" ? [...xs].sort((a, b) => (b.conf?.pass ? 1 : 0) - (a.conf?.pass ? 1 : 0) || (b.conf ? cfPts(b.conf) : 0) - (a.conf ? cfPts(a.conf) : 0)) : xs;
         const sc = xs => xs.map(r => ({ ...r, q: dkQ(r) })).sort(qSort);
         const go = sc(rows.filter(r => r.state === "GO" && keep(r))), wt = sc(rows.filter(r => r.state !== "GO" && keep(r)));
-        body = `<div class="section-head" style="font-size:13px">GO NOW (${go.length}) · BEST SCORE FIRST</div>` + (ripLanes(go, row) || `<div class="empty-msg">No GO right now in this filter.</div>`)
-          + ripMore("dkwait", `WATCH / WAIT (${wt.length})`, ripLanes(wt, row));
+        body = `<div class="section-head" style="font-size:13px">GO NOW (${go.filter(x => x.q?.L?.tier !== 1).length}) · BEST SCORE FIRST</div>` + (ripLanes(go, row) || `<div class="empty-msg">No GO right now in this filter.</div>`)
+          + ripMore("dkwait", `WATCH / WAIT (${wt.filter(x => x.q?.L?.tier !== 1).length})`, ripLanes(wt, row));
       }
       const st = D.stats || {}, pc = x => x == null ? "—" : `${x}%`;
       const tab = st.all ? `<div class="rs-tab dk-tab"><span></span><b>n</b><b>magnet</b><b>random</b><b>avg R</b>${DK_KINDS.filter(([k]) => k !== "ALL" && st[k]).map(([k, l]) => `<b>${l}</b><span>${st[k].n}</span><span>${pc(st[k].hit)}</span><span>${pc(st[k].b_hit)}</span><span>${ripR(st[k].avg_r)}</span>`).join("")}<b>ALL</b><span>${st.all.n}</span><span>${pc(st.all.hit)}</span><span>${pc(st.all.b_hit)}</span><span>${ripR(st.all.avg_r)}</span></div>`
