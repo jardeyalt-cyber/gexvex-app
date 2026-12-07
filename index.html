@@ -1319,7 +1319,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.62";
+    const APP_VERSION = "v4.63";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4158,8 +4158,12 @@
     let heatMode = pref("gexvex_heat_mode", "0dte");
     function setHeatMode(m) { heatMode = m; savePref("gexvex_heat_mode", m); const b = document.getElementById("viewContainer"); if (b) b.dataset.term = ""; renderView(); }
     function mapBody(mapHtml) {
-      const tg = `<div class="hm-tg"><button class="${heatMode !== "all" ? "on" : ""}" onclick="setHeatMode('0dte')">0DTE</button><button class="${heatMode === "all" ? "on" : ""}" onclick="setHeatMode('all')">ALL EXPIRIES</button></div>`;
-      return tg + (heatMode === "all" ? `<div id="heatWrap">${renderHeat()}</div>` : mapHtml);
+      // v4.63: 0DTE / ALL sits in the same row as GEX·VEX and 10m·1h (one row of chips), own row only when there's none
+      const seg = `<span class="seg"><button class="${heatMode !== "all" ? "on" : ""}" onclick="setHeatMode('0dte')">0DTE</button><button class="${heatMode === "all" ? "on" : ""}" onclick="setHeatMode('all')">ALL</button></span>`;
+      if (heatMode !== "all" && mapHtml.includes('<div class="hs-controls">')) return mapHtml.replace('<div class="hs-controls">', `<div class="hs-controls">${seg}`);
+      if (heatMode === "all") { const h = renderHeat();
+        return `<div id="heatWrap">${h.includes('<div class="hs-controls">') ? h.replace('<div class="hs-controls">', `<div class="hs-controls">${seg}`) : `<div class="hs-controls">${seg}</div>` + h}</div>`; }
+      return `<div class="hs-controls">${seg}</div>` + mapHtml;
     }
     // v4.19: YOUR TICKER card — the confluence read for the ticker you're on, scored /6 like every other card; tap for each tab's vote
     function renderTkCard() {
