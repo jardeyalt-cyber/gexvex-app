@@ -1260,7 +1260,7 @@
     .hub-sn { background: none; border: 1px solid #334155; color: #94a3b8; border-radius: 5px; padding: 2px 7px; font: 800 10.5px inherit; font-family: inherit; }
     .hub-dot { font-style: normal; color: #fbbf24; font-size: 10px; margin-right: -2px; }
     .hub-tag { font: 800 10px system-ui, sans-serif; color: #64748b; padding: 6px 12px 0; letter-spacing: .4px; }
-    .hub-hm { grid-column: 1 / -1; padding: 8px 0 2px; } .hub-none { padding: 8px 12px; font-size: 12px; color: #475569; border-top: 1px solid #1e293b; } .hub-hm button { width: 100%; background: #1e1b4b; border: 1px solid #6366f1; color: #c7d2fe; border-radius: 8px; padding: 8px; font: 800 13px inherit; font-family: inherit; }
+    .hub-hm { grid-column: 1 / -1; padding: 8px 0 2px; display: flex; gap: 8px; } .hub-hm button.gh { background: #0f172a; border-color: #475569; color: #cbd5e1; } .hub-none { padding: 8px 12px; font-size: 12px; color: #475569; border-top: 1px solid #1e293b; } .hub-hm button { flex: 1; background: #1e1b4b; border: 1px solid #6366f1; color: #c7d2fe; border-radius: 8px; padding: 8px; font: 800 13px inherit; font-family: inherit; }
     /* v4.50: READABLE ALERT CARDS. One override for every play card (ripCard .pr + its pTicket, why-lines, 📌 tracking)
        on every tab, plus the NEWS PLAY header / filters / levels / details. Nothing on a card goes under 12px; body text 13–14px. */
     .pr { padding: 10px 10px; grid-template-columns: 56px minmax(0,1fr) auto; column-gap: 8px; }
@@ -1336,7 +1336,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.64";
+    const APP_VERSION = "v4.65";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4302,10 +4302,7 @@
         const matrix = Array.isArray(rawMatrix) ? rawMatrix.map(row => Array.isArray(row) ? keepIdx.map(i => row[i]) : row) : rawMatrix;
 
         const toggleHeader = `
-          <div class="mode-switch">
-            <button class="mode-btn ${weeklyMode === 'gex' ? 'active' : ''}" onclick="setWeeklyMode('gex')">GEX HEATMAP</button>
-            <button class="mode-btn ${weeklyMode === 'vex' ? 'active' : ''}" onclick="setWeeklyMode('vex')">VEX HEATMAP</button>
-          </div>`;
+          <div class="hs-controls"><span class="seg"><button class="${weeklyMode === 'gex' ? 'on' : ''}" onclick="setWeeklyMode('gex')">GEX</button><button class="${weeklyMode === 'vex' ? 'on' : ''}" onclick="setWeeklyMode('vex')">VEX</button></span></div>`;  // v4.65: one chip row with 0DTE·ALL
 
         if (strikes.length === 0 || exps.length === 0 || !Array.isArray(matrix)) {
           const why = sym === "VIX" ? "No VIX greeks in the feed yet, so this stays empty."
@@ -5402,7 +5399,16 @@
       f: { ...HUB_F0, ...hubJ("gexvex_hub_f", {}) }, seen: (() => { const o = hubJ("gexvex_hub_seen", {}); return new Set(o.d === hubDay() ? o.k || [] : []); })() };
     const hubSaveSeen = () => savePref("gexvex_hub_seen", JSON.stringify({ d: hubDay(), k: [...HUB.seen].slice(-1500) }));
     const hubNk = it => `${it.k}|${it.go ? "G" : "W"}`;  // WAIT → GO counts as new again
-    const hubHmBtn = sym => `<div class="hub-hm" onclick="event.stopPropagation()"><button onclick="event.stopPropagation();z40Go('${isSpx(sym) ? "SPY" : sym}')">📊 HEATMAP · ${isSpx(sym) ? "SPY" : sym}</button></div>`;
+    // v4.65: two buttons. 🔥 HEATMAP = the TERMINAL heatmap pane on that ticker (its 0DTE map when the bot has one, else all
+    // expiries); 👻 GHOST = the GHOST ⚡ 0DTE heatmap (every stock).
+    const hubHmBtn = sym => { const t = isSpx(sym) ? "SPY" : sym;
+      return `<div class="hub-hm" onclick="event.stopPropagation()"><button onclick="event.stopPropagation();hubHeat('${t}')">🔥 HEATMAP · ${t}</button><button class="gh" onclick="event.stopPropagation();z40Go('${t}')">👻 GHOST · ${t}</button></div>`; };
+    function hubHeat(sym) {
+      heatMode = liveData?.zero_dte?.tickers?.[sym] ? "0dte" : "all"; savePref("gexvex_heat_mode", heatMode);
+      if (!paneOpen.map) { paneOpen.map = true; savePref("gexvex_pane_map", "1"); }
+      setTab("0dte"); setTicker(sym);
+      setTimeout(() => { const h = document.getElementById("paneHead-map") || document.getElementById("zeroWrap"); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60);
+    }
     const hm24 = v => { if (v == null || v === "") return "";
       if (typeof v === "number") return new Date(v * 1000).toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" });
       const m = String(v).match(/(\d{1,2}):(\d{2})\s*([AP]M)?/i); if (!m) return "";
@@ -5553,7 +5559,7 @@
       const l2 = [ctTxt(ct), ivc].filter(Boolean).join(" "), l3 = [pre, hm ? `⏰ ${hmS(hm)}` : "", name || ""].filter(Boolean).join(" · ");
       return `<div class="pr${on ? " on" : ""}${dead ? " dead" : ""}" onclick="${click || ""}">`
         + (net != null ? `<div class="pl ${lvl}">${lvl}<b>${net}<small>/${of}</small></b></div>` : `<div class="pl">—</div>`)
-        + `<div><div class="pr-1">${nw}<b>${sym}</b>${chip}${erTag(sym)}</div><div class="pr-2">${l2}${warn ? ` <span class="rd">⚠</span>` : ""}${stretch ? ` <span class="yl">stretch</span>` : ""}</div>${l3 ? `<div class="pr-3">${l3}</div>` : ""}</div>`
+        + `<div><div class="pr-1">${nw}<b>${sym}</b>${chip}${erTag(sym)}</div>${l2 ? `<div class="pr-2">${l2}${warn ? ` <span class="rd">⚠</span>` : ""}${stretch ? ` <span class="yl">stretch</span>` : ""}</div>` : ""}${l3 || (!l2 && (warn || stretch)) ? `<div class="pr-3">${!l2 && warn ? `<span class="rd">⚠</span> ` : ""}${l3}</div>` : ""}</div>`
         + `<div class="pr-r">${tgt ? `<div class="pr-t"><small>🎯 ${tgt.kind}</small> <b>${ripPx(tgt.px)}</b></div><div class="pr-x">${tgt.x || ""}</div>` : `<div class="pr-t"><b>—</b></div>`}${spot != null ? `<div class="pr-s">spot <b>${ripPx(spot)}</b></div>` : ""}</div>`
         + extra + (on ? body : "") + `</div>`;
     }
