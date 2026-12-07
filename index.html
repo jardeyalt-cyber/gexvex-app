@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0a0e13" />
@@ -26,6 +26,7 @@
       --yellow: #facc15;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Roboto Mono', monospace; }
+    body { padding-top: env(safe-area-inset-top, 0px); }  /* full-screen install: keep the header clear of the camera cutout */
     body { background: var(--bg); color: var(--text); padding-bottom: calc(var(--navh) + 10px + env(safe-area-inset-bottom, 0px)); -webkit-font-smoothing: antialiased; }
     header {
       position: sticky; top: 0; z-index: 30; background: var(--panel);
@@ -1178,7 +1179,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.39";
+    const APP_VERSION = "v4.40";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
