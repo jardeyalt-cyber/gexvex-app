@@ -1315,7 +1315,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.59";
+    const APP_VERSION = "v4.60";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4834,7 +4834,7 @@
         h.q = bldScore(h, cfBy); h.mm = m;
         return h;
       }).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.mm.n - a.mm.n));
-      const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/6</span>`;
+      const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}"${q.raw != null && q.raw !== q.pts ? ` title="build ${q.raw}/6 minus conflicts"` : ""}>${q.star ? "⭐".repeat(q.star) + " " : q.vs ? "⚠ " : ""}${q.pts}/6</span>`;
       const whyLine = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
       const rows = scored.slice(0, 5).map(h => {
         const m = h.mm, g = gAt(m.k), share = Math.round(100 * Math.abs(g) / king), by = Object.fromEntries(m.by.map(x => [x.exp, x]));
@@ -6351,7 +6351,7 @@
       const cfBy = Object.fromEntries((liveData?.confluence?.rows || []).map(r => [r.sym, r]));
       const hot = L.flatMap(s => pool[s] || []).map(h => Object.assign(h, { q: bldScore(h, cfBy) }))
         .sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.sc - a.sc)).slice(0, 3);
-      const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/6</span>`;
+      const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}"${q.raw != null && q.raw !== q.pts ? ` title="build ${q.raw}/6 minus conflicts"` : ""}>${q.star ? "⭐".repeat(q.star) + " " : q.vs ? "⚠ " : ""}${q.pts}/6</span>`;
       const whyLine = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
       const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
       const tag = h => h.mv === "NEW" ? `<span class="new">NEW</span>` : h.mv === "RE" ? `<span class="re">RE</span>` : `<span class="u">▲${h.mv}</span>`;
@@ -6618,10 +6618,15 @@
       const why = [[gTxt, gam, 2],
                    [tfs.length >= 2 ? `building on ${tfs.join("/")}` : "steady build (needs 2 windows)", steady, 1],
                    ["◆ GEX + VEX", h.both, 1], [`×${r.x || 1} expiries`, (r.x || 0) >= 2, 1], [`OI ${r.o == null ? "—" : gPct(r.o)}`, oi, 1]];
-      const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0), ag = [];
-      if (b.gamma === "+") ag.push("+γ: dealers pin");
-      const c = cfBy[h.sym]; if (c && c.dir && c.dir !== side) ag.push(`🧭 ${c.label} ${c.dir > 0 ? "▲" : "▼"} against`);
-      return { pts, why, ag, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0 };
+      const raw = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0), ag = [];
+      // v4.60: conflicts cost points (they used to only drop the star, so ARM read 5/6 with every tab ▼ against a ▲ call
+      // build). 🧭 confluence against = −2 (the other tabs' combined read says the opposite way); +γ pin = −1.
+      let pen = 0;
+      if (b.gamma === "+") { ag.push("+γ: dealers pin"); pen += 1; }
+      const c = cfBy[h.sym], vs = !!(c && c.dir && c.dir !== side);
+      if (vs) { ag.push(`🧭 ${c.label} ${c.dir > 0 ? "▲" : "▼"} against (−2)`); pen += 2; }
+      const pts = Math.max(0, raw - pen);
+      return { pts, raw, why, ag, vs, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0 };
     }
     function bldExpChips(z) {
       const exps = z40Exps(z.blocks[z40Ticker]), wd = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
@@ -6649,7 +6654,9 @@
         `🎯 ${ripPx(p.tgt)} · ½ ${ripPx(p.half)}${p.stop != null ? ` · stop ${ripPx(p.stop)} (biggest node on the other side)` : " · no stop node on the other side"}${p.rr ? ` · ${p.rr} to 1` : ""}`,
         p.ct ? `↳ ATM ${p.ct.k}${p.ct.t} ${+p.ct.e.slice(5, 7)}/${+p.ct.e.slice(8, 10)}${p.ct.px != null ? ` $${(+p.ct.px).toFixed(2)}` : ""}` : "↳ no option quote for this ticker yet",
         `dealers ${b.gamma === "+" ? "+γ (they pin price: moves stall)" : b.gamma === "-" ? "−γ (they chase: moves run)" : b.gamma || "?"}${b.flip ? ` · flip ${b.flip}` : ""}${b.king ? ` · king ${b.king}` : ""}`];
-      if (h.q.ag.length) lines.push(`<span class="p">✗ against: ${h.q.ag.join(" · ")}</span>`);
+      if (h.q.vs) { const c = (liveData?.confluence?.rows || []).find(r => r.sym === h.sym);
+        lines.unshift(`<span class="p"><b>⚠ CONFLICT:</b> the gamma build points ${up ? "▲ up" : "▼ down"} (${p.tgt}${up ? "C" : "P"}), but 🧭 confluence (${(c?.aligned || []).join(", ") || "the other tabs"}) leans ${up ? "▼ down" : "▲ up"}. Wait until they agree.</span>`); }
+      if (h.q.ag.length) lines.push(`<span class="p">✗ against: ${h.q.ag.join(" · ")}${h.q.raw !== h.q.pts ? ` · build ${h.q.raw}/6 → ${h.q.pts}/6` : ""}</span>`);
       return `<div class="zd-det" onclick="event.stopPropagation()">${lines.map(l => `<div>${l}</div>`).join("")}
         ${trkCand(p)}${zdLadder(z, h.sym)}<div class="zd-tap" onclick="bldTap('${h.sym}')">close ▴</div></div>`;
     }
@@ -6670,8 +6677,9 @@
       const cfBy = Object.fromEntries((liveData?.confluence?.rows || []).map(r => [r.sym, r]));
       const cfTag = h => { const c = cfBy[h.sym]; if (!c) return "";
         const cls = !c.dir ? "" : c.dir > 0 ? "w" : "a";
-        return `<span class="zd-cf ${cls} ${c.label === "STACKED" ? "top" : ""}" title="${esc((c.aligned || []).join(" · "))}">🧭 ${c.label}${c.dir ? (c.dir > 0 ? " ▲" : " ▼") : ""}${(c.aligned || []).includes("GAMMA") ? " · γ×2" : ""}</span>`; };
-      const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/6</span>`;
+        const vs = c.dir && c.dir !== (h.r.d >= 0 ? 1 : -1);
+        return `<span class="zd-cf ${cls} ${c.label === "STACKED" ? "top" : ""}" title="${esc((c.aligned || []).join(" · "))}">🧭 ${c.label}${c.dir ? (c.dir > 0 ? " ▲" : " ▼") : ""}${(c.aligned || []).includes("GAMMA") ? " · γ×2" : ""}${vs ? " · AGAINST" : ""}</span>`; };
+      const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}"${q.raw != null && q.raw !== q.pts ? ` title="build ${q.raw}/6 minus conflicts"` : ""}>${q.star ? "⭐".repeat(q.star) + " " : q.vs ? "⚠ " : ""}${q.pts}/6</span>`;
       const expTag = h => bldExp === "ALL" ? "" : ` · ${h.blk.dte ?? "?"}DTE ${h.blk.exp.slice(5)}`;
       const whyLine = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
       return shown.map(h => `<div class="zd-feed ${h.sym === z40Ticker ? "on" : ""}" onclick="bldTap('${h.sym}')">
@@ -6726,7 +6734,7 @@
       const hs = rows.slice(0, 25).map(r => { const h = { sym: z40Ticker, m, r, blk: b, both: gT.has(r.k) && vT.has(r.k) }; h.q = bldScore(h, cfBy); return h; })
         .sort(bldSort === "FAST" ? (a, c) => (c.r.g - a.r.g) || (c.r.s - a.r.s)   // ⚡ FASTEST: biggest growth in the window first
           : (a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.r.s - a.r.s)).slice(0, 5);
-      const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/6</span>`;
+      const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}"${q.raw != null && q.raw !== q.pts ? ` title="build ${q.raw}/6 minus conflicts"` : ""}>${q.star ? "⭐".repeat(q.star) + " " : q.vs ? "⚠ " : ""}${q.pts}/6</span>`;
       const whyLine = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
       const mvT = r => r.mv === "NEW" ? "<i>NEW</i>" : typeof r.mv === "number" && r.mv ? `<i>${r.mv > 0 ? "▲" : "▼"}${Math.abs(r.mv)} places</i>` : "held";
       return hs.map(h => { const r = h.r, pc = (100 * r.d / b.spot).toFixed(1), king = r.k === b.king;
