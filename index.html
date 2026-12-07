@@ -964,10 +964,10 @@
     .g-score .up { color: #4ade80; font-weight: 700; } .g-score .dn { color: #f87171; }
 
     /* ---------- RIPSTER tab (v3.69) ---------- */
-    .rsub { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 8px; border-bottom: 1px solid #111827; }
-    .rsub button { background: #0f172a; border: 1px solid #1e293b; color: #94a3b8; border-radius: 6px; font-size: 9px; font-weight: 800; padding: 6px 0; line-height: 1.2; font-family: inherit; }
+    .rsub { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 7px 8px; border-bottom: 1px solid #111827; }
+    .rsub button { background: #0f172a; border: 1px solid #1e293b; color: #94a3b8; border-radius: 6px; font-size: 11.5px; font-weight: 800; padding: 9px 2px; line-height: 1.2; font-family: inherit; white-space: nowrap; }  /* v4.43: same size as the other tabs' selectors */
     .rsub button.on { border-color: #facc15; color: #facc15; background: #1a1a0a; }
-    .rsub button.soon { opacity: .45; } .rsub button small { display: block; font-size: 8.5px; font-weight: 600; }
+    .rsub button.soon { opacity: .45; } .rsub button small { display: block; font-size: 9.5px; font-weight: 600; }
     .dv-cf { display: block; font-weight: 800; color: #94a3b8; } .dv-cf.ok { color: #4ade80; } .dv-cf.bad { color: #f87171; }
     .dv-cfl { padding: 2px 10px 4px; font-size: 9.5px; color: #94a3b8; } .dv-cfl .dv-cf { display: inline; }
     .cf-key, .cf-note, .cf-empty { padding: 6px 10px; font-size: 10px; color: #94a3b8; line-height: 1.5; }
@@ -1179,7 +1179,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.42";
+    const APP_VERSION = "v4.43";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
