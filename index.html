@@ -809,6 +809,11 @@
     .tk-c { display: flex; align-items: center; gap: 8px; font: 800 10.5px system-ui, sans-serif; } .tk-c i { flex: 1; height: 6px; background: #1e293b; border-radius: 3px; }
     .tk-c i b { display: block; height: 6px; border-radius: 3px; background: currentColor; }
     .tk-c.MAX { color: #facc15; } .tk-c.HIGH { color: #4ade80; } .tk-c.GOOD { color: #60a5fa; } .tk-c.FAIR { color: #cbd5e1; } .tk-c.LOW { color: #f87171; }
+    /* v4.48: compact TRINITY */
+    .trx { margin: 6px 10px; border: 1px solid #1e3a5f; border-radius: 10px; background: #050f1c; padding: 8px 10px; cursor: pointer; } .trx.up { box-shadow: inset 3px 0 #22c55e; } .trx.dn { box-shadow: inset 3px 0 #ef4444; }
+    .trx .a { display: flex; align-items: center; gap: 7px; font: 900 13px system-ui, sans-serif; color: #fff; } .trx .a .tm { margin-left: auto; color: #94a3b8; font-size: 11px; font-weight: 700; }
+    .trx .dots { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 11.5px; margin-top: 4px; } .trx .s { font-size: 12.5px; color: #cbd5e1; margin-top: 4px; line-height: 1.5; }
+    .trx .c { color: #4ade80; } .trx .p { color: #f87171; } .trx .m { color: #94a3b8; } .trx .y { color: #facc15; }
     /* v4.47: 📌 MY TRADES */
     .trk-go { margin-top: 8px; } .trk-btn { width: 100%; background: #facc15; color: #0b0f17; border: 0; border-radius: 10px; padding: 12px 6px; font: 900 14px system-ui, sans-serif; letter-spacing: .4px; cursor: pointer; }
     .trk-btn:disabled { opacity: .5; } .trk-n { font-size: 11.5px; color: #94a3b8; margin-top: 5px; line-height: 1.45; } .trk-n b { color: #facc15; } .trk-e { color: #fca5a5; font-size: 12px; margin-top: 4px; }
@@ -1244,7 +1249,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.47";
+    const APP_VERSION = "v4.48";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1365,7 +1370,7 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["market", "manual"],   // SCANNERS = market scanner only (12-03). Setups + magnet panels off the screen; the bot still logs and scores them (SETUPS rows on SCORES)
-      terminal: ["map", "trend", "flow"],  // v4.19: HEATMAP (0DTE map + all expiries) leads; CONFLUENCE / STRUCTURE / SCANNER off, manual in ⚙  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
+      terminal: ["map", "trend"],  // v4.48: FLOW pane removed (flow still feeds every filter); v4.19: HEATMAP (0DTE map + all expiries) leads; CONFLUENCE / STRUCTURE / SCANNER off, manual in ⚙  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
       ghost: ["tonight", "chart", "more"],  // v3.81: TONIGHT + DAMPENERS + №1 target = GHOST BOARD; notes/run/score/movers fold into MORE
     };
     const SEC_NEW_FIRST = { terminal: ["conf"] };   // panels added later that should open at the top on phones with a saved order
@@ -1383,7 +1388,7 @@
     // Panels can be removed in Settings (unticked = not built at all); saved per phone as gexvex_off_<tab>_<key>.
     const secShown = (tab, key) => pref(`gexvex_off_${tab}_${key}`, "0") !== "1";
     const SEC_NAMES = {
-      terminal: { map: "🔥 Heatmap", trend: "Ripster command center", flow: "Flow" },
+      terminal: { map: "🔥 Heatmap", trend: "Ripster command center" },
       scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
       ghost: { tonight: "Swing board · every ticker's №1 magnet", chart: "Path to target · next targets · all 25", more: "Run · scorecard" },
       ghostsub: { g25: "🎯 Swing magnet · all expiries", z40: "⚡ 0DTE magnet" },
@@ -2151,6 +2156,23 @@
         + (shown.length > 10 ? `<button class="gx-more gd" onclick="scAll=!scAll;renderView()">${scAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${shown.length} ▾`}</button>` : "")
         + alFeed + mtFeed + feed + `<div class="g-foot">${nt}Lift = hit rate minus its baseline. WATCH until n 30; KEEP at +3 or better; CUT at 0 or worse. 🔔 = this row's alerts go to Discord: only KEEP rows fire (until 3 rows are KEEP, rows with n 10+ and a positive lift fire as provisional), and each Discord alert shows its row's record. Rows move on and off Discord on their own as the numbers change. WHALES = marked whales by status, hitting +50% at any point vs every marked whale. RIPSTER = gap plays from the RIPSTER tab, from Dec 7: a triggered play hitting T1 before its stop vs how often T1 traded at all on that kind of gap day. This week (Nov 30–Dec 2) is a shakedown and is left out of the newer scorers. SIGNALS = every Signal History event, graded on whether price reaches its level within 60 min vs how often price travels that far that way from any time that day; repeats within 30 min count once.</div>`;
     }
+    // v4.48: TRINITY folds to one card (grade · map leans · where SPX sits · the thesis in a line); tap for the full panel
+    let triFull = false;
+    function trinityCompact(t) {
+      if (!t || !t.env) return "";
+      const n = v => v == null ? "—" : (+v).toLocaleString(undefined, { maximumFractionDigits: 2 });
+      const mp = t.maps || {}, g = t.grade, up = t.bias === "bull", th = t.thesis || {}, e = t.env.SPX || {}, tl = t.timeline || [];
+      const prev = tl.length > 1 ? tl[tl.length - 2] : null;
+      const lean = s => { const m = mp[s]; return `<span class="${m === "bull" ? "c" : m === "bear" ? "p" : "m"}">${s} ${m === "bull" ? "▲" : m === "bear" ? "▼" : "flat"}</span>`; };
+      const tog = `onclick="triFull=!triFull;renderView()"`;
+      if (!g || !th.action || th.action === "NONE")
+        return `<div class="trx none" ${tog}><div class="a">🔱 TRINITY <span class="g-chip ng">NO TRADE</span><span class="tm">${t.veto ? "SPX vetoes it" : "maps don't agree"} ${triFull ? "▾" : "▸"}</span></div></div>`;
+      return `<div class="trx ${up ? "up" : "dn"}" ${tog}><div class="a">🔱 TRINITY <span class="g-chip ${up ? "pg" : "ng"}">${g} ${up ? "▲" : "▼"} ${t.agree}/3${g === "B" ? " · ½ size" : ""}</span>`
+        + `<span class="tm">${prev && prev.grade !== g ? `was ${prev.grade || "—"} at ${prev.t} ` : ""}${triFull ? "▾" : "▸"}</span></div>`
+        + `<div class="dots">${["SPX", "SPY", "QQQ"].map(lean).join("")}${e.env ? `<span class="m">· SPX ${e.env.toLowerCase()} ${n(e.floor)} ↔ ${n(e.ceiling)}</span>` : ""}</div>`
+        + `<div class="s">Long ${up ? "calls" : "puts"} while <b class="y">${th.trigger_txt || "—"}</b>${th.destination ? ` → <b class="${up ? "c" : "p"}">${n(th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)</b>` : ""}`
+        + `${th.invalidation ? ` · out if SPX ${up ? "loses" : "reclaims"} <b class="p">${n(th.invalidation)}</b>` : ""}</div></div>`;
+    }
     function trinityPanel(t) {
       if (!t || !t.env) return "";
       const envCls = e => e === "ON FLOOR" ? "fl" : e === "AT CEILING" ? "ce" : e === "AIR POCKET" ? "ap" : "tp";
@@ -2292,7 +2314,8 @@
           </tbody></table>
         </div>`;
       });
-      return trinityPanel(((liveData && liveData.zero_dte) || {}).trinity) + `
+      const tri0 = ((liveData && liveData.zero_dte) || {}).trinity;
+      return trinityCompact(tri0) + (triFull ? trinityPanel(tri0) : "") + `
         <div class="hs-controls">
           <span class="seg"><button class="${isG ? 'on' : ''}" onclick="setTriGreek('gex')">GEX</button><button class="${isG ? '' : 'on'}" onclick="setTriGreek('vex')">VEX</button></span>
           ${tfSwitch()}
@@ -3421,13 +3444,6 @@
                 "<b>King line</b> (yellow): the biggest 0DTE node. Price tends to drift toward it in +gamma.",
                 "<b>Flip line</b> (white): above it moves get faded, below it moves can run."],
         tip: ["Use it", "Watch how price reacts at a line, not just that it touches it. A clean rejection at a wall with the king behind you is the classic fade."] },
-      { id: "flow", title: "Flow", sub: "who is pushing", img: "flow", cap: "FLOW pane: delta flow, 0DTE net flow, watchlist premium",
-        steps: ["<b>Delta flow</b>: dollar delta from 0DTE out-of-the-money prints. Rising = calls bought or puts sold.",
-                "<b>0DTE net flow</b>: this ticker's 0DTE call minus put premium from the bot's $25K+ prints.",
-                "<b>Since open / last 15 min</b>: the running total and the most recent push.",
-                "<b>Watchlist bars</b>: bearish (left) vs bullish (right) 0DTE premium per ticker."],
-        tip: ["Use it", "Flow confirms the map. Price going up into a call wall while delta flow rolls over is a fade; price and delta flow rising together through a node is a break."],
-        warn: "Delta flow and the market-wide net flow fill in once the bot update for them is merged. Until then the pane shows net premium only." },
       { id: "map", title: "0DTE map", sub: "the heat map", img: "map", cap: "SPY 0DTE map around spot",
         steps: ["<b>Summary</b>: spot, net GEX and VEX, and the level row (flip, ghost ♔, walls, expected move, dark pool).",
                 "<b>Strike rows</b>: green to yellow = positive GEX, deep purple = negative, teal = near zero. The king cell is solid yellow.",
@@ -4056,7 +4072,7 @@
         if (!chartTicker) {
           box.innerHTML = vixTop + `<div id="zeroWrap">${mapBody(mapHtml)}</div>`;
           if (heatMode === "all") heatAfter(true);
-        } else if (box.dataset.term === chartTicker && document.getElementById("zeroWrap") && document.getElementById("flowWrap")) {
+        } else if (box.dataset.term === chartTicker && document.getElementById("zeroWrap")) {
           // Same ticker: keep the flow charts (and zoom); redraw TREND, structure and the map in place.
           document.getElementById("zeroWrap").innerHTML = mapBody(mapHtml);
           if (heatMode === "all") heatAfter(false);
@@ -4078,7 +4094,6 @@
           const panes = {
             trend: `${paneHead("trend", PANE_LABEL.trend)}<div id="trendWrap" style="${paneOpen.trend ? "" : "display:none"}">${renderTrend()}</div>`,
             structure: `${paneHead("structure", PANE_LABEL.structure)}<div id="structWrap" style="${paneOpen.structure ? "" : "display:none"}">${renderStructure()}</div>`,
-            flow: `${paneHead("flow", PANE_LABEL.flow)}<div id="flowWrap" style="${paneOpen.flow ? "" : "display:none"}">${renderFlowShell(chartTicker)}</div>`,
             map: `${paneHead("map", mapPaneLabel())}<div id="zeroWrap" style="${paneOpen.map ? "" : "display:none"}">${mapBody(mapHtml)}</div>`,
             scan: `${paneHead("scan", PANE_LABEL.scan)}<div id="scanWrap" style="${paneOpen.scan ? "" : "display:none"}">${paneOpen.scan ? renderScanPane() : ""}</div>`,
             manual: `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`,
@@ -5333,7 +5348,8 @@
         .filter(g => g.q.L.tier !== 1).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (c.xs.length - a.xs.length));
       const card = g => { const x = g.xs[0], k = g.sym + g.side, on = ccOpen.has(k);
         const det = g.xs.map(y => `<div>${y.ic} <b>${y.sym}</b> ${y.w} · ${y.st}${y.w2 ? ` · ${y.w2}` : ""}</div>`).join("") + `<div class="cc-more" style="margin:6px 0 0" onclick="event.stopPropagation();${x.go}">Open on RIPSTER →</div>`;
-        return ripCard({ q: g.q, sym: g.sym, side: g.side, st: x.st, name: `${x.ic} ${x.w}${g.xs.length > 1 ? ` +${g.xs.length - 1}` : ""}`, sub: x.w2 || "", on, det, click: `ccOpen.has('${k}')?ccOpen.delete('${k}'):ccOpen.add('${k}');renderView()` }); };
+        const st = g.xs.some(y => y.p < 3) && pState(x.st).k !== "GO" && pState(x.st).k !== "DEAD" ? "GO" : x.st;
+        return ripCard({ q: g.q, sym: g.sym, side: g.side, st, name: `${x.ic} ${x.w}${g.xs.length > 1 ? ` +${g.xs.length - 1}` : ""}`, sub: x.w2 || "", on, det, click: `ccOpen.has('${k}')?ccOpen.delete('${k}'):ccOpen.add('${k}');renderView()` }); };
       const rows = T.slice(0, 10).map(card).join("")
         || `<div class="empty-msg" style="padding:10px">${R ? "Nothing live: no triggered gap, day play or clouds GO right now." : "Fills in when the bot runs: gap plays, 1·2·3 day plays and clouds GO in one list."}</div>`;
       const more = `<div class="cc-more" onclick="setTab('ripster')">${T.length > 10 ? `+${T.length - 10} more on RIPSTER →` : "Open RIPSTER →"}</div>`;
