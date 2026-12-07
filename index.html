@@ -4972,8 +4972,9 @@
     const ripAtr = sym => liveData?.confluence?.atr?.[isSpx(sym) ? "SPY" : sym];
     // v4.53: a target is a real move: at least $4 and half the ATR away (bot trend.min_move). Nearer nodes are steps on
     // the path, not targets; risk never counts under a quarter ATR (a hair stop made $2 moves look like 2:1).
-    const MIN_MOVE_USD = 4, MIN_MOVE_ATR = 0.5, RISK_MIN_ATR = 0.25;
-    const minMove = A => Math.max(MIN_MOVE_USD, MIN_MOVE_ATR * (A || 0));
+    // v4.54: a flat $4 (the user's rule). The 0.5 ATR share made it $14+ on multi-day swings (ATR × √days).
+    const MIN_MOVE_USD = 4, RISK_MIN_ATR = 0.25;
+    const minMove = () => MIN_MOVE_USD;
     function ripTgt(sym, sg, b, o, entry) {
       const atr = ripAtr(sym) || o.atr, days = o.days || 1, A0 = atr || (entry ? entry * 0.015 : 0), A = A0 * Math.sqrt(days);
       const base = { atr: A0, est: !atr, A, days, min: minMove(A) };
@@ -4998,7 +4999,7 @@
       if (velOn && !fast.length) {
         const big = nodes.find(r => far(r.k) && xs(r.k) <= 1.5);
         return { ...base, px: big ? big.k : atrPx, kind: "STATIC", x: big ? xs(big.k) : 1,
-          note: [big ? `Node ${ripPx(big.k)} is big but not building fast: no velocity, no target` : `No node building fast $${base.min.toFixed(2)}+ away`, pin].filter(Boolean).join(" · ") };
+          note: [big ? `Node ${ripPx(big.k)} is big but not building fast: no velocity, no target` : `No node building fast $${base.min.toFixed(0)}+ away`, pin].filter(Boolean).join(" · ") };
       }
       const n = velOn ? fast[0] : nodes.find(r => xs(r.k) <= 1.5 && far(r.k));
       const path = n ? nodes.filter(r => Math.abs(r.k - entry) < Math.abs(n.k - entry)).map(r => r.k).sort((p, c) => (p - c) * sg) : [];
@@ -5008,7 +5009,7 @@
         note: [vTxt, x > 1 ? `Stretch: take half at ${ripPx(atrPx)} (1× ATR), runner to the node` : "", pathTxt, pin].filter(Boolean).join(" · ") }; }
       const near = nodes.filter(r => !far(r.k)).sort((p, c) => Math.abs(p.k - entry) - Math.abs(c.k - entry))[0];
       if (near && !nodes.some(r => far(r.k))) return { ...base, px: near.k, kind: "NEAR", x: xs(near.k),
-        note: `Node ${ripPx(near.k)} is only $${Math.abs(near.k - entry).toFixed(2)} away (${xs(near.k)}× ATR): under the $${base.min.toFixed(2)} minimum, a scalp, not a play` };
+        note: `Node ${ripPx(near.k)} is only $${Math.abs(near.k - entry).toFixed(2)} away: under the $${base.min.toFixed(0)} minimum, a scalp, not a play` };
       if (nodes[0]) return { ...base, px: atrPx, kind: "ATR", x: 1, note: `Node ${nodes[0].k} is ${xs(nodes[0].k)}× ATR away: out of reach${days > 1 ? "" : " today"}, so the target is 1× ATR` };
       if (o.tgt != null && (o.tgt - entry) * sg > 0) return { ...base, px: +o.tgt, kind: "PLAN", x: xs(o.tgt) };
       return { ...base, px: atrPx, kind: "ATR", x: 1, note: "No gamma node ahead: target is 1× ATR" };
@@ -5032,7 +5033,7 @@
         gOk = rr >= 2; gT = `${T.kind === "NODE" ? "Node" : "Target"} ${ripPx(T.px)} pays ${rr} to 1${gOk ? "" : " (under 2)"}`;
       } else if (T && ["ATR", "NEAR", "STATIC"].includes(T.kind)) { gOk = false; gT = T.kind === "NEAR" ? `Node ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: too small` : T.kind === "STATIC" ? (T.note || "").split(" · ")[0] : T.note || "No gamma node in reach"; }
       if (T && E != null && !["NEAR", "STATIC"].includes(T.kind) && Math.abs(T.px - E) < (T.min || MIN_MOVE_USD)) {  // the play's own target is a scalp too
-        gOk = false; gT = `Target ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: under the $${(T.min || MIN_MOVE_USD).toFixed(2)} minimum`;
+        gOk = false; gT = `Target ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: under the $${(T.min || MIN_MOVE_USD).toFixed(0)} minimum`;
       }
       why.push([gT, gOk, 2]);
       const gm = o.gamma ?? b?.gamma, pin = !!(sg && gm === "+");
