@@ -1296,7 +1296,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.52";
+    const APP_VERSION = "v4.53";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4903,18 +4903,45 @@
     const LIQ_TXT = ["💧 no options data", "💧 thin options", "💧💧 liquid", "💧💧💧 deep options"];
     // v4.26: the target is the gamma node first; ATR only when the node is out of reach. Reach = the ticker's daily ATR × √days.
     const ripAtr = sym => liveData?.confluence?.atr?.[isSpx(sym) ? "SPY" : sym];
+    // v4.53: a target is a real move: at least $4 and half the ATR away (bot trend.min_move). Nearer nodes are steps on
+    // the path, not targets; risk never counts under a quarter ATR (a hair stop made $2 moves look like 2:1).
+    const MIN_MOVE_USD = 4, MIN_MOVE_ATR = 0.5, RISK_MIN_ATR = 0.25;
+    const minMove = A => Math.max(MIN_MOVE_USD, MIN_MOVE_ATR * (A || 0));
     function ripTgt(sym, sg, b, o, entry) {
       const atr = ripAtr(sym) || o.atr, days = o.days || 1, A0 = atr || (entry ? entry * 0.015 : 0), A = A0 * Math.sqrt(days);
-      const base = { atr: A0, est: !atr, A, days };
+      const base = { atr: A0, est: !atr, A, days, min: minMove(A) };
       if (!sg || !entry || !A) return o.tgt != null ? { ...base, px: +o.tgt, kind: "PLAN", x: null } : null;
-      let nodes = [];
+      let nodes = [], all = [], king = null;
+      const vel = new Map();  // v4.53: strike -> how fast it is building (GHOST's job: abnormal velocity, not size)
+      const velTfs = ["15m", "1h"].filter(t => b?.lag?.[t]);
       if (b?.k?.length) {
         const tf = ["TODAY", "1h", "15m"].find(t => b.lag?.[t]) || "TODAY";
-        nodes = z40Rows(b, tf, "GEX").filter(r => (r.k - entry) * sg > 0 && r.sz >= 0.25).sort((p, c) => c.sz - p.sz);
+        all = z40Rows(b, tf, "GEX");
+        nodes = all.filter(r => (r.k - entry) * sg > 0 && r.sz >= 0.25).sort((p, c) => c.sz - p.sz);
+        king = all.reduce((m, r) => !m || r.sz > m.sz ? r : m, null);
+        // fast = a confirmed ramp today, or top 5 by GEX growth on the 15m / 1h chart and still growing
+        velTfs.forEach(t => z40Rows(b, t, "GEX").filter(r => r.g > 0 && r.sz >= 0.05).sort((p, c) => c.g - p.g).slice(0, 5)
+          .forEach(r => vel.set(r.k, Math.max(vel.get(r.k) || 0, r.g))));
+        all.forEach(r => { if (r.ramp) vel.set(r.k, Math.max(vel.get(r.k) || 0, 1e6)); });
       }
-      const xs = k => +(Math.abs(k - entry) / A).toFixed(1), atrPx = +(entry + sg * A).toFixed(2);
-      const n = nodes.find(r => xs(r.k) <= 1.5);
-      if (n) { const x = xs(n.k); return { ...base, px: n.k, kind: "NODE", x, half: x > 1 ? atrPx : null, note: x > 1 ? `Stretch: take half at ${ripPx(atrPx)} (1× ATR), runner to the node` : "" }; }
+      const xs = k => +(Math.abs(k - entry) / A).toFixed(1), atrPx = +(entry + sg * A).toFixed(2), far = k => Math.abs(k - entry) >= base.min;
+      const pin = king && !far(king.k) ? `King ${ripPx(king.k)} is pinning ($${Math.abs(king.k - entry).toFixed(2)} away): not a target` : "";
+      const velOn = velTfs.length > 0 || vel.size > 0;
+      const fast = all.filter(r => (r.k - entry) * sg > 0 && vel.has(r.k) && far(r.k) && xs(r.k) <= 1.5).sort((p, c) => vel.get(c.k) - vel.get(p.k));
+      if (velOn && !fast.length) {
+        const big = nodes.find(r => far(r.k) && xs(r.k) <= 1.5);
+        return { ...base, px: big ? big.k : atrPx, kind: "STATIC", x: big ? xs(big.k) : 1,
+          note: [big ? `Node ${ripPx(big.k)} is big but not building fast: no velocity, no target` : `No node building fast $${base.min.toFixed(2)}+ away`, pin].filter(Boolean).join(" · ") };
+      }
+      const n = velOn ? fast[0] : nodes.find(r => xs(r.k) <= 1.5 && far(r.k));
+      const path = n ? nodes.filter(r => Math.abs(r.k - entry) < Math.abs(n.k - entry)).map(r => r.k).sort((p, c) => (p - c) * sg) : [];
+      const pathTxt = path.length ? `Path: ${path.map(ripPx).join(" → ")} → 🎯 ${ripPx(n.k)}` : "";
+      const vTxt = n && vel.has(n.k) ? (vel.get(n.k) >= 1e6 ? "🚀 ramping today" : `⚡ building +${Math.round(vel.get(n.k))}%`) : "";
+      if (n) { const x = xs(n.k); return { ...base, px: n.k, kind: "NODE", x, path, half: x > 1 ? atrPx : null,
+        note: [vTxt, x > 1 ? `Stretch: take half at ${ripPx(atrPx)} (1× ATR), runner to the node` : "", pathTxt, pin].filter(Boolean).join(" · ") }; }
+      const near = nodes.filter(r => !far(r.k)).sort((p, c) => Math.abs(p.k - entry) - Math.abs(c.k - entry))[0];
+      if (near && !nodes.some(r => far(r.k))) return { ...base, px: near.k, kind: "NEAR", x: xs(near.k),
+        note: `Node ${ripPx(near.k)} is only $${Math.abs(near.k - entry).toFixed(2)} away (${xs(near.k)}× ATR): under the $${base.min.toFixed(2)} minimum, a scalp, not a play` };
       if (nodes[0]) return { ...base, px: atrPx, kind: "ATR", x: 1, note: `Node ${nodes[0].k} is ${xs(nodes[0].k)}× ATR away: out of reach${days > 1 ? "" : " today"}, so the target is 1× ATR` };
       if (o.tgt != null && (o.tgt - entry) * sg > 0) return { ...base, px: +o.tgt, kind: "PLAN", x: xs(o.tgt) };
       return { ...base, px: atrPx, kind: "ATR", x: 1, note: "No gamma node ahead: target is 1× ATR" };
@@ -4933,10 +4960,13 @@
       }
       const E = o.entry ?? b?.spot ?? liveData?.zero_dte?.tickers?.[sym]?.spot ?? cf?.spot ?? null;
       const T = ripTgt(sym, sg, b, o, E), S = o.stop ?? null;
-      if (T && T.kind !== "ATR" && S != null && E != null) {
-        const rr = +(Math.abs(T.px - E) / Math.max(Math.abs(E - S), Math.abs(E) * 0.003)).toFixed(1);
+      if (T && !["ATR", "NEAR", "STATIC"].includes(T.kind) && S != null && E != null) {
+        const rr = +(Math.abs(T.px - E) / Math.max(Math.abs(E - S), Math.abs(E) * 0.003, RISK_MIN_ATR * (T.atr || 0))).toFixed(1);
         gOk = rr >= 2; gT = `${T.kind === "NODE" ? "Node" : "Target"} ${ripPx(T.px)} pays ${rr} to 1${gOk ? "" : " (under 2)"}`;
-      } else if (T && T.kind === "ATR") { gOk = false; gT = T.note || "No gamma node in reach"; }
+      } else if (T && ["ATR", "NEAR", "STATIC"].includes(T.kind)) { gOk = false; gT = T.kind === "NEAR" ? `Node ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: too small` : T.kind === "STATIC" ? (T.note || "").split(" · ")[0] : T.note || "No gamma node in reach"; }
+      if (T && E != null && !["NEAR", "STATIC"].includes(T.kind) && Math.abs(T.px - E) < (T.min || MIN_MOVE_USD)) {  // the play's own target is a scalp too
+        gOk = false; gT = `Target ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: under the $${(T.min || MIN_MOVE_USD).toFixed(2)} minimum`;
+      }
       why.push([gT, gOk, 2]);
       const gm = o.gamma ?? b?.gamma, pin = !!(sg && gm === "+");
       why.push([gm === "-" ? "Dealers short gamma: moves run" : gm === "+" ? "Dealers long gamma: moves stall" : "Dealer gamma: no read", gm === "-", 1, pin]);
