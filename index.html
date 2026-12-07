@@ -1214,6 +1214,14 @@
     .dv-pos i { position: absolute; top: -2px; width: 3px; height: 10px; border-radius: 1px; background: #facc15; }
     .dv-row .rp-st { white-space: normal; line-height: 1.2; }
     .g-foot { font-size: 12px; color: #cbd5e1; padding: 4px 10px 10px; line-height: 1.5; }
+    /* v4.52: swing board contract line + IV chip */
+    .zd-feed .tb-ct { grid-column: 1 / -1; margin-top: 8px; padding: 8px 10px; border: 1px solid #1e3a5f; border-radius: 9px; background: #0b1424; font-size: 15px; }
+    .tb-ct b { font-weight: 800; } .tb-ct b.c { color: #4ade80; } .tb-ct b.p { color: #f87171; } .tb-ct > span { font-weight: 800; color: #f8fafc; }
+    .tb-ct small { display: block; font-size: 12.5px; color: #94a3b8; margin-top: 3px; }
+    .tb-pay { font-size: 13.5px; margin-top: 3px; font-weight: 700; } .tb-pay.y { color: #86efac; } .tb-pay.n { color: #cbd5e1; } .tb-pay.x { color: #fca5a5; }
+    .zd-feed .tk-iv { grid-column: 1 / -1; font-size: 13px; } .zd-feed .tk-iv b { font-size: 13px; }
+    .ivt.FAIR { background: #334155; color: #e2e8f0; } .ivt.n { background: #1e293b; color: #94a3b8; }
+    .zd-feed .t .ivt { font-size: 12px; vertical-align: 3px; }
     /* v4.50: READABLE ALERT CARDS. One override for every play card (ripCard .pr + its pTicket, why-lines, 📌 tracking)
        on every tab, plus the NEWS PLAY header / filters / levels / details. Nothing on a card goes under 12px; body text 13–14px. */
     .pr { padding: 10px 11px; grid-template-columns: 56px minmax(0,1fr) auto; }
@@ -1288,7 +1296,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.51";
+    const APP_VERSION = "v4.52";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4573,12 +4581,33 @@
       if (v == null) return "";
       return ` · <b class="cf ${v > 0 ? "ok" : v < 0 ? "bad" : ""}" title="confluence across the tabs${r.tgt ? ", toward the target" : ""}">C${v > 0 ? "+" : ""}${v}</b>`;
     }
+    // v4.52: swing contract + IV on the SWING BOARD (bot tonight.swing_contract / swing_iv: 10-45 days out, mid price,
+    // value at the target after a 7-day hold at the same IV; IV rank, IV vs real moves, event, skew, payoff)
+    function tbIvTag(r) {
+      const v = r.iv?.v;
+      if (!v) return r.tgt ? ` <span class="ivt n">IV —</span>` : "";
+      return ` <span class="ivt ${v}">IV ${v}${r.iv.rank != null ? ` · rank ${r.iv.rank}` : ""}</span>`;
+    }
+    function tbCt(r, open) {
+      const c = r.ct, v = r.iv;
+      if (!r.tgt) return "";
+      const d = e => `${+e.slice(5, 7)}/${+e.slice(8, 10)}`;
+      const line = c ? `<div class="tb-ct"><b class="${c.t === "C" ? "c" : "p"}">${d(c.e)} ${+c.k}${c.t}</b> <span>$${(+c.px).toFixed(2)}</span>`
+        + ` <small>${c.dte}d · bid ${(+c.bid).toFixed(2)} / ask ${(+c.ask).toFixed(2)} · IV ${Math.round(c.iv * 100)}% · OI ${(+c.oi).toLocaleString()}</small>`
+        + `<div class="tb-pay ${c.pays >= 2 ? "y" : c.pays < 1.2 ? "x" : "n"}">At ${+r.tgt.k} worth ~$${(+c.val).toFixed(2)}: pays ${c.pays}×</div></div>`
+        : `<div class="tb-ct"><small>No liquid 10–45 day ${r.tgt.dir > 0 ? "call" : "put"} on this name yet.</small></div>`;
+      const ck = open && v?.ck?.length ? `<div class="tk-iv ${v.v}"><b>IV ${v.v} · ${v.y} of ${v.ck.length} with you</b>${v.ck.map(([l, st]) => `<div class="${st}">${st === "y" ? "✓" : st === "x" ? "✗" : "·"} ${l}</div>`).join("")}`
+        + (v.v === "RICH" ? `<div class="n">Better: shares, a spread, or wait for IV to settle.</div>` : "") + `</div>` : "";
+      return line + ck;
+    }
     function renderTonight() {
       const tn = ghostData?.tonight;
       const head = `<div class="section-head">🎯 SWING BOARD · EVERY TICKER'S №1 MAGNET</div>`;
       if (!tn?.rows?.length) return head + `<div class="empty-msg">The board fills with the bot's next GHOST run (every 15 min in market hours).</div>`;
       const VR = { GO: 0, WATCH: 1, SKIP: 2 };
-      const rows = tn.rows.filter(r => !isSpx(r.sym)).map(r => ({ r, p: tbPlay(r) })).sort((a, b) => VR[a.p.k] - VR[b.p.k] || (b.r.rr ?? b.r.tgt?.rr ?? -1) - (a.r.rr ?? a.r.tgt?.rr ?? -1) || b.r.score - a.r.score);
+      // v4.52: IV RICH holds a GO at WAIT (same rule as every other card); the bot reads IV per side (bot tonight.swing_iv)
+      const tbIv = (r, p) => r.iv?.v === "RICH" && p.k === "GO" ? { ...p, k: "WATCH", l: "WAIT", why: "IV rich: " + p.why } : p;
+      const rows = tn.rows.filter(r => !isSpx(r.sym)).map(r => ({ r, p: tbIv(r, tbPlay(r)) })).sort((a, b) => VR[a.p.k] - VR[b.p.k] || (b.r.rr ?? b.r.tgt?.rr ?? -1) - (a.r.rr ?? a.r.tgt?.rr ?? -1) || b.r.score - a.r.score);
       const money = v => `${v >= 0 ? "+" : "−"}$${Math.abs(v) >= 1e9 ? (Math.abs(v) / 1e9).toFixed(1) + "B" : (Math.abs(v) / 1e6).toFixed(0) + "M"}`;
       const n = k => rows.filter(x => x.p.k === k).length;
       const fk = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
@@ -4594,9 +4623,9 @@
                      [cv == null ? "C —" : `C${cv > 0 ? "+" : ""}${cv} confluence`, cv == null || cv === 0 ? "n" : cv > 0 ? "y" : "x"]];
         const pt = p.k === "GO" ? "s2" : p.k === "WATCH" ? "s1" : "ag";
         return `<div class="zd-feed ${r.sym === ghostTicker ? "on" : ""}" onclick="ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()">
-          <div><div class="t">${r.sym} ${pBtn(t ? (t.dir > 0 ? "LONG" : "SHORT") : "", pState(p.k))} ${title}</div><div class="s">${det}</div></div>
+          <div><div class="t">${r.sym} ${pBtn(t ? (t.dir > 0 ? "LONG" : "SHORT") : "", pState(p.k))}${tbIvTag(r)} ${title}</div><div class="s">${det}</div></div>
           <div class="g" style="color:${rr != null && rr >= 2 ? "#22d3ee" : "#64748b"}">${rr ?? "—"}<small style="display:block;font-size:11px;color:#94a3b8">R:R</small></div>
-          <div class="zd-why">${why.map(([l, c]) => `<span class="${c}">${c === "y" ? "✓" : c === "x" ? "✗" : "·"} ${l}</span>`).join("")}</div></div>`;
+          <div class="zd-why">${why.map(([l, c]) => `<span class="${c}">${c === "y" ? "✓" : c === "x" ? "✗" : "·"} ${l}</span>`).join("")}</div>${tbCt(r, r.sym === ghostTicker)}</div>`;
       };
       const shown = tbAll ? rows : rows.slice(0, 10);
       const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.dir != null ? `${o.dir}% toward the target, ` : ""}${o.big}% 1.5%+ move (n ${o.n})` : "—";
@@ -4604,7 +4633,7 @@
       return head + `<div class="g-sub"><span class="g-chip nt">${n("GO")} GO</span><span class="g-chip nt">${n("WATCH")} WAIT</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
         ${shown.map(row).join("")}
         ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
-        <div class="g-foot">GO = −γ + R:R 2+, no ◆ in the way. Green long · red short. C = confluence. Tap a row for its chart.${scLine ? `<br>${scLine}` : ""}</div>`;
+        <div class="g-foot">GO = −γ + R:R 2+, no ◆ in the way, IV not RICH. Green long · red short. C = confluence. Contract = the best-paying liquid call/put 10–45 days out (at the money or halfway to the target), at mid; "pays" = its value at the target after a 7-day hold at the same IV. IV CHEAP/FAIR/RICH = IV rank vs its year, IV vs real moves, event priced in, skew and that payoff. Tap a row for its chart and the IV checks.${scLine ? `<br>${scLine}` : ""}</div>`;
     }
     // MORE (v3.81; NOTES cut v3.87, MOVERS cut v3.88): chart run and the scorecard behind one chip row, one open at a time.
     let ghostMore = pref("gexvex_ghost_more", "");
