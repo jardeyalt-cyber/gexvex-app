@@ -3,7 +3,7 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, Google Fonts) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v173";
+const CACHE_VERSION = "gexvex-v174";
 const SHELL = [
   "./",
   "./index.html",
@@ -54,14 +54,43 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// Phone notifications (v3.95): our server sends {title, body, tag, tab}; tapping opens the app on that tab.
+// Phone notifications (v3.95): our server sends {title, body, tag, tab, cat}; tapping opens the app on that tab.
+// End-of-day rule (v4.42): 0DTE alerts are erased after the close. The bot sends {clear: ["zero"]} at 4:15 ET;
+// as a backup, any later push (or opening the app) also closes 0DTE alerts left from an earlier session.
+const EOD_CATS = ["zero"], EOD_HM = "16:15";
+const etParts = (ms) => {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).reduce((o, x) => (o[x.type] = x.value, o), {});
+  return { day: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}:${p.minute}` };
+};
+const stale = (n, now) => {  // an alert from before the last end-of-day cutoff
+  const a = etParts(n.timestamp || 0), b = etParts(now);
+  return a.day < b.day || (b.hm >= EOD_HM && a.hm < EOD_HM);
+};
+async function clearCats(cats, all) {
+  const now = Date.now(), ns = await self.registration.getNotifications();
+  for (const n of ns) if (cats.includes((n.data || {}).cat) && (all || stale(n, now))) n.close();
+}
 self.addEventListener("push", (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : "" }; }
-  event.waitUntil(self.registration.showNotification(d.title || "GEX/VEX", {
-    body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, icon: "./icons/icon-192.png",
-    timestamp: d.ts ? d.ts * 1000 : Date.now(), data: { tab: d.tab || "0dte" },
-  }));
+  event.waitUntil((async () => {
+    if (Array.isArray(d.clear)) {
+      await clearCats(d.clear, true);
+      // the phone must show something for each push: a quiet note, unless other alerts are still showing
+      if ((await self.registration.getNotifications()).length) return;
+      return self.registration.showNotification(d.title || "Alerts cleared", { body: d.body || "", tag: d.tag || "clear",
+        silent: true, icon: "./icons/icon-192.png", data: { tab: d.tab || "0dte" } });
+    }
+    await clearCats(EOD_CATS, false);
+    return self.registration.showNotification(d.title || "GEX/VEX", {
+      body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, icon: "./icons/icon-192.png",
+      timestamp: d.ts ? d.ts * 1000 : Date.now(), data: { tab: d.tab || "0dte", cat: d.cat || "" },
+    });
+  })());
+});
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.gexvexEod) event.waitUntil(clearCats(EOD_CATS, false));
 });
 
 self.addEventListener("notificationclick", (event) => {

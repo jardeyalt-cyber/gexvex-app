@@ -1179,7 +1179,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.41";
+    const APP_VERSION = "v4.42";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6802,6 +6802,10 @@
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch((e) => console.warn("Service worker not registered:", e));
       });
+      // v4.42: opening the app also closes 0DTE notifications left from before the last 4:15 ET cutoff
+      const swEod = () => navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ gexvexEod: 1 })).catch(() => {});
+      swEod();
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) swEod(); });
     }
   </script>
 <div id="pageScroll"><div class="thumb"></div></div>
