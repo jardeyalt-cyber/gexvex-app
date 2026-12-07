@@ -577,6 +577,16 @@
     #gearBtn { background: none; border: 1px solid var(--border); color: var(--muted); font-size: 16px; line-height: 1; width: 30px; height: 28px; border-radius: 5px; cursor: pointer; }
     #gearBtn:active { color: var(--yellow); border-color: var(--yellow); }
     #rpBtn { background: none; border: 1px solid #6b21a8; color: #c084fc; font-size: 13px; line-height: 1; width: 30px; height: 28px; border-radius: 5px; cursor: pointer; margin-right: 5px; }
+    /* 🌅 PREMARKET */
+    .pm-bar { margin: 6px 10px; padding: 6px 10px; border-radius: 8px; background: #2a1a05; border: 1px solid #f59e0b; color: #fde68a; font-size: 11px; font-weight: 700; display: flex; gap: 8px; align-items: center; cursor: pointer; }
+    .pm-bar .tag { background: #f59e0b; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: 900; white-space: nowrap; }
+    .pm-bar small { color: #fcd34d; font-weight: 400; }
+    .pm-card { margin: 6px 10px 8px; border: 1px solid #92400e; background: #1c1206; border-radius: 10px; padding: 8px 11px; font-size: 11px; color: #fde68a; }
+    .pm-card b { color: #fff; } .pm-card .big { font-size: 19px; font-weight: 900; color: #fff; } .pm-card .g { color: #4ade80; font-weight: 800; } .pm-card .r { color: #f87171; font-weight: 800; }
+    .pm-card .row { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; } .pm-card .m { color: #d6b77a; }
+    .pm-tbl { margin: 4px 10px; } .pm-tr { display: grid; grid-template-columns: 52px 1fr auto; gap: 1px 8px; padding: 7px 10px; margin-bottom: 4px; border: 1px solid #1e293b; border-radius: 8px; background: #0b1220; font-size: 11px; align-items: center; }
+    .pm-tr b { color: #fff; font-size: 12px; } .pm-tr .g { color: #4ade80; font-weight: 800; } .pm-tr .r { color: #f87171; font-weight: 800; } .pm-tr .m { grid-column: 2 / 4; color: #94a3b8; font-size: 10px; }
+    .pm-feed { margin: 4px 10px; } .pm-fe { display: flex; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #111827; font-size: 11px; } .pm-fe i { font-style: normal; color: #f59e0b; min-width: 38px; }
     /* ⏪ REPLAY */
     body.rp { box-shadow: inset 0 0 0 3px #a855f7; }
     body.rp header { background: #1e1036; border-bottom: 2px solid #a855f7; }
@@ -1168,7 +1178,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.38";
+    const APP_VERSION = "v4.39";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -3976,7 +3986,7 @@
       if (activeTab === "0dte") {
         const mapHtml = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
         // v3.58: with VIX picked, VIX CRUSH leads the TERMINAL (above every pane).
-        const vixTop = sessionBanner() + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "") + renderTkCard();
+        const vixTop = `<div id="pmTop">${pmTop()}</div>` + sessionBanner() + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "") + renderTkCard();
         if (!chartTicker) {
           box.innerHTML = vixTop + `<div id="zeroWrap">${mapBody(mapHtml)}</div>`;
           if (heatMode === "all") heatAfter(true);
@@ -3988,6 +3998,8 @@
           if (mh) mh.outerHTML = paneHead("map", mapPaneLabel());
           const vt = document.getElementById("vixTop");
           if (vt) vt.innerHTML = renderVixCrush();
+          const pt = document.getElementById("pmTop");
+          if (pt) pt.innerHTML = pmTop();
           const tk = document.getElementById("tkCard");
           if (tk) tk.outerHTML = renderTkCard();
           const tw = document.getElementById("trendWrap");
@@ -4696,8 +4708,8 @@
     // Bot: ripster.py (gap vs yesterday's close in ATR, the 0DTE king picks FADE / FILL / GO, opening-range + 10m 5/12
     // trigger, stop past the day's extreme, followed to T1/T2, graded after the close). SPY's king comes from the SPX
     // map scaled to SPY prices; SPX itself never shows here.
-    const RIP_SUBS = [["claude", "🤖 CLAUDE"], ["earn", "📅 EARN"], ["desk", "🖥️ DESK"], ["news", "📰 NEWS"], ["score", "☁️ SCORE"], ["days", "📅 1·2·3 DAY"], ["gaps", "↕️ GAPS"], ["smart", "🐋 SMART $"], ["sectors", "🔥 SECTORS"]];
-    const RIP_LIVE = ["claude", "earn", "desk", "news", "score", "gaps", "days"];
+    const RIP_SUBS = [["pre", "🌅 PRE"], ["claude", "🤖 CLAUDE"], ["earn", "📅 EARN"], ["desk", "🖥️ DESK"], ["news", "📰 NEWS"], ["score", "☁️ SCORE"], ["days", "📅 1·2·3 DAY"], ["gaps", "↕️ GAPS"], ["smart", "🐋 SMART $"], ["sectors", "🔥 SECTORS"]];
+    const RIP_LIVE = ["pre", "claude", "earn", "desk", "news", "score", "gaps", "days"];
     let ripSub = pref("gexvex_rip_sub", "desk");
     if (!RIP_LIVE.includes(ripSub)) ripSub = "desk";
     let dkKind = pref("gexvex_dk_kind", "ALL"), dkSide = pref("gexvex_dk_side", "ALL"), dkView = pref("gexvex_dk_view", "board");
@@ -5419,10 +5431,68 @@
         + ripMore("clsetup", "💬 ASK CLAUDE: SET UP", cdSetup())
         + ripMore("clrules", "HOW IT PICKS", `<div class="g-foot">The bot scores every live play the same way as the TOP 10 and keeps only the ones that pass every gate: LONG ▲ / SHORT ▼ (triggered), level GOOD or better, IV not RICH, the target is a gamma node, options liquid (top 25 by open interest), the strategy's scorecard is not CUT, and the play is not in (or held into) an earnings danger zone (⚠ ER tag). Claude picks up to 3 of those and writes the words; every number comes from the desk. Briefs at 9:40 and every hour at :30 until 3:30. A brief is pushed only when the top 3 changes; a pick hitting its node or stop, or changing status, is pushed right away (12 pushes a day at most). Ask now: 4 a day.</div>`);
     }
+    // ---------- 🌅 PREMARKET (v4.39): 7:30-9:30 ET prices, ranges, day-type preview and a feed of changes ----------
+    // Bot: premarket.py, own Gist file gexvex_premarket.json (the live file keeps last session's maps until 9:30).
+    // Prices are Massive's 15-minute-delayed bars for now; nothing here is an alert.
+    const PM_FILE = "gexvex_premarket.json";
+    let pmData = null, pmErr = "", pmAt = 0;
+    const etNow = () => { const d = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })); return { day: d.getDay(), hm: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` }; };
+    const pmWindow = () => { const n = etNow(); return n.day > 0 && n.day < 6 && n.hm >= "07:25" && n.hm < "09:35"; };
+    const pmToday = () => pmData && pmData.date === new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    async function fetchPremarket(force) {
+      if (!force && Date.now() - pmAt < 60000) return;
+      pmAt = Date.now();
+      try {
+        if (RP.on) return;
+        const gistId = getGistId();
+        if (!gistId) return;
+        const owner = await getGistOwner(gistId);
+        const res = await fetch(`https://gist.githubusercontent.com/${owner}/${gistId}/raw/${PM_FILE}?t=${Date.now()}`, { cache: "no-store" });
+        if (res.status === 404) throw new Error("no premarket file yet: the bot writes it from 7:30 ET on weekdays");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        pmData = await res.json(); pmErr = "";
+      } catch (e) { pmErr = e.message || String(e); }
+      if ((activeTab === "ripster" && ripSub === "pre") || (activeTab === "0dte" && pmWindow())) renderView();
+    }
+    setInterval(() => { if (pmWindow() && !RP.on) fetchPremarket(); }, 30000);
+    const pmChg = v => v == null ? "" : `<span class="${v >= 0 ? "g" : "r"}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</span>`;
+    const pmVol = v => v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}K` : `${v || 0}`;
+    const DT_TXT = { "TREND UP": ["TREND ▲", "#4ade80"], "TREND DOWN": ["TREND ▼", "#f87171"], MIXED: ["MIXED", "#a5b4fc"], CHOP: ["CHOP", "#cbd5e1"] };
+    function pmTop() {  // TERMINAL, 7:25-9:35 on a weekday: the amber bar + this ticker's premarket card
+      if (RP.on || !pmWindow()) return "";
+      fetchPremarket();
+      if (!pmToday()) return `<div class="pm-bar" onclick="setTab('ripster');setRip('sub','pre')"><span class="tag">🌅 PREMARKET</span><span>${pmErr ? esc(pmErr) : "waiting for the first premarket read (from 7:30)…"}</span></div>`;
+      const sym = zeroView === "TRINITY" || zeroView === "SPX" ? "SPY" : zeroView, r = pmData.rows?.[sym] || pmData.rows?.SPY, dt = pmData.day;
+      const bar = `<div class="pm-bar" onclick="setTab('ripster');setRip('sub','pre')"><span class="tag">🌅 PREMARKET</span><span>updated ${rp12(pmData.updated)} <small>· prices ${pmData.delayed_min || 15} min delayed · maps show last session until 9:30 · tap for the feed</small></span></div>`;
+      if (!r) return bar;
+      const s2 = r === pmData.rows?.[sym] ? sym : "SPY";
+      return bar + `<div class="pm-card"><div class="row"><span><b>${s2}</b> <small>as of ${rp12(r.as_of)}</small></span><span class="big">${r.px} ${pmChg(r.chg)}</span></div>`
+        + `<div class="row"><span class="m">Premarket range</span><span><b>${r.lo} – ${r.hi}</b> · vol ${pmVol(r.vol)}</span></div>`
+        + (r.pdc ? `<div class="row"><span class="m" style="white-space:nowrap">vs ${r.pday ? r.pday.slice(0, 3) : "prior"}</span><span>close ${r.pdc}${r.gap_atr != null ? ` · gap ${r.gap_atr > 0 ? "+" : ""}${r.gap_atr} ATR` : ""} · ${r.vs_prior === "inside" ? "inside" : `<b>${r.vs_prior}</b>`} prior range ${r.pdl}–${r.pdh}</span></div>` : "")
+        + (dt ? `<div class="row"><span class="m">Day type (preview)</span><span>leaning <b style="color:${(DT_TXT[dt.type] || [])[1] || "#fff"}">${(DT_TXT[dt.type] || [dt.type])[0]}</b> · final 9:31</span></div>` : "")
+        + `</div>`;
+    }
+    function renderRipPre() {
+      fetchPremarket();
+      const head = `<div class="section-head">🌅 PREMARKET<span class="sub">7:30–9:30 ET · prices 15 min delayed · nothing here is an alert</span></div>`;
+      if (!pmData) return head + `<div class="empty-msg">${pmErr ? esc(pmErr) : "Loading…"}<br><br>From 7:30 ET on weekdays: premarket price, range and gap for SPY, QQQ and the 0DTE map names, a day-type preview from the SPY / QQQ gaps, and a feed of what changed (new premarket highs / lows, gaps opening or filling, breaks of the prior day's range). Coming next: overnight open-interest changes, projected levels and opening plays.</div>`;
+      const old = !pmToday() ? `<div class="rp-old">Last premarket (${pmData.date.slice(5)}). Today's starts at 7:30 ET.</div>` : "";
+      const dt = pmData.day;
+      const day = dt ? `<div class="pm-card"><div class="row"><span class="m">Day type (preview)</span><span>leaning <b style="color:${(DT_TXT[dt.type] || [])[1] || "#fff"}">${(DT_TXT[dt.type] || [dt.type])[0]}</b></span></div><div class="row"><span class="m">${esc(dt.why)}</span></div></div>` : "";
+      const rows = (pmData.order || Object.keys(pmData.rows || {})).map(sym => {
+        const r = pmData.rows[sym];
+        return `<div class="pm-tr"><b>${sym}</b><span>${r.px} ${pmChg(r.chg)}${r.gap_atr != null ? ` <small style="color:#94a3b8">${r.gap_atr > 0 ? "+" : ""}${r.gap_atr} ATR</small>` : ""}</span><span style="color:#94a3b8">${rp12(r.as_of)}</span>`
+          + `<span class="m">range ${r.lo}–${r.hi} · vol ${pmVol(r.vol)}${r.vs_prior && r.vs_prior !== "inside" ? ` · <b style="color:#fde68a">${r.vs_prior} ${r.pday || "prior day"}'s ${r.vs_prior === "above" ? "high" : "low"}</b>` : ""}</span></div>`;
+      }).join("");
+      const feed = (pmData.feed || []).slice().reverse().map(e => `<div class="pm-fe"><i>${rp12(e.hm)}</i><span>${esc(e.text)}</span></div>`).join("");
+      return head + old + `<div class="cl-by" style="margin:4px 12px">updated ${pmData.updated ? rp12(pmData.updated) : "—"} · source ${pmData.source || "massive"} (${pmData.delayed_min || 15} min delayed)</div>` + day
+        + `<div class="section-head" style="font-size:12px">PRICES<span class="sub">gap vs the prior close, biggest first</span></div><div class="pm-tbl">${rows || `<div class="empty-msg">No reads yet.</div>`}</div>`
+        + `<div class="section-head" style="font-size:12px">FEED<span class="sub">newest first · history only, no pushes</span></div><div class="pm-feed">${feed || `<div class="empty-msg">Nothing yet.</div>`}</div>`;
+    }
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
     function renderRipster() {
       const subs = `<div class="rsub">${RIP_SUBS.map(([k, l]) => `<button class="${k === ripSub ? "on" : ""}${RIP_LIVE.includes(k) ? "" : " soon"}" onclick="setRip('sub','${k}')">${l}${RIP_LIVE.includes(k) ? "" : "<small>soon</small>"}</button>`).join("")}</div>`;
-      return subs + (ripSub === "claude" ? renderRipClaude() : ripSub === "earn" ? renderRipEarn() : ripSub === "desk" ? renderRipDesk() : ripSub === "news" ? renderRipNews() : ripSub === "days" ? renderRipDays() : ripSub === "score" ? renderRipScore() : renderRipGaps());
+      return subs + (ripSub === "pre" ? renderRipPre() : ripSub === "claude" ? renderRipClaude() : ripSub === "earn" ? renderRipEarn() : ripSub === "desk" ? renderRipDesk() : ripSub === "news" ? renderRipNews() : ripSub === "days" ? renderRipDays() : ripSub === "score" ? renderRipScore() : renderRipGaps());
     }
 
     // ---------- 📦 DARVAS tab (v3.72): 4h / daily Darvas boxes read against the gamma map ----------
