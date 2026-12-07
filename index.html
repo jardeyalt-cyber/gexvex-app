@@ -1168,7 +1168,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.36";
+    const APP_VERSION = "v4.37";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6131,9 +6131,20 @@
       if (!serverOn()) { alert("Replay needs the live server link (Settings)."); return; }
       document.getElementById("rpSheet").style.display = "block";
       rpSheet();
-      if (!RP.days) rpGet("/api/replay/days").then(j => { RP.days = j.days || []; RP.err = ""; }).catch(e => { RP.err = String(e.message || e); }).finally(rpSheet);
+      rpDays();
     }
-    function rpClose() { document.getElementById("rpSheet").style.display = "none"; }
+    function rpDays() {  // answers at once; days the server is still indexing come back bare and fill in on the next poll
+      if (RP.daysBusy) return;
+      RP.daysBusy = true;
+      rpGet("/api/replay/days").then(j => { RP.days = j.days || []; RP.building = j.building || 0; RP.err = ""; })
+        .catch(e => { RP.err = String(e.message || e); })
+        .finally(() => {
+          RP.daysBusy = false; rpSheet();
+          clearTimeout(RP.poll);
+          if (RP.building && document.getElementById("rpSheet").style.display !== "none") RP.poll = setTimeout(rpDays, 4000);
+        });
+    }
+    function rpClose() { document.getElementById("rpSheet").style.display = "none"; clearTimeout(RP.poll); }
     async function rpPick(d) {
       RP.pick = d; RP.err = ""; rpSheet();
       try { const idx = await rpGet("/api/replay/day", `&date=${d}`); if (RP.pick === d) { RP.pickIdx = idx; } }
@@ -6146,8 +6157,10 @@
       const head = `<div class="hd"><h3>⏪ REPLAY A SESSION</h3><button class="x" onclick="rpClose()">${RP.on ? "BACK" : "CLOSE"}</button></div>
         <div class="sub">The app plays a past day as it looked live: maps, confluence, plays, Claude briefs, alerts (saved every 30 s). Nothing is sent to Discord or your phone.</div>`;
       if (RP.err && !RP.days) { el.innerHTML = head + `<div class="empty-msg">${esc(RP.err)}</div>`; return; }
-      if (!RP.days) { el.innerHTML = head + `<div class="empty-msg">Loading the saved days… (the first time can take up to a minute: the server indexes each day once)</div>`; return; }
+      if (!RP.days) { el.innerHTML = head + `<div class="empty-msg">Loading the saved days…</div>`; return; }
       const card = c => {
+        if (c.ready === false) return `<div class="rp-dy${RP.pick === c.date ? " on" : ""}" onclick="rpPick('${c.date}')"><b>${rpDayLbl(c.date)}</b>`
+          + `<span style="color:#94a3b8">indexing… (tap to open now)</span><span></span><span class="m">${c.snaps} saves · ${rp12(c.first_hm)}–${rp12(c.last_hm)}</span></div>`;
         const sp = c.spy, chg = sp?.chg, dt = c.day_type || "";
         const dtc = dt === "TREND UP" ? "TU" : dt === "TREND DOWN" ? "TD" : dt === "MIXED" ? "MX" : "";
         const desk = c.desk ? `desk ${c.desk.hit}/${c.desk.n} to target · ${c.desk.r > 0 ? "+" : ""}${c.desk.r}R` : `${c.events} moments`;
@@ -6160,7 +6173,7 @@
         const ix = RP.pickIdx?.summary?.date === RP.pick ? RP.pickIdx : null;
         html += `<div class="lbl">JUMP TO A MOMENT · ${rpDayLbl(RP.pick)}</div>`;
         if (RP.err) html += `<div class="empty-msg">${esc(RP.err)}</div>`;
-        else if (!ix) html += `<div class="empty-msg">Loading the day…</div>`;
+        else if (!ix) html += `<div class="empty-msg">Loading the day… (a few seconds the first time)</div>`;
         else {
           const open = ix.times.find(t => rpHM(t) >= "09:30") || ix.times[0];
           html += `<button class="rp-go" onclick="rpStart('${RP.pick}', ${open})">▶ START AT ${rp12(rpHM(open))} · or tap a moment</button>`
