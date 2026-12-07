@@ -588,6 +588,8 @@
     .rt-c .s { font-size: 9.5px; color: #94a3b8; margin-top: 1px; } .rt-c .lq { font-size: 9px; color: #64748b; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rt-c svg { position: absolute; right: 8px; top: 30px; }
     .rt-tag { font-size: 8.5px; font-weight: 800; padding: 1px 4px; border-radius: 3px; white-space: nowrap; }
+    .rt-SELLING { background: #7f1d1d; color: #fecaca; } .rt-f.sell { border-left-color: #ef4444 !important; border-color: #7f1d1d; }
+    .zd-why .x { color: #f87171; font-weight: 700; } .rt-sell { grid-column: 1 / -1; margin-top: 6px; color: #fca5a5; font-size: 13px; line-height: 1.4; }
     .rt-HEATING { background: #14532d; color: #86efac; } .rt-TURNING { background: #1e3a8a; color: #bfdbfe; } .rt-FADING { background: #713f12; color: #fde68a; }
     .rt-COOLING { background: #450a0a; color: #fca5a5; } .rt-STEADY { background: #1e293b; color: #94a3b8; }
     .rt-g { color: #4ade80; } .rt-r { color: #f87171; } .rt-y { color: #facc15; } .rt-b { color: #93c5fd; } .rt-m { color: #64748b; }
@@ -834,6 +836,16 @@
     .trk-c .g.rt-g, .trk-pl.up { color: #4ade80; } .trk-c .g.rt-r { color: #f87171; } .pr .trk-on .zd-why { display: flex; } .pr .trk-on .zd-why span { display: inline; margin: 0; }
     .trk-on .tk-bar { margin: 8px 8px 4px; } .trk-l { font-size: 13px; color: #cbd5e1; margin-top: 4px; } .trk-l b { color: #fff; } .trk-m { color: #64748b; font-size: 11px; }
     .trk-ev { font-size: 11px; color: #94a3b8; margin-top: 5px; line-height: 1.5; } .trk-x { width: 100%; margin-top: 8px; background: transparent; color: #cbd5e1; border: 1px solid #475569; border-radius: 9px; padding: 9px; font: 800 12.5px system-ui, sans-serif; cursor: pointer; }
+    .sc-card { cursor: pointer; } .sc-card.op { border-color: #facc15; }
+    .sct-tg { color: #facc15 !important; }
+    .sct { margin-top: 8px; border-top: 1px solid #1e293b; padding-top: 6px; cursor: default; }
+    .sct-h, .sct-msg { font-size: 13px; color: #94a3b8; padding: 4px 0; }
+    .sct-r { padding: 8px 0; border-bottom: 1px solid #13202b; font-size: 13.5px; color: #cbd5e1; }
+    .sct-r .a { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    .sct-r .a .dt { color: #94a3b8; font-variant-numeric: tabular-nums; } .sct-r .a b { color: #fff; }
+    .sct-r .a .c { color: #4ade80; font-weight: 700; } .sct-r .a .p { color: #f87171; font-weight: 700; } .sct-r .a .o { font-weight: 800; }
+    .sct-r .a button { margin-left: auto; background: #1e1b4b; color: #c4b5fd; border: 1px solid #6d28d9; border-radius: 6px; font: 700 12px inherit; padding: 4px 8px; }
+    .sct-r .b { margin-top: 3px; } .sct-r .nt { margin-top: 3px; color: #94a3b8; font-size: 12.5px; }
     .trk-box { margin: 6px 0 8px; } .trk-hd { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 12px 0; } .trk-hd b { color: #facc15; font-size: 15px; letter-spacing: .4px; } .trk-hd span { color: #94a3b8; font-size: 12px; }
     .trk-sub { font-size: 11.5px; color: #64748b; padding: 1px 12px 2px; } .trk-c { grid-template-columns: 1fr 86px; border-color: #a16207; box-shadow: inset 3px 0 #facc15; background: #0b1410; }
     .trk-c.dead { border-color: #1e293b; box-shadow: none; background: #070d12; } .trk-c.dead .t, .trk-c.dead .s { color: #94a3b8; } .trk-c .g small { display: block; font-size: 10.5px; color: #94a3b8; font-weight: 600; } .trk-c .g { font-size: 17px; font-weight: 900; }
@@ -1296,7 +1308,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.53";
+    const APP_VERSION = "v4.54";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1975,7 +1987,7 @@
     function setScoresFil(v) { scoresFil = v; savePref("gexvex_scores_fil", v); renderView(); }
     function scoreRows() {
       const out = [], pc = (a, n) => n ? Math.round(100 * a / n) : null;
-      const add = (name, grp, n, hit, base, note = "") => { if (n && hit != null && base != null) out.push({ name, grp, n, hit, base, lift: hit - base, note }); };
+      const add = (name, grp, n, hit, base, note = "", q = null) => { if (n && hit != null && base != null) out.push({ name, grp, n, hit, base, lift: hit - base, note, q }); };
       const tn = ghostData?.tonight?.scorecard;
       if (tn?.ALL?.n) {
         add("MOVE OK → 1.5% day", "tonight", tn["LONG OK"]?.n, tn["LONG OK"]?.big, tn.ALL.big);
@@ -1983,9 +1995,9 @@
         if (tn.SKIP?.n) add("SKIP stays calm", "tonight", tn.SKIP.n, 100 - tn.SKIP.big, 100 - tn.ALL.big);
       }
       const tri = liveData?.zero_dte?.trinity || {}, ts = tri.scorecard || {};
-      ["A", "B"].forEach(g => ts[g] && add(`Grade ${g} → SPX 60m`, "trinity", ts[g].n, ts[g].hit, ts[g].base));
+      ["A", "B"].forEach(g => ts[g] && add(`Grade ${g} → SPX 60m`, "trinity", ts[g].n, ts[g].hit, ts[g].base, "", { src: "trinity", grade: g }));
       (tri.cross_score?.rows || []).filter(r => r.win === "60m").forEach(r =>
-        add(`${r.kind.replace("_", " ")} ${r.dir === "up" ? "▲" : "▼"} → 60m`, "cross", r.n, r.cont, r.base, r.rng != null && r.brng != null ? `range ${r.rng}% vs ${r.brng}%` : ""));
+        add(`${r.kind.replace("_", " ")} ${r.dir === "up" ? "▲" : "▼"} → 60m`, "cross", r.n, r.cont, r.base, r.rng != null && r.brng != null ? `range ${r.rng}% vs ${r.brng}%` : "", { src: "cross", kind: r.kind, dir: r.dir, win: "60m" }));
       const ev = ghostData?.scorecard?.events || {};
       Object.keys(GHOST_EVENT_NAME).forEach(k => {
         const l = ev[k], b = GHOST_BACKFILL.ALL[k];
@@ -2001,56 +2013,56 @@
       // RIPSTER gap plays (v3.70): T1 before the stop on triggered plays vs T1 trading at all on that play's gap days
       const rg = liveData?.ripster?.gaps?.score || {};
       [["FADE", "Gap FADE short → T1"], ["FILL", "Gap FILL long → T1"], ["GO", "Gap & Go → king"]].forEach(([k, nm]) => {
-        const c = rg[k]; if (c?.n && c.base != null) add(nm, "ripster", c.n, c.t1, c.base, `avg ${rr(c.avg_r)} · stopped ${c.stop}%`);
+        const c = rg[k]; if (c?.n && c.base != null) add(nm, "ripster", c.n, c.t1, c.base, `avg ${rr(c.avg_r)} · stopped ${c.stop}%`, { src: "gaps", play: k });
       });
       const dvs = liveData?.darvas?.score || {};
       [["top", "wall", "Darvas top +γ wall → revert", "revert"], ["bot", "wall", "Darvas bottom +γ wall → revert", "revert"],
        ["top", "beyond", "Darvas node past top → breakout", "break"], ["bot", "beyond", "Darvas node past bottom → breakdown", "break"]].forEach(([sd, cl, nm, what]) => {
-        const c = dvs[sd]?.[cl], all = dvs[sd]?.all; if (c?.n && all) add(nm, "martis", c.n, c[what], all[what], `vs all ${sd === "top" ? "top" : "bottom"} visits (n ${all.n})`);
+        const c = dvs[sd]?.[cl], all = dvs[sd]?.all; if (c?.n && all) add(nm, "martis", c.n, c[what], all[what], `vs all ${sd === "top" ? "top" : "bottom"} visits (n ${all.n})`, { src: "darvas", kind: "edge", edge_side: sd, node_class: cl, what });
       });
-      if (dvs.break?.beyond?.n) add("Darvas breakout with a node → ½ box", "martis", dvs.break.beyond.n, dvs.break.beyond.hit, dvs.break.all.hit, "vs all breakouts");
+      if (dvs.break?.beyond?.n) add("Darvas breakout with a node → ½ box", "martis", dvs.break.beyond.n, dvs.break.beyond.hit, dvs.break.all.hit, "vs all breakouts", { src: "darvas", kind: "break", node_class: "beyond", what: "hit" });
       const mts = dvs.martis || {};
-      if (mts.edge?.wall?.n) add("Martis edge +γ wall → revert", "martis", mts.edge.wall.n, mts.edge.wall.revert, mts.edge.all.revert, `vs all edge visits (n ${mts.edge.all.n})`);
-      if (mts.edge?.beyond?.n) add("Martis node past edge → break", "martis", mts.edge.beyond.n, mts.edge.beyond.break, mts.edge.all.break, `vs all edge visits (n ${mts.edge.all.n})`);
-      if (mts.edge?.inside?.n) add("Martis node building inside → revert", "martis", mts.edge.inside.n, mts.edge.inside.revert, mts.edge.all.revert, `vs all edge visits (n ${mts.edge.all.n})`);
+      if (mts.edge?.wall?.n) add("Martis edge +γ wall → revert", "martis", mts.edge.wall.n, mts.edge.wall.revert, mts.edge.all.revert, `vs all edge visits (n ${mts.edge.all.n})`, { src: "darvas", kind: "mt_edge", node_class: "wall", what: "revert" });
+      if (mts.edge?.beyond?.n) add("Martis node past edge → break", "martis", mts.edge.beyond.n, mts.edge.beyond.break, mts.edge.all.break, `vs all edge visits (n ${mts.edge.all.n})`, { src: "darvas", kind: "mt_edge", node_class: "beyond", what: "break" });
+      if (mts.edge?.inside?.n) add("Martis node building inside → revert", "martis", mts.edge.inside.n, mts.edge.inside.revert, mts.edge.all.revert, `vs all edge visits (n ${mts.edge.all.n})`, { src: "darvas", kind: "mt_edge", node_class: "inside", what: "revert" });
       [["BACKED", "backed"], ["CAPPED", "capped"], ["AIR POCKET", "air pocket"]].forEach(([v, l]) => {
-        const c = mts.break?.[v]; if (c?.n && mts.break.all) add(`Martis break ${l} → target`, "martis", c.n, c.target, mts.break.all.target, `vs all breaks (n ${mts.break.all.n}) · half way ${c.half}%`);
+        const c = mts.break?.[v]; if (c?.n && mts.break.all) add(`Martis break ${l} → target`, "martis", c.n, c.target, mts.break.all.target, `vs all breaks (n ${mts.break.all.n}) · half way ${c.half}%`, { src: "darvas", kind: "mt_break", verdict: v, what: "target" });
       });
-      Object.entries(mts.pattern || {}).forEach(([k, c]) => { if (c?.n && mts.break?.all) add(`Martis ${k} break → target`, "martis", c.n, c.target, mts.break.all.target, `vs all pattern breaks · half way ${c.half}%`); });
+      Object.entries(mts.pattern || {}).forEach(([k, c]) => { if (c?.n && mts.break?.all) add(`Martis ${k} break → target`, "martis", c.n, c.target, mts.break.all.target, `vs all pattern breaks · half way ${c.half}%`, { src: "darvas", kind: "mt_break", pattern: k, what: "target" }); });
       [["BACKED", "Darvas projection backed → step"], ["CAPPED", "Darvas projection capped → step"], ["AIR POCKET", "Darvas projection air pocket → step"]].forEach(([v, nm]) => {
-        const c = dvs.proj?.[v]; if (c?.n && dvs.proj.all) add(nm, "martis", c.n, c.hit, dvs.proj.all.hit, `vs all projections (n ${dvs.proj.all.n})`);
+        const c = dvs.proj?.[v]; if (c?.n && dvs.proj.all) add(nm, "martis", c.n, c.hit, dvs.proj.all.hit, `vs all projections (n ${dvs.proj.all.n})`, { src: "darvas", kind: "proj", verdict: v, what: "hit" });
       });
       const rsc = liveData?.ripster?.score?.stats || {};
       [["A+", "Ripster score A+ → T1"], ["A", "Ripster score A → T1"], ["B", "Ripster score B → T1"]].forEach(([g, nm]) => {
-        const c = rsc[g]; if (c?.n && rsc.all) add(nm, "ripster", c.n, c.hit, rsc.all.hit, `vs every grade (n ${rsc.all.n}) · avg ${rr(c.avg_r)}`);
+        const c = rsc[g]; if (c?.n && rsc.all) add(nm, "ripster", c.n, c.hit, rsc.all.hit, `vs every grade (n ${rsc.all.n}) · avg ${rr(c.avg_r)}`, { src: "rscore", grade: g });
       });
       const cfs = liveData?.confluence?.stats || {};
-      ["STACKED", "BUILDING"].forEach(k => { const c = cfs[k]; if (c?.n && c.b_hit != null) add(`Confluence ${k} → gamma target`, "conf", c.n, c.hit, c.b_hit, `vs the same trade at a random time · avg ${rr(c.avg_r)}`); });
+      ["STACKED", "BUILDING"].forEach(k => { const c = cfs[k]; if (c?.n && c.b_hit != null) add(`Confluence ${k} → gamma target`, "conf", c.n, c.hit, c.b_hit, `vs the same trade at a random time · avg ${rr(c.avg_r)}`, { src: "conf", label: k }); });
       const dks = liveData?.ripster?.desk?.stats || {};
-      DK_KINDS.filter(([k]) => k !== "ALL").forEach(([k, l]) => { const c = dks[k]; if (c?.n && c.b_hit != null) add(`Desk ${({ HOLD: "5/12 Pullback Hold", BOUNCE: "34/50 Bounce & Hold", HIGHS: "Cloud Highs / Lows" })[k] || l} → magnet`, "ripster", c.n, c.hit, c.b_hit, `vs the same trade at a random time · avg ${rr(c.avg_r)}`); });
+      DK_KINDS.filter(([k]) => k !== "ALL").forEach(([k, l]) => { const c = dks[k]; if (c?.n && c.b_hit != null) add(`Desk ${({ HOLD: "5/12 Pullback Hold", BOUNCE: "34/50 Bounce & Hold", HIGHS: "Cloud Highs / Lows" })[k] || l} → magnet`, "ripster", c.n, c.hit, c.b_hit, `vs the same trade at a random time · avg ${rr(c.avg_r)}`, { src: "desk", kind: k }); });
       const nws = liveData?.news_stats || {};
-      [["claude", "News · Claude plan → target"], ["rule", "News · rule plan → target"]].forEach(([k, nm]) => { const c = nws[k]; if (c?.n) add(nm, "ripster", c.n, c.hit, c.base, "vs the same distance the other way"); });
-      if (nws.gap?.news?.n && nws.gap?.none?.n) add("Gap play with news → T1", "ripster", nws.gap.news.n, nws.gap.news.t1, nws.gap.none.t1, `vs gap plays without news (n ${nws.gap.none.n})`);
-      [["with", "Desk GO with the news → magnet"], ["against", "Desk GO against the news → magnet"], ["conf", "Desk news GO ⭐ confluence (5 of 6) → magnet"], ["noconf", "Desk news GO no confluence → magnet"]].forEach(([k, nm]) => { const c = dks.news?.[k]; if (c?.n && c.b_hit != null) add(nm, "ripster", c.n, c.hit, c.b_hit, `vs the same trade at a random time · avg ${rr(c.avg_r)}`); });
+      [["claude", "News · Claude plan → target"], ["rule", "News · rule plan → target"]].forEach(([k, nm]) => { const c = nws[k]; if (c?.n) add(nm, "ripster", c.n, c.hit, c.base, "vs the same distance the other way", { src: "news", src2: k }); });
+      if (nws.gap?.news?.n && nws.gap?.none?.n) add("Gap play with news → T1", "ripster", nws.gap.news.n, nws.gap.news.t1, nws.gap.none.t1, `vs gap plays without news (n ${nws.gap.none.n})`, { src: "gaps", news: "news" });
+      [["with", "Desk GO with the news → magnet"], ["against", "Desk GO against the news → magnet"], ["conf", "Desk news GO ⭐ confluence (5 of 6) → magnet"], ["noconf", "Desk news GO no confluence → magnet"]].forEach(([k, nm]) => { const c = dks.news?.[k]; if (c?.n && c.b_hit != null) add(nm, "ripster", c.n, c.hit, c.b_hit, `vs the same trade at a random time · avg ${rr(c.avg_r)}`, { src: "desk", news: k }); });
       const rd = liveData?.ripster?.days?.score || {};
       [["day1", "Day 1 breakout → +1 ATR"], ["day2", "Day 2 continue → +1 ATR"], ["day3", "Day 3 dip buy → +1 ATR"]].forEach(([k, nm]) => {
-        const c = rd[k]; if (c?.n && c.base?.hit != null) add(nm, "ripster", c.n, c.hit, c.base.hit, `vs whole board · avg ${rr(c.avg_r)}`);
+        const c = rd[k]; if (c?.n && c.base?.hit != null) add(nm, "ripster", c.n, c.hit, c.base.hit, `vs whole board · avg ${rr(c.avg_r)}`, { src: "days", board: k });
       });
-      if (tr?.n) add("TREND GO", "trend", tr.n, pc(tr.hit, tr.n), pc(tr.b_hit, tr.n), `vs random · avg ${rr(tr.avg_r)} vs ${rr(tr.b_avg_r)}`);
+      if (tr?.n) add("TREND GO", "trend", tr.n, pc(tr.hit, tr.n), pc(tr.b_hit, tr.n), `vs random · avg ${rr(tr.avg_r)} vs ${rr(tr.b_avg_r)}`, { src: "trend", kind: "go" });
       const tst = tr?.stats || {};
       const DIM = { side: "", size: "size", c1h: "1h", regime: "", vix: "VIX", tod: "", rr: "R:R", used: "ATR used", sym: "" };
       Object.entries(tst.by || {}).forEach(([dim, bk]) => Object.entries(bk).forEach(([b, s]) => {
         if (!s.n || (dim === "sym" && s.n < 5)) return;
-        add(`TREND GO · ${DIM[dim] ? DIM[dim] + " " : ""}${b}`, "trend", s.n, pc(s.hit, s.n), pc(s.b_hit, s.bn), `avg ${rr(s.avg_r)} · MFE ${s.avg_mfe_r ?? "—"}R MAE ${s.avg_mae_r ?? "—"}R`);
+        add(`TREND GO · ${DIM[dim] ? DIM[dim] + " " : ""}${b}`, "trend", s.n, pc(s.hit, s.n), pc(s.b_hit, s.bn), `avg ${rr(s.avg_r)} · MFE ${s.avg_mfe_r ?? "—"}R MAE ${s.avg_mae_r ?? "—"}R`, { src: "trend", kind: "go", dim, b });
       }));
       const WHY = { chop: "inside 34/50", disagree: "clouds disagree", "1h_against": "1h against", no_room: "past ATR room", rr_low: "R:R under 1", no_node: "no node" };
       Object.entries(tst.shadow?.by?.why || {}).forEach(([k, s]) => s.n &&
-        s.bn && add(`TREND filter · ${WHY[k] || k}`, "trend", s.n, 100 - pc(s.hit, s.n), 100 - pc(s.b_hit, s.bn), `skipped trades hit ${pc(s.hit, s.n)}% vs random ${pc(s.b_hit, s.bn)}% · avg ${rr(s.avg_r)} if taken`));
+        s.bn && add(`TREND filter · ${WHY[k] || k}`, "trend", s.n, 100 - pc(s.hit, s.n), 100 - pc(s.b_hit, s.bn), `skipped trades hit ${pc(s.hit, s.n)}% vs random ${pc(s.b_hit, s.bn)}% · avg ${rr(s.avg_r)} if taken`, { src: "trend", kind: "shadow", why: k }));
       (liveData?.discord?.rows || []).forEach(r => add(r.name, r.grp, r.n, r.hit, r.base, "vs every marked whale"));
       const sig = tri.signal_score || {}, fired = sig.fired || {};
       (sig.rows || []).filter(r => r.win === "60m" && r.tn).forEach(r =>
         add(`${r.signal.replace(/_/g, " ")} → level 60m`, "signals", r.tn, r.touch, r.base,
-          `toward ${r.tw > 0 ? "+" : ""}${r.tw}%${r.med_min != null ? ` · ${r.med_min}m` : ""}${fired[r.signal] > r.n ? ` · fired ${fired[r.signal]}×` : ""}`));
+          `toward ${r.tw > 0 ? "+" : ""}${r.tw}%${r.med_min != null ? ` · ${r.med_min}m` : ""}${fired[r.signal] > r.n ? ` · fired ${fired[r.signal]}×` : ""}`, { src: "signals", signal: r.signal, win: "60m" }));
       out.forEach(r => r.label = r.n < 30 ? "TESTING" : r.lift >= 3 ? "KEEP" : r.lift <= 0 ? "CUT" : "TESTING");
       return out.sort((a, b) => b.lift - a.lift || b.n - a.n);
     }
@@ -2154,9 +2166,62 @@
       }, 450);
     }
     let scAll = false;
+    // v4.54: tap a SCORES card -> the graded trades behind it (date, time, side, entry, stop, target, result, R), each
+    // with ▶ REPLAY at that minute, so any row can be back-tested trade by trade (API /api/score_trades).
+    const SCT = { open: new Set(), data: {}, rows: [], all: new Set() };
+    const scKey = r => r.name;
+    function scTog(i) {
+      const r = SCT.rows[i]; if (!r) return;
+      const k = scKey(r);
+      if (SCT.open.has(k)) SCT.open.delete(k); else { SCT.open.add(k); if (r.q && !SCT.data[k]) scLoad(r); }
+      renderView();
+    }
+    async function scLoad(r) {
+      const k = scKey(r);
+      SCT.data[k] = { loading: true };
+      try {
+        const qs = Object.entries(r.q).filter(([, v]) => v != null).map(([a, v]) => `&${a}=${encodeURIComponent(v)}`).join("");
+        const res = await fetch(apiUrl("/api/score_trades", qs), { cache: "no-store" });
+        if (!res.ok) throw new Error(res.status === 404 ? "the server needs the latest bot update" : `server said ${res.status}`);
+        SCT.data[k] = await res.json();
+      } catch (e) { SCT.data[k] = { err: String(e.message || e) }; }
+      if (activeTab === "scores") renderView();
+    }
+    async function scReplay(d, ts, hm, wi) {
+      try {
+        RP.pick = d; RP.pickIdx = await rpGet("/api/replay/day", `&date=${d}`);
+        await rpStart(d, ts || null, hm, null);
+        if (wi >= 0) scGo(wi);
+      } catch (e) { alert(`No replay for ${d}: ${e.message || e}`); }
+    }
+    function scAllTog(i) { const k = scKey(SCT.rows[i] || {}); SCT.all.has(k) ? SCT.all.delete(k) : SCT.all.add(k); renderView(); }
+    function scTrades(r, wi, si) {
+      const k = scKey(r), D = SCT.data[k];
+      if (!r.q) return `<div class="sct-msg">This score has no trade list yet (it is built from counts, not single trades).</div>`;
+      if (!D || D.loading) return `<div class="sct-msg">Loading the trades…</div>`;
+      if (D.err) return `<div class="sct-msg">Couldn't load the trades: ${esc(D.err)}</div>`;
+      const tr = D.trades || [];
+      if (!tr.length) return `<div class="sct-msg">${esc(D.error || "No graded trades on the server for this row yet.")}</div>`;
+      const n = v => v == null ? "—" : (+v).toLocaleString(undefined, { maximumFractionDigits: 2 });
+      const R = v => v == null ? "" : `${v > 0 ? "+" : ""}${v}R`;
+      const md = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
+      const show = SCT.all.has(k) ? tr : tr.slice(0, 15);
+      const rows = show.map(t => {
+        const up = /LONG|▲/.test(t.side || ""), col = t.win ? "#4ade80" : /STOP|MISS|WRONG|REVERSED|BREAK$/.test(t.out || "") ? "#f87171" : "#facc15";
+        const lv = [t.entry != null ? `in <b>${n(t.entry)}</b>` : "", t.stop != null ? `stop ${n(t.stop)}` : "", t.tgt != null ? `🎯 ${n(t.tgt)}` : t.lvl != null ? `level ${n(t.lvl)}` : ""].filter(Boolean).join(" · ");
+        const ex = [t.r != null ? `<b style="color:${col}">${R(t.r)}</b>` : "", t.mfe != null ? `best ${R(t.mfe)}` : "", t.mae != null ? `worst −${Math.abs(t.mae)}R` : "",
+          t.mv != null ? `moved ${t.mv > 0 ? "+" : ""}${t.mv}%` : "", t.min != null ? `${t.min}m to exit` : "", t.base ? `random: ${esc(t.base)}` : ""].filter(Boolean).join(" · ");
+        return `<div class="sct-r"><div class="a"><span class="dt">${md(t.d)} ${t.t || ""}</span><b>${esc(t.sym || "")}</b><span class="${up ? "c" : "p"}">${esc(t.side || "")}</span>`
+          + `<span class="o" style="color:${col}">${esc(t.out || "")}</span>${t.d ? `<button onclick="event.stopPropagation();scReplay('${t.d}',${t.ts || 0},'${t.t || "09:30"}',${wi})">▶ REPLAY</button>` : ""}</div>`
+          + (lv ? `<div class="b">${lv}</div>` : "") + (ex ? `<div class="b">${ex}</div>` : "") + (t.note ? `<div class="nt">${esc(t.note)}</div>` : "") + `</div>`;
+      }).join("");
+      return `<div class="sct-h">${D.n} trade${D.n === 1 ? "" : "s"} · ${D.wins} hit · newest first</div>${rows}`
+        + (tr.length > 15 ? `<button class="gx-more gd" onclick="event.stopPropagation();scAllTog(${si})">${SCT.all.has(k) ? "SHOW 15 ▴" : `SHOW ALL ${tr.length} ▾`}</button>` : "");
+    }
     function renderScores() {
       fetchGhost();
       const rows = scoreRows();
+      SCT.rows = [];
       const head = renderTrkScore() + `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>`;
       const feed = `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
       if (!rows.length) return head + `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>` + feed;
@@ -2181,8 +2246,10 @@
       // v4.14: top 10 as cards — label chip, big lift, what the play is, hit vs baseline
       const card10 = (r, i) => {
         const lc = r.label === "KEEP" ? "s2" : r.label === "CUT" ? "ag" : "s1", d = scDesc(r);
-        return `<div class="zd-feed sc-card"><div><div class="t"><span class="zd-pt ${lc}">${r.label}</span><span class="rk">${i + 1}</span> ${bell(r)}${esc(r.name)}</div>
-          ${d ? `<div class="s sc-d">${d}</div>` : ""}${(() => { const i = scWhereI(r), w = SC_WHERE[i]; return w ? (w[2] ? `<div class="s sc-w" onclick="event.stopPropagation();scGo(${i})">📍 <u>${w[1]}</u> →</div>` : `<div class="s sc-w off">📍 ${w[1]}</div>`) : ""; })()}<div class="s">hit <b>${r.hit}%</b> vs ${r.base}% baseline · n ${r.n.toLocaleString()} · ${r.grp}${r.note ? ` · ${esc(r.note)}` : ""}</div></div>
+        const si = SCT.rows.push(r) - 1, op = SCT.open.has(scKey(r)), wi = scWhereI(r);
+        return `<div class="zd-feed sc-card${op ? " op" : ""}" onclick="scTog(${si})"><div style="flex:1;min-width:0"><div class="t"><span class="zd-pt ${lc}">${r.label}</span><span class="rk">${i + 1}</span> ${bell(r)}${esc(r.name)}</div>
+          ${d ? `<div class="s sc-d">${d}</div>` : ""}${(() => { const i = scWhereI(r), w = SC_WHERE[i]; return w ? (w[2] ? `<div class="s sc-w" onclick="event.stopPropagation();scGo(${i})">📍 <u>${w[1]}</u> →</div>` : `<div class="s sc-w off">📍 ${w[1]}</div>`) : ""; })()}<div class="s">hit <b>${r.hit}%</b> vs ${r.base}% baseline · n ${r.n.toLocaleString()} · ${r.grp}${r.note ? ` · ${esc(r.note)}` : ""}</div>
+          <div class="s sct-tg">${op ? "▾ hide trades" : "▸ tap for the trades"}</div>${op ? `<div class="sct" onclick="event.stopPropagation()">${scTrades(r, wi, si)}</div>` : ""}</div>
           <div class="g" style="color:${r.lift >= 3 ? "#4ade80" : r.lift <= 0 ? "#f87171" : "#facc15"}">${r.lift > 0 ? "+" : ""}${r.lift}<small style="display:block;font-size:11px;color:#94a3b8">pts</small></div></div>`;
       };
       // today's MARTIS alerts (graded after the close into the rows above)
@@ -4905,8 +4972,9 @@
     const ripAtr = sym => liveData?.confluence?.atr?.[isSpx(sym) ? "SPY" : sym];
     // v4.53: a target is a real move: at least $4 and half the ATR away (bot trend.min_move). Nearer nodes are steps on
     // the path, not targets; risk never counts under a quarter ATR (a hair stop made $2 moves look like 2:1).
-    const MIN_MOVE_USD = 4, MIN_MOVE_ATR = 0.5, RISK_MIN_ATR = 0.25;
-    const minMove = A => Math.max(MIN_MOVE_USD, MIN_MOVE_ATR * (A || 0));
+    // v4.54: a flat $4 (the user's rule). The 0.5 ATR share made it $14+ on multi-day swings (ATR × √days).
+    const MIN_MOVE_USD = 4, RISK_MIN_ATR = 0.25;
+    const minMove = () => MIN_MOVE_USD;
     function ripTgt(sym, sg, b, o, entry) {
       const atr = ripAtr(sym) || o.atr, days = o.days || 1, A0 = atr || (entry ? entry * 0.015 : 0), A = A0 * Math.sqrt(days);
       const base = { atr: A0, est: !atr, A, days, min: minMove(A) };
@@ -4931,7 +4999,7 @@
       if (velOn && !fast.length) {
         const big = nodes.find(r => far(r.k) && xs(r.k) <= 1.5);
         return { ...base, px: big ? big.k : atrPx, kind: "STATIC", x: big ? xs(big.k) : 1,
-          note: [big ? `Node ${ripPx(big.k)} is big but not building fast: no velocity, no target` : `No node building fast $${base.min.toFixed(2)}+ away`, pin].filter(Boolean).join(" · ") };
+          note: [big ? `Node ${ripPx(big.k)} is big but not building fast: no velocity, no target` : `No node building fast $${base.min.toFixed(0)}+ away`, pin].filter(Boolean).join(" · ") };
       }
       const n = velOn ? fast[0] : nodes.find(r => xs(r.k) <= 1.5 && far(r.k));
       const path = n ? nodes.filter(r => Math.abs(r.k - entry) < Math.abs(n.k - entry)).map(r => r.k).sort((p, c) => (p - c) * sg) : [];
@@ -4941,7 +5009,7 @@
         note: [vTxt, x > 1 ? `Stretch: take half at ${ripPx(atrPx)} (1× ATR), runner to the node` : "", pathTxt, pin].filter(Boolean).join(" · ") }; }
       const near = nodes.filter(r => !far(r.k)).sort((p, c) => Math.abs(p.k - entry) - Math.abs(c.k - entry))[0];
       if (near && !nodes.some(r => far(r.k))) return { ...base, px: near.k, kind: "NEAR", x: xs(near.k),
-        note: `Node ${ripPx(near.k)} is only $${Math.abs(near.k - entry).toFixed(2)} away (${xs(near.k)}× ATR): under the $${base.min.toFixed(2)} minimum, a scalp, not a play` };
+        note: `Node ${ripPx(near.k)} is only $${Math.abs(near.k - entry).toFixed(2)} away: under the $${base.min.toFixed(0)} minimum, a scalp, not a play` };
       if (nodes[0]) return { ...base, px: atrPx, kind: "ATR", x: 1, note: `Node ${nodes[0].k} is ${xs(nodes[0].k)}× ATR away: out of reach${days > 1 ? "" : " today"}, so the target is 1× ATR` };
       if (o.tgt != null && (o.tgt - entry) * sg > 0) return { ...base, px: +o.tgt, kind: "PLAN", x: xs(o.tgt) };
       return { ...base, px: atrPx, kind: "ATR", x: 1, note: "No gamma node ahead: target is 1× ATR" };
@@ -4965,7 +5033,7 @@
         gOk = rr >= 2; gT = `${T.kind === "NODE" ? "Node" : "Target"} ${ripPx(T.px)} pays ${rr} to 1${gOk ? "" : " (under 2)"}`;
       } else if (T && ["ATR", "NEAR", "STATIC"].includes(T.kind)) { gOk = false; gT = T.kind === "NEAR" ? `Node ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: too small` : T.kind === "STATIC" ? (T.note || "").split(" · ")[0] : T.note || "No gamma node in reach"; }
       if (T && E != null && !["NEAR", "STATIC"].includes(T.kind) && Math.abs(T.px - E) < (T.min || MIN_MOVE_USD)) {  // the play's own target is a scalp too
-        gOk = false; gT = `Target ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: under the $${(T.min || MIN_MOVE_USD).toFixed(2)} minimum`;
+        gOk = false; gT = `Target ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: under the $${(T.min || MIN_MOVE_USD).toFixed(0)} minimum`;
       }
       why.push([gT, gOk, 2]);
       const gm = o.gamma ?? b?.gamma, pin = !!(sg && gm === "+");
@@ -5922,7 +5990,20 @@
       rtSide: pref("gexvex_rtSide", "ALL"), sel: "", open: "" };
     const RT_COL = { LEADING: "#16a34a", WEAKENING: "#ca8a04", LAGGING: "#dc2626", IMPROVING: "#2563eb" };
     const RT_TXT = { LEADING: "rt-g", WEAKENING: "rt-y", LAGGING: "rt-r", IMPROVING: "rt-b" };
-    const RT_HEAT = { HEATING: "↑ HEATING", TURNING: "↑ TURNING", FADING: "↓ FADING", COOLING: "↓ COOLING", STEADY: "→ STEADY" };
+    const RT_HEAT = { HEATING: "↑ HEATING", TURNING: "↑ TURNING", FADING: "↓ FADING", COOLING: "↓ COOLING", STEADY: "→ STEADY", SELLING: "⚠ SELLING OFF" };
+    // v4.54: the checks under a basket. 20-day strength and its 5-day change are slow, so the last session (and today,
+    // live) are checked too: a basket down 2+ points more than SPY shows ✗ in red and loses its up tag (bot rotation.selloff).
+    function rtChecks(b, D, detail) {
+      const spy = D.spy || {}, rel = (v, s) => v != null && s != null ? v - s : null;
+      const r1 = rel(b.avg, spy.chg), rt = rel(b.today, spy.today);
+      const ck = [[`${b.rs >= 0 ? "above" : "below"} SPY (${D.rules?.rs_days || 20}d)`, b.rs >= 0 ? 1 : 0],
+        [`${b.mom >= 0 ? "stronger" : "weaker"} over ${D.rules?.mom_days || 5}d`, b.mom >= 0 ? 1 : 0],
+        [`last session ${rtSg(b.avg)}% vs SPY ${rtSg(spy.chg)}% · ${b.up}/${b.n_liquid} up`, r1 != null && r1 <= -2 ? -1 : b.breadth >= 50 ? 1 : 0]];
+      if (b.today != null) ck.push([`today ${rtSg(b.today)}% vs SPY ${rtSg(spy.today)}% · ${b.today_up}/${b.today_n} up`, rt != null && rt <= -2 ? -1 : rt > 0 ? 1 : 0]);
+      ck.push([`${b.stage.toLowerCase()} ${b.days_in_stage} session${b.days_in_stage === 1 ? "" : "s"}${detail && b.was_stage ? ` · from ${b.was_stage.toLowerCase()}` : ""}`, b.stage === "LEADING" || b.stage === "IMPROVING" ? 1 : 0]);
+      return `<div class="zd-why">${ck.map(([l, ok]) => `<span class="${ok > 0 ? "y" : ok < 0 ? "x" : "n"}">${ok > 0 ? "✓" : ok < 0 ? "✗" : "·"} ${l}</span>`).join("")}</div>`
+        + (b.sell ? `<div class="rt-sell">⚠ Selling off: ${esc(b.sell)}. The ${RT_HEAT[b.heat_base] || ""} read is from the ${D.rules?.rs_days || 20}-day trend and hasn't caught up.</div>` : "");
+    }
     const rtSg = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`;
     const rtDir = m => Math.abs(m) < 0.5 ? "flat" : `${m > 0 ? "rising" : "falling"}${Math.abs(m) >= 2 ? " fast" : ""}`;
     const rtMd = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
@@ -5949,18 +6030,16 @@
       const fils = `<div class="g-fil">${[["strong", "▲ STRONG"], ["weak", "▼ WEAK"], ["heat", "🔥 HEATING"], ["turn", "🔄 TURNING"]].map(([k, l]) => `<button class="${S === k ? "on" : ""}" onclick="setRip('rtSort','${k}')">${l}</button>`).join("")}</div>`;
       let rows = B.slice();
       if (S === "weak") rows.sort((a, b) => a.rs - b.rs);
-      else if (S === "heat") rows = rows.filter(b => b.mom > 0).sort((a, b) => b.mom - a.mom);
+      else if (S === "heat") rows = rows.filter(b => b.mom > 0 && b.heat !== "SELLING").sort((a, b) => b.mom - a.mom);
       else if (S === "turn") rows = rows.filter(b => b.stage === "IMPROVING" || b.stage === "WEAKENING").sort((a, b) => Math.abs(b.mom) - Math.abs(a.mom));
       else rows.sort((a, b) => b.rs - a.rs);
       const card = b => {
-        const ck = [[b.rs >= 0 ? "above SPY" : "below SPY", b.rs >= 0], [b.mom >= 0 ? "getting stronger" : "getting weaker", b.mom >= 0],
-          [`${b.up}/${b.n_liquid} up last session`, b.breadth >= 50], [`${b.stage.toLowerCase()} ${b.days_in_stage} session${b.days_in_stage === 1 ? "" : "s"}`, b.stage === "LEADING" || b.stage === "IMPROVING"]];
-        return `<div class="rt-f ${b.stage}" onclick="setRip('rtSel','${b.key}')">`
+        return `<div class="rt-f ${b.stage}${b.sell ? " sell" : ""}" onclick="setRip('rtSel','${b.key}')">`
           + `<div><div class="t"><span class="rt-hc rt-${b.heat}">${RT_HEAT[b.heat]}</span>${b.emoji} ${esc(b.name)}</div>`
           + `<div class="s">rank <b style="color:#fff">${b.rank}</b>${b.rank_move ? ` <i class="${b.rank_move > 0 ? "rt-g" : "rt-r"}" style="font-style:normal">${b.rank_move > 0 ? "▲" : "▼"}${Math.abs(b.rank_move)} places</i>` : " · held"} · avg ${rtSg(b.avg)}% · 5d ${rtSg(b.avg5)}%</div>`
           + `<div class="s rt-m" style="font-size:12px">liquid ${b.n_liquid}/${b.n} · ${b.names.filter(x => x.tier).slice(0, 4).map(x => x.sym).join(" ")}</div></div>`
-          + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
-          + `<div class="zd-why">${ck.map(([l, ok]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}</span>`).join("")}</div></div>`;
+          + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY ${D.rules?.rs_days || 20}D</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
+          + rtChecks(b, D, false) + `</div>`;
       };
       return fils + (rows.length ? rows.map(card).join("") : `<div class="empty-msg">No baskets in this filter.</div>`)
         + `<div class="g-foot">Big number = "vs SPY" = the basket's ${D.rules?.rs_days || 20}-session return minus SPY's, in % points; the line is its last 10 sessions. Heat = which way that is moving over ${D.rules?.mom_days || 5} sessions. A name counts only if its options are liquid (top ${D.rules?.liq2 || 400} by open interest); baskets need ${D.rules?.min_liquid || 3}. Tap a basket for its names.</div>`;
@@ -6029,18 +6108,16 @@
     function rtBasket(D, b) {
       if (!b) return `<div class="empty-msg">That basket isn't on the board right now. <u onclick="setRip('rtSel','')">Back</u></div>`;
       const tn = Object.fromEntries((D.turns || []).filter(t => t.basket === b.key).map(t => [t.sym, t]));
-      const ck = [[b.rs >= 0 ? "above SPY" : "below SPY", b.rs >= 0], [b.mom >= 0 ? "getting stronger" : "getting weaker", b.mom >= 0],
-        [`${b.up}/${b.n_liquid} up last session`, b.breadth >= 50], [`${b.stage.toLowerCase()} ${b.days_in_stage} session${b.days_in_stage === 1 ? "" : "s"}${b.was_stage ? ` · from ${b.was_stage.toLowerCase()}` : ""}`, b.stage === "LEADING" || b.stage === "IMPROVING"]];
       const hd = `<div style="padding:4px 10px 0;text-align:right"><span onclick="setRip('rtSel','')" style="color:#94a3b8;cursor:pointer;font-size:12px">← back to the ${RT.rtView === "cycle" ? "cycle" : RT.rtView === "turns" ? "turns" : "board"}</span></div>`
-        + `<div class="rt-f ${b.stage}" style="cursor:default"><div><div class="t"><span class="rt-hc rt-${b.heat}">${RT_HEAT[b.heat]}</span>${b.emoji} ${esc(b.name)}</div>`
+        + `<div class="rt-f ${b.stage}${b.sell ? " sell" : ""}" style="cursor:default"><div><div class="t"><span class="rt-hc rt-${b.heat}">${RT_HEAT[b.heat]}</span>${b.emoji} ${esc(b.name)}</div>`
         + `<div class="s">rank <b style="color:#fff">${b.rank}</b>${b.rank_move ? ` <span class="${b.rank_move > 0 ? "rt-g" : "rt-r"}">${b.rank_move > 0 ? "▲" : "▼"}${Math.abs(b.rank_move)} places</span>` : " · held"} · avg ${rtSg(b.avg)}% · 5d ${rtSg(b.avg5)}%</div>`
         + `<div class="s">was ${rtSg(b.rs_was)} vs SPY ${D.rules?.mom_days || 5} sessions ago · liquid ${b.n_liquid}/${b.n}</div></div>`
-        + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
-        + `<div class="zd-why">${ck.map(([l, ok]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}</span>`).join("")}</div></div>`;
+        + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY ${D.rules?.rs_days || 20}D</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
+        + rtChecks(b, D, true) + `</div>`;
       const nm = x => { const t = tn[x.sym];
         return `<div class="rt-f${x.tier ? "" : " thin"}${t ? " " + t.side : ""}" style="cursor:default">`
           + `<div><div class="t">${t ? rtPt(t) : ""}${x.sym} <span class="rt-lv rt-L${x.tier}">${x.tier ? `LIQ ${x.tier}` : "thin options"}${x.rank ? ` · #${x.rank} OI` : ""}</span></div>`
-          + `<div class="s">${x.close} · 5 days ${rtSg(x.chg5)}%${x.atr ? ` · ATR ${x.atr}` : ""}${x.tier ? "" : " · shown, not scored"}</div>`
+          + `<div class="s">${x.close} · 5 days ${rtSg(x.chg5)}%${x.today != null ? ` · <b class="${x.today >= 0 ? "rt-g" : "rt-r"}">today ${rtSg(x.today)}%</b>` : ""}${x.atr ? ` · ATR ${x.atr}` : ""}${x.tier ? "" : " · shown, not scored"}</div>`
           + (t ? `<div class="s"><b class="${t.side === "bounce" ? "rt-g" : "rt-r"}">${t.side === "bounce" ? "BOUNCE ▲" : "FADE ▼"}</b> ${t.state === "SETUP" ? "setup" : "watch"}</div>` : "") + `</div>`
           + `<div class="g ${x.chg >= 0 ? "rt-g" : "rt-r"}">${rtSg(x.chg)}%<small>LAST DAY</small></div>` + (t ? rtRead(t) : "") + `</div>`; };
       return hd + `<div class="section-head" style="font-size:12px">NAMES<span class="sub">liquid first, by options open interest</span></div>` + b.names.map(nm).join("");
