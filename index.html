@@ -1168,7 +1168,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.37";
+    const APP_VERSION = "v4.38";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5969,7 +5969,8 @@
       const gT = top10("GEX"), vT = top10("VEX");
       const cfBy = Object.fromEntries((liveData?.confluence?.rows || []).map(r => [r.sym, r]));
       const hs = rows.slice(0, 25).map(r => { const h = { sym: z40Ticker, m, r, blk: b, both: gT.has(r.k) && vT.has(r.k) }; h.q = bldScore(h, cfBy); return h; })
-        .sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.r.s - a.r.s)).slice(0, 5);
+        .sort(bldSort === "FAST" ? (a, c) => (c.r.g - a.r.g) || (c.r.s - a.r.s)   // ⚡ FASTEST: biggest growth in the window first
+          : (a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.r.s - a.r.s)).slice(0, 5);
       const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/6</span>`;
       const whyLine = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
       const mvT = r => r.mv === "NEW" ? "<i>NEW</i>" : typeof r.mv === "number" && r.mv ? `<i>${r.mv > 0 ? "▲" : "▼"}${Math.abs(r.mv)} places</i>` : "held";
@@ -6020,7 +6021,8 @@
         <div class="g-sub"><span class="g-chip ${b.gamma === "+" ? "pg" : "ng"}">${b.gamma}γ</span>${b.flip ? `<span class="g-chip fl">flip ${b.flip} ${b.spot >= b.flip ? "▼" : "▲"}</span>` : ""}<span>spot ${b.spot} · king ${b.king} · ${z.updated_at || ""}</span></div>
         ${(() => { const cards = [no1 && aw("gold", `№1 · ${ready ? z40Tf : "SIZE"}`, no1, r => `${r.k} ♛`, r => `${typeof r.mv === "number" && r.mv ? (r.mv > 0 ? "▲" : "▼") + Math.abs(r.mv) : r.mv === "NEW" ? "new" : "held"} · ${gMoney(r.d)}`), gain && aw("hot", "GREATEST GAINER", gain, r => `${r.k} ▲`, r => `${gPct(r.g)} · OI ${gPct(r.o)}`), deb && aw("deb", "HOT DEBUT", deb, r => `${r.k} NEW`, r => `entered at №${r.rank} · ${gMoney(r.d)}`)].filter(Boolean);
           return cards.length ? `<div class="g-aw${cards.length === 3 ? "" : cards.length === 2 ? " two" : " solo"}">${cards.join("")}</div>` : ""; })()}
-        ${z40Cards ? `<div class="section-head" style="font-size:13px">TOP 5 · ${z40Ticker} <span class="sub">best score first</span></div>${z40CardList(b, rows)}
+        ${z40Cards ? `<div class="zd-chips">${btn(bldSort === "FAST", "setBld('sort','FAST')", "⚡ FASTEST")}${btn(bldSort === "SCORE", "setBld('sort','SCORE')", "⭐ BEST SCORE")}</div>
+        <div class="section-head" style="font-size:13px">TOP 5 · ${z40Ticker} <span class="sub">${bldSort === "FAST" ? `fastest-growing first · ${z40Tf}` : "best score first"}</span></div>${z40CardList(b, rows)}
         <button class="gx-more gd" onclick="setZ40Cards()">ALL ${rows.length} NODES · FULL TABLE ▾</button>` : `<button class="gx-more gd" onclick="setZ40Cards()">BACK TO TOP 5 CARDS ▴</button>
         <div class="g-fil">${Z40_FILS.map(([k, l]) => btn(k === z40Fil, `setZ40('fil','${k}')`, l)).join("")}</div>`}
         ${ready || !Z40_TFS.some(t => b.lag?.[t]) ? "" : `<div class="g-foot">${b !== exps[0] && ["5m", "10m", "1h"].includes(z40Tf) ? `Later expiries carry 15m and TODAY only: pick one of those.` : `The ${z40Tf} comparison needs an earlier snapshot, so rows are ranked mostly by size for now. 5m fills in after 5 min, 15m after 15, 1h after an hour.`}</div>`}
