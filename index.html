@@ -1308,7 +1308,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.55";
+    const APP_VERSION = "v4.56";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6621,11 +6621,12 @@
       if (!byT.length) return `<div class="empty-msg">No climbers yet for ${z40Tf}.${z40Tf !== "TODAY" ? ` <button class="gx-more cy" style="display:inline-block;width:auto;margin:0 0 0 6px;padding:4px 9px" onclick="setZ40('tf','TODAY')">View TODAY movers →</button>` : ""}</div>`;
       const shown = zdFeedAll ? byT : byT.slice(0, 6);
       const tag = h => h.mv === "NEW" ? "NEW in top 10" : h.mv === "RE" ? "back in" : `▲${h.mv} places`;
-      // v3.99: the ticker's 🧭 CONFLUENCE read when the bot has one (0DTE map tickers + DARVAS names); green = it leans the
-      // way this strike sits (call side ▲ / put side ▼), red = the other way, grey = MIXED. γ×2 = the gamma vote is in it.
+      // v3.99: the ticker's 🧭 CONFLUENCE read when the bot has one (0DTE map tickers + DARVAS names). v4.56: colour follows the
+      // arrow (green ▲ up, red ▼ down, grey = MIXED), not agreement with the strike side; a read against the strike still shows as ✗.
+      // γ×2 = the gamma vote is in it.
       const cfBy = Object.fromEntries((liveData?.confluence?.rows || []).map(r => [r.sym, r]));
       const cfTag = h => { const c = cfBy[h.sym]; if (!c) return "";
-        const side = h.r.d >= 0 ? 1 : -1, cls = !c.dir ? "" : c.dir === side ? "w" : "a";
+        const cls = !c.dir ? "" : c.dir > 0 ? "w" : "a";
         return `<span class="zd-cf ${cls} ${c.label === "STACKED" ? "top" : ""}" title="${esc((c.aligned || []).join(" · "))}">🧭 ${c.label}${c.dir ? (c.dir > 0 ? " ▲" : " ▼") : ""}${(c.aligned || []).includes("GAMMA") ? " · γ×2" : ""}</span>`; };
       const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/6</span>`;
       const expTag = h => bldExp === "ALL" ? "" : ` · ${h.blk.dte ?? "?"}DTE ${h.blk.exp.slice(5)}`;
