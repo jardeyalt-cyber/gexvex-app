@@ -1119,7 +1119,7 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.34";
+    const APP_VERSION = "v4.35";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5253,10 +5253,12 @@
       renderView();
     }
     const clHm = t => { const [h, m] = String(t || "").split(":").map(Number); return isNaN(h) ? t || "" : `${h > 12 ? h - 12 : h}:${String(m).padStart(2, "0")}`; };
+    // v4.35: a row for a bot alert shows the bot's level (the alert's), not the app's own recount
+    const qPin = (q, net) => net == null ? q : { ...q, pts: net + q.ag.filter(a => !/thin/.test(a)).length };
     function clRows(b, key) {
       return (b.top || []).map((t, i) => {
         const k = `${key}:${t.sym}${t.side}`, on = cdOpen.has(k);
-        const q = ripQ(t.sym, t.side, { own: ["Claude pick", t.status === "GO"] });
+        const q = qPin(ripQ(t.sym, t.side, { own: ["Claude pick", t.status === "GO"] }), t.net);
         const det = `<div class="cl-det"><div>🤖 ${t.why || ""}</div>${t.contract ? `<div>📄 At ${clHm(b.hm)}: ${t.contract}</div>` : ""}${t.half != null ? `<div>Half off at ${ripPx(t.half)} (1× ATR)</div>` : ""}</div>`;
         return ripCard({ q, sym: t.sym, side: t.side, st: t.status, name: `${i + 1} · ${t.why || ""}`, on, det,
           click: `cdOpen.has('${k}')?cdOpen.delete('${k}'):cdOpen.add('${k}');renderView()` });
@@ -5303,8 +5305,8 @@
       let q = null;
       if (side && liveData?.zero40?.blocks?.[p.sym]) {
         const r = ripQ(p.sym, side, { own: ["earnings plan", p.status === "GO"] });
-        q = { ...r, iv: null, ag: r.ag.filter(a => !/^IV rich/.test(a)), S: p.stop ?? r.S,
-              T: p.node != null ? { ...(r.T || {}), px: p.node, kind: "NODE", x: p.x, half: null, note: "" } : r.T };
+        q = qPin({ ...r, iv: null, ag: r.ag.filter(a => !/^IV rich/.test(a)), S: p.stop ?? r.S,
+              T: p.node != null ? { ...(r.T || {}), px: p.node, kind: "NODE", x: p.x, half: null, note: "" } : r.T }, p.net);
       } else if (side) {  // no 0DTE 40 block in the app yet: the bot's own score and node
         q = { sym: p.sym, sg: side === "LONG" ? 1 : -1, pts: p.net ?? 0, ag: [], why: [], iv: null, S: p.stop ?? null, E: p.entry,
               T: p.node != null ? { px: p.node, kind: "NODE", x: p.x } : null };
