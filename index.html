@@ -1244,6 +1244,23 @@
     .zd-feed .tk-iv { grid-column: 1 / -1; font-size: 13px; } .zd-feed .tk-iv b { font-size: 13px; }
     .ivt.FAIR { background: #334155; color: #e2e8f0; } .ivt.n { background: #1e293b; color: #94a3b8; }
     .zd-feed .t .ivt { font-size: 12px; vertical-align: 3px; }
+    /* v4.64: 🚨 ALERTS hub */
+    .hub-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; }
+    .hub-bar .seg button, .hub-fl .seg button { font-size: 11.5px; }
+    .hub-fb { background: none; border: 1px solid #334155; color: #94a3b8; border-radius: 6px; padding: 4px 9px; font: 800 11.5px inherit; font-family: inherit; }
+    .hub-fb.on { border-color: #facc15; color: #facc15; }
+    .hub-fl { padding: 2px 10px 8px; display: grid; gap: 6px; } .hub-fl > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .hub-fl small { width: 56px; font: 800 10px system-ui, sans-serif; color: #64748b; letter-spacing: .4px; }
+    .hub-in { width: 110px; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 6px; padding: 4px 8px; font: 700 13px inherit; font-family: inherit; text-transform: uppercase; }
+    .hub-x { background: none; border: 1px solid #7f1d1d; color: #fca5a5; border-radius: 6px; padding: 4px 9px; font: 800 11px inherit; font-family: inherit; }
+    .hub-h { display: flex; align-items: center; gap: 8px; padding: 8px 12px; margin-top: 4px; border-top: 1px solid #1e293b; cursor: pointer; font-size: 13px; }
+    .hub-h b { color: #e2e8f0; letter-spacing: .4px; } .hub-h span { color: #94a3b8; font-size: 12px; } .hub-h em { margin-left: auto; font-style: normal; color: #64748b; }
+    .hub-h.dim b, .hub-h.dim span { color: #475569; } .hub-h.top { cursor: default; }
+    .hub-new { font-style: normal; color: #fbbf24; font-weight: 800; font-size: 12px; } .pane-head .hub-new { margin-left: 4px; }
+    .hub-sn { background: none; border: 1px solid #334155; color: #94a3b8; border-radius: 5px; padding: 2px 7px; font: 800 10.5px inherit; font-family: inherit; }
+    .hub-dot { font-style: normal; color: #fbbf24; font-size: 10px; margin-right: -2px; }
+    .hub-tag { font: 800 10px system-ui, sans-serif; color: #64748b; padding: 6px 12px 0; letter-spacing: .4px; }
+    .hub-hm { grid-column: 1 / -1; padding: 8px 0 2px; } .hub-none { padding: 8px 12px; font-size: 12px; color: #475569; border-top: 1px solid #1e293b; } .hub-hm button { width: 100%; background: #1e1b4b; border: 1px solid #6366f1; color: #c7d2fe; border-radius: 8px; padding: 8px; font: 800 13px inherit; font-family: inherit; }
     /* v4.50: READABLE ALERT CARDS. One override for every play card (ripCard .pr + its pTicket, why-lines, 📌 tracking)
        on every tab, plus the NEWS PLAY header / filters / levels / details. Nothing on a card goes under 12px; body text 13–14px. */
     .pr { padding: 10px 10px; grid-template-columns: 56px minmax(0,1fr) auto; column-gap: 8px; }
@@ -1319,7 +1336,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.63";
+    const APP_VERSION = "v4.64";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1440,7 +1457,7 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["market", "manual"],   // SCANNERS = market scanner only (12-03). Setups + magnet panels off the screen; the bot still logs and scores them (SETUPS rows on SCORES)
-      terminal: ["map", "trend"],  // v4.48: FLOW pane removed (flow still feeds every filter); v4.19: HEATMAP (0DTE map + all expiries) leads; CONFLUENCE / STRUCTURE / SCANNER off, manual in ⚙  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
+      terminal: ["map", "trend", "alerts"],  // v4.64: 🚨 ALERTS hub  // v4.48: FLOW pane removed (flow still feeds every filter); v4.19: HEATMAP (0DTE map + all expiries) leads; CONFLUENCE / STRUCTURE / SCANNER off, manual in ⚙  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
       ghost: ["tonight", "chart", "more"],  // v3.81: TONIGHT + DAMPENERS + №1 target = GHOST BOARD; notes/run/score/movers fold into MORE
     };
     const SEC_NEW_FIRST = { terminal: ["conf"] };   // panels added later that should open at the top on phones with a saved order
@@ -1458,7 +1475,7 @@
     // Panels can be removed in Settings (unticked = not built at all); saved per phone as gexvex_off_<tab>_<key>.
     const secShown = (tab, key) => pref(`gexvex_off_${tab}_${key}`, "0") !== "1";
     const SEC_NAMES = {
-      terminal: { map: "🔥 Heatmap", trend: "Ripster command center" },
+      terminal: { map: "🔥 Heatmap", trend: "Ripster command center", alerts: "🚨 Alerts hub · every feature" },
       scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
       ghost: { tonight: "Swing board · every ticker's №1 magnet", chart: "Path to target · next targets · all 25", more: "Run · scorecard" },
       ghostsub: { g25: "🎯 Swing magnet · all expiries", z40: "⚡ 0DTE magnet" },
@@ -3138,8 +3155,9 @@
     // Either pane of the TERMINAL tab can be collapsed and moved; the choice is remembered on this phone.
     const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", trend: pref("gexvex_pane_trend", "1") === "1", flow: pref("gexvex_pane_flow", "1") === "1", map: pref("gexvex_pane_map", "1") === "1",
                        structure: pref("gexvex_pane_structure", "1") === "1", manual: pref("gexvex_pane_manual", "0") === "1",
-                       heat: pref("gexvex_pane_heat", "0") === "1", scan: pref("gexvex_pane_scan", "0") === "1", conf: pref("gexvex_pane_conf", "1") === "1" };
-    const PANE_EL = { chart: "chartWrap", trend: "trendWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap", manual: "manualWrap", heat: "heatWrap", scan: "scanWrap", conf: "confWrap" };
+                       heat: pref("gexvex_pane_heat", "0") === "1", scan: pref("gexvex_pane_scan", "0") === "1", conf: pref("gexvex_pane_conf", "1") === "1",
+                       alerts: pref("gexvex_pane_alerts", "1") === "1" };
+    const PANE_EL = { chart: "chartWrap", trend: "trendWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap", manual: "manualWrap", heat: "heatWrap", scan: "scanWrap", conf: "confWrap", alerts: "alertsWrap" };
     const PANE_LABEL = { trend: "☁️ RIPSTER COMMAND CENTER", chart: "CHART", flow: "FLOW", map: "0DTE MAP", structure: "STRUCTURE · ALL TICKERS", manual: "TERMINAL USER MANUAL", heat: "🔥 HEATMAP · WEEKLY OPEX", scan: "🌐 MARKET SCANNER", conf: "🧭 CONFLUENCE" };
     const paneHead = (k, label) => {
       const o = secOrder("terminal"), i = o.indexOf(k);
@@ -3154,7 +3172,8 @@
       if (el) el.style.display = paneOpen[k] ? "" : "none";
       document.getElementById("viewContainer").classList.toggle("map-hidden", !paneOpen.map);
       const h = document.getElementById(`paneHead-${k}`);
-      if (h) h.outerHTML = paneHead(k, k === "map" ? mapPaneLabel() : k === "heat" ? heatLabel() : k === "conf" ? confLabel() : PANE_LABEL[k]);
+      if (k === "alerts" && el) el.innerHTML = paneOpen.alerts ? renderHub() : "";
+      if (h) h.outerHTML = paneHead(k, k === "map" ? mapPaneLabel() : k === "heat" ? heatLabel() : k === "conf" ? confLabel() : k === "alerts" ? hubLabel() : PANE_LABEL[k]);
       if ((k === "heat" || k === "scan") && paneOpen[k] && el) { el.innerHTML = k === "heat" ? renderHeat() : renderScanPane(); if (k === "heat") heatAfter(true); }
       if (k === "chart" && paneOpen.chart && chartObj) { try { chartObj.chart.timeScale().fitContent(); } catch (e) {} }
       if (k === "manual" && paneOpen.manual) manIntoView("manual");
@@ -4217,6 +4236,10 @@
           if (tk) tk.outerHTML = renderTkCard();
           const tw = document.getElementById("trendWrap");
           if (tw) tw.innerHTML = renderTrend();
+          const aw = document.getElementById("alertsWrap");
+          if (aw) { const y = window.scrollY; if (paneOpen.alerts) aw.innerHTML = renderHub(); else HUB.last = hubItems(); window.scrollTo(0, y); }
+          const ah = document.getElementById("paneHead-alerts");
+          if (ah) ah.outerHTML = paneHead("alerts", hubLabel());
           drawFlow();
         } else {
           killChart();
@@ -4228,6 +4251,7 @@
             manual: `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`,
             heat: `${paneHead("heat", heatLabel())}<div id="heatWrap" style="${paneOpen.heat ? "" : "display:none"}">${paneOpen.heat ? renderHeat() : ""}</div>`,
             conf: `${paneHead("conf", confLabel())}<div id="confWrap" style="${paneOpen.conf ? "" : "display:none"}">${renderConf()}</div>`,
+            alerts: (() => { const body = paneOpen.alerts ? renderHub() : (HUB.last = hubItems(), ""); return `${paneHead("alerts", hubLabel())}<div id="alertsWrap" style="${paneOpen.alerts ? "" : "display:none"}">${body}</div>`; })(),
           };
           box.innerHTML = vixTop + secOrder("terminal").map(k => panes[k] || "").join("");
           box.dataset.term = chartTicker;
@@ -4689,6 +4713,7 @@
       return line + ck;
     }
     const tbOpen = new Set();
+    let TB_HUB = { rows: [], row: null }, BLD_HUB = { byT: [], row: null };
     function renderTonight() {
       const tn = ghostData?.tonight;
       const head = `<div class="section-head">🎯 SWING BOARD · EVERY TICKER'S №1 MAGNET</div>`;
@@ -4702,7 +4727,7 @@
       const n = k => rows.filter(x => x.p.k === k).length;
       const fk = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
       // v4.09: same card as 🔥 BUILDING (title + detail line, play chip, big R:R, ✓/·/✗ check line)
-      const row = ({ r, p }) => {
+      const row = x => { const { r, p } = x;
         const t = r.tgt, rr = r.rr ?? t?.rr, cv = tbConfNet(r), damp = r.damp?.length ? r.damp[0] : null;
         const title = t ? `<span class="${t.dir > 0 ? "c" : "p"}">${t.dir > 0 ? "▲" : "▼"} ${fk(t.k)}</span>` : `<span class="far">no target yet</span>`;
         const det = [t ? `${t.dist > 0 ? "+" : ""}${t.dist}% ${t.dir > 0 ? "above" : "below"} spot` : "", `net ${money(r.net)}`,
@@ -4717,6 +4742,7 @@
         else why.push([c ? "contract spread too wide" : "no tradable contract", "x"]);
         why.push([r.iv?.v ? `IV ${r.iv.v}` : "IV —", r.iv?.v === "RICH" ? "x" : r.iv?.v ? "y" : "n"]);
         const net = why.filter(w => w[1] === "y").length, ps = pState(p.k === "GO" ? "GO" : p.k === "SKIP" ? "SKIP" : "WAIT");
+        x.net = net; x.go = ps.k === "GO"; x.dead = ps.k === "DEAD"; x.side = side; x.pays = c && !ctWide(c) ? c.pays : null;
         const body = `<div class="tk" onclick="event.stopPropagation()"><div class="tk-s">${title} · ${det}${p.why ? ` · ${esc(p.why)}` : ""}</div>`
           + `<div class="zd-why">${why.map(([l, c]) => `<span class="${c}">${c === "y" ? "✓" : c === "x" ? "✗" : "·"} ${l}</span>`).join("")}</div>${tbCt(r, true)}${t ? trkSwing(r) : ""}</div>`;
         return cRow({ net, lvl: LVL[net], sym: r.sym, on, dead: ps.k === "DEAD", body, iv: r.iv?.v,
@@ -4726,6 +4752,7 @@
           tgt: t ? { kind: "NODE", px: +t.k, x: `${t.dist > 0 ? "+" : ""}${t.dist}%` } : null, spot: trkSpot(r.sym) ?? r.spot,
           click: `tbOpen.has('${r.sym}')?tbOpen.delete('${r.sym}'):tbOpen.add('${r.sym}');ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()` });
       };
+      TB_HUB = { rows, row };
       const shown = tbAll ? rows : rows.slice(0, 10);
       const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.dir != null ? `${o.dir}% toward the target, ` : ""}${o.big}% 1.5%+ move (n ${o.n})` : "—";
       const scLine = sc.play_GO?.n ? `Next session · GO ${f(sc.play_GO)}${sc["play_GO+"]?.n ? ` (C+ ${f(sc["play_GO+"])} · C− ${f(sc["play_GO-"])})` : ""} · WATCH ${f(sc.play_WATCH)} · SKIP ${f(sc.play_SKIP)}` : sc.ALL?.n ? `Next session 1.5%+ move · −γ no dampener ${sc["LONG OK"]?.n ? `${sc["LONG OK"].big}% (n ${sc["LONG OK"].n})` : "—"} · +γ ${sc.SKIP?.n ? `${sc.SKIP.big}% (n ${sc.SKIP.n})` : "—"} · GO grading starts with Monday's close` : "Scorecard: logging each close.";
@@ -5360,6 +5387,153 @@
       return trkCand({ sym, side, src: "TURNS", name: `${t.side === "bounce" ? "BOUNCE" : "FADE"} · ${t.basket_name || ""}`, in: trkSpot(sym) ?? r.spot,
         lvl: r.level?.k ?? null, tgt: r.target.k, half: null, stop: r.stop, ct: c ? { e: c.exp, k: c.k, t: c.t, px: c.mid } : null });
     }
+
+    // ---------- v4.64: 🚨 ALERTS HUB (TERMINAL). Every feature's alerts on one page, one panel each, one filter bar for all.
+    // Rows are each feature's own compact row (cRow / ripCard); inside the hub (HUBK set) the hub owns open / close and an
+    // opened card gets 📊 HEATMAP (GHOST ⚡ 0DTE heatmap on that ticker). "New" = not seen yet today: tap a row, or ✓ SEEN.
+    const HUB_CATS = [["bld", "🔥 BUILDING", "0DTE"], ["swing", "🎯 SWING BOARD", "SWING"], ["tri", "🔱 TRINITY", "0DTE"],
+      ["gaps", "↕️ GAPS", "DAY"], ["days", "📅 1·2·3 DAY", "DAY"], ["clouds", "☁️ CLOUDS + SCORE", "DAY"], ["desk", "🖥️ DESK", "DAY"],
+      ["news", "📰 NEWS", "DAY"], ["earn", "📅 EARNINGS", "SWING"], ["rot", "🔄 ROTATION", "SWING"], ["mt", "📦 DARVAS + PATTERNS", "SWING"]];
+    const HUB_F0 = { q: 0, go: 0, side: "ALL", tf: "ALL", iv: 0, pays: 0, nw: 0, sym: "", sort: "SCORE", view: "PANELS" };
+    const hubJ = (k, d) => { try { const v = JSON.parse(pref(k, "")); return v == null ? d : v; } catch (e) { return d; } };
+    const hubDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    let HUBK = null;
+    const HUB = { open: new Set(), more: new Set(), newK: new Set(), filt: false, fold: new Set(hubJ("gexvex_hub_fold", [])),
+      f: { ...HUB_F0, ...hubJ("gexvex_hub_f", {}) }, seen: (() => { const o = hubJ("gexvex_hub_seen", {}); return new Set(o.d === hubDay() ? o.k || [] : []); })() };
+    const hubSaveSeen = () => savePref("gexvex_hub_seen", JSON.stringify({ d: hubDay(), k: [...HUB.seen].slice(-1500) }));
+    const hubNk = it => `${it.k}|${it.go ? "G" : "W"}`;  // WAIT → GO counts as new again
+    const hubHmBtn = sym => `<div class="hub-hm" onclick="event.stopPropagation()"><button onclick="event.stopPropagation();z40Go('${isSpx(sym) ? "SPY" : sym}')">📊 HEATMAP · ${isSpx(sym) ? "SPY" : sym}</button></div>`;
+    const hm24 = v => { if (v == null || v === "") return "";
+      if (typeof v === "number") return new Date(v * 1000).toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" });
+      const m = String(v).match(/(\d{1,2}):(\d{2})\s*([AP]M)?/i); if (!m) return "";
+      let h = +m[1]; if (m[3]) { if (/p/i.test(m[3]) && h < 12) h += 12; if (/a/i.test(m[3]) && h === 12) h = 0; }
+      return `${String(h).padStart(2, "0")}:${m[2]}`; };
+    function hubTog(k) { HUB.open.has(k) ? HUB.open.delete(k) : HUB.open.add(k); const it = (HUB.last || []).find(x => x.k === k); if (it) { HUB.seen.add(hubNk(it)); hubSaveSeen(); } renderView(); }
+    function hubFold(c) { HUB.fold.has(c) ? HUB.fold.delete(c) : HUB.fold.add(c); savePref("gexvex_hub_fold", JSON.stringify([...HUB.fold])); renderView(); }
+    function hubSet(k, v) { HUB.f[k] = k === "sym" ? String(v || "").trim().toUpperCase() : v; savePref("gexvex_hub_f", JSON.stringify(HUB.f)); renderView(); }
+    function hubSeenAll(c) { (HUB.last || []).filter(it => !c || it.cat === c).forEach(it => HUB.seen.add(hubNk(it))); hubSaveSeen(); renderView(); }
+    function hubItems() {
+      const R = liveData?.ripster || {}, out = [], tfOf = Object.fromEntries(HUB_CATS.map(c => [c[0], c[2]]));
+      const add = it => out.push({ tf: tfOf[it.cat], hm: "", iv: "", pays: null, dead: false, ...it, k: (it.k || `${it.cat}:${it.sym}:${it.side}`).replace(/[^\w:.|-]/g, "") });
+      const viaQ = (cat, sym, side, q, st, x) => { const ps = pState(st);
+        add({ cat, sym, side, net: q ? qNet(q) : 0, go: ps.k === "GO" && q?.iv?.v !== "RICH", dead: ps.k === "DEAD", iv: q?.iv?.v || "", pays: qCt(q)?.pays ?? null, ...x }); };
+      const safe = (f) => { try { f(); } catch (e) { console.warn("hub", e); } };
+      // 🔥 BUILDING · all stocks
+      safe(() => { const z = liveData?.zero40; if (!z?.blocks) return; zdFeed(z);
+        (BLD_HUB.byT || []).forEach(h => { const sg = h.r.d >= 0 ? 1 : -1, iv = BLD_HUB.iv(h);
+          add({ cat: "bld", sym: h.sym, side: sg > 0 ? "LONG" : "SHORT", net: h.q.pts, go: !!h.q.star, iv: iv?.v || "", hm: hm24(h.r.ramp?.t), render: () => BLD_HUB.row(h) }); }); });
+      // 🎯 SWING BOARD · every ticker's №1 magnet
+      safe(() => { if (typeof fetchGhost === "function") fetchGhost(); if (!ghostData?.tonight?.rows?.length) return; renderTonight();
+        (TB_HUB.rows || []).forEach(x => { TB_HUB.row(x); if (!x.side) return;
+          add({ cat: "swing", sym: x.r.sym, side: x.side, net: x.net, go: x.go, dead: x.dead, iv: x.r.iv?.v || "", pays: x.pays, render: () => TB_HUB.row(x) }); }); });
+      // 🔱 TRINITY (SPX read, shown as SPY)
+      safe(() => { const t = liveData?.zero_dte?.trinity; if (!t?.env) return;
+        const sd = t.bias === "bull" ? "LONG" : t.bias === "bear" ? "SHORT" : "", go = !!(t.grade && t.thesis?.action && t.thesis.action !== "NONE");
+        add({ cat: "tri", sym: "SPY", side: sd, net: t.grade === "A" ? 5 : t.grade === "B" ? 4 : 0, go, k: "tri:SPY",
+          render: () => trinityCompact(t).replace(`onclick="triFull=!triFull;renderView()"`, `onclick="hubTog('tri:SPY')"`) + (HUB.open.has("tri:SPY") ? trinityPanel(t) + hubHmBtn("SPY") : "") }); });
+      // ↕️ GAPS
+      safe(() => (R.gaps?.rows || []).filter(r => !isSpx(r.sym) && ["TRIGGERED", "T1 HIT", "ARMED"].includes(r.status)).forEach(r0 => {
+        const r = { ...r0, q: ripGapQ(r0) }; viaQ("gaps", r.sym, r.side, r.q, r.status, { hm: hm24(r.trig_hm), render: () => ripRow(r, false) }); }));
+      // 📅 1·2·3 DAY
+      safe(() => Object.entries(R.days?.boards || {}).forEach(([bk, xs]) => (xs || []).filter(r => !isSpx(r.sym) && ["DIP BUY", "CONTINUE", "BREAKOUT", "BREAKDOWN", "ARMED"].includes(r.state)).forEach(r0 => {
+        const r = { ...r0, q: ripdQ(r0) }, sd = r.dir === "up" ? "LONG" : "SHORT";
+        viaQ("days", r.sym, sd, r.q, r.trade && r.trade.out !== "OPEN" ? r.trade.out : r.state, { k: `days:${bk}:${r.sym}`, hm: hm24(r.trade?.hm), render: () => ripdRow(bk, r, 0) }); })));
+      // ☁️ CLOUDS GO + SCORE A / A+
+      safe(() => { const yn = v => v === "y" ? 1 : v === "n" ? -1 : 0;
+        (R.score?.rows || []).filter(r => !isSpx(r.sym) && (r.grade === "A+" || r.grade === "A")).forEach(r => {
+          const q = ripQ(r.sym, r.side, { entry: r.plan?.entry, stop: r.plan?.stop, tgt: r.plan?.t1, gamma: r.checks?.gamma === "y" ? "-" : r.checks?.gamma === "n" ? "+" : undefined,
+            fw: yn(r.checks?.flow), own: [`grade ${r.grade} (${r.pts}/9)`, true] });
+          viaQ("clouds", r.sym, r.side, q, "GO", { k: `score:${r.sym}:${r.side}`, render: () => ripCard({ q, sym: r.sym, side: r.side, st: "GO", name: `☁️ score ${r.grade} · ${r.pts}/9 checks`,
+            sub: r.plan ? `stop ${ripPx(r.plan.stop)} · T1 ${ripPx(r.plan.t1)} · R:R ${r.plan.rr ?? "—"}` : "", det: `<div class="cc-more" onclick="event.stopPropagation();setTab('ripster');setRip('sub','score');setRip('ssel','${r.sym}')">Open on SCORE →</div>` }) }); });
+        Object.values(liveData?.trend?.cards || {}).filter(c => c.verdict === "GO" && !isSpx(c.sym)).forEach(c => {
+          const q = ripQ(c.sym, c.side, { stop: c.stop, tgt: c.target, own: ["clouds GO", true] });
+          viaQ("clouds", c.sym, c.side, q, "GO", { k: `trend:${c.sym}:${c.side}`, render: () => ripCard({ q, sym: c.sym, side: c.side, st: "GO", name: `☁️ clouds GO${c.rr ? ` · R:R ${c.rr}` : ""}${c.half ? " · half size" : ""}`,
+            det: `<div class="cc-more" onclick="event.stopPropagation();trendOpen='${c.sym}';renderView()">Open on CLOUDS →</div>` }) }); }); });
+      // 🖥️ DESK
+      safe(() => (R.desk?.rows || []).filter(r => !isSpx(r.sym) && (r.state === "GO" || r.state === "WAIT") && r.fresh !== "RAN" && r.fresh !== "OFFSIDE").forEach(r => {
+        const q = ripQ(r.sym, r.side, { entry: r.spot, stop: r.stop, tgt: r.magnet?.px, fw: r.flow ? Math.sign(r.flow) * (r.side === "LONG" ? 1 : -1) : undefined, own: [r.state === "GO" ? "desk GO" : `desk ${r.state.toLowerCase()}`, r.state === "GO"] });
+        viaQ("desk", r.sym, r.side, q, r.state, { k: `desk:${r.sym}:${r.side}:${r.kind || r.name}`, hm: hm24(r.trigger?.t), render: () => ripCard({ q, sym: r.sym, side: r.side, st: r.state, hm: r.trigger?.t, name: `🖥️ ${esc(r.name)} · ${r.grade}`,
+          sub: `stop ${ripPx(r.stop)}${r.magnet ? ` → ${ripPx(r.magnet.px)} ${esc(r.magnet.kind)}` : ""}`, det: `<div class="cc-more" onclick="event.stopPropagation();setTab('ripster');setRip('sub','desk')">Open on DESK →</div>` }) }); }));
+      // 📰 NEWS
+      safe(() => { if (typeof fetchNews === "function") fetchNews(); (newsData?.date === hubDay() ? newsData.rows || [] : []).forEach(r => {
+        const p = r.plan || {}, s0 = p.bias === "bull" ? "LONG" : p.bias === "bear" ? "SHORT" : "WAIT", sd = s0 === "WAIT" ? (p.lean > 0 ? "LONG" : p.lean < 0 ? "SHORT" : "") : s0;
+        if (!sd) return;
+        const q = ripQ(r.sym, s0, { entry: r.lv?.ref, stop: p.key, tgt: p.target, liq: { tier: 2, rank: null, oi: 0 }, own: [s0 === "WAIT" ? "plan: wait" : `plan ${s0 === "LONG" ? "▲" : "▼"}`, s0 !== "WAIT"] });
+        const at = r.items?.[0]?.at ? Date.parse(r.items[0].at) / 1000 : null;
+        viaQ("news", r.sym, sd, q, s0 === "WAIT" ? "WAIT" : "GO", { hm: hm24(at), render: () => ripCard({ q, sym: r.sym, side: sd, st: s0 === "WAIT" ? "WAIT" : "GO", hm: at,
+          name: `📰 ${esc((r.tags || []).map(t => (NW_TAG[t] || [t])[0]).join(" + ") || "news")}`, sub: `<b>${esc(r.items?.[0]?.t || "")}</b><br>${esc(p.line || "")}`,
+          det: `<div class="cc-more" onclick="event.stopPropagation();setTab('ripster');setRip('sub','news')">Open on NEWS →</div>` }) }); }); });
+      // 📅 EARNINGS (run-up / post; thin and done left out)
+      safe(() => (liveData?.earnings?.plays || []).filter(p => p.liq?.grade !== "R" && p.phase !== "DONE" && p.side).forEach(p => {
+        add({ cat: "earn", sym: p.sym, side: p.side, net: p.net ?? 0, go: p.status === "GO", pays: p.pays ?? null, k: `earn:${p.sym}:${p.d}`, render: () => earnRow(p) }); }));
+      // 🔄 ROTATION turns
+      safe(() => (liveData?.rotation?.turns || []).forEach(t => {
+        add({ cat: "rot", sym: t.sym, side: t.side === "bounce" ? "LONG" : "SHORT", net: t.pts || 0, go: t.state === "SETUP", render: () => rtRow(t) }); }));
+      // 📦📐 DARVAS + PATTERNS
+      safe(() => { const D = liveData?.darvas; if (!D?.rows) return; const card = mcCardFn(D);
+        mcGroups(D).forEach(g => viaQ("mt", g.sym, g.side, g.q, "GO", { hm: hm24(dvHm(g.sym, D)), render: () => card(g) })); });
+      return out;
+    }
+    const hubIsNew = it => !HUB.seen.has(hubNk(it));
+    function hubPass(it) {
+      const f = HUB.f;
+      if (f.q && it.net < f.q) return false;
+      if (f.go && (!it.go || it.dead)) return false;
+      if (f.side !== "ALL" && it.side !== f.side) return false;
+      if (f.tf !== "ALL" && it.tf !== f.tf) return false;
+      if (f.iv && it.iv === "RICH") return false;
+      if (f.pays && !(it.pays >= 2)) return false;
+      if (f.nw && !hubIsNew(it)) return false;
+      if (f.sym && !it.sym.toUpperCase().includes(f.sym)) return false;
+      return true;
+    }
+    function hubSort(a, c) {
+      const S = HUB.f.sort, d = (x, y) => (x < y) - (x > y);
+      if (S === "NEW") return (hubIsNew(c) - hubIsNew(a)) || d(a.hm, c.hm) || (c.net - a.net);
+      if (S === "TIME") return d(a.hm, c.hm) || (c.net - a.net);
+      if (S === "AZ") return a.sym.localeCompare(c.sym);
+      return (a.dead - c.dead) || (c.go - a.go) || (c.net - a.net) || d(a.hm, c.hm);
+    }
+    function hubLabel() {
+      const all = HUB.last || [], live = all.filter(it => it.go && !it.dead).length, nw = all.filter(it => hubIsNew(it) && hubPass(it)).length;
+      return `🚨 ALERTS · ${live} GO${nw ? ` · <i class="hub-new">${nw} new ●</i>` : ""}`;
+    }
+    function hubRow(it) { HUBK = it.k; try { return it.render(); } catch (e) { console.warn("hub row", e); return ""; } finally { HUBK = null; } }
+    function renderHub() {
+      const all = HUB.last = hubItems(), f = HUB.f;
+      HUB.newK = new Set(all.filter(hubIsNew).map(it => it.k));
+      const ch = (k, v, l) => `<button class="${f[k] === v ? "on" : ""}" onclick="hubSet('${k}',${typeof v === "string" ? `'${v}'` : v})">${l}</button>`;
+      const tg = (k, l) => `<button class="${f[k] ? "on" : ""}" onclick="hubSet('${k}',${f[k] ? 0 : 1})">${l}</button>`;
+      const act = [f.q ? LVL[f.q] + "+" : "", f.go ? "GO" : "", f.side !== "ALL" ? (f.side === "LONG" ? "▲" : "▼") : "", f.tf !== "ALL" ? f.tf : "", f.iv ? "IV ok" : "", f.pays ? "2×" : "", f.nw ? "new" : "", f.sym].filter(Boolean);
+      const bar = `<div class="hub-bar"><span class="seg">${ch("view", "PANELS", "PANELS")}${ch("view", "ALL", "ALL")}</span>`
+        + `<span class="seg">${ch("sort", "SCORE", "BEST")}${ch("sort", "NEW", "NEW")}${ch("sort", "TIME", "TIME")}${ch("sort", "AZ", "A–Z")}</span>`
+        + `<button class="hub-fb ${act.length ? "on" : ""}" onclick="HUB.filt=!HUB.filt;renderView()">FILTER${act.length ? ` · ${act.join(" ")}` : ""} ${HUB.filt ? "▴" : "▾"}</button></div>`
+        + (HUB.filt ? `<div class="hub-fl">`
+          + `<div><small>QUALITY</small><span class="seg">${[[0, "ALL"], [3, "FAIR+"], [4, "GOOD+"], [5, "HIGH+"], [6, "MAX"]].map(([v, l]) => ch("q", v, l)).join("")}</span></div>`
+          + `<div><small>SIDE</small><span class="seg">${ch("side", "ALL", "ALL")}${ch("side", "LONG", "LONG ▲")}${ch("side", "SHORT", "SHORT ▼")}</span></div>`
+          + `<div><small>TIME</small><span class="seg">${["ALL", "0DTE", "DAY", "SWING"].map(v => ch("tf", v, v)).join("")}</span></div>`
+          + `<div><small>ONLY</small><span class="seg">${tg("go", "GO only")}${tg("nw", "new")}${tg("iv", "IV not rich")}${tg("pays", "pays 2×+")}</span></div>`
+          + `<div><small>TICKER</small><input class="hub-in" value="${esc(f.sym)}" placeholder="e.g. NVDA" onchange="hubSet('sym',this.value)">`
+          + `<button class="hub-x" onclick="HUB.f={...HUB_F0,view:HUB.f.view,sort:HUB.f.sort};savePref('gexvex_hub_f',JSON.stringify(HUB.f));renderView()">RESET</button></div></div>` : "");
+      const shown = all.filter(hubPass).sort(hubSort), nwAll = shown.filter(hubIsNew).length;
+      const seenBtn = c => `<button class="hub-sn" onclick="event.stopPropagation();hubSeenAll(${c ? `'${c}'` : ""})">✓ SEEN</button>`;
+      if (f.view === "ALL") {
+        const n = HUB.more.has("_all") ? shown.length : 15;
+        return bar + `<div class="hub-h top"><b>${shown.length} alerts</b>${nwAll ? `<i class="hub-new">${nwAll} new ●</i>${seenBtn("")}` : ""}</div>`
+          + (shown.slice(0, n).map(it => `<div class="hub-tag">${(HUB_CATS.find(c => c[0] === it.cat) || [])[1] || ""}</div>` + hubRow(it)).join("") || `<div class="empty-msg">Nothing passes the filters.</div>`)
+          + (shown.length > n ? `<button class="gx-more cy" onclick="HUB.more.add('_all');renderView()">SHOW ALL ${shown.length} ▾</button>` : "");
+      }
+      const by = c => shown.filter(it => it.cat === c);
+      const cats = HUB_CATS.filter(c => by(c[0]).length), none = HUB_CATS.filter(c => !by(c[0]).length);
+      return bar + cats.map(([c, l]) => { const xs = by(c), nw = xs.filter(hubIsNew).length, fold = HUB.fold.has(c), go = xs.filter(x => x.go && !x.dead).length;
+        const head = `<div class="hub-h ${xs.length ? "" : "dim"}" onclick="hubFold('${c}')"><b>${l}</b><span>${xs.length}${go ? ` · ${go} GO` : ""}</span>`
+          + (nw ? `<i class="hub-new">${nw} new ●</i>` : "") + (nw && !fold ? seenBtn(c) : "") + `<em>${fold ? "▸" : "▾"}</em></div>`;
+        if (fold || !xs.length) return head;
+        const n = HUB.more.has(c) ? xs.length : 5;
+        return head + xs.slice(0, n).map(hubRow).join("")
+          + (xs.length > n ? `<button class="gx-more cy" onclick="HUB.more.add('${c}');renderView()">+${xs.length - n} more ▾</button>` : HUB.more.has(c) && xs.length > 5 ? `<button class="gx-more cy" onclick="HUB.more.delete('${c}');renderView()">SHOW 5 ▴</button>` : "");
+      }).join("") + (none.length ? `<div class="hub-none">Nothing${act.length ? " passing the filter" : ""}: ${none.map(c => c[1]).join(" · ")}</div>` : "");
+    }
     // v4.61: ONE compact alert row on every tab (the user: "all alerts should default to minimize like this"). Line 1: score,
     // ticker, direction, IV. Line 2: alert time, best contract (and what it pays at the target), what fired. Right: the
     // node target. Tap opens the full card (body).
@@ -5372,16 +5546,19 @@
       return x ? { e: x.e, k: x.k, t: q.sg > 0 ? "C" : "P", px: q.sg > 0 ? x.c : x.p, pays: q.iv?.pays?.[i] ?? null } : null;
     }
     function cRow({ net, of = 6, lvl = "", sym, chip = "", iv, hm, ct, pre = "", name, warn, stretch, tgt, spot, on, dead, click, extra = "", body = "" }) {
+      if (HUBK) { on = HUB.open.has(HUBK); click = `hubTog('${HUBK}')`; if (on) body = (body || "") + hubHmBtn(sym); }
+      const nw = HUBK && HUB.newK.has(HUBK) ? `<i class="hub-dot" title="new">●</i>` : "";
       // line 2: the contract + IV; line 3: direction idea, alert time, what fired
       const ivc = iv && !dead ? `<span class="ivt ${iv}">IV ${iv}</span>` : "";
       const l2 = [ctTxt(ct), ivc].filter(Boolean).join(" "), l3 = [pre, hm ? `⏰ ${hmS(hm)}` : "", name || ""].filter(Boolean).join(" · ");
       return `<div class="pr${on ? " on" : ""}${dead ? " dead" : ""}" onclick="${click || ""}">`
         + (net != null ? `<div class="pl ${lvl}">${lvl}<b>${net}<small>/${of}</small></b></div>` : `<div class="pl">—</div>`)
-        + `<div><div class="pr-1"><b>${sym}</b>${chip}${erTag(sym)}</div><div class="pr-2">${l2}${warn ? ` <span class="rd">⚠</span>` : ""}${stretch ? ` <span class="yl">stretch</span>` : ""}</div>${l3 ? `<div class="pr-3">${l3}</div>` : ""}</div>`
+        + `<div><div class="pr-1">${nw}<b>${sym}</b>${chip}${erTag(sym)}</div><div class="pr-2">${l2}${warn ? ` <span class="rd">⚠</span>` : ""}${stretch ? ` <span class="yl">stretch</span>` : ""}</div>${l3 ? `<div class="pr-3">${l3}</div>` : ""}</div>`
         + `<div class="pr-r">${tgt ? `<div class="pr-t"><small>🎯 ${tgt.kind}</small> <b>${ripPx(tgt.px)}</b></div><div class="pr-x">${tgt.x || ""}</div>` : `<div class="pr-t"><b>—</b></div>`}${spot != null ? `<div class="pr-s">spot <b>${ripPx(spot)}</b></div>` : ""}</div>`
         + extra + (on ? body : "") + `</div>`;
     }
     function ripCard({ q, sym, side, name, sub, big, bigLab, click, on, det, st, hm, ct }) {
+      if (HUBK) on = HUB.open.has(HUBK);
       let ps = pState(st ?? (q?.own ? "GO" : "WAIT"));
       if (q?.iv?.v === "RICH" && ps.k === "GO") ps = { k: "WAIT", tag: "" };
       const net = q ? qNet(q) : null, T = q?.T;
@@ -5627,6 +5804,24 @@
     let mcFold = pref("gexvex_mc_fold", "0") === "1";
     function mtSide(m) { return dvArrow(m?.state) || ({ bull: 1, bear: -1 })[m?.bias] || (m?.dir === "up" ? 1 : m?.dir === "down" ? -1 : 0); }
     const dvHm = (sym, D = liveData?.darvas) => (D?.alerts || []).filter(a => a.sym === sym && a.hm).map(a => a.hm).sort().pop() || "";
+    function mcGroups(D) {  // v4.64: every live box / pattern read, one per ticker + side (MARTIS TOP 5 and the ALERTS hub)
+      const rows = (D?.rows || []).filter(r => !isSpx(r.sym)), tf2 = tf => tf === "4h" ? "4H" : "DAILY";
+      const by = {};
+      rows.forEach(r => ["4h", "1d"].forEach(tf => {
+        const a = r[tf], m = a?.mt;
+        if (a && MC_LIVE_DV.includes(a.state) && dvArrow(a.state)) { const sd = dvArrow(a.state) > 0 ? "LONG" : "SHORT"; (by[r.sym + sd] = by[r.sym + sd] || { sym: r.sym, side: sd, xs: [] }).xs.push({ ic: "📦", w: `Darvas ${tf2(tf)} ${a.state}`, w2: a.bot ? `box ${a.bot}–${a.top}` : "", tf, sub: "boxes", st: a.state }); }
+        if (m && MC_LIVE_MT.includes(m.state) && mtSide(m)) { const sd = mtSide(m) > 0 ? "LONG" : "SHORT"; (by[r.sym + sd] = by[r.sym + sd] || { sym: r.sym, side: sd, xs: [] }).xs.push({ ic: "📐", w: `${m.pattern} ${tf2(tf)} ${m.state}`, w2: `${m.why || ""}${m.target ? ` · target ${m.target}` : ""}`, tf, sub: "martis", st: m.state }); }
+      }));
+      const G = Object.values(by).map(g => ({ ...g, q: ripQ(g.sym, g.side, { own: [`${g.xs.length} Martis read${g.xs.length > 1 ? "s" : ""}`, true], days: g.xs.some(x => x.tf === "1d") ? 5 : 2 }) }))
+        .filter(g => g.q.L?.tier !== 1).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.xs.length - a.xs.length));
+      return G;
+    }
+    function mcCardFn(D) {
+      const go = (sub, tf, sym) => `setDv('sub','${sub}');setDv('tf','${tf}')${sym ? `;setDv('sel','${sym}')` : ""}`;
+      return g => { const x = g.xs[0], k = "mc" + g.sym + g.side;
+        const det = g.xs.map(y => `<div>${y.ic} <b>${g.sym}</b> ${esc(y.w)}${y.w2 ? ` · ${esc(y.w2)}` : ""}</div>`).join("") + `<div class="cc-more" style="margin:6px 0 0" onclick="event.stopPropagation();${go(x.sub, x.tf, g.sym)}">Open on ${x.sub === "boxes" ? "DARVAS" : "PATTERNS"} →</div>`;
+        return ripCard({ q: g.q, sym: g.sym, side: g.side, st: "GO", hm: dvHm(g.sym, D), name: `${x.ic} ${esc(x.w)}${g.xs.length > 1 ? ` +${g.xs.length - 1}` : ""}`, sub: x.w2 || "", on: mcOpen.has(k), det, click: `mcOpen.has('${k}')?mcOpen.delete('${k}'):mcOpen.add('${k}');renderView()` }); };
+    }
     function renderMartisCmd(D) {
       const rows = (D?.rows || []).filter(r => !isSpx(r.sym));
       const fold = `onclick="mcFold=!mcFold;savePref('gexvex_mc_fold',mcFold?'1':'0');renderView()"`;
@@ -5651,18 +5846,7 @@
       const s = D.score || {}, mt = s.martis || {}, pc = v => v == null ? "—" : `${v}%`;
       const edge = s.top?.wall ? `top wall reverted ${pc(s.top.wall.revert)}` : "", brk = mt.break?.all ? `pattern breaks hit target ${pc(mt.break.all.target)}` : "";
       T.push({ ic: "📊", k: "SCORECARD", n: s.since ? `since ${s.since.slice(5)}` : "", v: edge || brk ? (edge || brk).split(" ").slice(-1)[0] : "grading", d: edge || brk ? (edge || brk).replace(/ \S+$/, "") : "every edge and break is graded after the close", go: "setTab('scores')", cls: edge || brk ? "" : "dim" });
-      // 🎯 TOP: every live box / pattern read, one card per ticker + side, scored like the command center
-      const by = {};
-      rows.forEach(r => ["4h", "1d"].forEach(tf => {
-        const a = r[tf], m = a?.mt;
-        if (a && MC_LIVE_DV.includes(a.state) && dvArrow(a.state)) { const sd = dvArrow(a.state) > 0 ? "LONG" : "SHORT"; (by[r.sym + sd] = by[r.sym + sd] || { sym: r.sym, side: sd, xs: [] }).xs.push({ ic: "📦", w: `Darvas ${tf2(tf)} ${a.state}`, w2: a.bot ? `box ${a.bot}–${a.top}` : "", tf, sub: "boxes", st: a.state }); }
-        if (m && MC_LIVE_MT.includes(m.state) && mtSide(m)) { const sd = mtSide(m) > 0 ? "LONG" : "SHORT"; (by[r.sym + sd] = by[r.sym + sd] || { sym: r.sym, side: sd, xs: [] }).xs.push({ ic: "📐", w: `${m.pattern} ${tf2(tf)} ${m.state}`, w2: `${m.why || ""}${m.target ? ` · target ${m.target}` : ""}`, tf, sub: "martis", st: m.state }); }
-      }));
-      const G = Object.values(by).map(g => ({ ...g, q: ripQ(g.sym, g.side, { own: [`${g.xs.length} Martis read${g.xs.length > 1 ? "s" : ""}`, true], days: g.xs.some(x => x.tf === "1d") ? 5 : 2 }) }))
-        .filter(g => g.q.L?.tier !== 1).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.xs.length - a.xs.length));
-      const card = g => { const x = g.xs[0], k = "mc" + g.sym + g.side;
-        const det = g.xs.map(y => `<div>${y.ic} <b>${g.sym}</b> ${esc(y.w)}${y.w2 ? ` · ${esc(y.w2)}` : ""}</div>`).join("") + `<div class="cc-more" style="margin:6px 0 0" onclick="event.stopPropagation();${go(x.sub, x.tf, g.sym)}">Open on ${x.sub === "boxes" ? "DARVAS" : "PATTERNS"} →</div>`;
-        return ripCard({ q: g.q, sym: g.sym, side: g.side, st: "GO", hm: dvHm(g.sym, D), name: `${x.ic} ${esc(x.w)}${g.xs.length > 1 ? ` +${g.xs.length - 1}` : ""}`, sub: x.w2 || "", on: mcOpen.has(k), det, click: `mcOpen.has('${k}')?mcOpen.delete('${k}'):mcOpen.add('${k}');renderView()` }); };
+      const G = mcGroups(D), card = mcCardFn(D);
       const top = `<div class="tm-h">🎯 TOP 5 · best confluence first${G.length > 5 ? ` · ${G.length} live` : ""}</div>` + (G.slice(0, 5).map(card).join("") || `<div class="empty-msg" style="padding:10px">Nothing broke or reverting right now: see what's forming below.</div>`);
       const old = D.date && D.date !== new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }) ? `<div class="rp-old">Last session (${D.date.slice(5)}).</div>` : "";
       return head + old + `<div class="ov-g">${T.map(glTile).join("")}</div>` + top;
@@ -6712,6 +6896,7 @@
       const byT = []; all.forEach(h => { if (!byT.some(x => x.sym === h.sym)) byT.push(h); });
       const cfMap = Object.fromEntries((liveData?.confluence?.rows || []).map(r => [r.sym, r]));
       byT.forEach(h => { h.q = bldScore(h, cfMap); });
+      BLD_HUB = { byT: [], row: null };
       if (bldSort === "SCORE") byT.sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.sc - a.sc));
       if (!byT.length) return `<div class="empty-msg">No climbers yet for ${z40Tf}.${z40Tf !== "TODAY" ? ` <button class="gx-more cy" style="display:inline-block;width:auto;margin:0 0 0 6px;padding:4px 9px" onclick="setZ40('tf','TODAY')">View TODAY movers →</button>` : ""}</div>`;
       const shown = zdFeedAll ? byT : byT.slice(0, 6);
@@ -6729,7 +6914,7 @@
       const whyLine = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
       // v4.61: compact row by default (score, side, IV, ramp time, contract, node target); tap opens the full card.
       // ⭐ (5+/6, nothing against) shows LONG ▲ / SHORT ▼, anything else WAIT.
-      return shown.map(h => { const sg = h.r.d >= 0 ? 1 : -1, side = sg > 0 ? "LONG" : "SHORT", pl = bldPlan(z, h), on = bldOpen === h.sym;
+      const rowFn = h => { const sg = h.r.d >= 0 ? 1 : -1, side = sg > 0 ? "LONG" : "SHORT", pl = bldPlan(z, h), on = bldOpen === h.sym;
         const iv = ripIv(h.sym, sg, { px: +h.r.k }, 1), A = z.blocks[h.sym]?.atm || [], ai = A.findIndex(a => pl.ct && a.e === pl.ct.e && +a.k === pl.ct.k);
         const ramp = h.r.ramp && typeof h.r.ramp === "object" ? h.r.ramp.t : "";
         const body = `<div class="tk" onclick="event.stopPropagation()"><div class="tk-s">${cfTag(h)} ${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}% ${h.pct >= 0 ? "above" : "below"} spot · ${z40Money(h.val)} · <i>${tag(h)}</i>${h.both ? " · ◆ GEX + VEX" : ""}${h.r.x > 1 ? ` · ×${h.r.x} expiries` : ""}${expTag(h)} · ${z40Tf} ${h.r.g != null ? gPct(Math.round(h.r.g)) : "№" + h.r.rank}</div>${whyLine(h.q)}${bldDetail(z, h)}</div>`;
@@ -6738,7 +6923,9 @@
           pre: h.q.star ? "" : `<span class="${sg > 0 ? "c" : "p"}">${sg > 0 ? "▲ long" : "▼ short"} idea</span>`,
           ct: pl.ct ? { ...pl.ct, pays: ai >= 0 ? iv?.pays?.[ai] ?? null : null } : null,
           name: `${h.q.vs ? "🧭 against · " : ""}${tag(h)}`, warn: h.q.ag.length,
-          tgt: { kind: "NODE", px: +h.r.k, x: `${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}%` }, spot: h.blk.spot, click: `bldTap('${h.sym}')` }); }).join("")
+          tgt: { kind: "NODE", px: +h.r.k, x: `${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}%` }, spot: h.blk.spot, click: `bldTap('${h.sym}')` }); };
+      BLD_HUB = { byT, row: rowFn, iv: h => ripIv(h.sym, h.r.d >= 0 ? 1 : -1, { px: +h.r.k }, 1) };
+      return shown.map(rowFn).join("")
         + (byT.length > 6 ? `<button class="gx-more cy" onclick="zdFeedAll=!zdFeedAll;renderView()">${zdFeedAll ? "SHOW TOP 6 ▴" : `SHOW ALL ${byT.length} STOCKS ▾`}</button>` : "");
     }
     function zdLadder(z, sym) {
