@@ -620,6 +620,8 @@
     .rt-f .g svg { display: block; margin: 4px 0 0 auto; }
     .rt-f .rt-pl { grid-column: 1 / -1; font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-top: 2px; }
     .rt-f .zd-why { font-size: 12px; }
+    .rt-f .rt-bar { grid-column: 1 / -1; height: 16px; margin-top: 4px; } .rt-f .rt-bar .f { top: 4px; } .rt-f .rt-bar .was { height: 16px; }
+    .rt-f .rt-bar .arr { line-height: 16px; font-size: 11px; }
     .rt-hc { float: right; margin-left: 6px; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 800; }
     /* 🌅 PREMARKET */
     .pm-bar { margin: 6px 10px; padding: 6px 10px; border-radius: 8px; background: #2a1a05; border: 1px solid #f59e0b; color: #fde68a; font-size: 11px; font-weight: 700; display: flex; gap: 8px; align-items: center; cursor: pointer; }
@@ -1222,7 +1224,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.45";
+    const APP_VERSION = "v4.46";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5559,7 +5561,9 @@
       if (!D.ready) return head + `<div class="empty-msg">Building the history: ${esc(D.why || "")}. The bot loads one session of daily bars per minute or so.</div>`;
       const B = D.baskets || [], turnsN = (D.turns || []).filter(t => t.state === "SETUP").length;
       const views = `<div class="g-fil">${[["board", "BOARD"], ["cycle", "CYCLE"], ["turns", `🎯 TURNS${turnsN ? " · " + turnsN : ""}`]].map(([k, l]) => `<button class="${RT.rtView === k && !RT.sel ? "on" : ""}" onclick="setRip('rtView','${k}')">${l}</button>`).join("")}</div>`;
-      const spy = D.spy ? `<div class="rt-spy">SPY ${D.spy.close} · ${rtSg(D.spy.chg)}% on the day · ${rtSg(D.spy.chg20)}% over ${D.rules?.rs_days || 20} sessions · updated ${esc(D.updated || "")}</div>` : "";
+      const spy = D.spy ? `<div class="rt-f" style="cursor:default"><div><div class="t">📊 SPY <span style="color:#cbd5e1;font-weight:600">${D.spy.close}</span></div>`
+        + `<div class="s">${rtSg(D.spy.chg20)}% over ${D.rules?.rs_days || 20} sessions · the benchmark every basket is measured against</div><div class="s rt-m" style="font-size:12px">updated ${esc(D.updated || "")}</div></div>`
+        + `<div class="g ${D.spy.chg >= 0 ? "rt-g" : "rt-r"}">${rtSg(D.spy.chg)}%<small>LAST DAY</small></div></div>` : "";
       if (RT.sel) return head + views + rtBasket(D, B.find(b => b.key === RT.sel));
       return head + views + spy + (RT.rtView === "cycle" ? rtCycle(D, B) : RT.rtView === "turns" ? rtTurns(D) : rtBoard(D, B));
     }
@@ -5594,7 +5598,9 @@
       const m = Math.max(1, ...B.map(b => Math.max(Math.abs(b.rs), Math.abs(b.rs_was)))) * 1.1, X = v => 50 + 50 * v / m;
       const bar = b => {
         const x = X(b.rs), w = X(b.rs_was), col = RT_COL[b.stage], arrow = Math.abs(b.mom) >= 0.5;
-        return `<div class="rt-br" onclick="setRip('rtSel','${b.key}')"><div class="t"><b>${b.emoji} ${esc(b.name)}</b><span class="${RT_TXT[b.stage]}">${rtSg(b.rs)}% · ${rtDir(b.mom)}</span></div>`
+        return `<div class="rt-f ${b.stage}" onclick="setRip('rtSel','${b.key}')"><div><div class="t"><span class="rt-hc rt-${b.heat}">${RT_HEAT[b.heat]}</span>${b.emoji} ${esc(b.name)}</div>`
+          + `<div class="s"><span class="${RT_TXT[b.stage]}">${b.stage.toLowerCase()}</span> · ${rtDir(b.mom)} · was ${rtSg(b.rs_was)} ${D.rules?.mom_days || 5} sessions ago</div></div>`
+          + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY</small></div>`
           + `<div class="rt-bar"><i class="mid"></i><i class="f" style="left:${Math.min(x, 50)}%;width:${Math.abs(x - 50)}%;background:${col}"></i><i class="was" style="left:${w}%"></i>`
           + (arrow ? `<span class="arr" style="left:${b.mom > 0 ? Math.min(x + 3, 98) : Math.max(x - 3, 2)}%;color:${b.mom > 0 ? "#fff" : "#fff"}">${b.mom > 0 ? "▶" : "◀"}</span>` : "") + `</div></div>`;
       };
@@ -5645,11 +5651,14 @@
     function rtBasket(D, b) {
       if (!b) return `<div class="empty-msg">That basket isn't on the board right now. <u onclick="setRip('rtSel','')">Back</u></div>`;
       const tn = Object.fromEntries((D.turns || []).filter(t => t.basket === b.key).map(t => [t.sym, t]));
-      const hd = `<div class="rt-hd" style="border-color:${RT_COL[b.stage]}"><div class="row"><b style="font-size:13px;color:#fff">${b.emoji} ${esc(b.name)}</b><span onclick="setRip('rtSel','')" style="color:#94a3b8;cursor:pointer">← back</span></div>`
-        + `<div class="row"><span class="rt-m">last session (liquid names)</span><span class="big ${b.breadth >= 60 ? "rt-g" : b.breadth <= 40 ? "rt-r" : ""}">${b.up}/${b.n_liquid} up</span></div>`
-        + `<div class="row"><span class="rt-m">avg day · 5 days</span><span>${rtSg(b.avg)}% · ${rtSg(b.avg5)}%</span></div>`
-        + `<div class="row"><span class="rt-m">vs SPY (${D.rules?.rs_days || 20} sessions)</span><span class="${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)} · was ${rtSg(b.rs_was)}</span></div>`
-        + `<div class="row"><span class="rt-m">stage</span><span><b class="${RT_TXT[b.stage]}">${b.stage}</b> ${b.days_in_stage} sessions${b.was_stage ? ` · from ${b.was_stage}` : ""} · <span class="rt-tag rt-${b.heat}">${RT_HEAT[b.heat]}</span></span></div></div>`;
+      const ck = [[b.rs >= 0 ? "above SPY" : "below SPY", b.rs >= 0], [b.mom >= 0 ? "getting stronger" : "getting weaker", b.mom >= 0],
+        [`${b.up}/${b.n_liquid} up last session`, b.breadth >= 50], [`${b.stage.toLowerCase()} ${b.days_in_stage} session${b.days_in_stage === 1 ? "" : "s"}${b.was_stage ? ` · from ${b.was_stage.toLowerCase()}` : ""}`, b.stage === "LEADING" || b.stage === "IMPROVING"]];
+      const hd = `<div style="padding:4px 10px 0;text-align:right"><span onclick="setRip('rtSel','')" style="color:#94a3b8;cursor:pointer;font-size:12px">← back to the ${RT.rtView === "cycle" ? "cycle" : RT.rtView === "turns" ? "turns" : "board"}</span></div>`
+        + `<div class="rt-f ${b.stage}" style="cursor:default"><div><div class="t"><span class="rt-hc rt-${b.heat}">${RT_HEAT[b.heat]}</span>${b.emoji} ${esc(b.name)}</div>`
+        + `<div class="s">rank <b style="color:#fff">${b.rank}</b>${b.rank_move ? ` <span class="${b.rank_move > 0 ? "rt-g" : "rt-r"}">${b.rank_move > 0 ? "▲" : "▼"}${Math.abs(b.rank_move)} places</span>` : " · held"} · avg ${rtSg(b.avg)}% · 5d ${rtSg(b.avg5)}%</div>`
+        + `<div class="s">was ${rtSg(b.rs_was)} vs SPY ${D.rules?.mom_days || 5} sessions ago · liquid ${b.n_liquid}/${b.n}</div></div>`
+        + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
+        + `<div class="zd-why">${ck.map(([l, ok]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}</span>`).join("")}</div></div>`;
       const nm = x => { const t = tn[x.sym];
         return `<div class="rt-f${x.tier ? "" : " thin"}${t ? " " + t.side : ""}" style="cursor:default">`
           + `<div><div class="t">${t ? rtPt(t) : ""}${x.sym} <span class="rt-lv rt-L${x.tier}">${x.tier ? `LIQ ${x.tier}` : "thin options"}${x.rank ? ` · #${x.rank} OI` : ""}</span></div>`
