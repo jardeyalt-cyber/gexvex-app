@@ -1117,7 +1117,7 @@
     .rc-tags .lq.t3 { border-color: #0e7490; color: #67e8f9; background: #042f3a; } .rc-tags .lq.t2 { border-color: #155e75; color: #a5f3fc; } .rc-tags .lq.t1 { border-color: #7f1d1d; color: #fca5a5; }
     .rc-tags .mn { border-color: #a16207; color: #fde047; } .rc-tags .gm { border-color: #166534; color: #86efac; }
     .zd-feed.rc-thin { opacity: .55; }
-    .hm-tg { display: flex; gap: 8px; margin: 8px 10px; } .hm-tg button { flex: 1; padding: 10px 0; border: 1px solid #334155; border-radius: 8px; background: none; color: #94a3b8; font: 800 14px inherit; font-family: inherit; }
+    .hm-tg { display: flex; gap: 6px; margin: 6px 10px 2px; } .hm-tg button { flex: none; padding: 4px 12px; border: 1px solid #334155; border-radius: 6px; background: none; color: #94a3b8; font: 800 12px inherit; font-family: inherit; }
     .hm-tg button.on { background: #facc15; border-color: #facc15; color: #000; }
     .matrix-table td, .matrix-table th { font-size: 12.5px; }
     .tm-h { margin: 12px 10px 4px; font-size: 13px; font-weight: 800; color: #94a3b8; }
@@ -1133,6 +1133,7 @@
     .rp-bk .t { font-size: 12px !important; } .rp-bk .ln { font-size: 13px !important; grid-template-columns: 18px 1fr 52px !important; } .rp-bk .ln s { font-size: 12px !important; }
     .rs-why .h b { font-size: 16px !important; } .rs-why ul { font-size: 13px !important; }
     .dk-ban { font-size: 12.5px !important; } .dk-ban b { font-size: 18px !important; }
+    .dk-ban.sm { margin: 4px 10px; padding: 4px 10px; } .dk-ban.sm b { font-size: 13px !important; letter-spacing: 1.5px; flex: none; } .dk-ban.sm span { font-size: 11.5px; }  /* v4.62: slim */
     .dk-cfl, .dk-nwd { font-size: 12.5px !important; }
     .g-aw .t { font-size: 11px; } .g-aw .v { font-size: 14px; } .g-aw .d { font-size: 11px; }
     .nw-row .nw-hl, .nw-row .nw-plan { font-size: 13px !important; line-height: 1.45; } .nw-row .nw-sym b { font-size: 16px !important; }
@@ -1318,7 +1319,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.61";
+    const APP_VERSION = "v4.62";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
