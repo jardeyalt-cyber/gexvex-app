@@ -612,6 +612,15 @@
     .rt-spy { padding: 4px 10px; font-size: 9.5px; color: #94a3b8; }
     .rt-ck { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 3px 8px; font-size: 9px; } .rt-ck .y { color: #4ade80; } .rt-ck .n { color: #64748b; }
     .rt-chip { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 3px; background: #14532d; color: #86efac; } .rt-chip.fade { background: #450a0a; color: #fca5a5; }
+    .rt-f { margin: 5px 10px; border: 1px solid #0e3b47; border-radius: 9px; padding: 8px 10px; background: #03141a; display: grid; grid-template-columns: 1fr 78px; gap: 4px; cursor: pointer; }
+    .rt-f.LEADING { box-shadow: inset 3px 0 #22c55e; } .rt-f.WEAKENING { box-shadow: inset 3px 0 #eab308; } .rt-f.LAGGING { box-shadow: inset 3px 0 #ef4444; } .rt-f.IMPROVING { box-shadow: inset 3px 0 #3b82f6; }
+    .rt-f.bounce { box-shadow: inset 3px 0 #22c55e; } .rt-f.fade { box-shadow: inset 3px 0 #ef4444; } .rt-f.dim { opacity: .6; } .rt-f.thin { opacity: .5; }
+    .rt-f .t { font-size: 15px; font-weight: 800; color: #fff; } .rt-f .s { font-size: 13px; color: #cbd5e1; margin-top: 3px; line-height: 1.45; }
+    .rt-f .g { font-size: 17px; font-weight: 900; text-align: right; line-height: 1.1; } .rt-f .g small { display: block; font-size: 11px; color: #94a3b8; font-weight: 600; }
+    .rt-f .g svg { display: block; margin: 4px 0 0 auto; }
+    .rt-f .rt-pl { grid-column: 1 / -1; font-size: 13px; color: #cbd5e1; line-height: 1.5; margin-top: 2px; }
+    .rt-f .zd-why { font-size: 12px; }
+    .rt-hc { float: right; margin-left: 6px; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 800; }
     /* 🌅 PREMARKET */
     .pm-bar { margin: 6px 10px; padding: 6px 10px; border-radius: 8px; background: #2a1a05; border: 1px solid #f59e0b; color: #fde68a; font-size: 11px; font-weight: 700; display: flex; gap: 8px; align-items: center; cursor: pointer; }
     .pm-bar .tag { background: #f59e0b; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: 900; white-space: nowrap; }
@@ -1213,7 +1222,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.44";
+    const APP_VERSION = "v4.45";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5562,14 +5571,18 @@
       else if (S === "heat") rows = rows.filter(b => b.mom > 0).sort((a, b) => b.mom - a.mom);
       else if (S === "turn") rows = rows.filter(b => b.stage === "IMPROVING" || b.stage === "WEAKENING").sort((a, b) => Math.abs(b.mom) - Math.abs(a.mom));
       else rows.sort((a, b) => b.rs - a.rs);
-      const card = b => `<div class="rt-c ${b.stage}" onclick="setRip('rtSel','${b.key}')"><h4>${b.emoji} ${esc(b.name)}</h4>`
-        + `<div class="pct ${b.breadth >= 60 ? "rt-g" : b.breadth <= 40 ? "rt-r" : ""}">${b.breadth}%</div>${rtSpark(b.spark, RT_COL[b.stage])}`
-        + `<div class="s">${b.up}/${b.n_liquid} up · avg ${rtSg(b.avg)}%</div>`
-        + `<div class="s"><span class="${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)} vs SPY</span> · <span class="rt-tag rt-${b.heat}">${RT_HEAT[b.heat]}</span></div>`
-        + `<div class="s">rank ${b.rank}${b.rank_move ? ` <b class="${b.rank_move > 0 ? "rt-g" : "rt-r"}">${b.rank_move > 0 ? "▲" : "▼"}${Math.abs(b.rank_move)}</b>` : ""} · 5 days</div>`
-        + `<div class="lq">liquid ${b.n_liquid}/${b.n} · ${b.names.filter(x => x.tier).slice(0, 3).map(x => x.sym).join(" ")}</div></div>`;
-      return fils + (rows.length ? `<div class="rt-grid">${rows.map(card).join("")}</div>` : `<div class="empty-msg">No baskets in this filter.</div>`)
-        + `<div class="g-foot">Big % = share of the basket's liquid names up on the last session. "vs SPY" = the basket's ${D.rules?.rs_days || 20}-session return minus SPY's, in % points. Heat = which way that is moving over ${D.rules?.mom_days || 5} sessions. A name counts only if its options are liquid (top ${D.rules?.liq2 || 400} by open interest); baskets need ${D.rules?.min_liquid || 3}. Tap a basket for its names.</div>`;
+      const card = b => {
+        const ck = [[b.rs >= 0 ? "above SPY" : "below SPY", b.rs >= 0], [b.mom >= 0 ? "getting stronger" : "getting weaker", b.mom >= 0],
+          [`${b.up}/${b.n_liquid} up last session`, b.breadth >= 50], [`${b.stage.toLowerCase()} ${b.days_in_stage} session${b.days_in_stage === 1 ? "" : "s"}`, b.stage === "LEADING" || b.stage === "IMPROVING"]];
+        return `<div class="rt-f ${b.stage}" onclick="setRip('rtSel','${b.key}')">`
+          + `<div><div class="t"><span class="rt-hc rt-${b.heat}">${RT_HEAT[b.heat]}</span>${b.emoji} ${esc(b.name)}</div>`
+          + `<div class="s">rank <b style="color:#fff">${b.rank}</b>${b.rank_move ? ` <i class="${b.rank_move > 0 ? "rt-g" : "rt-r"}" style="font-style:normal">${b.rank_move > 0 ? "▲" : "▼"}${Math.abs(b.rank_move)} places</i>` : " · held"} · avg ${rtSg(b.avg)}% · 5d ${rtSg(b.avg5)}%</div>`
+          + `<div class="s rt-m" style="font-size:12px">liquid ${b.n_liquid}/${b.n} · ${b.names.filter(x => x.tier).slice(0, 4).map(x => x.sym).join(" ")}</div></div>`
+          + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
+          + `<div class="zd-why">${ck.map(([l, ok]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}</span>`).join("")}</div></div>`;
+      };
+      return fils + (rows.length ? rows.map(card).join("") : `<div class="empty-msg">No baskets in this filter.</div>`)
+        + `<div class="g-foot">Big number = "vs SPY" = the basket's ${D.rules?.rs_days || 20}-session return minus SPY's, in % points; the line is its last 10 sessions. Heat = which way that is moving over ${D.rules?.mom_days || 5} sessions. A name counts only if its options are liquid (top ${D.rules?.liq2 || 400} by open interest); baskets need ${D.rules?.min_liquid || 3}. Tap a basket for its names.</div>`;
     }
     function rtCycle(D, B) {
       const tog = `<div class="g-fil">${[["bars", "BARS"], ["quad", "QUADRANT"]].map(([k, l]) => `<button class="${RT.rtCyc === k ? "on" : ""}" onclick="setRip('rtCyc','${k}')">${l}</button>`).join("")}</div>`;
@@ -5615,16 +5628,19 @@
       const con = c ? `<br>↳ <b>${rtMd(c.exp)} ${c.k}${c.t}</b>${c.mid != null ? ` $${c.mid.toFixed(2)}` : ""} · ${c.dte} days · OI ${c.oi.toLocaleString()}${c.spread != null ? ` · spread ${Math.round(c.spread * 100)}%` : ""}${c.liquid ? "" : ` <b class="rt-y">thin contract</b>`}` : "";
       return `<div class="rt-pl">${t.sym} ${r.spot} · ${where}<br>${plan}${con}</div>`;
     }
+    const rtPt = t => `<span class="zd-pt ${t.star === 2 ? "s2" : t.star ? "s1" : ""}">${t.star ? "⭐".repeat(t.star) + " " : ""}${t.pts}/6</span>`;
     function rtTurns(D) {
       const S = RT.rtSide, all = (D.turns || []).filter(t => S === "ALL" || t.side === S.toLowerCase());
       const fils = `<div class="g-fil">${[["ALL", "ALL"], ["BOUNCE", "🟢 BOUNCE"], ["FADE", "🔴 FADE"]].map(([k, l]) => `<button class="${S === k ? "on" : ""}" onclick="setRip('rtSide','${k}')">${l}</button>`).join("")}</div>`;
       const card = t => { const id = `${t.sym}|${t.side}`, op = RT.open === id;
-        return `<div class="rt-p ${t.side}${t.state === "SETUP" ? "" : " dim"}" onclick="setRip('rtOpen','${id}')"><div class="r1"><span><b>${t.sym}</b> <span class="rt-chip ${t.side}">${t.side === "bounce" ? "BOUNCE ▲" : "FADE ▼"}</span> <span class="rt-lv rt-L${t.tier}">LIQ ${t.tier}</span></span>`
-          + `<span class="${t.state === "SETUP" ? "rt-y" : "rt-m"}">${t.star ? "⭐".repeat(t.star) + " " : ""}${t.pts}/6${t.state === "SETUP" ? "" : " · watch"}</span></div>`
-          + `<div class="why">${t.emoji} ${esc(t.basket_name)} · ${rtSg(t.rs)} vs SPY · ${RT_HEAT[t.heat]}</div>` + rtRead(t)
-          + (op ? `<div class="rt-ck">${t.why.map(([l, ok]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${esc(l)}</span>`).join("")}</div>` : "") + `</div>`; };
+        const c = t.read?.contract;
+        return `<div class="rt-f ${t.side}${t.state === "SETUP" ? "" : " dim"}" onclick="setRip('rtOpen','${id}')">`
+          + `<div><div class="t">${rtPt(t)}<span class="${t.side === "bounce" ? "rt-g" : "rt-r"}">${t.sym} ${t.side === "bounce" ? "BOUNCE ▲" : "FADE ▼"}</span> <span class="rt-lv rt-L${t.tier}">LIQ ${t.tier}</span></div>`
+          + `<div class="s">${t.emoji} ${esc(t.basket_name)} · ${rtSg(t.rs)} vs SPY · ${RT_HEAT[t.heat]}</div></div>`
+          + `<div class="g">${c?.mid != null ? `$${c.mid.toFixed(2)}<small>${rtMd(c.exp)} ${c.k}${c.t}</small>` : `<span class="rt-m">—</span><small>no read yet</small>`}</div>`
+          + rtRead(t) + `<div class="zd-why">${t.why.map(([l, ok]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${esc(l)}</span>`).join("")}</div></div>`; };
       return fils + (all.length ? all.map(card).join("") : `<div class="empty-msg">No turning baskets right now. Turns come from baskets that are weak but improving (bounces) or strong but fading (fades).</div>`)
-        + `<div class="g-foot">A turn = a liquid name in a turning basket, read against its own swing node map (${(D.rules?.dte || [5, 60]).join("–")} days out). The contract is the target node itself: its expiry and strike. Score out of 6: basket side of SPY · basket turning · at the node (≤1 ATR) · R:R ${D.rules?.rr || 2}+ · contract liquid (OI ${D.rules?.con_oi || 500}+, spread ≤${Math.round((D.rules?.con_spread || 0.1) * 100)}%) · LIQ 1 name. SETUP at 4+. Tap a card for the checklist. Not alerts yet.</div>`;
+        + `<div class="g-foot">A turn = a liquid name in a turning basket, read against its own swing node map (${(D.rules?.dte || [5, 60]).join("–")} days out). The contract is the target node itself: its expiry and strike. Score out of 6 (the ✓ line): basket side of SPY · basket turning · at the node (≤1 ATR) · R:R ${D.rules?.rr || 2}+ · contract liquid (OI ${D.rules?.con_oi || 500}+, spread ≤${Math.round((D.rules?.con_spread || 0.1) * 100)}%) · LIQ 1 name. Bright cards (4+) are setups, faded ones are watching. Not alerts yet.</div>`;
     }
     function rtBasket(D, b) {
       if (!b) return `<div class="empty-msg">That basket isn't on the board right now. <u onclick="setRip('rtSel','')">Back</u></div>`;
@@ -5635,10 +5651,11 @@
         + `<div class="row"><span class="rt-m">vs SPY (${D.rules?.rs_days || 20} sessions)</span><span class="${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)} · was ${rtSg(b.rs_was)}</span></div>`
         + `<div class="row"><span class="rt-m">stage</span><span><b class="${RT_TXT[b.stage]}">${b.stage}</b> ${b.days_in_stage} sessions${b.was_stage ? ` · from ${b.was_stage}` : ""} · <span class="rt-tag rt-${b.heat}">${RT_HEAT[b.heat]}</span></span></div></div>`;
       const nm = x => { const t = tn[x.sym];
-        return `<div class="rt-n${x.tier ? "" : " thin"}"><div class="r1"><span><b>${x.sym}</b><span class="rt-lv rt-L${x.tier}">${x.tier ? `LIQ ${x.tier}` : "thin options"}${x.rank ? ` · #${x.rank} OI` : ""}</span></span>`
-          + `<span class="${x.chg >= 0 ? "rt-g" : "rt-r"}">${x.close} ${rtSg(x.chg)}%</span></div>`
-          + `<div class="rt-m">5 days ${rtSg(x.chg5)}%${x.atr ? ` · ATR ${x.atr}` : ""}${x.tier ? "" : " · shown, not scored"}</div>`
-          + (t ? `<div style="margin-top:4px"><span class="rt-chip ${t.side}">${t.side === "bounce" ? "BOUNCE ▲" : "FADE ▼"}</span> <span class="${t.state === "SETUP" ? "rt-y" : "rt-m"}">${t.pts}/6 ${t.state === "SETUP" ? "setup" : "watch"}</span>${rtRead(t)}</div>` : "") + `</div>`; };
+        return `<div class="rt-f${x.tier ? "" : " thin"}${t ? " " + t.side : ""}" style="cursor:default">`
+          + `<div><div class="t">${t ? rtPt(t) : ""}${x.sym} <span class="rt-lv rt-L${x.tier}">${x.tier ? `LIQ ${x.tier}` : "thin options"}${x.rank ? ` · #${x.rank} OI` : ""}</span></div>`
+          + `<div class="s">${x.close} · 5 days ${rtSg(x.chg5)}%${x.atr ? ` · ATR ${x.atr}` : ""}${x.tier ? "" : " · shown, not scored"}</div>`
+          + (t ? `<div class="s"><b class="${t.side === "bounce" ? "rt-g" : "rt-r"}">${t.side === "bounce" ? "BOUNCE ▲" : "FADE ▼"}</b> ${t.state === "SETUP" ? "setup" : "watch"}</div>` : "") + `</div>`
+          + `<div class="g ${x.chg >= 0 ? "rt-g" : "rt-r"}">${rtSg(x.chg)}%<small>LAST DAY</small></div>` + (t ? rtRead(t) : "") + `</div>`; };
       return hd + `<div class="section-head" style="font-size:12px">NAMES<span class="sub">liquid first, by options open interest</span></div>` + b.names.map(nm).join("");
     }
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
@@ -6197,7 +6214,7 @@
       const whyLine = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
       const mvT = r => r.mv === "NEW" ? "<i>NEW</i>" : typeof r.mv === "number" && r.mv ? `<i>${r.mv > 0 ? "▲" : "▼"}${Math.abs(r.mv)} places</i>` : "held";
       return hs.map(h => { const r = h.r, pc = (100 * r.d / b.spot).toFixed(1), king = r.k === b.king;
-        const det = [`${r.d >= 0 ? "+" : ""}${pc}% ${r.d >= 0 ? "above" : "below"} spot`, gMoney(r.d), `№${r.rank} ${mvT(r)}`, `OI ${r.wk}`, r.ramp ? `ramp ${r.ramp}` : ""].filter(Boolean).join(" · ");
+        const det = [`${r.d >= 0 ? "+" : ""}${pc}% ${r.d >= 0 ? "above" : "below"} spot`, gMoney(r.d), `№${r.rank} ${mvT(r)}`, `OI ${r.wk}`, r.ramp ? `ramp ${typeof r.ramp === "object" ? `${r.ramp.t || ""}${r.ramp.vx ? ` ${r.ramp.vx}× vol` : ""}` : r.ramp}` : ""].filter(Boolean).join(" · ");
         return `<div class="zd-feed" onclick="setZ40Cards()">
           <div><div class="t">${ptChip(h.q)}<span class="${r.d >= 0 ? "c" : "p"}">${r.k} ${r.d >= 0 ? "C" : "P"}</span>${king ? " ♛" : ""}</div><div class="s">${det}</div></div>
           <div class="g">${r.g != null ? gPct(r.g) : "—"}<small style="display:block;font-size:11px;color:#94a3b8">${z40Tf}</small></div>${whyLine(h.q)}</div>`; }).join("")
