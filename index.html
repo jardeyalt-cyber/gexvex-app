@@ -576,6 +576,45 @@
     .hdr-right { display: flex; align-items: center; gap: 8px; }
     #gearBtn { background: none; border: 1px solid var(--border); color: var(--muted); font-size: 16px; line-height: 1; width: 30px; height: 28px; border-radius: 5px; cursor: pointer; }
     #gearBtn:active { color: var(--yellow); border-color: var(--yellow); }
+    #rpBtn { background: none; border: 1px solid #6b21a8; color: #c084fc; font-size: 13px; line-height: 1; width: 30px; height: 28px; border-radius: 5px; cursor: pointer; margin-right: 5px; }
+    /* ⏪ REPLAY */
+    body.rp { box-shadow: inset 0 0 0 3px #a855f7; }
+    body.rp header { background: #1e1036; border-bottom: 2px solid #a855f7; }
+    body.rp #statusStamp { color: #e9d5ff; }
+    #rpTop { display: none; position: sticky; top: 0; z-index: 45; background: #1e1036; border-bottom: 1px solid #6b21a8; padding: 5px 10px; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; color: #e9d5ff; }
+    body.rp #rpTop { display: flex; }
+    #rpTop .tag { background: #a855f7; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: 900; }
+    #rpTop .when { flex: 1; color: #fff; white-space: nowrap; } #rpTop .when small { color: #c4b5fd; font-weight: 400; }
+    #rpTop button, #rpDock button { font: inherit; cursor: pointer; }
+    #rpTop button { background: none; border: 1px solid #a855f7; border-radius: 5px; padding: 3px 7px; color: #e9d5ff; font-weight: 700; font-size: 11px; }
+    #rpDock { display: none; position: fixed; left: 6px; right: 6px; bottom: calc(var(--navh) + 8px + env(safe-area-inset-bottom, 0px)); z-index: 55; background: #0f0a1e; border: 1.5px solid #a855f7; border-radius: 12px; padding: 7px 9px 5px; font-size: 11px; color: #e9d5ff; }
+    body.rp #rpDock { display: block; } body.rp.rp-min #rpDock .trk, body.rp.rp-min #rpDock .hrs { display: none; }
+    body.rp { padding-bottom: calc(var(--navh) + 120px + env(safe-area-inset-bottom, 0px)); }
+    #rpDock .row { display: flex; align-items: center; gap: 5px; }
+    #rpDock .t { font-size: 17px; font-weight: 900; color: #fff; min-width: 54px; }
+    #rpDock .bt { background: #1e1036; border: 1px solid #6b21a8; border-radius: 7px; padding: 5px 7px; font-weight: 900; color: #fff; font-size: 11px; }
+    #rpDock .bt.on { background: #a855f7; color: #000; }
+    #rpDock .sp { margin-left: auto; display: flex; gap: 3px; }
+    #rpDock .sp button { background: none; border: 1px solid #6b21a8; border-radius: 5px; padding: 3px 5px; color: #e9d5ff; font-size: 10px; }
+    #rpDock .sp .on { background: #a855f7; color: #000; font-weight: 900; }
+    #rpDock .trk { position: relative; height: 28px; margin: 6px 2px 0; cursor: pointer; }
+    #rpDock .ln { position: absolute; left: 0; right: 0; top: 15px; height: 3px; background: #3b2463; border-radius: 2px; }
+    #rpDock .done { position: absolute; left: 0; top: 15px; height: 3px; background: #a855f7; border-radius: 2px; }
+    #rpDock .kn { position: absolute; top: 8px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #fff; border: 3px solid #a855f7; pointer-events: none; }
+    #rpDock .ev { position: absolute; top: 0; font-size: 9px; margin-left: -5px; line-height: 1; }
+    #rpDock .hrs { display: flex; justify-content: space-between; color: #7c6aa6; font-size: 9px; }
+    #rpDock .msg { color: #c4b5fd; font-size: 10px; margin-top: 2px; min-height: 12px; }
+    .rp-out { grid-column: 1 / -1; margin-top: 2px; padding: 5px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; }
+    .rp-out.w { background: #052e16; color: #86efac; border: 1px dashed #16a34a; } .rp-out.l { background: #350a0a; color: #fca5a5; border: 1px dashed #dc2626; } .rp-out.o { background: #1e1b4b; color: #c7d2fe; border: 1px dashed #6366f1; }
+    #rpSheet { display: none; position: fixed; inset: 0; z-index: 70; background: #05030b; overflow-y: auto; padding: 12px 12px 90px; color: #e2e8f0; font-size: 12px; }
+    #rpSheet .hd { display: flex; align-items: center; gap: 8px; } #rpSheet h3 { color: #c084fc; font-size: 14px; flex: 1; }
+    #rpSheet .x { background: #a855f7; color: #000; border: none; font: inherit; font-weight: 900; border-radius: 5px; padding: 5px 12px; }
+    #rpSheet .sub { color: #94a3b8; font-size: 10.5px; margin: 3px 0 8px; } #rpSheet .lbl { color: var(--yellow); font-size: 11px; font-weight: 700; margin: 12px 0 6px; }
+    .rp-dy { display: grid; grid-template-columns: 64px 1fr auto; gap: 2px 8px; align-items: center; border: 1px solid #1e293b; border-radius: 9px; padding: 8px 10px; margin-bottom: 6px; background: #0b1220; cursor: pointer; }
+    .rp-dy.on { border-color: #a855f7; background: #1e1036; } .rp-dy b { color: #fff; font-size: 12.5px; } .rp-dy .g { color: #4ade80; font-weight: 800; } .rp-dy .r { color: #f87171; font-weight: 800; } .rp-dy .m { color: #94a3b8; font-size: 10px; grid-column: 2 / 4; }
+    .rp-dt { font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: #334155; color: #cbd5e1; margin-left: 4px; } .rp-dt.TU { background: #14532d; color: #bbf7d0; } .rp-dt.TD { background: #7f1d1d; color: #fecaca; } .rp-dt.MX { background: #312e81; color: #c7d2fe; }
+    .rp-ju { display: flex; gap: 8px; padding: 7px 4px; border-bottom: 1px solid #111827; font-size: 11px; cursor: pointer; } .rp-ju i { font-style: normal; color: #a78bfa; min-width: 40px; }
+    .rp-go { display: block; width: 100%; text-align: center; background: #a855f7; color: #000; font: inherit; font-weight: 900; border: none; border-radius: 9px; padding: 10px; margin-top: 12px; cursor: pointer; }
     #settingsSheet { display: none; position: fixed; inset: 0; z-index: 60; background: var(--bg); overflow-y: auto; padding: 0 0 70px; }
     #settingsSheet.open { display: block; }
     .set-head { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; height: 42px; background: var(--panel); border-bottom: 1px solid var(--border); }
@@ -1092,9 +1131,10 @@
 <body>
   <header>
     <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;" id="appVer"></span></div>
-    <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
+    <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="rpBtn" onclick="rpOpen()" aria-label="Replay a session" style="display:none">⏪</button><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
+  <div id="rpTop"></div><div id="rpDock"></div><div id="rpSheet"></div>
 
   <div id="setupScreen" class="setup-box" style="display:none;">
     <p style="font-size:12px;color:#94a3b8;">Paste your Secret Gist ID once (saved locally on your phone):</p>
@@ -1119,7 +1159,16 @@
   </nav>
 
   <script>
-    const APP_VERSION = "v4.35";
+    // ⏪ Replay: CLOCK_OFF moves the app's clock to a past moment, so every "now" check (market open,
+    // 0DTE session, ages, chart window) reads as that moment. 0 = the real time.
+    const RealDate = Date; let CLOCK_OFF = 0;
+    window.Date = class extends RealDate {
+      constructor(...a) { if (a.length) super(...a); else super(RealDate.now() + CLOCK_OFF); }
+      static now() { return RealDate.now() + CLOCK_OFF; }
+    };
+    const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
+                 cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
+    const APP_VERSION = "v4.36";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1337,6 +1386,13 @@
     function renderStatus() {
       const stampEl = document.getElementById("statusStamp");
       const bannerEl = document.getElementById("staleBanner");
+      const rb = document.getElementById("rpBtn");
+      if (rb) rb.style.display = serverOn() && !RP.on ? "" : "none";
+      if (RP.on) {
+        stampEl.textContent = `REPLAY ${rpWhen(RP.ts, true)}`;
+        stampEl.classList.remove("stale"); bannerEl.classList.remove("show");
+        return;
+      }
       const ts = Number(liveData?.server_ts);
       let label, stale = false, banner = "";
 
@@ -2904,6 +2960,7 @@
 
     // Called after every successful fetch: one sample per ticker per new bot snapshot.
     function recordChartSample() {
+      if (RP.on) return;
       const ts = Number(liveData?.server_ts);
       const tick = liveData?.zero_dte?.tickers;
       if (!(ts > 0) || !tick) return;
@@ -2949,8 +3006,9 @@
       const ts = Number(liveData?.server_ts) || Date.now() / 1000;
       const day = etDay(ts), local = loadSamples(day)[sym] || [], srv = chartSrv(sym, day);
       const byT = new Map();
-      (srv?.rows || []).forEach(r => byT.set(r.t, r));
-      local.forEach(r => { if (!byT.has(r.t)) byT.set(r.t, r); });
+      const upTo = RP.on ? Date.now() / 1000 : Infinity;
+      (srv?.rows || []).forEach(r => { if (r.t <= upTo) byT.set(r.t, r); });
+      local.forEach(r => { if (r.t <= upTo && !byT.has(r.t)) byT.set(r.t, r); });
       const samples = [...byT.values()].sort((a, b) => a.t - b.t);
       // a flip or king more than 3% from price is a bad print (or no flip in range): leave it out
       const tol = sym === "VIX" ? 0.15 : 0.03, near = (v, p) => v && Math.abs(v / p - 1) <= tol ? v : null;  // VIX strikes sit far apart in %
@@ -4864,6 +4922,7 @@
         + (q ? `<div class="pl ${L}">${L}<b>${net}<small>/6</small></b></div>` : `<div class="pl">—</div>`)
         + `<div><div class="pr-1"><b>${sym}</b>${pBtn(side, ps)}${ivt}${erTag(sym)}</div><div class="pr-2">${idea}${l2}${q?.ag?.length ? ` <span class="rd">⚠</span>` : ""}${T?.half != null ? ` <span class="yl">stretch</span>` : ""}</div></div>`
         + `<div class="pr-r">${T ? `<div class="pr-t"><small>🎯 ${T.kind}</small> <b>${ripPx(T.px)}</b></div><div class="pr-x">${T.x != null ? `${T.x}× ATR` : ""}</div>` : `<div class="pr-t"><b>—</b></div>`}</div>`
+        + (RP.on && RP.peek && side ? rpOut(sym, side, T, q?.S) : "")
         + (on ? pTicket(q, { sub, big, bigLab, det }) : "") + `</div>`;
     }
     const ripFold = new Set();
@@ -6048,6 +6107,156 @@
       return secOrder("ghost").map(k => secBlock("ghost", k, build[k]())).join("");
     }
 
+    // ---- ⏪ Replay a session ----
+    // The server keeps every state the bot published (one per 30 s at most). Replay loads them one by
+    // one into the app with the clock set to that moment, so every tab looks as it did live. The live
+    // feed is parked meanwhile (no Discord or phone alert is sent by replay; real ones still arrive).
+    const rpHM = ts => new RealDate(ts * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour12: false, hour: "2-digit", minute: "2-digit" });
+    const rpMin = hm => +hm.slice(0, 2) * 60 + +hm.slice(3, 5);
+    const rp12 = hm => { const h = +hm.slice(0, 2); return `${h % 12 || 12}:${hm.slice(3, 5)}`; };
+    function rpDayLbl(d) { const x = new RealDate(d + "T12:00:00"); return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][x.getDay()]} ${+d.slice(5, 7)}/${+d.slice(8, 10)}`; }
+    function rpWhen(ts, short) { const hm = rpHM(ts), h = +hm.slice(0, 2); return `${short ? RP.date.slice(5).replace("-", "/") : rpDayLbl(RP.date)} ${rp12(hm)}${short ? "" : h < 12 ? " AM" : " PM"}`; }
+    function rpTsOf(hm) {  // that day's clock time -> unix seconds (from the first snapshot's own time)
+      const t0 = RP.idx.times[0];
+      return t0 - (t0 % 60) + (rpMin(hm) - rpMin(rpHM(t0))) * 60;
+    }
+    const RP_ICON = { brief: "🤖", conf: "🧭", hit: "🎯", stop: "✗" };
+    const rpIcon = e => e.kind === "alert" ? (/^(🟢|🔴|🟠|⚪)/.exec(e.text)?.[1] || "🔔") : RP_ICON[e.kind] || "•";
+    async function rpGet(path, q = "") {
+      const r = await fetch(apiUrl(path, q), { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status === 404 ? "no saved history for that" : `server HTTP ${r.status}`);
+      return r.json();
+    }
+    function rpOpen() {
+      if (!serverOn()) { alert("Replay needs the live server link (Settings)."); return; }
+      document.getElementById("rpSheet").style.display = "block";
+      rpSheet();
+      if (!RP.days) rpGet("/api/replay/days").then(j => { RP.days = j.days || []; RP.err = ""; }).catch(e => { RP.err = String(e.message || e); }).finally(rpSheet);
+    }
+    function rpClose() { document.getElementById("rpSheet").style.display = "none"; }
+    async function rpPick(d) {
+      RP.pick = d; RP.err = ""; rpSheet();
+      try { const idx = await rpGet("/api/replay/day", `&date=${d}`); if (RP.pick === d) { RP.pickIdx = idx; } }
+      catch (e) { RP.err = String(e.message || e); }
+      rpSheet();
+    }
+    function rpSheet() {
+      const el = document.getElementById("rpSheet");
+      if (el.style.display === "none") return;
+      const head = `<div class="hd"><h3>⏪ REPLAY A SESSION</h3><button class="x" onclick="rpClose()">${RP.on ? "BACK" : "CLOSE"}</button></div>
+        <div class="sub">The app plays a past day as it looked live: maps, confluence, plays, Claude briefs, alerts (saved every 30 s). Nothing is sent to Discord or your phone.</div>`;
+      if (RP.err && !RP.days) { el.innerHTML = head + `<div class="empty-msg">${esc(RP.err)}</div>`; return; }
+      if (!RP.days) { el.innerHTML = head + `<div class="empty-msg">Loading the saved days… (the first time can take up to a minute: the server indexes each day once)</div>`; return; }
+      const card = c => {
+        const sp = c.spy, chg = sp?.chg, dt = c.day_type || "";
+        const dtc = dt === "TREND UP" ? "TU" : dt === "TREND DOWN" ? "TD" : dt === "MIXED" ? "MX" : "";
+        const desk = c.desk ? `desk ${c.desk.hit}/${c.desk.n} to target · ${c.desk.r > 0 ? "+" : ""}${c.desk.r}R` : `${c.events} moments`;
+        return `<div class="rp-dy${RP.pick === c.date ? " on" : ""}" onclick="rpPick('${c.date}')"><b>${rpDayLbl(c.date)}</b>`
+          + `<span>SPY ${chg != null ? `<span class="${chg >= 0 ? "g" : "r"}">${chg > 0 ? "+" : ""}${chg}%</span>` : "—"}${dt ? `<span class="rp-dt ${dtc}">${dt.replace("TREND UP", "TREND ▲").replace("TREND DOWN", "TREND ▼")}</span>` : ""}</span>`
+          + `<span>${c.alerts ?? 0} alerts</span><span class="m">${desk} · ${rp12(c.first_hm)}–${rp12(c.last_hm)}</span></div>`;
+      };
+      let html = head + `<div class="lbl">PICK A DAY</div>` + (RP.days.length ? RP.days.map(card).join("") : `<div class="empty-msg">No saved sessions yet.</div>`);
+      if (RP.pick) {
+        const ix = RP.pickIdx?.summary?.date === RP.pick ? RP.pickIdx : null;
+        html += `<div class="lbl">JUMP TO A MOMENT · ${rpDayLbl(RP.pick)}</div>`;
+        if (RP.err) html += `<div class="empty-msg">${esc(RP.err)}</div>`;
+        else if (!ix) html += `<div class="empty-msg">Loading the day…</div>`;
+        else {
+          const open = ix.times.find(t => rpHM(t) >= "09:30") || ix.times[0];
+          html += `<button class="rp-go" onclick="rpStart('${RP.pick}', ${open})">▶ START AT ${rp12(rpHM(open))} · or tap a moment</button>`
+            + (ix.events.length ? ix.events.map(e => `<div class="rp-ju" onclick="rpStart('${RP.pick}', null, '${e.hm}', '${e.tab || ""}')"><i>${rp12(e.hm)}</i>${rpIcon(e)} ${esc(e.text.replace(/^(🟢|🔴|🟠|⚪) /, ""))}</div>`).join("")
+               : `<div class="empty-msg">No alerts or briefs saved that day.</div>`);
+        }
+      }
+      el.innerHTML = html;
+    }
+    async function rpStart(date, ts, hm, tab) {
+      const ix = RP.pickIdx;
+      if (!ix || ix.summary.date !== date) return;
+      if (!RP.on) { RP.live = liveData; stopStream(); }
+      RP.on = true; RP.date = date; RP.idx = ix; RP.cache.clear(); RP.cur = 0; RP.playing = false;
+      document.body.classList.add("rp");
+      rpClose();
+      if (tab) setTab(tab);
+      await rpSeek(ts ?? rpTsOf(hm));
+    }
+    function rpExit() {
+      RP.on = false; RP.playing = false; CLOCK_OFF = 0;
+      if (RP.live) liveData = RP.live;
+      RP.live = null; RP.cache.clear();
+      document.body.classList.remove("rp", "rp-min");
+      document.getElementById("rpTop").innerHTML = ""; document.getElementById("rpDock").innerHTML = "";
+      renderView(); startStream(); fetchLive(); renderStatus();
+    }
+    async function rpSeek(ts) {
+      const tm = RP.idx.times, lo = tm[0], hi = tm[tm.length - 1];
+      RP.ts = Math.max(lo, Math.min(hi, Math.round(ts)));
+      let snap = lo;
+      for (const t of tm) { if (t <= RP.ts) snap = t; else break; }
+      CLOCK_OFF = RP.ts * 1000 - RealDate.now();
+      if (snap !== RP.cur && !RP.busy) {
+        RP.busy = true; RP.msg = "loading…"; rpDock();
+        try {
+          let st = RP.cache.get(snap);
+          if (!st) {
+            st = await rpGet("/api/snapshot", `&ts=${snap}`);
+            RP.cache.set(snap, st);
+            if (RP.cache.size > 24) RP.cache.delete(RP.cache.keys().next().value);
+          }
+          if (!RP.on) return;
+          liveData = st; RP.cur = snap; RP.msg = "";
+        } catch (e) { RP.msg = String(e.message || e); RP.playing = false; }
+        finally { RP.busy = false; }
+      }
+      renderView(); rpDock(); renderStatus();
+    }
+    function rpDock() {
+      if (!RP.on) return;
+      const tm = RP.idx.times, lo = tm[0], hi = tm[tm.length - 1], span = Math.max(60, hi - lo);
+      const pct = t => Math.max(0, Math.min(100, (t - lo) / span * 100));
+      document.getElementById("rpTop").innerHTML = `<span class="tag">⏪ REPLAY</span><span class="when">${rpWhen(RP.ts)}</span>`
+        + `<button onclick="rpOpen()">📋 DAYS</button><button onclick="rpExit()">✕ LIVE</button>`;
+      const hrs = [];
+      for (let h = Math.ceil(rpMin(rpHM(lo)) / 60) * 60; h <= rpMin(rpHM(hi)); h += 60) hrs.push(`<span>${(h / 60) % 12 || 12}${h < 720 ? "a" : "p"}</span>`);
+      const evs = RP.idx.events.map(e => `<span class="ev" style="left:${pct(rpTsOf(e.hm))}%" title="${esc(e.text)}">${rpIcon(e)}</span>`).join("");
+      document.getElementById("rpDock").innerHTML = `<div class="row"><span class="t">${rp12(rpHM(RP.ts))}</span>`
+        + `<button class="bt" onclick="rpSeek(${lo})">⏮</button><button class="bt" onclick="rpSeek(RP.ts-300)">−5m</button>`
+        + `<button class="bt on" onclick="RP.playing=!RP.playing;rpDock()">${RP.playing ? "⏸" : "▶"}</button><button class="bt" onclick="rpSeek(RP.ts+300)">+5m</button>`
+        + `<button class="bt${RP.peek ? " on" : ""}" onclick="RP.peek=!RP.peek;renderView();rpDock()" title="what happened next">👁</button>`
+        + `<span class="sp">${[1, 10, 60].map(x => `<button class="${RP.speed === x ? "on" : ""}" onclick="RP.speed=${x};rpDock()">${x}×</button>`).join("")}</span></div>`
+        + `<div class="trk" onclick="rpTrack(event, this)"><div class="ln"></div><div class="done" style="width:${pct(RP.ts)}%"></div>${evs}<div class="kn" style="left:${pct(RP.ts)}%"></div></div>`
+        + `<div class="hrs">${hrs.join("")}</div><div class="msg">${RP.msg ? esc(RP.msg) : RP.peek ? "👁 on: play rows show what happened next (first touch of target or stop, by price)" : ""}</div>`;
+    }
+    function rpTrack(ev, el) {
+      const r = el.getBoundingClientRect(), f = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+      const tm = RP.idx.times;
+      rpSeek(tm[0] + f * (tm[tm.length - 1] - tm[0]));
+    }
+    setInterval(() => {
+      if (!RP.on || !RP.playing || RP.busy) return;
+      const hi = RP.idx.times[RP.idx.times.length - 1];
+      if (RP.ts >= hi) { RP.playing = false; rpDock(); return; }
+      rpSeek(RP.ts + RP.speed);
+    }, 1000);
+    function rpOut(sym, side, T, stop) {  // first touch of the target or the stop after the replay moment, by price
+      const path = RP.idx?.spots?.[sym], tgt = T?.px;
+      if (!path || tgt == null) return path ? "" : `<div class="rp-out o">👁 no price path saved for ${sym}</div>`;
+      const sg = side === "LONG" ? 1 : -1;
+      let E = null, i = 0;
+      for (; i < path.length && path[i][0] <= RP.ts; i++) E = path[i][1];
+      if (E == null) return "";
+      const risk = stop != null && Math.abs(E - stop) > 0 ? Math.abs(E - stop) : null;
+      const R = px => risk ? `${(px - E) * sg / risk > 0 ? "+" : ""}${((px - E) * sg / risk).toFixed(1)}R` : "";
+      if ((E - tgt) * sg >= 0) return `<div class="rp-out o">👁 already at the target (${ripPx(tgt)})</div>`;
+      for (; i < path.length; i++) {
+        const [t, p] = path[i], mins = Math.round((t - RP.ts) / 60);
+        if ((p - tgt) * sg >= 0) return `<div class="rp-out w">👁 Next: hit ${T.kind === "NODE" ? "node" : "target"} ${ripPx(tgt)} at ${rp12(rpHM(t))} · ${R(tgt)} · ${mins} min</div>`;
+        if (stop != null && (p - stop) * sg <= 0) return `<div class="rp-out l">👁 Next: stopped at ${rp12(rpHM(t))} · −1R · ${mins} min</div>`;
+      }
+      const c = path[path.length - 1][1];
+      return `<div class="rp-out o">👁 Next: never reached ${ripPx(tgt)} · last ${ripPx(c)}${R(c) ? ` (${R(c)})` : ""}</div>`;
+    }
+
     // ---- Live server (push) ----
     // When the server's live API is set up (setup.sh prints a one-time link with ?server=&key=),
     // the phone keeps one Server-Sent Events line open. Each "update" notice makes it fetch
@@ -6104,7 +6313,7 @@
       };
     }
     async function fetchFromServer() {
-      if (SRV.fetching) return;
+      if (SRV.fetching || RP.on) return;
       SRV.fetching = true;
       try {
         const res = await fetch(apiUrl("/api/live"), { cache: "no-store" });
@@ -6199,6 +6408,7 @@
     }
 
     async function fetchLive() {
+      if (RP.on) { countdown = refreshSec(); return; }  // replay: the live feed waits until ✕ LIVE
       const gistId = getGistId();
       if (!gistId && !serverOn()) {
         document.getElementById("setupScreen").style.display = "block";
