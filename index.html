@@ -588,6 +588,8 @@
     .rt-c .s { font-size: 9.5px; color: #94a3b8; margin-top: 1px; } .rt-c .lq { font-size: 9px; color: #64748b; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .rt-c svg { position: absolute; right: 8px; top: 30px; }
     .rt-tag { font-size: 8.5px; font-weight: 800; padding: 1px 4px; border-radius: 3px; white-space: nowrap; }
+    .rt-SELLING { background: #7f1d1d; color: #fecaca; } .rt-f.sell { border-left-color: #ef4444 !important; border-color: #7f1d1d; }
+    .zd-why .x { color: #f87171; font-weight: 700; } .rt-sell { grid-column: 1 / -1; margin-top: 6px; color: #fca5a5; font-size: 13px; line-height: 1.4; }
     .rt-HEATING { background: #14532d; color: #86efac; } .rt-TURNING { background: #1e3a8a; color: #bfdbfe; } .rt-FADING { background: #713f12; color: #fde68a; }
     .rt-COOLING { background: #450a0a; color: #fca5a5; } .rt-STEADY { background: #1e293b; color: #94a3b8; }
     .rt-g { color: #4ade80; } .rt-r { color: #f87171; } .rt-y { color: #facc15; } .rt-b { color: #93c5fd; } .rt-m { color: #64748b; }
@@ -5987,7 +5989,20 @@
       rtSide: pref("gexvex_rtSide", "ALL"), sel: "", open: "" };
     const RT_COL = { LEADING: "#16a34a", WEAKENING: "#ca8a04", LAGGING: "#dc2626", IMPROVING: "#2563eb" };
     const RT_TXT = { LEADING: "rt-g", WEAKENING: "rt-y", LAGGING: "rt-r", IMPROVING: "rt-b" };
-    const RT_HEAT = { HEATING: "↑ HEATING", TURNING: "↑ TURNING", FADING: "↓ FADING", COOLING: "↓ COOLING", STEADY: "→ STEADY" };
+    const RT_HEAT = { HEATING: "↑ HEATING", TURNING: "↑ TURNING", FADING: "↓ FADING", COOLING: "↓ COOLING", STEADY: "→ STEADY", SELLING: "⚠ SELLING OFF" };
+    // v4.54: the checks under a basket. 20-day strength and its 5-day change are slow, so the last session (and today,
+    // live) are checked too: a basket down 2+ points more than SPY shows ✗ in red and loses its up tag (bot rotation.selloff).
+    function rtChecks(b, D, detail) {
+      const spy = D.spy || {}, rel = (v, s) => v != null && s != null ? v - s : null;
+      const r1 = rel(b.avg, spy.chg), rt = rel(b.today, spy.today);
+      const ck = [[`${b.rs >= 0 ? "above" : "below"} SPY (${D.rules?.rs_days || 20}d)`, b.rs >= 0 ? 1 : 0],
+        [`${b.mom >= 0 ? "stronger" : "weaker"} over ${D.rules?.mom_days || 5}d`, b.mom >= 0 ? 1 : 0],
+        [`last session ${rtSg(b.avg)}% vs SPY ${rtSg(spy.chg)}% · ${b.up}/${b.n_liquid} up`, r1 != null && r1 <= -2 ? -1 : b.breadth >= 50 ? 1 : 0]];
+      if (b.today != null) ck.push([`today ${rtSg(b.today)}% vs SPY ${rtSg(spy.today)}% · ${b.today_up}/${b.today_n} up`, rt != null && rt <= -2 ? -1 : rt > 0 ? 1 : 0]);
+      ck.push([`${b.stage.toLowerCase()} ${b.days_in_stage} session${b.days_in_stage === 1 ? "" : "s"}${detail && b.was_stage ? ` · from ${b.was_stage.toLowerCase()}` : ""}`, b.stage === "LEADING" || b.stage === "IMPROVING" ? 1 : 0]);
+      return `<div class="zd-why">${ck.map(([l, ok]) => `<span class="${ok > 0 ? "y" : ok < 0 ? "x" : "n"}">${ok > 0 ? "✓" : ok < 0 ? "✗" : "·"} ${l}</span>`).join("")}</div>`
+        + (b.sell ? `<div class="rt-sell">⚠ Selling off: ${esc(b.sell)}. The ${RT_HEAT[b.heat_base] || ""} read is from the ${D.rules?.rs_days || 20}-day trend and hasn't caught up.</div>` : "");
+    }
     const rtSg = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`;
     const rtDir = m => Math.abs(m) < 0.5 ? "flat" : `${m > 0 ? "rising" : "falling"}${Math.abs(m) >= 2 ? " fast" : ""}`;
     const rtMd = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
@@ -6014,18 +6029,16 @@
       const fils = `<div class="g-fil">${[["strong", "▲ STRONG"], ["weak", "▼ WEAK"], ["heat", "🔥 HEATING"], ["turn", "🔄 TURNING"]].map(([k, l]) => `<button class="${S === k ? "on" : ""}" onclick="setRip('rtSort','${k}')">${l}</button>`).join("")}</div>`;
       let rows = B.slice();
       if (S === "weak") rows.sort((a, b) => a.rs - b.rs);
-      else if (S === "heat") rows = rows.filter(b => b.mom > 0).sort((a, b) => b.mom - a.mom);
+      else if (S === "heat") rows = rows.filter(b => b.mom > 0 && b.heat !== "SELLING").sort((a, b) => b.mom - a.mom);
       else if (S === "turn") rows = rows.filter(b => b.stage === "IMPROVING" || b.stage === "WEAKENING").sort((a, b) => Math.abs(b.mom) - Math.abs(a.mom));
       else rows.sort((a, b) => b.rs - a.rs);
       const card = b => {
-        const ck = [[b.rs >= 0 ? "above SPY" : "below SPY", b.rs >= 0], [b.mom >= 0 ? "getting stronger" : "getting weaker", b.mom >= 0],
-          [`${b.up}/${b.n_liquid} up last session`, b.breadth >= 50], [`${b.stage.toLowerCase()} ${b.days_in_stage} session${b.days_in_stage === 1 ? "" : "s"}`, b.stage === "LEADING" || b.stage === "IMPROVING"]];
-        return `<div class="rt-f ${b.stage}" onclick="setRip('rtSel','${b.key}')">`
+        return `<div class="rt-f ${b.stage}${b.sell ? " sell" : ""}" onclick="setRip('rtSel','${b.key}')">`
           + `<div><div class="t"><span class="rt-hc rt-${b.heat}">${RT_HEAT[b.heat]}</span>${b.emoji} ${esc(b.name)}</div>`
           + `<div class="s">rank <b style="color:#fff">${b.rank}</b>${b.rank_move ? ` <i class="${b.rank_move > 0 ? "rt-g" : "rt-r"}" style="font-style:normal">${b.rank_move > 0 ? "▲" : "▼"}${Math.abs(b.rank_move)} places</i>` : " · held"} · avg ${rtSg(b.avg)}% · 5d ${rtSg(b.avg5)}%</div>`
           + `<div class="s rt-m" style="font-size:12px">liquid ${b.n_liquid}/${b.n} · ${b.names.filter(x => x.tier).slice(0, 4).map(x => x.sym).join(" ")}</div></div>`
-          + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
-          + `<div class="zd-why">${ck.map(([l, ok]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}</span>`).join("")}</div></div>`;
+          + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY ${D.rules?.rs_days || 20}D</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
+          + rtChecks(b, D, false) + `</div>`;
       };
       return fils + (rows.length ? rows.map(card).join("") : `<div class="empty-msg">No baskets in this filter.</div>`)
         + `<div class="g-foot">Big number = "vs SPY" = the basket's ${D.rules?.rs_days || 20}-session return minus SPY's, in % points; the line is its last 10 sessions. Heat = which way that is moving over ${D.rules?.mom_days || 5} sessions. A name counts only if its options are liquid (top ${D.rules?.liq2 || 400} by open interest); baskets need ${D.rules?.min_liquid || 3}. Tap a basket for its names.</div>`;
@@ -6094,18 +6107,16 @@
     function rtBasket(D, b) {
       if (!b) return `<div class="empty-msg">That basket isn't on the board right now. <u onclick="setRip('rtSel','')">Back</u></div>`;
       const tn = Object.fromEntries((D.turns || []).filter(t => t.basket === b.key).map(t => [t.sym, t]));
-      const ck = [[b.rs >= 0 ? "above SPY" : "below SPY", b.rs >= 0], [b.mom >= 0 ? "getting stronger" : "getting weaker", b.mom >= 0],
-        [`${b.up}/${b.n_liquid} up last session`, b.breadth >= 50], [`${b.stage.toLowerCase()} ${b.days_in_stage} session${b.days_in_stage === 1 ? "" : "s"}${b.was_stage ? ` · from ${b.was_stage.toLowerCase()}` : ""}`, b.stage === "LEADING" || b.stage === "IMPROVING"]];
       const hd = `<div style="padding:4px 10px 0;text-align:right"><span onclick="setRip('rtSel','')" style="color:#94a3b8;cursor:pointer;font-size:12px">← back to the ${RT.rtView === "cycle" ? "cycle" : RT.rtView === "turns" ? "turns" : "board"}</span></div>`
-        + `<div class="rt-f ${b.stage}" style="cursor:default"><div><div class="t"><span class="rt-hc rt-${b.heat}">${RT_HEAT[b.heat]}</span>${b.emoji} ${esc(b.name)}</div>`
+        + `<div class="rt-f ${b.stage}${b.sell ? " sell" : ""}" style="cursor:default"><div><div class="t"><span class="rt-hc rt-${b.heat}">${RT_HEAT[b.heat]}</span>${b.emoji} ${esc(b.name)}</div>`
         + `<div class="s">rank <b style="color:#fff">${b.rank}</b>${b.rank_move ? ` <span class="${b.rank_move > 0 ? "rt-g" : "rt-r"}">${b.rank_move > 0 ? "▲" : "▼"}${Math.abs(b.rank_move)} places</span>` : " · held"} · avg ${rtSg(b.avg)}% · 5d ${rtSg(b.avg5)}%</div>`
         + `<div class="s">was ${rtSg(b.rs_was)} vs SPY ${D.rules?.mom_days || 5} sessions ago · liquid ${b.n_liquid}/${b.n}</div></div>`
-        + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
-        + `<div class="zd-why">${ck.map(([l, ok]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}</span>`).join("")}</div></div>`;
+        + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY ${D.rules?.rs_days || 20}D</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
+        + rtChecks(b, D, true) + `</div>`;
       const nm = x => { const t = tn[x.sym];
         return `<div class="rt-f${x.tier ? "" : " thin"}${t ? " " + t.side : ""}" style="cursor:default">`
           + `<div><div class="t">${t ? rtPt(t) : ""}${x.sym} <span class="rt-lv rt-L${x.tier}">${x.tier ? `LIQ ${x.tier}` : "thin options"}${x.rank ? ` · #${x.rank} OI` : ""}</span></div>`
-          + `<div class="s">${x.close} · 5 days ${rtSg(x.chg5)}%${x.atr ? ` · ATR ${x.atr}` : ""}${x.tier ? "" : " · shown, not scored"}</div>`
+          + `<div class="s">${x.close} · 5 days ${rtSg(x.chg5)}%${x.today != null ? ` · <b class="${x.today >= 0 ? "rt-g" : "rt-r"}">today ${rtSg(x.today)}%</b>` : ""}${x.atr ? ` · ATR ${x.atr}` : ""}${x.tier ? "" : " · shown, not scored"}</div>`
           + (t ? `<div class="s"><b class="${t.side === "bounce" ? "rt-g" : "rt-r"}">${t.side === "bounce" ? "BOUNCE ▲" : "FADE ▼"}</b> ${t.state === "SETUP" ? "setup" : "watch"}</div>` : "") + `</div>`
           + `<div class="g ${x.chg >= 0 ? "rt-g" : "rt-r"}">${rtSg(x.chg)}%<small>LAST DAY</small></div>` + (t ? rtRead(t) : "") + `</div>`; };
       return hd + `<div class="section-head" style="font-size:12px">NAMES<span class="sub">liquid first, by options open interest</span></div>` + b.names.map(nm).join("");
