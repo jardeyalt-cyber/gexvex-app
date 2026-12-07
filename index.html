@@ -455,18 +455,18 @@
     .empty-msg { padding: 18px 12px; color: var(--muted); font-size: 11px; border-bottom: 1px solid #111827; }
     nav {
       position: fixed; bottom: 0; left: 0; right: 0; height: calc(var(--navh) + env(safe-area-inset-bottom, 0px));
-      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-bottom: 0;  /* v4.41: the buttons fill the whole bar down to the screen edge (the phone's buttons sit over it) */
       background: var(--panel); border-top: 1px solid var(--border);
       display: grid; grid-auto-flow: column; grid-auto-columns: minmax(44px, 1fr); z-index: 30;
       overflow-x: auto; scrollbar-width: none;
     }
     nav::-webkit-scrollbar { display: none; }
     nav button {
-      position: relative; background: none; border: none; color: var(--muted); padding: 7px 2px 5px; cursor: pointer;
+      position: relative; background: none; border: none; color: var(--muted); padding: 5px 2px 0; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-      font-size: 9px; font-weight: 700; letter-spacing: .2px; white-space: nowrap; -webkit-tap-highlight-color: transparent;
+      font-size: 10.5px; line-height: 1.2; font-weight: 700; letter-spacing: .2px; white-space: nowrap; -webkit-tap-highlight-color: transparent;
     }
-    nav button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    nav button svg { width: 27px; height: 27px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     nav button.active { color: var(--yellow); }
     nav button.active::before { content: ""; position: absolute; top: -1px; left: 22%; right: 22%; height: 2px; background: var(--yellow); border-radius: 0 0 2px 2px; }
     .sc-hdr, .sc-row { display: grid; grid-template-columns: 17px 128px 1fr 40px; gap: 5px; align-items: center; padding: 0 10px; white-space: nowrap; }
@@ -1179,7 +1179,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.40";
+    const APP_VERSION = "v4.41";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
