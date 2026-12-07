@@ -1308,7 +1308,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.54";
+    const APP_VERSION = "v4.55";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4692,7 +4692,7 @@
         return `<div class="zd-feed ${r.sym === ghostTicker ? "on" : ""}" onclick="ghostTicker='${r.sym}';savePref('gexvex_ghost_ticker','${r.sym}');renderPills();renderView()">
           <div><div class="t">${r.sym} ${pBtn(t ? (t.dir > 0 ? "LONG" : "SHORT") : "", pState(p.k))}${tbIvTag(r)} ${title}</div><div class="s">${det}</div></div>
           <div class="g" style="color:${rr != null && rr >= 2 ? "#22d3ee" : "#64748b"}">${rr ?? "—"}<small style="display:block;font-size:11px;color:#94a3b8">R:R</small></div>
-          <div class="zd-why">${why.map(([l, c]) => `<span class="${c}">${c === "y" ? "✓" : c === "x" ? "✗" : "·"} ${l}</span>`).join("")}</div>${tbCt(r, r.sym === ghostTicker)}</div>`;
+          <div class="zd-why">${why.map(([l, c]) => `<span class="${c}">${c === "y" ? "✓" : c === "x" ? "✗" : "·"} ${l}</span>`).join("")}</div>${tbCt(r, r.sym === ghostTicker)}${r.sym === ghostTicker && t ? trkSwing(r) : ""}</div>`;
       };
       const shown = tbAll ? rows : rows.slice(0, 10);
       const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.dir != null ? `${o.dir}% toward the target, ` : ""}${o.big}% 1.5%+ move (n ${o.n})` : "—";
@@ -5305,6 +5305,13 @@
         + `<div><b>${S.n}</b><small>trades · ${S.half} hit ½</small></div></div><div class="trk-sub" style="padding:0 12px 4px">${by}</div>`
         + done.map(d => `<div class="trk-dn"><span>${d.end_day ? `${+d.end_day.slice(5, 7)}/${+d.end_day.slice(8, 10)}` : ""}</span><b class="${d.side === "LONG" ? "c" : "p"}">${d.sym} ${d.side === "LONG" ? "▲" : "▼"}</b><span>${esc(d.ct || d.kind)} · ${(TRK_WORD[d.out] || d.out).toLowerCase()}${d.src ? ` · ${esc(d.src)}` : ""}</span>`
           + `<em class="${d.win ? "rt-g" : d.win === false ? "rt-r" : ""}">${d.pct != null ? `${d.pct >= 0 ? "+" : ""}${d.pct}%` : d.r != null ? `${d.r >= 0 ? "+" : ""}${d.r}R` : "—"}</em></div>`).join("");
+    }
+    // v4.55: 🎯 SWING board card (opened): the magnet target, GHOST 25's stop and the card's contract
+    function trkSwing(r) {
+      const t = r.tgt; if (!t) return "";
+      const side = t.dir > 0 ? "LONG" : "SHORT", c = r.ct;
+      return trkCand({ sym: r.sym, side, src: "SWING", name: `SWING ${t.dir > 0 ? "▲" : "▼"} ${+t.k}`, in: trkSpot(r.sym) ?? r.spot,
+        lvl: null, tgt: +t.k, half: null, stop: t.stop ?? null, ct: c ? { e: c.e, k: +c.k, t: c.t, px: c.px } : null });
     }
     // 🔄 TURNS: the turn's own plan (level, target node, its contract)
     function trkTurn(t) {
@@ -6088,7 +6095,8 @@
       const where = lv ? `${up ? "support" : "overhead"} node <b>${lv.k}</b> (${lv.dist_atr} ATR ${up ? "below" : "above"}, ${rtMd(lv.exp)})` : `no +GEX node within 1.5 ATR ${up ? "below" : "above"}`;
       const plan = tg ? `Target <b>${tg.k}</b> node (${tg.dist_atr} ATR)${r.stop != null ? ` · stop <b>${r.stop}</b>` : ""}${r.rr ? ` · ${r.rr} to 1` : ""}` : "no target node in range";
       const con = c ? `<br>↳ <b>${rtMd(c.exp)} ${c.k}${c.t}</b>${c.mid != null ? ` $${c.mid.toFixed(2)}` : ""} · ${c.dte} days · OI ${c.oi.toLocaleString()}${c.spread != null ? ` · spread ${Math.round(c.spread * 100)}%` : ""}${c.liquid ? "" : ` <b class="rt-y">thin contract</b>`}` : "";
-      return `<div class="rt-pl">${t.sym} ${r.spot} · ${where}<br>${plan}${con}</div>`;
+      const blk = t.block?.length ? `<div class="rt-sell" style="margin-top:4px">✗ Not a trade yet: ${t.block.map(esc).join(" · ")}</div>` : "";
+      return `<div class="rt-pl">${t.sym} ${r.spot} · ${where}<br>${plan}${con}</div>${blk}`;
     }
     const rtPt = t => `<span class="zd-pt ${t.star === 2 ? "s2" : t.star ? "s1" : ""}">${t.star ? "⭐".repeat(t.star) + " " : ""}${t.pts}/6</span>`;
     function rtTurns(D) {
@@ -6119,7 +6127,7 @@
           + `<div><div class="t">${t ? rtPt(t) : ""}${x.sym} <span class="rt-lv rt-L${x.tier}">${x.tier ? `LIQ ${x.tier}` : "thin options"}${x.rank ? ` · #${x.rank} OI` : ""}</span></div>`
           + `<div class="s">${x.close} · 5 days ${rtSg(x.chg5)}%${x.today != null ? ` · <b class="${x.today >= 0 ? "rt-g" : "rt-r"}">today ${rtSg(x.today)}%</b>` : ""}${x.atr ? ` · ATR ${x.atr}` : ""}${x.tier ? "" : " · shown, not scored"}</div>`
           + (t ? `<div class="s"><b class="${t.side === "bounce" ? "rt-g" : "rt-r"}">${t.side === "bounce" ? "BOUNCE ▲" : "FADE ▼"}</b> ${t.state === "SETUP" ? "setup" : "watch"}</div>` : "") + `</div>`
-          + `<div class="g ${x.chg >= 0 ? "rt-g" : "rt-r"}">${rtSg(x.chg)}%<small>LAST DAY</small></div>` + (t ? rtRead(t) : "") + `</div>`; };
+          + `<div class="g ${x.chg >= 0 ? "rt-g" : "rt-r"}">${rtSg(x.chg)}%<small>LAST DAY</small></div>` + (t ? rtRead(t) + `<div style="grid-column:1/-1">${trkTurn(t)}</div>` : "") + `</div>`; };
       return hd + `<div class="section-head" style="font-size:12px">NAMES<span class="sub">liquid first, by options open interest</span></div>` + b.names.map(nm).join("");
     }
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
