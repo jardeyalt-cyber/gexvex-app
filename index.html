@@ -846,6 +846,9 @@
     .sct-r .a .c { color: #4ade80; font-weight: 700; } .sct-r .a .p { color: #f87171; font-weight: 700; } .sct-r .a .o { font-weight: 800; }
     .sct-r .a button { margin-left: auto; background: #1e1b4b; color: #c4b5fd; border: 1px solid #6d28d9; border-radius: 6px; font: 700 12px inherit; padding: 4px 8px; }
     .sct-r .b { margin-top: 3px; } .sct-r .nt { margin-top: 3px; color: #94a3b8; font-size: 12.5px; }
+    .trk-mini { display: flex; flex-wrap: wrap; gap: 5px; padding: 5px 10px 0; }
+    .trk-mini span { border: 1px solid #a16207; border-radius: 6px; padding: 3px 7px; font-size: 13px; background: #0b1410; cursor: pointer; }
+    .trk-mini span.d { opacity: .55; } .trk-mini .c { color: #4ade80; } .trk-mini .p { color: #f87171; } .trk-mini i { font-style: normal; font-weight: 700; }
     .trk-box { margin: 6px 0 8px; } .trk-hd { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 12px 0; } .trk-hd b { color: #facc15; font-size: 15px; letter-spacing: .4px; } .trk-hd span { color: #94a3b8; font-size: 12px; }
     .trk-sub { font-size: 11.5px; color: #64748b; padding: 1px 12px 2px; } .trk-c { grid-template-columns: 1fr 86px; border-color: #a16207; box-shadow: inset 3px 0 #facc15; background: #0b1410; }
     .trk-c.dead { border-color: #1e293b; box-shadow: none; background: #070d12; } .trk-c.dead .t, .trk-c.dead .s { color: #94a3b8; } .trk-c .g small { display: block; font-size: 10.5px; color: #94a3b8; font-weight: 600; } .trk-c .g { font-size: 17px; font-weight: 900; }
@@ -1312,7 +1315,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.58";
+    const APP_VERSION = "v4.59";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5284,7 +5287,10 @@
     }
     const TRK_WORD = { HALF: "½ HIT", OPEN: "OPEN", TARGET: "TARGET HIT", STOPPED: "STOPPED", UNTRACKED: "UNTRACKED", CLOSED: "CLOSED 4:00", EXPIRED: "EXPIRED" };
     const trkWord = r => TRK_WORD[r.st] || r.st;
-    // 📌 MY TRADES: top of TERMINAL, only while there's something to show
+    // 📌 MY TRADES: top of TERMINAL, only while there's something to show. v4.59: folds (tap the header; remembered);
+    // folded = one line per trade (symbol, arrow, P/L), tap a chip to open the pane on that trade.
+    let trkFold = pref("gexvex_trk_fold", "1") === "1";
+    function trkFoldSet(v, id) { trkFold = v; savePref("gexvex_trk_fold", v ? "1" : "0"); if (id) TRK.open.add(id); renderView(); }
     function renderMyTrades() {
       const rows = trkRows();
       if (!rows.length) return "";
@@ -5299,7 +5305,10 @@
           + `<div class="s">${l2}</div></div><div class="g ${pl.up ? "rt-g" : "rt-r"}">${pl.v}<small>${pl.lab === "CONTRACT" ? "CONTRACT" : "PTS"}</small></div>`
           + (on ? `<div style="grid-column:1/-1">${trkLive(r)}</div>` : live ? trkChecks(r) : "") + `</div>`;
       };
-      return `<div class="trk-box"><div class="trk-hd"><b>📌 MY TRADES</b><span>${nOpen} open</span></div>`
+      const hd = `<div class="trk-hd" style="cursor:pointer" onclick="trkFoldSet(${!trkFold})"><b>📌 MY TRADES ${trkFold ? "▸" : "▾"}</b><span>${nOpen} open · ${trkFold ? "tap to open" : "tap to fold"}</span></div>`;
+      if (trkFold) return `<div class="trk-box">${hd}<div class="trk-mini">${rows.map(r => { const pl = trkPl(r), live = TRK_LIVE.includes(r.st);
+        return `<span class="${live ? "" : "d"}" onclick="trkFoldSet(false,'${r.id}')"><b class="${trkSg(r.side) > 0 ? "c" : "p"}">${r.sym} ${trkSg(r.side) > 0 ? "▲" : "▼"}</b> <i class="${pl.up ? "rt-g" : "rt-r"}">${pl.v}</i></span>`; }).join("")}</div></div>`;
+      return `<div class="trk-box">${hd}`
         + `<div class="trk-sub">tap one to open it · 0DTE trades close at 4:00 and clear at 4:15 · swings stay until done or expiry</div>`
         + rows.map(card).join("")
         + `<label class="trk-be" onclick="event.stopPropagation()"><input type="checkbox" ${be ? "checked" : ""} onchange="trkBe(this.checked)"> After ½ hits, move the stop to breakeven</label></div>`;
@@ -5527,7 +5536,7 @@
       // 📌 my trades
       const tr = trkRows().filter(r => TRK_LIVE.includes(r.st));
       if (tr.length) { const r = tr[0], pl = trkPl(r);
-        T.push({ ic: "📌", k: "MY TRADES", n: `${tr.length} open`, v: `${r.sym} <span class="${pl.up ? "c" : "p"}">${pl.v}</span>`, d: r.half_hm ? `½ hit${r.stop === r.in ? " · stop at breakeven" : ""}` : `in ${ripPx(r.in)} · 🎯 ${ripPx(r.tgt)}`, go: "document.getElementById('myTr')?.scrollIntoView({behavior:'smooth'})", cls: "hot" }); }
+        T.push({ ic: "📌", k: "MY TRADES", n: `${tr.length} open`, v: `${r.sym} <span class="${pl.up ? "c" : "p"}">${pl.v}</span>`, d: r.half_hm ? `½ hit${r.stop === r.in ? " · stop at breakeven" : ""}` : `in ${ripPx(r.in)} · 🎯 ${ripPx(r.tgt)}`, go: "trkFoldSet(false);document.getElementById('myTr')?.scrollIntoView({behavior:'smooth'})", cls: "hot" }); }
       // 🤖 claude
       const C = liveData?.claude, br = C?.date === todayEt ? (C.briefs || []).find(x => x.kind !== "same") : null, tp = br?.top || [];
       if (tp.length) T.push({ ic: "🤖", k: "CLAUDE", n: clHm(br.hm), v: `${tp[0].sym} ${tp[0].status === "GO" ? glSide(tp[0].side) : `<span class="y">WAIT</span>`}`, d: `${tp.length} pick${tp.length > 1 ? "s" : ""}${C.next ? ` · next ${clHm(C.next)}` : ""}`, go: glRip("claude") });
