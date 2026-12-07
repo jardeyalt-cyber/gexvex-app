@@ -1214,6 +1214,38 @@
     .dv-pos i { position: absolute; top: -2px; width: 3px; height: 10px; border-radius: 1px; background: #facc15; }
     .dv-row .rp-st { white-space: normal; line-height: 1.2; }
     .g-foot { font-size: 12px; color: #cbd5e1; padding: 4px 10px 10px; line-height: 1.5; }
+    /* v4.50: READABLE ALERT CARDS. One override for every play card (ripCard .pr + its pTicket, why-lines, 📌 tracking)
+       on every tab, plus the NEWS PLAY header / filters / levels / details. Nothing on a card goes under 12px; body text 13–14px. */
+    .pr { padding: 10px 11px; grid-template-columns: 56px minmax(0,1fr) auto; }
+    .pr .pl { font-size: 12px; } .pr .pl b { font-size: 20px; } .pr .pl small { font-size: 12px; }
+    .pr-1 { font-size: 18px; } .pr-1 .ivt, .pr-1 .zd-pt { font-size: 12px; }
+    .pr-2 { font-size: 13px; white-space: normal; line-height: 1.35; }
+    .pr-t small { font-size: 12px; } .pr-t b { font-size: 19px; } .pr-x { font-size: 12.5px; }
+    .pr .tk { padding-top: 10px; }
+    .tk-c { font-size: 13px; } .tk-c i, .tk-c i b { height: 8px; }
+    .tk-bar { height: 66px; } .tk-bar .rk, .tk-bar .rw { top: 27px; height: 6px; }
+    .tk-bar .m { font-size: 12px; } .tk-bar .m u { height: 13px; } .tk-bar .m b { font-size: 13.5px; margin-top: 10px; }
+    .tk-l { font-size: 13.5px; color: #cbd5e1; margin-top: 6px; }
+    .tk-n, .tk-w, .tk-s { font-size: 14px; line-height: 1.45; margin-top: 6px; } .tk-s { color: #e2e8f0; }
+    .tk-ct > div { font-size: 12px; } .tk-ct small, .tk-ct i { font-size: 12px; } .tk-ct b { font-size: 15px; } .tk-ct span { font-size: 16px; }
+    .tk-iv, .tk-iv b { font-size: 13px; }
+    .pr .zd-why, .rt-f .zd-why { font-size: 14px; } .pr .zd-why span { margin: 4px 0; }
+    .pr .rc-det { font-size: 13.5px; }
+    .trk-btn { font-size: 16px; padding: 14px 6px; } .trk-n { font-size: 13.5px; } .trk-e { font-size: 13.5px; }
+    .trk-s, .trk-l, .trk-dn, .trk-be { font-size: 14px; } .trk-ev, .trk-sub, .trk-m, .trk-hd span { font-size: 13px; }
+    .trk-pl small, .trk-c .g small, .trk-sc small { font-size: 12px; } .trk-chip { font-size: 12px; } .trk-chip.sm { font-size: 12px; }
+    .ivt { font-size: 12px; padding: 2px 8px; }
+    .rc-lane { font-size: 14px; }
+    .rp-more > .h { font-size: 15px; } .rp-more .g-foot, .rp-more .rp-dfoot { font-size: 13.5px !important; }
+    .rp-dfoot, .rp-old, .nw-warn { font-size: 12.5px; line-height: 1.45; }
+    .g-fil button { font-size: 12.5px; padding: 7px 10px; }
+    .nw-st { font-size: 12.5px; line-height: 1.45; }
+    .pr .pb { font-size: 13px; padding: 4px 10px; } .section-head { font-size: 13px; }
+    .nw-src { font-size: 12px; padding: 1px 6px; } .nw-tag, .dk-nw, .dk-cf, .rs-dir { font-size: 12px; }
+    .nw-lv { font-size: 13px; gap: 6px; } .nw-l { padding: 3px 7px; } .nw-lh { font-size: 13px; }
+    .nw-det { font-size: 13.5px; line-height: 1.5; } .nw-h a { font-size: 14px; } .nw-h span { font-size: 12px; } .nw-k { margin-top: 5px; }
+    .nw-dk { font-size: 13.5px; padding: 7px 9px; }
+    .dk-cfl { font-size: 12.5px; } .dk-nwd { font-size: 13px; }
   </style>
 </head>
 <body>
@@ -1256,7 +1288,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.49";
+    const APP_VERSION = "v4.50";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
