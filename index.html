@@ -809,6 +809,13 @@
     .tk-c { display: flex; align-items: center; gap: 8px; font: 800 10.5px system-ui, sans-serif; } .tk-c i { flex: 1; height: 6px; background: #1e293b; border-radius: 3px; }
     .tk-c i b { display: block; height: 6px; border-radius: 3px; background: currentColor; }
     .tk-c.MAX { color: #facc15; } .tk-c.HIGH { color: #4ade80; } .tk-c.GOOD { color: #60a5fa; } .tk-c.FAIR { color: #cbd5e1; } .tk-c.LOW { color: #f87171; }
+    /* v4.49: RIPSTER at a glance + MARTIS command tiles */
+    .ov-g { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 10px 6px; }
+    .ov-t { border: 1px solid #0e3b47; background: #03141a; border-radius: 9px; padding: 7px 8px; min-height: 58px; cursor: pointer; min-width: 0; }
+    .ov-t .k { font: 800 10.5px system-ui, sans-serif; color: #94a3b8; letter-spacing: .3px; display: flex; justify-content: space-between; gap: 4px; } .ov-t .k b { color: #facc15; white-space: nowrap; }
+    .ov-t .v { font: 800 14px system-ui, sans-serif; color: #fff; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ov-t .d { font-size: 11px; color: #cbd5e1; margin-top: 2px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .ov-t .c { color: #4ade80; } .ov-t .p { color: #f87171; } .ov-t .y { color: #facc15; } .ov-t.hot { border-color: #a16207; box-shadow: inset 3px 0 #facc15; } .ov-t.dim { opacity: .5; }
     /* v4.48: compact TRINITY */
     .trx { margin: 6px 10px; border: 1px solid #1e3a5f; border-radius: 10px; background: #050f1c; padding: 8px 10px; cursor: pointer; } .trx.up { box-shadow: inset 3px 0 #22c55e; } .trx.dn { box-shadow: inset 3px 0 #ef4444; }
     .trx .a { display: flex; align-items: center; gap: 7px; font: 900 13px system-ui, sans-serif; color: #fff; } .trx .a .tm { margin-left: auto; color: #94a3b8; font-size: 11px; font-weight: 700; }
@@ -1249,7 +1256,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.48";
+    const APP_VERSION = "v4.49";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5333,6 +5340,108 @@
         w2: `stop ${ripPx(c.stop)} · R:R ${c.rr ?? "—"}${c.half ? " · half size" : ""}`, st: "GO", cls: "go" }));
       return out.sort((a, c) => a.p - c.p);
     }
+    // ---------- v4.49: RIPSTER AT A GLANCE (TERMINAL command center): one tile per RIPSTER section, its best thing now ----------
+    const glTile = ({ ic, k, n, v, d, go, cls = "" }) => `<div class="ov-t ${cls}" onclick="${go}"><div class="k"><span>${ic} ${k}</span><b>${n || ""}</b></div><div class="v">${v}</div><div class="d">${d || ""}</div></div>`;
+    const glSide = (side, word) => `<span class="${side === "LONG" ? "c" : "p"}">${word || (side === "LONG" ? "LONG ▲" : "SHORT ▼")}</span>`;
+    const glRip = sub => `setTab('ripster');setRip('sub','${sub}')`;
+    function ripGlance() {
+      const R = liveData?.ripster || {}, todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }), T = [];
+      const none = (ic, k, sub, why) => T.push({ ic, k, v: "—", d: why, go: glRip(sub), cls: "dim" });
+      // 📌 my trades
+      const tr = trkRows().filter(r => TRK_LIVE.includes(r.st));
+      if (tr.length) { const r = tr[0], pl = trkPl(r);
+        T.push({ ic: "📌", k: "MY TRADES", n: `${tr.length} open`, v: `${r.sym} <span class="${pl.up ? "c" : "p"}">${pl.v}</span>`, d: r.half_hm ? `½ hit${r.stop === r.in ? " · stop at breakeven" : ""}` : `in ${ripPx(r.in)} · 🎯 ${ripPx(r.tgt)}`, go: "document.getElementById('myTr')?.scrollIntoView({behavior:'smooth'})", cls: "hot" }); }
+      // 🤖 claude
+      const C = liveData?.claude, br = C?.date === todayEt ? (C.briefs || []).find(x => x.kind !== "same") : null, tp = br?.top || [];
+      if (tp.length) T.push({ ic: "🤖", k: "CLAUDE", n: clHm(br.hm), v: `${tp[0].sym} ${tp[0].status === "GO" ? glSide(tp[0].side) : `<span class="y">WAIT</span>`}`, d: `${tp.length} pick${tp.length > 1 ? "s" : ""}${C.next ? ` · next ${clHm(C.next)}` : ""}`, go: glRip("claude") });
+      else none("🤖", "CLAUDE", "claude", br ? "nothing passes every gate" : "first brief 9:40");
+      // 🌅 premarket (its own file: fetched while the window is open)
+      const dt = pmToday() ? pmData.day : null;
+      if (dt?.type) T.push({ ic: "🌅", k: "PRE", n: "plan", v: esc((DT_TXT[dt.type] || [dt.type])[0]), d: esc(dt.why || ""), go: glRip("pre") });
+      else none("🌅", "PRE", "pre", "7:30–9:30 ET");
+      // 📰 news
+      fetchNews();
+      const nw = (newsData?.date === todayEt ? newsData.rows || [] : []).filter(r => r.plan?.bias === "bull" || r.plan?.bias === "bear");
+      if (nw.length) { const r = nw[0], sd = r.plan.bias === "bull" ? "LONG" : "SHORT";
+        T.push({ ic: "📰", k: "NEWS", n: `${nw.length} play${nw.length > 1 ? "s" : ""}`, v: `${r.sym} ${glSide(sd)}`, d: esc((r.tags || []).map(t => (NW_TAG[t] || [t])[0]).join(" + ")), go: glRip("news") }); }
+      else none("📰", "NEWS", "news", "no catalyst plays");
+      // 📅 earnings
+      const E = (liveData?.earnings?.plays || []).filter(p => p.liq?.grade !== "R" && p.phase !== "DONE").sort((a, b) => (a.status === "GO" ? 0 : 1) - (b.status === "GO" ? 0 : 1));
+      if (E.length) { const p = E[0];
+        T.push({ ic: "📅", k: "EARN", n: `${E.length} play${E.length > 1 ? "s" : ""}`, v: `${p.sym} <span class="${p.phase === "DANGER" ? "p" : "y"}">${p.phase === "RUNUP" ? "RUN-UP" : p.phase === "POST" ? "POST" : p.phase}</span>`, d: p.d ? `reports ${new Date(p.d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" })}` : "", go: glRip("earn") }); }
+      else none("📅", "EARN", "earn", "no liquid reporters");
+      // 🖥️ desk
+      const dk = (R.desk?.rows || []).filter(r => !isSpx(r.sym) && r.state === "GO");
+      if (dk.length) T.push({ ic: "🖥️", k: "DESK", n: `${dk.length} GO`, v: `${dk[0].sym} ${glSide(dk[0].side)}`, d: esc(`${dk[0].name} · ${dk[0].grade}`), go: glRip("desk") });
+      else none("🖥️", "DESK", "desk", R.desk?.day?.type ? `${R.desk.day.type.toLowerCase()} · no setup GO` : "no setup GO");
+      // ☁️ score
+      const sc = (R.score?.rows || []).filter(r => !isSpx(r.sym) && (r.grade === "A+" || r.grade === "A"));
+      if (sc.length) T.push({ ic: "☁️", k: "SCORE", n: `${sc.filter(r => r.grade === "A+").length} A+`, v: sc.slice(0, 2).map(r => `${r.sym} ${r.grade}`).join(" · "), d: sc.slice(0, 2).map(r => `${r.pts}/9`).join(" and ") + " checks", go: glRip("score") });
+      else none("☁️", "SCORE", "score", "nothing graded A or A+");
+      // 📅 1·2·3 day
+      const bd = R.days?.boards || {}, dl = [["day3", "day 3"], ["day2", "day 2"], ["day1", "day 1"]].flatMap(([k, l]) => (bd[k] || []).filter(r => ["DIP BUY", "CONTINUE", "BREAKOUT", "BREAKDOWN"].includes(r.state)).map(r => ({ ...r, l })));
+      if (dl.length) T.push({ ic: "📅", k: "1·2·3 DAY", n: `${dl.length} live`, v: `${dl[0].sym} ${dl[0].l} <span class="${dl[0].dir === "up" ? "c" : "p"}">${dl[0].dir === "up" ? "▲" : "▼"}</span>`, d: esc(dl[0].why || ""), go: glRip("days") });
+      else none("📅", "1·2·3 DAY", "days", "no day play live");
+      // ↕️ gaps
+      const gp = (R.gaps?.rows || []).filter(r => !isSpx(r.sym)), gin = gp.filter(r => ["TRIGGERED", "T1 HIT"].includes(r.status)), garm = gp.filter(r => r.status === "ARMED");
+      if (gin.length || garm.length) { const r = gin[0] || garm[0];
+        T.push({ ic: "↕️", k: "GAPS", n: [gin.length ? `${gin.length} in` : "", garm.length ? `${garm.length} armed` : ""].filter(Boolean).join(" · "), v: `${r.sym} ${r.play === "FADE" ? "gap fade" : r.play === "FILL" ? "gap fill" : "gap & go"} <span class="${r.side === "LONG" ? "c" : "p"}">${r.side === "LONG" ? "▲" : "▼"}</span>`,
+          d: r.entry != null ? `in ${r.trig_hm} · ${ripR(r.r_now)}` : "armed: waiting for the trigger", go: glRip("gaps") }); }
+      else none("↕️", "GAPS", "gaps", "no gap plays today");
+      // 🔄 rotation
+      const D = liveData?.rotation, bk = (D?.baskets || []).slice().sort((a, b) => b.rs - a.rs), tn = (D?.turns || []).filter(t => t.state === "SETUP");
+      if (bk.length) T.push({ ic: "🔄", k: "ROTATION", n: tn.length ? `${tn.length} setup${tn.length > 1 ? "s" : ""}` : "", v: `${esc(bk[0].name.split(" ")[0])} <span class="${RT_TXT[bk[0].stage] || "c"}">${bk[0].stage}</span>`,
+        d: tn.length ? `turns: ${tn.slice(0, 2).map(t => `${t.sym} ${t.side}`).join(" · ")}` : "no turn setups", go: glRip("rot") });
+      else none("🔄", "ROTATION", "rot", "board loads after the close");
+      return `<div class="ov-g">${T.map(glTile).join("")}</div>`;
+    }
+
+    // ---------- v4.49: MARTIS COMMAND CONSOLE (top of the MARTIS tab): both sub-tabs, both timeframes, at a glance ----------
+    const MC_LIVE_DV = ["BREAKOUT", "BREAKDOWN", "BREAKING OUT", "BREAKING DOWN", "REVERT ↓", "REVERT ↑"];
+    const MC_LIVE_MT = ["BREAK ↓", "BREAK ↑", "BACKTEST", "REVERT ↓", "REVERT ↑"];
+    const mcOpen = new Set();
+    let mcFold = pref("gexvex_mc_fold", "0") === "1";
+    function mtSide(m) { return dvArrow(m?.state) || ({ bull: 1, bear: -1 })[m?.bias] || (m?.dir === "up" ? 1 : m?.dir === "down" ? -1 : 0); }
+    function renderMartisCmd(D) {
+      const rows = (D?.rows || []).filter(r => !isSpx(r.sym));
+      const fold = `onclick="mcFold=!mcFold;savePref('gexvex_mc_fold',mcFold?'1':'0');renderView()"`;
+      const head = `<div class="section-head" style="cursor:pointer" ${fold}>🧭 MARTIS COMMAND<span class="sub">boxes + patterns · 4H + daily ${mcFold ? "▸" : "▾"}</span></div>`;
+      if (!rows.length || mcFold) return head;
+      const cnt = (tf, key, list) => rows.filter(r => list.includes((key ? r[tf]?.[key] : r[tf])?.state)).length;
+      const tf2 = tf => tf === "4h" ? "4H" : "DAILY";
+      const go = (sub, tf, sym) => `setDv('sub','${sub}');setDv('tf','${tf}')${sym ? `;setDv('sel','${sym}')` : ""}`;
+      const T = [];
+      for (const tf of ["4h", "1d"]) {  // 📦 boxes per timeframe: what broke, what's reverting, what's lining up
+        const brk = rows.filter(r => ["BREAKOUT", "BREAKDOWN", "BREAKING OUT", "BREAKING DOWN"].includes(r[tf]?.state)), rev = cnt(tf, null, ["REVERT ↓", "REVERT ↑"]), w = cnt(tf, null, ["BREAKOUT WATCH ↑", "BREAKDOWN WATCH ↓"]);
+        const r = brk[0], sd = r ? dvArrow(r[tf].state) : 0;
+        T.push({ ic: "📦", k: `DARVAS ${tf2(tf)}`, n: `${brk.length} broke`, v: r ? `${r.sym} <span class="${sd > 0 ? "c" : "p"}">${r[tf].state}</span>` : "no breaks", d: `${rev} reverting · ${w} watching`, go: go("boxes", tf, r?.sym), cls: r ? "" : "dim" });
+      }
+      for (const tf of ["4h", "1d"]) {  // 📐 patterns per timeframe
+        const brk = rows.filter(r => ["BREAK ↓", "BREAK ↑", "BACKTEST"].includes(r[tf]?.mt?.state)), nk = cnt(tf, "mt", ["NECKLINE WATCH ↓", "NECKLINE WATCH ↑"]), fm = cnt(tf, "mt", ["FORMING"]);
+        const r = brk[0], m = r?.[tf].mt, sd = mtSide(m);
+        T.push({ ic: "📐", k: `PATTERNS ${tf2(tf)}`, n: `${brk.length} live`, v: r ? `${r.sym} <span class="${sd > 0 ? "c" : sd < 0 ? "p" : "y"}">${m.state}</span>` : "nothing broke", d: r ? `${esc(m.pattern)}${m.target ? ` → ${m.target}` : ""}` : `${fm} forming · ${nk} at a neckline`, go: go("martis", tf, r?.sym), cls: r ? "" : "dim" });
+      }
+      const al = D.alerts || [];  // today's MARTIS alerts (they feed SCORES)
+      T.push({ ic: "🔔", k: "ALERTS TODAY", n: `${al.length}`, v: al[0] ? `${al[0].sym} ${esc(al[0].state || al[0].what)}` : "none yet", d: al[0] ? `${al[0].hm} · ${esc(al[0].what)} ${al[0].tf}` : "edges, breaks and steps", go: "setTab('scores')", cls: al.length ? "" : "dim" });
+      const s = D.score || {}, mt = s.martis || {}, pc = v => v == null ? "—" : `${v}%`;
+      const edge = s.top?.wall ? `top wall reverted ${pc(s.top.wall.revert)}` : "", brk = mt.break?.all ? `pattern breaks hit target ${pc(mt.break.all.target)}` : "";
+      T.push({ ic: "📊", k: "SCORECARD", n: s.since ? `since ${s.since.slice(5)}` : "", v: edge || brk ? (edge || brk).split(" ").slice(-1)[0] : "grading", d: edge || brk ? (edge || brk).replace(/ \S+$/, "") : "every edge and break is graded after the close", go: "setTab('scores')", cls: edge || brk ? "" : "dim" });
+      // 🎯 TOP: every live box / pattern read, one card per ticker + side, scored like the command center
+      const by = {};
+      rows.forEach(r => ["4h", "1d"].forEach(tf => {
+        const a = r[tf], m = a?.mt;
+        if (a && MC_LIVE_DV.includes(a.state) && dvArrow(a.state)) { const sd = dvArrow(a.state) > 0 ? "LONG" : "SHORT"; (by[r.sym + sd] = by[r.sym + sd] || { sym: r.sym, side: sd, xs: [] }).xs.push({ ic: "📦", w: `Darvas ${tf2(tf)} ${a.state}`, w2: a.bot ? `box ${a.bot}–${a.top}` : "", tf, sub: "boxes", st: a.state }); }
+        if (m && MC_LIVE_MT.includes(m.state) && mtSide(m)) { const sd = mtSide(m) > 0 ? "LONG" : "SHORT"; (by[r.sym + sd] = by[r.sym + sd] || { sym: r.sym, side: sd, xs: [] }).xs.push({ ic: "📐", w: `${m.pattern} ${tf2(tf)} ${m.state}`, w2: `${m.why || ""}${m.target ? ` · target ${m.target}` : ""}`, tf, sub: "martis", st: m.state }); }
+      }));
+      const G = Object.values(by).map(g => ({ ...g, q: ripQ(g.sym, g.side, { own: [`${g.xs.length} Martis read${g.xs.length > 1 ? "s" : ""}`, true], days: g.xs.some(x => x.tf === "1d") ? 5 : 2 }) }))
+        .filter(g => g.q.L?.tier !== 1).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.xs.length - a.xs.length));
+      const card = g => { const x = g.xs[0], k = "mc" + g.sym + g.side;
+        const det = g.xs.map(y => `<div>${y.ic} <b>${g.sym}</b> ${esc(y.w)}${y.w2 ? ` · ${esc(y.w2)}` : ""}</div>`).join("") + `<div class="cc-more" style="margin:6px 0 0" onclick="event.stopPropagation();${go(x.sub, x.tf, g.sym)}">Open on ${x.sub === "boxes" ? "DARVAS" : "PATTERNS"} →</div>`;
+        return ripCard({ q: g.q, sym: g.sym, side: g.side, st: "GO", name: `${x.ic} ${esc(x.w)}${g.xs.length > 1 ? ` +${g.xs.length - 1}` : ""}`, sub: x.w2 || "", on: mcOpen.has(k), det, click: `mcOpen.has('${k}')?mcOpen.delete('${k}'):mcOpen.add('${k}');renderView()` }); };
+      const top = `<div class="tm-h">🎯 TOP 5 · best confluence first${G.length > 5 ? ` · ${G.length} live` : ""}</div>` + (G.slice(0, 5).map(card).join("") || `<div class="empty-msg" style="padding:10px">Nothing broke or reverting right now: see what's forming below.</div>`);
+      const old = D.date && D.date !== new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }) ? `<div class="rp-old">Last session (${D.date.slice(5)}).</div>` : "";
+      return head + old + `<div class="ov-g">${T.map(glTile).join("")}</div>` + top;
+    }
     const ccOpen = new Set();
     function renderRipCommand() {
       const R = liveData?.ripster, v = liveData?.trend?.vix || R?.gaps?.vix_dir && { dir: R.gaps.vix_dir } || {};
@@ -5359,7 +5468,7 @@
         ...["FADE", "FILL", "GO"].map(k => g[k]?.n ? `Gap ${k} ${g[k].t1}% vs ${g[k].base}% (n ${g[k].n})` : ""),
         ...["day1", "day2", "day3"].map(k => d[k]?.n ? `${k.replace("day", "Day ")} ${d[k].hit}% vs ${d[k].base?.hit ?? "—"}% (n ${d[k].n})` : "")].filter(Boolean);
       const sc = `<div class="cc-sc">${parts.length ? "Scorecard: " + parts.join(" · ") : "Scorecard: every play here is graded after the close and ranked on SCORES."}</div>`;
-      return dayBanner(true) + top + rows + more;
+      return dayBanner(true) + ripGlance() + top + rows + more;
     }
     // ---------- RIPSTER › ☁️ SCORE (v3.75): one A+ / A / B / C grade per ticker (bot: ripster_score.py) ----------
     const SC_CK = [["c512", "5/12"], ["c3450", "34/50"], ["c1h", "1h"], ["cday", "D"], ["vix", "VIX"], ["room", "ATR"], ["node", "node"], ["flow", "flow"], ["gamma", "−γ"]];
@@ -6001,7 +6110,8 @@
           : `<div class="empty-msg">No clean patterns on ${tfLab} right now.</div>`)
         + ripMore("dvmi", "ⓘ How patterns work", `Patterns from the latest swings (a 1.5 ATR zigzag), lines through 5+ touch points with every close inside: rising / falling wedge, symmetrical / ascending / descending triangle, broadening (megaphone), head & shoulders (and inverse), double top / bottom. Wedges target where they started; triangles and broadenings the opening height; H&S and doubles the depth past the neckline. REVERT = a +γ wall on the edge or a node building back inside; BREAKOUT/BREAKDOWN WATCH = a node building past the edge (or −γ on it); NECKLINE WATCH = price on the neckline with the node read; BACKTEST = broke, came back to the line and held (break · backtest · resumption). Breaks read their run to the target like a Darvas step: BACKED / CAPPED / AIR POCKET. Every edge visit and break is graded after the close.`);
     }
-    function renderDarvas() {
+    function renderDarvas() { return renderMartisCmd(liveData?.darvas) + renderDarvasBody(); }
+    function renderDarvasBody() {
       fetchDarvas();
       if (dvSub === "martis") return renderMartis(liveData?.darvas);
       const D = liveData?.darvas, tfLab = dvTf === "4h" ? "4H" : "DAILY";
