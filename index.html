@@ -4911,17 +4911,34 @@
       const atr = ripAtr(sym) || o.atr, days = o.days || 1, A0 = atr || (entry ? entry * 0.015 : 0), A = A0 * Math.sqrt(days);
       const base = { atr: A0, est: !atr, A, days, min: minMove(A) };
       if (!sg || !entry || !A) return o.tgt != null ? { ...base, px: +o.tgt, kind: "PLAN", x: null } : null;
-      let nodes = [];
+      let nodes = [], all = [], king = null;
+      const vel = new Map();  // v4.53: strike -> how fast it is building (GHOST's job: abnormal velocity, not size)
+      const velTfs = ["15m", "1h"].filter(t => b?.lag?.[t]);
       if (b?.k?.length) {
         const tf = ["TODAY", "1h", "15m"].find(t => b.lag?.[t]) || "TODAY";
-        nodes = z40Rows(b, tf, "GEX").filter(r => (r.k - entry) * sg > 0 && r.sz >= 0.25).sort((p, c) => c.sz - p.sz);
+        all = z40Rows(b, tf, "GEX");
+        nodes = all.filter(r => (r.k - entry) * sg > 0 && r.sz >= 0.25).sort((p, c) => c.sz - p.sz);
+        king = all.reduce((m, r) => !m || r.sz > m.sz ? r : m, null);
+        // fast = a confirmed ramp today, or top 5 by GEX growth on the 15m / 1h chart and still growing
+        velTfs.forEach(t => z40Rows(b, t, "GEX").filter(r => r.g > 0 && r.sz >= 0.05).sort((p, c) => c.g - p.g).slice(0, 5)
+          .forEach(r => vel.set(r.k, Math.max(vel.get(r.k) || 0, r.g))));
+        all.forEach(r => { if (r.ramp) vel.set(r.k, Math.max(vel.get(r.k) || 0, 1e6)); });
       }
       const xs = k => +(Math.abs(k - entry) / A).toFixed(1), atrPx = +(entry + sg * A).toFixed(2), far = k => Math.abs(k - entry) >= base.min;
-      const n = nodes.find(r => xs(r.k) <= 1.5 && far(r.k));
+      const pin = king && !far(king.k) ? `King ${ripPx(king.k)} is pinning ($${Math.abs(king.k - entry).toFixed(2)} away): not a target` : "";
+      const velOn = velTfs.length > 0 || vel.size > 0;
+      const fast = all.filter(r => (r.k - entry) * sg > 0 && vel.has(r.k) && far(r.k) && xs(r.k) <= 1.5).sort((p, c) => vel.get(c.k) - vel.get(p.k));
+      if (velOn && !fast.length) {
+        const big = nodes.find(r => far(r.k) && xs(r.k) <= 1.5);
+        return { ...base, px: big ? big.k : atrPx, kind: "STATIC", x: big ? xs(big.k) : 1,
+          note: [big ? `Node ${ripPx(big.k)} is big but not building fast: no velocity, no target` : `No node building fast $${base.min.toFixed(2)}+ away`, pin].filter(Boolean).join(" · ") };
+      }
+      const n = velOn ? fast[0] : nodes.find(r => xs(r.k) <= 1.5 && far(r.k));
       const path = n ? nodes.filter(r => Math.abs(r.k - entry) < Math.abs(n.k - entry)).map(r => r.k).sort((p, c) => (p - c) * sg) : [];
       const pathTxt = path.length ? `Path: ${path.map(ripPx).join(" → ")} → 🎯 ${ripPx(n.k)}` : "";
+      const vTxt = n && vel.has(n.k) ? (vel.get(n.k) >= 1e6 ? "🚀 ramping today" : `⚡ building +${Math.round(vel.get(n.k))}%`) : "";
       if (n) { const x = xs(n.k); return { ...base, px: n.k, kind: "NODE", x, path, half: x > 1 ? atrPx : null,
-        note: [x > 1 ? `Stretch: take half at ${ripPx(atrPx)} (1× ATR), runner to the node` : "", pathTxt].filter(Boolean).join(" · ") }; }
+        note: [vTxt, x > 1 ? `Stretch: take half at ${ripPx(atrPx)} (1× ATR), runner to the node` : "", pathTxt, pin].filter(Boolean).join(" · ") }; }
       const near = nodes.filter(r => !far(r.k)).sort((p, c) => Math.abs(p.k - entry) - Math.abs(c.k - entry))[0];
       if (near && !nodes.some(r => far(r.k))) return { ...base, px: near.k, kind: "NEAR", x: xs(near.k),
         note: `Node ${ripPx(near.k)} is only $${Math.abs(near.k - entry).toFixed(2)} away (${xs(near.k)}× ATR): under the $${base.min.toFixed(2)} minimum, a scalp, not a play` };
@@ -4943,11 +4960,11 @@
       }
       const E = o.entry ?? b?.spot ?? liveData?.zero_dte?.tickers?.[sym]?.spot ?? cf?.spot ?? null;
       const T = ripTgt(sym, sg, b, o, E), S = o.stop ?? null;
-      if (T && T.kind !== "ATR" && T.kind !== "NEAR" && S != null && E != null) {
+      if (T && !["ATR", "NEAR", "STATIC"].includes(T.kind) && S != null && E != null) {
         const rr = +(Math.abs(T.px - E) / Math.max(Math.abs(E - S), Math.abs(E) * 0.003, RISK_MIN_ATR * (T.atr || 0))).toFixed(1);
         gOk = rr >= 2; gT = `${T.kind === "NODE" ? "Node" : "Target"} ${ripPx(T.px)} pays ${rr} to 1${gOk ? "" : " (under 2)"}`;
-      } else if (T && (T.kind === "ATR" || T.kind === "NEAR")) { gOk = false; gT = T.kind === "NEAR" ? `Node ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: too small` : T.note || "No gamma node in reach"; }
-      if (T && E != null && T.kind !== "NEAR" && Math.abs(T.px - E) < (T.min || MIN_MOVE_USD)) {  // the play's own target is a scalp too
+      } else if (T && ["ATR", "NEAR", "STATIC"].includes(T.kind)) { gOk = false; gT = T.kind === "NEAR" ? `Node ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: too small` : T.kind === "STATIC" ? (T.note || "").split(" · ")[0] : T.note || "No gamma node in reach"; }
+      if (T && E != null && !["NEAR", "STATIC"].includes(T.kind) && Math.abs(T.px - E) < (T.min || MIN_MOVE_USD)) {  // the play's own target is a scalp too
         gOk = false; gT = `Target ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: under the $${(T.min || MIN_MOVE_USD).toFixed(2)} minimum`;
       }
       why.push([gT, gOk, 2]);
