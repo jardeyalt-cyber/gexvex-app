@@ -578,6 +578,40 @@
     #gearBtn { background: none; border: 1px solid var(--border); color: var(--muted); font-size: 16px; line-height: 1; width: 30px; height: 28px; border-radius: 5px; cursor: pointer; }
     #gearBtn:active { color: var(--yellow); border-color: var(--yellow); }
     #rpBtn { background: none; border: 1px solid #6b21a8; color: #c084fc; font-size: 13px; line-height: 1; width: 30px; height: 28px; border-radius: 5px; cursor: pointer; margin-right: 5px; }
+    /* 🔄 ROTATION (v4.44) */
+    .rt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 8px; }
+    .rt-c { border: 1px solid #1e293b; border-radius: 8px; padding: 7px 8px; background: #0b1220; position: relative; cursor: pointer; min-width: 0; }
+    .rt-c.LEADING { border-color: #166534; background: #06170d; } .rt-c.LAGGING { border-color: #7f1d1d; background: #1a0808; }
+    .rt-c.IMPROVING { border-color: #1e40af; background: #08122a; } .rt-c.WEAKENING { border-color: #92400e; background: #1a1306; }
+    .rt-c h4 { font-size: 11px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
+    .rt-c .pct { font-size: 19px; font-weight: 900; margin-top: 2px; }
+    .rt-c .s { font-size: 9.5px; color: #94a3b8; margin-top: 1px; } .rt-c .lq { font-size: 9px; color: #64748b; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rt-c svg { position: absolute; right: 8px; top: 30px; }
+    .rt-tag { font-size: 8.5px; font-weight: 800; padding: 1px 4px; border-radius: 3px; white-space: nowrap; }
+    .rt-HEATING { background: #14532d; color: #86efac; } .rt-TURNING { background: #1e3a8a; color: #bfdbfe; } .rt-FADING { background: #713f12; color: #fde68a; }
+    .rt-COOLING { background: #450a0a; color: #fca5a5; } .rt-STEADY { background: #1e293b; color: #94a3b8; }
+    .rt-g { color: #4ade80; } .rt-r { color: #f87171; } .rt-y { color: #facc15; } .rt-b { color: #93c5fd; } .rt-m { color: #64748b; }
+    .rt-br { margin: 3px 10px; padding: 6px 8px; border: 1px solid #1e293b; border-radius: 7px; background: #0b1220; cursor: pointer; }
+    .rt-br .t { display: flex; justify-content: space-between; gap: 6px; font-size: 10.5px; } .rt-br .t b { color: #fff; }
+    .rt-bar { position: relative; height: 14px; margin-top: 5px; background: #0f172a; border-radius: 3px; }
+    .rt-bar .mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: #475569; }
+    .rt-bar .f { position: absolute; top: 3px; height: 8px; border-radius: 2px; } .rt-bar .was { position: absolute; top: 0; width: 2px; height: 14px; background: #94a3b8; }
+    .rt-bar .arr { position: absolute; top: 0; font-size: 10px; line-height: 14px; font-weight: 900; transform: translateX(-50%); }
+    .rt-ax { display: flex; justify-content: space-between; margin: 2px 18px 0; font-size: 8.5px; color: #475569; }
+    .rt-q { margin: 6px 10px; position: relative; border: 1px solid #1e293b; border-radius: 9px; overflow: hidden; }
+    .rt-hd { margin: 6px 10px; padding: 8px 10px; border: 1px solid #1e293b; background: #0b1220; border-radius: 9px; font-size: 10.5px; }
+    .rt-hd .row { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; } .rt-hd .big { font-size: 18px; font-weight: 900; }
+    .rt-n { margin: 4px 10px; border: 1px solid #1e293b; border-radius: 8px; background: #0b1220; padding: 7px 9px; font-size: 10px; }
+    .rt-n .r1 { display: flex; justify-content: space-between; align-items: baseline; } .rt-n .r1 b { font-size: 12.5px; color: #fff; }
+    .rt-n.thin { opacity: .45; } .rt-lv { display: inline-block; font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 3px; margin-left: 4px; }
+    .rt-L1 { background: #14532d; color: #86efac; } .rt-L2 { background: #1e3a8a; color: #bfdbfe; } .rt-L0 { background: #3f3f46; color: #d4d4d8; }
+    .rt-p { margin: 5px 10px; border: 1px solid #1e293b; border-radius: 9px; background: #0b1220; padding: 8px 10px; font-size: 10px; }
+    .rt-p.bounce { border-left: 3px solid #4ade80; } .rt-p.fade { border-left: 3px solid #f87171; } .rt-p.dim { opacity: .55; }
+    .rt-p .r1 { display: flex; justify-content: space-between; } .rt-p .r1 b { font-size: 13px; color: #fff; }
+    .rt-p .why { margin-top: 4px; color: #94a3b8; line-height: 1.5; } .rt-pl { margin-top: 5px; color: #e2e8f0; font-size: 10px; line-height: 1.5; text-align: left; }
+    .rt-spy { padding: 4px 10px; font-size: 9.5px; color: #94a3b8; }
+    .rt-ck { margin-top: 5px; display: flex; flex-wrap: wrap; gap: 3px 8px; font-size: 9px; } .rt-ck .y { color: #4ade80; } .rt-ck .n { color: #64748b; }
+    .rt-chip { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 3px; background: #14532d; color: #86efac; } .rt-chip.fade { background: #450a0a; color: #fca5a5; }
     /* 🌅 PREMARKET */
     .pm-bar { margin: 6px 10px; padding: 6px 10px; border-radius: 8px; background: #2a1a05; border: 1px solid #f59e0b; color: #fde68a; font-size: 11px; font-weight: 700; display: flex; gap: 8px; align-items: center; cursor: pointer; }
     .pm-bar .tag { background: #f59e0b; color: #000; padding: 2px 6px; border-radius: 4px; font-weight: 900; white-space: nowrap; }
@@ -1179,7 +1213,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.43";
+    const APP_VERSION = "v4.44";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4709,8 +4743,8 @@
     // Bot: ripster.py (gap vs yesterday's close in ATR, the 0DTE king picks FADE / FILL / GO, opening-range + 10m 5/12
     // trigger, stop past the day's extreme, followed to T1/T2, graded after the close). SPY's king comes from the SPX
     // map scaled to SPY prices; SPX itself never shows here.
-    const RIP_SUBS = [["pre", "🌅 PRE"], ["claude", "🤖 CLAUDE"], ["earn", "📅 EARN"], ["desk", "🖥️ DESK"], ["news", "📰 NEWS"], ["score", "☁️ SCORE"], ["days", "📅 1·2·3 DAY"], ["gaps", "↕️ GAPS"], ["smart", "🐋 SMART $"], ["sectors", "🔥 SECTORS"]];
-    const RIP_LIVE = ["pre", "claude", "earn", "desk", "news", "score", "gaps", "days"];
+    const RIP_SUBS = [["pre", "🌅 PRE"], ["claude", "🤖 CLAUDE"], ["earn", "📅 EARN"], ["desk", "🖥️ DESK"], ["news", "📰 NEWS"], ["score", "☁️ SCORE"], ["days", "📅 1·2·3 DAY"], ["gaps", "↕️ GAPS"], ["rot", "🔄 ROTATION"], ["smart", "🐋 SMART $"]];
+    const RIP_LIVE = ["pre", "claude", "earn", "desk", "news", "score", "gaps", "days", "rot"];
     let ripSub = pref("gexvex_rip_sub", "desk");
     if (!RIP_LIVE.includes(ripSub)) ripSub = "desk";
     let dkKind = pref("gexvex_dk_kind", "ALL"), dkSide = pref("gexvex_dk_side", "ALL"), dkView = pref("gexvex_dk_view", "board");
@@ -4727,6 +4761,9 @@
       if (k === "dkView") { dkView = v; savePref("gexvex_dk_view", v); }
       if (k === "dkOpen") { dkOpen.has(v) ? dkOpen.delete(v) : dkOpen.add(v); }
       if (k === "dsel") { ripDSel = ripDSel === v ? "" : v; savePref("gexvex_rip_dsel", ripDSel); }
+      if (["rtView", "rtCyc", "rtSort", "rtSide"].includes(k)) { RT[k] = v; savePref("gexvex_" + k, v); if (k === "rtView") RT.sel = ""; }
+      if (k === "rtSel") { RT.sel = RT.sel === v ? "" : v; }
+      if (k === "rtOpen") { RT.open = RT.open === v ? "" : v; }
       renderView();
     }
     const RIP_ST = { "TRIGGERED": "go", "T1 HIT": "go", "T2 HIT": "y", "ARMED": "ar", "FORMING": "sk", "STOPPED": "fl", "FILLED EARLY": "sk", "EXPIRED": "sk", "SKIP": "sk" };
@@ -5490,10 +5527,124 @@
         + `<div class="section-head" style="font-size:12px">PRICES<span class="sub">gap vs the prior close, biggest first</span></div><div class="pm-tbl">${rows || `<div class="empty-msg">No reads yet.</div>`}</div>`
         + `<div class="section-head" style="font-size:12px">FEED<span class="sub">newest first · history only, no pushes</span></div><div class="pm-feed">${feed || `<div class="empty-msg">Nothing yet.</div>`}</div>`;
     }
+    // ---------- 🔄 ROTATION (v4.44): which themes money is rotating into and out of, for swing trades ----------
+    // Bot: rotation.py (liveData.rotation). Liquid names only (market-wide options OI rank); daily bars, after the close.
+    // Board = breadth + strength vs SPY; CYCLE = bars or quadrant; TURNS = bounce / fade at a swing node, the contract is the node.
+    const RT = { rtView: pref("gexvex_rtView", "board"), rtCyc: pref("gexvex_rtCyc", "bars"), rtSort: pref("gexvex_rtSort", "strong"),
+      rtSide: pref("gexvex_rtSide", "ALL"), sel: "", open: "" };
+    const RT_COL = { LEADING: "#16a34a", WEAKENING: "#ca8a04", LAGGING: "#dc2626", IMPROVING: "#2563eb" };
+    const RT_TXT = { LEADING: "rt-g", WEAKENING: "rt-y", LAGGING: "rt-r", IMPROVING: "rt-b" };
+    const RT_HEAT = { HEATING: "↑ HEATING", TURNING: "↑ TURNING", FADING: "↓ FADING", COOLING: "↓ COOLING", STEADY: "→ STEADY" };
+    const rtSg = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`;
+    const rtDir = m => Math.abs(m) < 0.5 ? "flat" : `${m > 0 ? "rising" : "falling"}${Math.abs(m) >= 2 ? " fast" : ""}`;
+    const rtMd = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
+    function rtSpark(v, col) {
+      if (!v || v.length < 2) return "";
+      const lo = Math.min(...v), hi = Math.max(...v), sp = (hi - lo) || 1;
+      return `<svg width="46" height="16"><polyline points="${v.map((y, i) => `${(i * 46 / (v.length - 1)).toFixed(1)},${(14 - 12 * (y - lo) / sp).toFixed(1)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="1.6"/></svg>`;
+    }
+    function renderRipRot() {
+      const D = liveData?.rotation;
+      const head = `<div class="section-head">🔄 ROTATION<span class="sub">swing${D?.asof ? ` · ${rtMd(D.asof)} close` : ""}</span></div>`;
+      if (!D) return head + `<div class="empty-msg">Starts when the bot loads its daily bars and the market-wide options open interest (a few minutes after it starts). Baskets of themes, read against SPY, using only names with liquid options.</div>`;
+      if (!D.ready) return head + `<div class="empty-msg">Building the history: ${esc(D.why || "")}. The bot loads one session of daily bars per minute or so.</div>`;
+      const B = D.baskets || [], turnsN = (D.turns || []).filter(t => t.state === "SETUP").length;
+      const views = `<div class="g-fil">${[["board", "BOARD"], ["cycle", "CYCLE"], ["turns", `🎯 TURNS${turnsN ? " · " + turnsN : ""}`]].map(([k, l]) => `<button class="${RT.rtView === k && !RT.sel ? "on" : ""}" onclick="setRip('rtView','${k}')">${l}</button>`).join("")}</div>`;
+      const spy = D.spy ? `<div class="rt-spy">SPY ${D.spy.close} · ${rtSg(D.spy.chg)}% on the day · ${rtSg(D.spy.chg20)}% over ${D.rules?.rs_days || 20} sessions · updated ${esc(D.updated || "")}</div>` : "";
+      if (RT.sel) return head + views + rtBasket(D, B.find(b => b.key === RT.sel));
+      return head + views + spy + (RT.rtView === "cycle" ? rtCycle(D, B) : RT.rtView === "turns" ? rtTurns(D) : rtBoard(D, B));
+    }
+    function rtBoard(D, B) {
+      const S = RT.rtSort;
+      const fils = `<div class="g-fil">${[["strong", "▲ STRONG"], ["weak", "▼ WEAK"], ["heat", "🔥 HEATING"], ["turn", "🔄 TURNING"]].map(([k, l]) => `<button class="${S === k ? "on" : ""}" onclick="setRip('rtSort','${k}')">${l}</button>`).join("")}</div>`;
+      let rows = B.slice();
+      if (S === "weak") rows.sort((a, b) => a.rs - b.rs);
+      else if (S === "heat") rows = rows.filter(b => b.mom > 0).sort((a, b) => b.mom - a.mom);
+      else if (S === "turn") rows = rows.filter(b => b.stage === "IMPROVING" || b.stage === "WEAKENING").sort((a, b) => Math.abs(b.mom) - Math.abs(a.mom));
+      else rows.sort((a, b) => b.rs - a.rs);
+      const card = b => `<div class="rt-c ${b.stage}" onclick="setRip('rtSel','${b.key}')"><h4>${b.emoji} ${esc(b.name)}</h4>`
+        + `<div class="pct ${b.breadth >= 60 ? "rt-g" : b.breadth <= 40 ? "rt-r" : ""}">${b.breadth}%</div>${rtSpark(b.spark, RT_COL[b.stage])}`
+        + `<div class="s">${b.up}/${b.n_liquid} up · avg ${rtSg(b.avg)}%</div>`
+        + `<div class="s"><span class="${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)} vs SPY</span> · <span class="rt-tag rt-${b.heat}">${RT_HEAT[b.heat]}</span></div>`
+        + `<div class="s">rank ${b.rank}${b.rank_move ? ` <b class="${b.rank_move > 0 ? "rt-g" : "rt-r"}">${b.rank_move > 0 ? "▲" : "▼"}${Math.abs(b.rank_move)}</b>` : ""} · 5 days</div>`
+        + `<div class="lq">liquid ${b.n_liquid}/${b.n} · ${b.names.filter(x => x.tier).slice(0, 3).map(x => x.sym).join(" ")}</div></div>`;
+      return fils + (rows.length ? `<div class="rt-grid">${rows.map(card).join("")}</div>` : `<div class="empty-msg">No baskets in this filter.</div>`)
+        + `<div class="g-foot">Big % = share of the basket's liquid names up on the last session. "vs SPY" = the basket's ${D.rules?.rs_days || 20}-session return minus SPY's, in % points. Heat = which way that is moving over ${D.rules?.mom_days || 5} sessions. A name counts only if its options are liquid (top ${D.rules?.liq2 || 400} by open interest); baskets need ${D.rules?.min_liquid || 3}. Tap a basket for its names.</div>`;
+    }
+    function rtCycle(D, B) {
+      const tog = `<div class="g-fil">${[["bars", "BARS"], ["quad", "QUADRANT"]].map(([k, l]) => `<button class="${RT.rtCyc === k ? "on" : ""}" onclick="setRip('rtCyc','${k}')">${l}</button>`).join("")}</div>`;
+      return tog + (RT.rtCyc === "quad" ? rtQuad(D, B) : rtBars(D, B));
+    }
+    function rtBars(D, B) {
+      const turn = b => b.stage === "IMPROVING" || b.stage === "WEAKENING";
+      const rows = B.slice().sort((a, b) => (turn(b) - turn(a)) || (turn(a) ? Math.abs(b.mom) - Math.abs(a.mom) : b.rs - a.rs));
+      const m = Math.max(1, ...B.map(b => Math.max(Math.abs(b.rs), Math.abs(b.rs_was)))) * 1.1, X = v => 50 + 50 * v / m;
+      const bar = b => {
+        const x = X(b.rs), w = X(b.rs_was), col = RT_COL[b.stage], arrow = Math.abs(b.mom) >= 0.5;
+        return `<div class="rt-br" onclick="setRip('rtSel','${b.key}')"><div class="t"><b>${b.emoji} ${esc(b.name)}</b><span class="${RT_TXT[b.stage]}">${rtSg(b.rs)}% · ${rtDir(b.mom)}</span></div>`
+          + `<div class="rt-bar"><i class="mid"></i><i class="f" style="left:${Math.min(x, 50)}%;width:${Math.abs(x - 50)}%;background:${col}"></i><i class="was" style="left:${w}%"></i>`
+          + (arrow ? `<span class="arr" style="left:${b.mom > 0 ? Math.min(x + 3, 98) : Math.max(x - 3, 2)}%;color:${b.mom > 0 ? "#fff" : "#fff"}">${b.mom > 0 ? "▶" : "◀"}</span>` : "") + `</div></div>`;
+      };
+      return `<div class="rt-ax"><span>◀ weaker than SPY</span><span>SPY</span><span>stronger ▶</span></div>` + rows.map(bar).join("")
+        + `<div class="g-foot">Bar = ${D.rules?.rs_days || 20}-session strength vs SPY · grey tick = ${D.rules?.mom_days || 5} sessions ago · arrow = which way it's moving. Turning baskets first: a bar heading back toward the middle is a turn (blue = weak but improving, a bounce; yellow = strong but fading, a fade).</div>`;
+    }
+    function rtQuad(D, B) {
+      const W = 392, H = 330, pts = B.flatMap(b => b.trail || []);
+      const mx = Math.max(1, ...pts.map(p => Math.abs(p[0]))) * 1.15, my = Math.max(0.5, ...pts.map(p => Math.abs(p[1]))) * 1.15;
+      const sq = (v, m) => Math.sign(v) * Math.sqrt(Math.min(1, Math.abs(v) / m));  // square-root scale: spreads the crowd near SPY
+      const X = v => (W / 2 + (W / 2 - 10) * sq(v, mx)).toFixed(1), Y = v => (H / 2 - (H / 2 - 10) * sq(v, my)).toFixed(1);
+      const used = [], fits = (x, y, w) => { const hit = used.some(u => Math.abs(u[1] - y) < 11 && x < u[0] + u[2] && u[0] < x + w); if (!hit) used.push([x, y, w]); return !hit; };
+      const zones = [["IMPROVING ↗", "early bounce", 0, 0, "#0a1020", "#93c5fd"], ["LEADING", "ride it", W / 2, 0, "#06170d", "#4ade80"],
+        ["LAGGING", "avoid / wait", 0, H / 2, "#1a0808", "#f87171"], ["WEAKENING ↘", "early fade", W / 2, H / 2, "#1a1306", "#facc15"]];
+      const bg = zones.map(([t, s2, x, y, f, c]) => `<rect x="${x}" y="${y}" width="${W / 2}" height="${H / 2}" fill="${f}"/><text x="${x + (x ? W / 2 - 8 : 8)}" y="${y ? H - 22 : 16}" fill="${c}" font-size="10" font-weight="900" text-anchor="${x ? "end" : "start"}">${t}</text><text x="${x + (x ? W / 2 - 8 : 8)}" y="${y ? H - 9 : 29}" fill="#64748b" font-size="9" text-anchor="${x ? "end" : "start"}">${s2}</text>`).join("");
+      const rtLab = (b, x, y) => { const t = b.name.split(" ")[0], w = t.length * 6, right = x + 7 + w < W - 4, lx = right ? x + 7 : x - 7 - w;
+        return fits(lx, y, w) ? `<text x="${right ? x + 7 : x - 7}" y="${y + 3.5}" fill="#fff" font-size="9.5" font-weight="700" text-anchor="${right ? "start" : "end"}">${esc(t)}</text>` : ""; };
+      const order = B.slice().sort((a, b) => ((b.stage === "IMPROVING" || b.stage === "WEAKENING") - (a.stage === "IMPROVING" || a.stage === "WEAKENING")) || Math.abs(b.rs) - Math.abs(a.rs));
+      const ln = order.map(b => { const t = b.trail || [], c = RT_COL[b.stage], e = t[t.length - 1]; if (!e) return "";
+        return `<g onclick="setRip('rtSel','${b.key}')" style="cursor:pointer"><polyline points="${t.map(p => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="${c}" stroke-width="1.5" opacity=".8"/>`
+          + `<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="4.5" fill="${c}"/>` + rtLab(b, +X(e[0]), +Y(e[1])) + `</g>`; }).join("");
+      return `<div class="rt-q"><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${bg}<line x1="${W / 2}" y1="0" x2="${W / 2}" y2="${H}" stroke="#334155"/><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#334155"/>${ln}</svg></div>`
+        + `<div class="g-foot">Across = ${D.rules?.rs_days || 20}-session strength vs SPY · up = getting stronger (${D.rules?.mom_days || 5}-session change) · line = the last ${(B[0]?.trail?.length || 6) - 1} sessions, dot = now; the scale is stretched near the middle so the crowd spreads out, and names that would overlap are left off (tap the dot). Baskets cycle Improving → Leading → Weakening → Lagging. Tap one for its names.</div>`;
+    }
+    function rtRead(t) {
+      const r = t.read, c = r?.contract;
+      if (!r) return `<div class="rt-pl rt-m">${t.read_at ? `No swing node map came back (${t.read_at}).` : "Node map read in market hours (from 9:45 ET)."}</div>`;
+      const lv = r.level, tg = r.target, up = t.side === "bounce";
+      const where = lv ? `${up ? "support" : "overhead"} node <b>${lv.k}</b> (${lv.dist_atr} ATR ${up ? "below" : "above"}, ${rtMd(lv.exp)})` : `no +GEX node within 1.5 ATR ${up ? "below" : "above"}`;
+      const plan = tg ? `Target <b>${tg.k}</b> node (${tg.dist_atr} ATR)${r.stop != null ? ` · stop <b>${r.stop}</b>` : ""}${r.rr ? ` · ${r.rr} to 1` : ""}` : "no target node in range";
+      const con = c ? `<br>↳ <b>${rtMd(c.exp)} ${c.k}${c.t}</b>${c.mid != null ? ` $${c.mid.toFixed(2)}` : ""} · ${c.dte} days · OI ${c.oi.toLocaleString()}${c.spread != null ? ` · spread ${Math.round(c.spread * 100)}%` : ""}${c.liquid ? "" : ` <b class="rt-y">thin contract</b>`}` : "";
+      return `<div class="rt-pl">${t.sym} ${r.spot} · ${where}<br>${plan}${con}</div>`;
+    }
+    function rtTurns(D) {
+      const S = RT.rtSide, all = (D.turns || []).filter(t => S === "ALL" || t.side === S.toLowerCase());
+      const fils = `<div class="g-fil">${[["ALL", "ALL"], ["BOUNCE", "🟢 BOUNCE"], ["FADE", "🔴 FADE"]].map(([k, l]) => `<button class="${S === k ? "on" : ""}" onclick="setRip('rtSide','${k}')">${l}</button>`).join("")}</div>`;
+      const card = t => { const id = `${t.sym}|${t.side}`, op = RT.open === id;
+        return `<div class="rt-p ${t.side}${t.state === "SETUP" ? "" : " dim"}" onclick="setRip('rtOpen','${id}')"><div class="r1"><span><b>${t.sym}</b> <span class="rt-chip ${t.side}">${t.side === "bounce" ? "BOUNCE ▲" : "FADE ▼"}</span> <span class="rt-lv rt-L${t.tier}">LIQ ${t.tier}</span></span>`
+          + `<span class="${t.state === "SETUP" ? "rt-y" : "rt-m"}">${t.star ? "⭐".repeat(t.star) + " " : ""}${t.pts}/6${t.state === "SETUP" ? "" : " · watch"}</span></div>`
+          + `<div class="why">${t.emoji} ${esc(t.basket_name)} · ${rtSg(t.rs)} vs SPY · ${RT_HEAT[t.heat]}</div>` + rtRead(t)
+          + (op ? `<div class="rt-ck">${t.why.map(([l, ok]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${esc(l)}</span>`).join("")}</div>` : "") + `</div>`; };
+      return fils + (all.length ? all.map(card).join("") : `<div class="empty-msg">No turning baskets right now. Turns come from baskets that are weak but improving (bounces) or strong but fading (fades).</div>`)
+        + `<div class="g-foot">A turn = a liquid name in a turning basket, read against its own swing node map (${(D.rules?.dte || [5, 60]).join("–")} days out). The contract is the target node itself: its expiry and strike. Score out of 6: basket side of SPY · basket turning · at the node (≤1 ATR) · R:R ${D.rules?.rr || 2}+ · contract liquid (OI ${D.rules?.con_oi || 500}+, spread ≤${Math.round((D.rules?.con_spread || 0.1) * 100)}%) · LIQ 1 name. SETUP at 4+. Tap a card for the checklist. Not alerts yet.</div>`;
+    }
+    function rtBasket(D, b) {
+      if (!b) return `<div class="empty-msg">That basket isn't on the board right now. <u onclick="setRip('rtSel','')">Back</u></div>`;
+      const tn = Object.fromEntries((D.turns || []).filter(t => t.basket === b.key).map(t => [t.sym, t]));
+      const hd = `<div class="rt-hd" style="border-color:${RT_COL[b.stage]}"><div class="row"><b style="font-size:13px;color:#fff">${b.emoji} ${esc(b.name)}</b><span onclick="setRip('rtSel','')" style="color:#94a3b8;cursor:pointer">← back</span></div>`
+        + `<div class="row"><span class="rt-m">last session (liquid names)</span><span class="big ${b.breadth >= 60 ? "rt-g" : b.breadth <= 40 ? "rt-r" : ""}">${b.up}/${b.n_liquid} up</span></div>`
+        + `<div class="row"><span class="rt-m">avg day · 5 days</span><span>${rtSg(b.avg)}% · ${rtSg(b.avg5)}%</span></div>`
+        + `<div class="row"><span class="rt-m">vs SPY (${D.rules?.rs_days || 20} sessions)</span><span class="${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)} · was ${rtSg(b.rs_was)}</span></div>`
+        + `<div class="row"><span class="rt-m">stage</span><span><b class="${RT_TXT[b.stage]}">${b.stage}</b> ${b.days_in_stage} sessions${b.was_stage ? ` · from ${b.was_stage}` : ""} · <span class="rt-tag rt-${b.heat}">${RT_HEAT[b.heat]}</span></span></div></div>`;
+      const nm = x => { const t = tn[x.sym];
+        return `<div class="rt-n${x.tier ? "" : " thin"}"><div class="r1"><span><b>${x.sym}</b><span class="rt-lv rt-L${x.tier}">${x.tier ? `LIQ ${x.tier}` : "thin options"}${x.rank ? ` · #${x.rank} OI` : ""}</span></span>`
+          + `<span class="${x.chg >= 0 ? "rt-g" : "rt-r"}">${x.close} ${rtSg(x.chg)}%</span></div>`
+          + `<div class="rt-m">5 days ${rtSg(x.chg5)}%${x.atr ? ` · ATR ${x.atr}` : ""}${x.tier ? "" : " · shown, not scored"}</div>`
+          + (t ? `<div style="margin-top:4px"><span class="rt-chip ${t.side}">${t.side === "bounce" ? "BOUNCE ▲" : "FADE ▼"}</span> <span class="${t.state === "SETUP" ? "rt-y" : "rt-m"}">${t.pts}/6 ${t.state === "SETUP" ? "setup" : "watch"}</span>${rtRead(t)}</div>` : "") + `</div>`; };
+      return hd + `<div class="section-head" style="font-size:12px">NAMES<span class="sub">liquid first, by options open interest</span></div>` + b.names.map(nm).join("");
+    }
     function hmEt(t) { return new Date(t * 1000).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }); }
     function renderRipster() {
       const subs = `<div class="rsub">${RIP_SUBS.map(([k, l]) => `<button class="${k === ripSub ? "on" : ""}${RIP_LIVE.includes(k) ? "" : " soon"}" onclick="setRip('sub','${k}')">${l}${RIP_LIVE.includes(k) ? "" : "<small>soon</small>"}</button>`).join("")}</div>`;
-      return subs + (ripSub === "pre" ? renderRipPre() : ripSub === "claude" ? renderRipClaude() : ripSub === "earn" ? renderRipEarn() : ripSub === "desk" ? renderRipDesk() : ripSub === "news" ? renderRipNews() : ripSub === "days" ? renderRipDays() : ripSub === "score" ? renderRipScore() : renderRipGaps());
+      return subs + (ripSub === "pre" ? renderRipPre() : ripSub === "claude" ? renderRipClaude() : ripSub === "earn" ? renderRipEarn() : ripSub === "desk" ? renderRipDesk() : ripSub === "news" ? renderRipNews() : ripSub === "days" ? renderRipDays() : ripSub === "score" ? renderRipScore() : ripSub === "rot" ? renderRipRot() : renderRipGaps());
     }
 
     // ---------- 📦 DARVAS tab (v3.72): 4h / daily Darvas boxes read against the gamma map ----------
