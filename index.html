@@ -1308,7 +1308,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.54";
+    const APP_VERSION = "v4.55";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6088,7 +6088,8 @@
       const where = lv ? `${up ? "support" : "overhead"} node <b>${lv.k}</b> (${lv.dist_atr} ATR ${up ? "below" : "above"}, ${rtMd(lv.exp)})` : `no +GEX node within 1.5 ATR ${up ? "below" : "above"}`;
       const plan = tg ? `Target <b>${tg.k}</b> node (${tg.dist_atr} ATR)${r.stop != null ? ` · stop <b>${r.stop}</b>` : ""}${r.rr ? ` · ${r.rr} to 1` : ""}` : "no target node in range";
       const con = c ? `<br>↳ <b>${rtMd(c.exp)} ${c.k}${c.t}</b>${c.mid != null ? ` $${c.mid.toFixed(2)}` : ""} · ${c.dte} days · OI ${c.oi.toLocaleString()}${c.spread != null ? ` · spread ${Math.round(c.spread * 100)}%` : ""}${c.liquid ? "" : ` <b class="rt-y">thin contract</b>`}` : "";
-      return `<div class="rt-pl">${t.sym} ${r.spot} · ${where}<br>${plan}${con}</div>`;
+      const blk = t.block?.length ? `<div class="rt-sell" style="margin-top:4px">✗ Not a trade yet: ${t.block.map(esc).join(" · ")}</div>` : "";
+      return `<div class="rt-pl">${t.sym} ${r.spot} · ${where}<br>${plan}${con}</div>${blk}`;
     }
     const rtPt = t => `<span class="zd-pt ${t.star === 2 ? "s2" : t.star ? "s1" : ""}">${t.star ? "⭐".repeat(t.star) + " " : ""}${t.pts}/6</span>`;
     function rtTurns(D) {
