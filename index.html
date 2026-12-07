@@ -889,6 +889,9 @@
     .pr .zd-why { margin-top: 6px; display: block; } .pr .zd-why span { display: block; margin: 2px 0; } .pr .rc-det { margin-top: 6px; font-size: 11.5px; color: #cbd5e1; line-height: 1.5; }
     .zd-feed { margin: 5px 10px; border: 1px solid #0e3b47; border-radius: 9px; padding: 7px 9px; background: #03141a; display: grid; grid-template-columns: 1fr 70px; gap: 4px; cursor: pointer; }
     .zd-feed.on { box-shadow: inset 3px 0 #22d3ee; }
+    .zd-tap { grid-column: 1/-1; font-size: 11px; color: #64748b; text-align: right; }
+    .zd-det { grid-column: 1/-1; border-top: 1px solid #0e3b47; margin-top: 4px; padding-top: 6px; font-size: 13px; color: #cbd5e1; line-height: 1.5; cursor: default; }
+    .zd-det .c { color: #4ade80; } .zd-det .p { color: #f87171; } .zd-det .zd-tap { cursor: pointer; padding: 6px 0 2px; }
     .zd-pt { float: right; margin-left: 6px; padding: 1px 7px; border-radius: 5px; font-size: 11px; font-weight: 800; border: 1px solid #334155; color: #94a3b8; }
     .zd-pt.s1 { border-color: #facc15; color: #facc15; background: #2a2205; } .zd-pt.s2 { border-color: #facc15; color: #0b0f17; background: #facc15; } .zd-pt.ag { border-color: #b91c1c; color: #fca5a5; }
     .zd-why { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; margin-top: 3px; } .zd-why .y { color: #86efac; } .zd-why .n { color: #94a3b8; } .zd-why .x { color: #fca5a5; }
@@ -1308,7 +1311,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.56";
+    const APP_VERSION = "v4.57";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6610,6 +6613,29 @@
         return `<button class="${bldExp === String(i) ? "on" : ""}" onclick="setBld('exp','${i}')">${e && dte != null ? `${dte}DTE` : nm[i]}<small>${e ? `${wd(e.exp)} ${e.exp.slice(5)}` : "expiry"}</small></button>`; };
       return `<div class="zd-ex">${[0, 1, 2, 3].map(one).join("")}<button class="${bldExp === "ALL" ? "on" : ""}" onclick="setBld('exp','ALL')">ALL<small>combined</small></button></div>`;
     }
+    // v4.57: tapping a BUILDING card opens it in place: the trade it implies (strike = target, the biggest node on the
+    // other side = stop), the ATM contract, the price ladder and the 📌 track button. Tap again to close.
+    let bldOpen = null;
+    function bldTap(sym) { bldOpen = bldOpen === sym ? null : sym; setZ40("ticker", sym); }
+    function bldPlan(z, h) {
+      const b = h.blk, r = h.r, sg = r.d >= 0 ? 1 : -1, spot = b.spot;
+      const ad = Math.abs(r.d), risk = typeof r.rr === "number" && r.rr > 0 ? Math.max(ad / r.rr, spot * 0.003) : null;
+      const A = z.blocks[h.sym]?.atm || [], x = A.find(a => a.e === b.exp) || A[0];
+      return { sym: h.sym, side: sg > 0 ? "LONG" : "SHORT", src: "BUILDING", name: `BUILDING ${sg > 0 ? "▲" : "▼"} ${+r.k}`,
+        in: spot, lvl: null, tgt: +r.k, half: +(spot + (r.k - spot) / 2).toFixed(2), stop: risk === null ? null : +(spot - sg * risk).toFixed(2),
+        ct: x ? { e: x.e, k: +x.k, t: sg > 0 ? "C" : "P", px: sg > 0 ? x.c : x.p } : null, rr: risk ? +(ad / risk).toFixed(1) : null };
+    }
+    function bldDetail(z, h) {
+      const p = bldPlan(z, h), b = h.blk, up = p.side === "LONG";
+      const lines = [
+        `<b class="${up ? "c" : "p"}">${up ? "LONG ▲ toward" : "SHORT ▼ toward"} ${p.tgt}</b> · spot ${ripPx(p.in)} · ${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}% to the node`,
+        `🎯 ${ripPx(p.tgt)} · ½ ${ripPx(p.half)}${p.stop != null ? ` · stop ${ripPx(p.stop)} (biggest node on the other side)` : " · no stop node on the other side"}${p.rr ? ` · ${p.rr} to 1` : ""}`,
+        p.ct ? `↳ ATM ${p.ct.k}${p.ct.t} ${+p.ct.e.slice(5, 7)}/${+p.ct.e.slice(8, 10)}${p.ct.px != null ? ` $${(+p.ct.px).toFixed(2)}` : ""}` : "↳ no option quote for this ticker yet",
+        `dealers ${b.gamma === "+" ? "+γ (they pin price: moves stall)" : b.gamma === "-" ? "−γ (they chase: moves run)" : b.gamma || "?"}${b.flip ? ` · flip ${b.flip}` : ""}${b.king ? ` · king ${b.king}` : ""}`];
+      if (h.q.ag.length) lines.push(`<span class="p">✗ against: ${h.q.ag.join(" · ")}</span>`);
+      return `<div class="zd-det" onclick="event.stopPropagation()">${lines.map(l => `<div>${l}</div>`).join("")}
+        ${trkCand(p)}${zdLadder(z, h.sym)}<div class="zd-tap" onclick="bldTap('${h.sym}')">close ▴</div></div>`;
+    }
     function setZ40Full() { z40Full = !z40Full; savePref("gexvex_z40_full", z40Full ? "1" : ""); renderView(); }
     function zdFeed(z) {
       const pool = z40MoverPool(z, bldExp), skip = new Set(["VIX", "SPX", "XSP", "NDX", "RUT", ...MACRO_TICKERS]);
@@ -6631,10 +6657,10 @@
       const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/6</span>`;
       const expTag = h => bldExp === "ALL" ? "" : ` · ${h.blk.dte ?? "?"}DTE ${h.blk.exp.slice(5)}`;
       const whyLine = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
-      return shown.map(h => `<div class="zd-feed ${h.sym === z40Ticker ? "on" : ""}" onclick="setZ40('ticker','${h.sym}')">
+      return shown.map(h => `<div class="zd-feed ${h.sym === z40Ticker ? "on" : ""}" onclick="bldTap('${h.sym}')">
           <div><div class="t">${ptChip(h.q)}${h.sym} <span class="${h.far ? "far" : h.r.d >= 0 ? "c" : "p"}">${h.r.k} ${h.r.d >= 0 ? "C" : "P"}</span>${cfTag(h)}</div>
           <div class="s">${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}% ${h.pct >= 0 ? "above" : "below"} spot · ${z40Money(h.val)} · <i>${tag(h)}</i>${h.both ? " · ◆ GEX + VEX" : ""}${h.r.x > 1 ? ` · ×${h.r.x} expiries` : ""}${expTag(h)}</div></div>
-          <div class="g">${h.r.g != null ? gPct(Math.round(h.r.g)) : "№" + h.r.rank}${z40Spark(h.trail, h.mv === "NEW")}</div>${whyLine(h.q)}</div>`).join("")
+          <div class="g">${h.r.g != null ? gPct(Math.round(h.r.g)) : "№" + h.r.rank}${z40Spark(h.trail, h.mv === "NEW")}</div>${whyLine(h.q)}${bldOpen === h.sym ? bldDetail(z, h) : `<div class="zd-tap">tap for details + mock trade ▾</div>`}</div>`).join("")
         + (byT.length > 6 ? `<button class="gx-more cy" onclick="zdFeedAll=!zdFeedAll;renderView()">${zdFeedAll ? "SHOW TOP 6 ▴" : `SHOW ALL ${byT.length} STOCKS ▾`}</button>` : "");
     }
     function zdLadder(z, sym) {
@@ -6670,8 +6696,7 @@
       return `${bldExpChips(z)}<div class="zd-chips">${Z40_TFS.map(t => btn(t === z40Tf, `setZ40('tf','${t}')`, t)).join("")}<span class="sp"></span>${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>
         <div class="zd-chips">${btn(bldSort === "FAST", "setBld('sort','FAST')", "⚡ FASTEST")}${btn(bldSort === "SCORE", "setBld('sort','SCORE')", "⭐ BEST SCORE")}</div>
         <div class="section-head" style="font-size:11px">🔥 BUILDING NOW <span class="sub">fastest-growing strikes · ${z40Tf} · ${z.updated_at || ""}</span></div>
-        ${zdFeed(z)}
-        ${z40Ticker ? zdLadder(z, z40Ticker) : ""}`;
+        ${zdFeed(z)}`;
     }
     // v4.10: 0DTE tab shows the top 5 nodes as scored cards (same /6 as 🔥 BUILDING); the full table sits behind a button
     let z40Cards = pref("gexvex_z40_cards", "1") === "1";
