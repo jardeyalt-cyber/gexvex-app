@@ -1233,6 +1233,7 @@
     .zd-feed .tb-ct { grid-column: 1 / -1; margin-top: 8px; padding: 8px 10px; border: 1px solid #1e3a5f; border-radius: 9px; background: #0b1424; font-size: 15px; }
     .tb-ct b { font-weight: 800; } .tb-ct b.c { color: #4ade80; } .tb-ct b.p { color: #f87171; } .tb-ct > span { font-weight: 800; color: #f8fafc; }
     .tb-ct small { display: block; font-size: 12.5px; color: #94a3b8; margin-top: 3px; }
+    .tb-ct small b.p { color: #fca5a5; }
     .tb-pay { font-size: 13.5px; margin-top: 3px; font-weight: 700; } .tb-pay.y { color: #86efac; } .tb-pay.n { color: #cbd5e1; } .tb-pay.x { color: #fca5a5; }
     .zd-feed .tk-iv { grid-column: 1 / -1; font-size: 13px; } .zd-feed .tk-iv b { font-size: 13px; }
     .ivt.FAIR { background: #334155; color: #e2e8f0; } .ivt.n { background: #1e293b; color: #94a3b8; }
@@ -1311,7 +1312,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.57";
+    const APP_VERSION = "v4.58";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4658,14 +4659,20 @@
       if (!v) return r.tgt ? ` <span class="ivt n">IV —</span>` : "";
       return ` <span class="ivt ${v}">IV ${v}${r.iv.rank != null ? ` · rank ${r.iv.rank}` : ""}</span>`;
     }
+    // v4.58 spread disqualifier (bot tonight.CT_MAX_SPREAD): a contract whose bid/ask gap is over 10% of mid (and more
+    // than $0.05) isn't worth trading: ✗ on the card, the card holds at WAIT and there's no track button.
+    const CT_MAX_SPREAD = 0.10, CT_MIN_GAP = 0.05;
+    const ctGap = c => c && c.bid != null && c.ask != null && +c.px > 0 ? (c.ask - c.bid) / c.px : null;
+    const ctWide = c => { const g = ctGap(c); return g != null && +(c.ask - c.bid).toFixed(4) > Math.max(CT_MAX_SPREAD * c.px, CT_MIN_GAP); };
     function tbCt(r, open) {
       const c = r.ct, v = r.iv;
       if (!r.tgt) return "";
       const d = e => `${+e.slice(5, 7)}/${+e.slice(8, 10)}`;
       const line = c ? `<div class="tb-ct"><b class="${c.t === "C" ? "c" : "p"}">${d(c.e)} ${+c.k}${c.t}</b> <span>$${(+c.px).toFixed(2)}</span>`
-        + ` <small>${c.dte}d · bid ${(+c.bid).toFixed(2)} / ask ${(+c.ask).toFixed(2)} · IV ${Math.round(c.iv * 100)}% · OI ${(+c.oi).toLocaleString()}</small>`
+        + ` <small>${c.dte}d · bid ${(+c.bid).toFixed(2)} / ask ${(+c.ask).toFixed(2)}${ctGap(c) != null ? ` · <b class="${ctWide(c) ? "p" : ""}">spread ${Math.round(ctGap(c) * 100)}%</b>` : ""} · IV ${Math.round(c.iv * 100)}% · OI ${(+c.oi).toLocaleString()}</small>`
+        + (ctWide(c) ? `<div class="tb-pay x">✗ Spread ${Math.round(ctGap(c) * 100)}% of mid (over ${CT_MAX_SPREAD * 100}%): too wide to trade</div>` : "")
         + `<div class="tb-pay ${c.pays >= 2 ? "y" : c.pays < 1.2 ? "x" : "n"}">At ${+r.tgt.k} worth ~$${(+c.val).toFixed(2)}: pays ${c.pays}×</div></div>`
-        : `<div class="tb-ct"><small>No liquid 10–45 day ${r.tgt.dir > 0 ? "call" : "put"} on this name yet.</small></div>`;
+        : `<div class="tb-ct"><small>No 10–45 day ${r.tgt.dir > 0 ? "call" : "put"} with a bid/ask spread under ${CT_MAX_SPREAD * 100}% and 100+ OI on this name.</small></div>`;
       const ck = open && v?.ck?.length ? `<div class="tk-iv ${v.v}"><b>IV ${v.v} · ${v.y} of ${v.ck.length} with you</b>${v.ck.map(([l, st]) => `<div class="${st}">${st === "y" ? "✓" : st === "x" ? "✗" : "·"} ${l}</div>`).join("")}`
         + (v.v === "RICH" ? `<div class="n">Better: shares, a spread, or wait for IV to settle.</div>` : "") + `</div>` : "";
       return line + ck;
@@ -4676,7 +4683,8 @@
       if (!tn?.rows?.length) return head + `<div class="empty-msg">The board fills with the bot's next GHOST run (every 15 min in market hours).</div>`;
       const VR = { GO: 0, WATCH: 1, SKIP: 2 };
       // v4.52: IV RICH holds a GO at WAIT (same rule as every other card); the bot reads IV per side (bot tonight.swing_iv)
-      const tbIv = (r, p) => r.iv?.v === "RICH" && p.k === "GO" ? { ...p, k: "WATCH", l: "WAIT", why: "IV rich: " + p.why } : p;
+      const tbIv = (r, p) => p.k !== "GO" ? p : ctWide(r.ct) ? { ...p, k: "WATCH", l: "WAIT", why: "✗ spread too wide: " + p.why }
+        : r.iv?.v === "RICH" ? { ...p, k: "WATCH", l: "WAIT", why: "IV rich: " + p.why } : p;
       const rows = tn.rows.filter(r => !isSpx(r.sym)).map(r => ({ r, p: tbIv(r, tbPlay(r)) })).sort((a, b) => VR[a.p.k] - VR[b.p.k] || (b.r.rr ?? b.r.tgt?.rr ?? -1) - (a.r.rr ?? a.r.tgt?.rr ?? -1) || b.r.score - a.r.score);
       const money = v => `${v >= 0 ? "+" : "−"}$${Math.abs(v) >= 1e9 ? (Math.abs(v) / 1e9).toFixed(1) + "B" : (Math.abs(v) / 1e6).toFixed(0) + "M"}`;
       const n = k => rows.filter(x => x.p.k === k).length;
@@ -5311,7 +5319,7 @@
     }
     // v4.55: 🎯 SWING board card (opened): the magnet target, GHOST 25's stop and the card's contract
     function trkSwing(r) {
-      const t = r.tgt; if (!t) return "";
+      const t = r.tgt; if (!t || ctWide(r.ct)) return "";
       const side = t.dir > 0 ? "LONG" : "SHORT", c = r.ct;
       return trkCand({ sym: r.sym, side, src: "SWING", name: `SWING ${t.dir > 0 ? "▲" : "▼"} ${+t.k}`, in: trkSpot(r.sym) ?? r.spot,
         lvl: null, tgt: +t.k, half: null, stop: t.stop ?? null, ct: c ? { e: c.e, k: +c.k, t: c.t, px: c.px } : null });
