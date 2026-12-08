@@ -1369,6 +1369,7 @@
     .nw-dk { font-size: 13.5px; padding: 7px 9px; }
     .dk-cfl { font-size: 12.5px; } .dk-nwd { font-size: 13px; }
       .tk-lab { font-size: 11px; letter-spacing: .06em; color: #94a3b8; margin: 8px 4px 4px; text-transform: uppercase; }
+    .hub-q { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; } .hub-q small { font-size: 10px; font-weight: 800; color: #94a3b8; letter-spacing: .06em; } .hub-q .seg { flex: 1; display: flex; } .hub-q .seg button { flex: 1; } .hub-q i { font-style: normal; opacity: .6; font-size: 10px; }
 </style>
 </head>
 <body>
@@ -1411,7 +1412,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.74";
+    const APP_VERSION = "v4.75";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5788,7 +5789,7 @@
     const HUB_CATS = [["bld", "🔥 BUILDING", "0DTE"], ["swing", "🎯 SWING BOARD", "SWING"], ["tri", "🔱 TRINITY", "0DTE"],
       ["gaps", "↕️ GAPS", "DAY"], ["days", "📅 1·2·3 DAY", "DAY"], ["clouds", "☁️ CLOUDS + SCORE", "DAY"], ["desk", "🖥️ DESK", "DAY"],
       ["news", "📰 NEWS", "DAY"], ["earn", "📅 EARNINGS", "SWING"], ["rot", "🔄 ROTATION", "SWING"], ["mt", "📦 DARVAS + PATTERNS", "SWING"]];
-    const HUB_F0 = { q: 0, go: 0, side: "ALL", tf: "ALL", iv: 0, pays: 0, nw: 0, sym: "", sort: "SCORE", view: "PANELS" };
+    const HUB_F0 = { qx: 0, q: 0, go: 0, side: "ALL", tf: "ALL", iv: 0, pays: 0, nw: 0, sym: "", sort: "SCORE", view: "PANELS" };
     const hubJ = (k, d) => { try { const v = JSON.parse(pref(k, "")); return v == null ? d : v; } catch (e) { return d; } };
     const hubDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
     let HUBK = null;
@@ -5882,7 +5883,7 @@
     const hubIsNew = it => !HUB.seen.has(hubNk(it));
     function hubPass(it) {
       const f = HUB.f;
-      if (f.q && it.net < f.q) return false;
+      if (f.qx && Math.min(6, it.net) !== f.qx) return false;
       if (f.go && (!it.go || it.dead)) return false;
       if (f.side !== "ALL" && it.side !== f.side) return false;
       if (f.tf !== "ALL" && it.tf !== f.tf) return false;
@@ -5909,12 +5910,14 @@
       HUB.newK = new Set(all.filter(hubIsNew).map(it => it.k));
       const ch = (k, v, l) => `<button class="${f[k] === v ? "on" : ""}" onclick="hubSet('${k}',${typeof v === "string" ? `'${v}'` : v})">${l}</button>`;
       const tg = (k, l) => `<button class="${f[k] ? "on" : ""}" onclick="hubSet('${k}',${f[k] ? 0 : 1})">${l}</button>`;
-      const act = [f.q ? LVL[f.q] + "+" : "", f.go ? "GO" : "", f.side !== "ALL" ? (f.side === "LONG" ? "▲" : "▼") : "", f.tf !== "ALL" ? f.tf : "", f.iv ? "IV ok" : "", f.pays ? "2×" : "", f.nw ? "new" : "", f.sym].filter(Boolean);
-      const bar = `<div class="hub-bar"><span class="seg">${ch("view", "PANELS", "PANELS")}${ch("view", "ALL", "ALL")}</span>`
+      const act = [f.go ? "GO" : "", f.side !== "ALL" ? (f.side === "LONG" ? "▲" : "▼") : "", f.tf !== "ALL" ? f.tf : "", f.iv ? "IV ok" : "", f.pays ? "2×" : "", f.nw ? "new" : "", f.sym].filter(Boolean);
+      // v4.75: score filter on top, across every category (lists already hide under 4/6)
+      const qn = v => all.filter(it => !v || Math.min(6, it.net) === v).length;
+      const bar = `<div class="hub-q"><small>SCORE</small><span class="seg">${[[0, "ALL 4–6"], [4, "4 GOOD"], [5, "5 HIGH"], [6, "6 MAX"]].map(([v, l]) => ch("qx", v, `${l} <i>${qn(v)}</i>`)).join("")}</span></div>`
+        + `<div class="hub-bar"><span class="seg">${ch("view", "PANELS", "PANELS")}${ch("view", "ALL", "ALL")}</span>`
         + `<span class="seg">${ch("sort", "SCORE", "BEST")}${ch("sort", "NEW", "NEW")}${ch("sort", "TIME", "TIME")}${ch("sort", "AZ", "A–Z")}</span>`
         + `<button class="hub-fb ${act.length ? "on" : ""}" onclick="HUB.filt=!HUB.filt;renderView()">FILTER${act.length ? ` · ${act.join(" ")}` : ""} ${HUB.filt ? "▴" : "▾"}</button></div>`
         + (HUB.filt ? `<div class="hub-fl">`
-          + `<div><small>QUALITY</small><span class="seg">${[[0, "ALL"], [3, "FAIR+"], [4, "GOOD+"], [5, "HIGH+"], [6, "MAX"]].map(([v, l]) => ch("q", v, l)).join("")}</span></div>`
           + `<div><small>SIDE</small><span class="seg">${ch("side", "ALL", "ALL")}${ch("side", "LONG", "LONG ▲")}${ch("side", "SHORT", "SHORT ▼")}</span></div>`
           + `<div><small>TIME</small><span class="seg">${["ALL", "0DTE", "DAY", "SWING"].map(v => ch("tf", v, v)).join("")}</span></div>`
           + `<div><small>ONLY</small><span class="seg">${tg("go", "GO only")}${tg("nw", "new")}${tg("iv", "IV not rich")}${tg("pays", "pays 2×+")}</span></div>`
