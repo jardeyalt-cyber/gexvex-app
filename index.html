@@ -1422,7 +1422,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.79";
+    const APP_VERSION = "v4.80";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5512,7 +5512,7 @@
     const labDefTest = () => ({ tf: "1d", patterns: [], event: "break", direction: "any", min_touches: 3, params: Object.fromEntries(LAB_PARAMS.map(p => [p[0], p[5]])) });
     const LAB = { sub: pref("gexvex_lab_sub", "boards"), id: pref("gexvex_lab_id", ""), b: null, list: null, err: "", busy: "", tool: "pen", col: LABS.col, pend: null, fs: false,
       strokes: [], redo: [], bg: { type: "blank" }, notes: "", name: "", dirty: false, view: null, showCl: true, cur: null, ask: "", res: null,
-      test: null, notesOpen: false, specOpen: true, chSym: "", chTf: "1d", chNodes: true, pTf: pref("gexvex_lab_ptf", "1d"), pm: "pan", undo: [], sel: null, drag: null, selPan: false };
+      test: null, notesOpen: false, specOpen: true, chSym: "", chTf: "1d", chNodes: true, pTf: pref("gexvex_lab_ptf", "1d"), pm: "pan", undo: [], sel: null, selCl: null, drag: null, selPan: false };
     let labRe = true;
     function labGo(sub) { if (sub) { if (sub === "draw" && LAB.sub !== "draw" && LABS.fs) LAB.fs = true; if (sub !== "draw") LAB.fs = false; LAB.sub = sub; savePref("gexvex_lab_sub", sub); } labRe = true; renderView(); }
     const labOn = () => !!(srvUrl() && srvKey());
@@ -5694,7 +5694,9 @@
         labHandles(sel).forEach(([hx, hy]) => { x.beginPath(); x.arc(hx * dpr, hy * dpr, 7 * dpr, 0, 7); x.fillStyle = "#0b0f19"; x.fill();
           x.setLineDash([]); x.lineWidth = 2.5 * dpr; x.strokeStyle = sel.c; x.stroke(); });
       }
-      if (cl) (LAB.b?.claude || []).forEach(s => draw(s, true));
+      if (cl) (LAB.b?.claude || []).forEach((s, i) => {
+        if (i === LAB.selCl && !cv.dataset.ro) { x.save(); x.globalAlpha = 0.3; draw({ ...s, w: (s.w || 3) + 6, t: "" }); x.restore(); x.globalAlpha = 1; }
+        draw(s, true); });
       if (LAB.pend && LAB.pend !== tmp) draw(LAB.pend);
       if (tmp) draw(tmp);
       if (LAB.pend && !tmp) { x.font = `bold ${12 * dpr}px sans-serif`; x.fillStyle = "#facc15"; x.fillText("⫽ drag to set the channel width", 8 * dpr, H - 10 * dpr); }
@@ -5780,8 +5782,8 @@
       if (PRO.view) chart.timeScale().setVisibleLogicalRange({ from: proL(PRO.view.from), to: proL(PRO.view.to) });
       else if (n > 130) chart.timeScale().setVisibleLogicalRange({ from: n - 120, to: n + 6 });
       if (!ro) chart.subscribeClick(p => { if (LAB.pm === "draw" || !p?.point) return;  // ✋ PAN: a tap on a drawing picks it
-        const i = labHit(p.point.x, p.point.y); if (i < 0) return;
-        LAB.tool = "sel"; LAB.selPan = true; proMode("draw"); labSel(i); });
+        const i = labHit(p.point.x, p.point.y), j = i < 0 ? labHitCl(p.point.x, p.point.y) : -1; if (i < 0 && j < 0) return;
+        LAB.tool = "sel"; LAB.selPan = true; proMode("draw"); if (i >= 0) labSel(i); else labSelC(j); });
       chart.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && PRO.chart === chart) PRO.view = { from: Math.round(proT(r.from)), to: Math.round(proT(r.to)) }; });
       const loop = () => {  // repaint the drawing layer whenever the chart scrolls, zooms or rescales
         if (PRO.chart !== chart || !document.body.contains(el)) { if (PRO.chart === chart) proKill(); return; }
@@ -5797,7 +5799,7 @@
       document.querySelector("#labRoot .lab-pro")?.classList.toggle("pan", m !== "draw");
       document.querySelectorAll(".lab-tl button[data-t]").forEach(b => b.classList.toggle("on", m === "draw" && b.dataset.t === LAB.tool));
       document.getElementById("labPan")?.classList.toggle("on", m !== "draw");
-      if (m !== "draw") { LAB.sel = null; LAB.selPan = false; labRepaint(); }
+      if (m !== "draw") { LAB.sel = LAB.selCl = null; LAB.selPan = false; labRepaint(); }
       labSelUi();
     }
     function proTf(tf) { LAB.pTf = tf; savePref("gexvex_lab_ptf", tf); if (!proOn()) return; PRO.view = null; LAB.bg = { ...LAB.bg, tf }; LAB.dirty = true; labGo(); }
@@ -5886,10 +5888,24 @@
     function labHit(x, y) { let best = -1, bd = 16;
       for (let i = LAB.strokes.length - 1; i >= 0; i--) { const d = labDist(LAB.strokes[i], x, y); if (d < bd) { bd = d; best = i; } }
       return best; }
-    function labSel(i) { LAB.sel = i != null && LAB.strokes[i] ? i : null; labSelUi(); labRepaint(); }
+    const labCl = () => LAB.showCl ? LAB.b?.claude || [] : [];
+    function labHitCl(x, y) { const C = labCl(); let best = -1, bd = 16;  // v4.80: Claude's dashed layer can be picked too
+      for (let i = C.length - 1; i >= 0; i--) { const d = labDist(C[i], x, y); if (d < bd) { bd = d; best = i; } } return best; }
+    function labSel(i) { LAB.sel = i != null && LAB.strokes[i] ? i : null; LAB.selCl = null; labSelUi(); labRepaint(); }
+    function labSelC(i) { LAB.sel = null; LAB.selCl = labCl()[i] ? i : null; labSelUi(); labRepaint(); }
+    function labKeep(all) {  // ⤵ KEEP: Claude's drawing becomes yours (solid, editable); Claude's own copy stays on its layer
+      const have = new Set(LAB.strokes.map(x => `${x.k}|${JSON.stringify(x.p)}`));
+      const C = labCl(), pick = (all ? C : [C[LAB.selCl]]).filter(c => c && !have.has(`${c.k}|${JSON.stringify(c.p)}`));
+      if (!pick.length) { LAB.selCl = null; labSelUi(); labRepaint(); return; }
+      labBefore(); pick.forEach(c => { const x = JSON.parse(JSON.stringify(c)); delete x.by; LAB.strokes.push(x); });
+      LAB.dirty = true; LAB.selCl = null; LAB.sel = all ? null : LAB.strokes.length - 1; labChanged(); labSelUi();
+    }
     function labSelUi() {
       const bar = document.getElementById("labSelBar"); if (!bar) return;
-      const s = LAB.strokes[LAB.sel];
+      const s = LAB.strokes[LAB.sel], c = LAB.selCl != null ? labCl()[LAB.selCl] : null;
+      if (c) { bar.style.display = ""; const n = labCl().length;
+        bar.innerHTML = `<b style="color:#c084fc">🤖 Claude's ${({ hline: "level", line: "line", box: "box", arrow: "arrow", text: "text" })[c.k] || c.k}${c.t ? ` · ${esc(c.t)}` : ""}</b>`
+          + `<button onclick="labKeep()" title="Make it yours">⤵ KEEP</button>${n > 1 ? `<button onclick="labKeep(true)">⤵ ALL ${n}</button>` : ""}<button onclick="labSelAct('off')">✕</button>`; return; }
       if (!s) { bar.style.display = LAB.tool === "sel" && (!proOn() || LAB.pm === "draw") ? "" : "none"; bar.innerHTML = `<small>☝ tap a drawing to pick it</small>`; return; }
       const nm = { pen: "✏️ pen", line: "╱ line", hline: "─ level", chan: "⫽ channel", box: "▭ box", arrow: "➚ arrow", text: "T text" }[s.k] || s.k;
       bar.style.display = "";
@@ -5898,7 +5914,7 @@
     }
     function labSelAct(a, v) {
       const s = LAB.strokes[LAB.sel];
-      if (a === "off" || !s) { labSelDone(); return; }
+      if (a === "off" || !s) { LAB.selCl = null; labSelDone(); return; }
       if (a === "label") { const t = prompt(s.k === "text" ? "Text" : "Label (empty = none)", s.t || ""); if (t == null) return; labBefore(); if (t.trim() || s.k === "text") s.t = t.trim().slice(0, 200) || s.t; else delete s.t; }
       else if (a === "w") { const w = Math.max(1, Math.min(12, (s.w || 3) + v)); if (w === (s.w || 3)) return; labBefore(); s.w = w; }
       else if (a === "copy") { labBefore(); const c = JSON.parse(JSON.stringify(s)); c.p = c.p.map(q => labShift(q, 14, 14)); LAB.strokes.push(c); LAB.sel = LAB.strokes.length - 1; }
@@ -5917,7 +5933,7 @@
       const hs = labHandles(s), hi = hs.findIndex(h => Math.hypot(h[0] - x, h[1] - y) < 20);
       if (s && hi >= 0) { LAB.drag = { h: hi, x, y, moved: false }; return; }
       const i = labHit(x, y);
-      if (i < 0) { labSelDone(); return; }
+      if (i < 0) { const j = labHitCl(x, y); if (j >= 0) { labSelC(j); return; } LAB.selCl = null; labSelDone(); return; }
       if (i !== LAB.sel) labSel(i);
       LAB.drag = { h: -1, x, y, orig: JSON.parse(JSON.stringify(LAB.strokes[i].p)), moved: false };
     }
@@ -6010,7 +6026,7 @@
           <div class="lab-cvw${pro ? ` lab-pro${drawing ? "" : " pan"}` : ""}">${pro ? `<div id="labPc"></div>` : ""}<canvas id="labCv"></canvas><div id="labSelBar" class="lab-selbar" style="display:none"></div>${LAB.notesOpen ? `<textarea class="lab-notes" placeholder="Notes for Claude: what this is, what should happen…" oninput="LAB.notes=this.value;LAB.dirty=true;labRepaint()">${esc(LAB.notes)}</textarea>` : ""}</div>
           <div class="lab-act"><button onclick="LAB.notesOpen=!LAB.notesOpen;labGo()" class="${LAB.notes ? "has" : ""}">📝${LAB.notesOpen ? "✕" : ""}</button>
             <button onclick="labVer(-1)" ${vs.length > 1 ? "" : "disabled"}>◀</button><button onclick="labVer(1)" ${LAB.view ? "" : "disabled"}>▶</button>
-            ${(LAB.b?.claude || []).length ? `<button class="${LAB.showCl ? "on" : ""}" onclick="LAB.showCl=!LAB.showCl;labRepaint();this.classList.toggle('on')">🤖 layer</button>` : ""}
+            ${(LAB.b?.claude || []).length ? `<button class="${LAB.showCl ? "on" : ""}" onclick="LAB.showCl=!LAB.showCl;labRepaint();this.classList.toggle('on')">🤖 ${LAB.b.claude.length}</button>` : ""}
             <button id="labSaveBtn" class="lab-save${LAB.dirty ? " hot" : ""}" onclick="labSave()">💾 ${LAB.view ? "SAVE AS NEW" : "SAVE"}</button>
             <button class="lab-ready ${st}" onclick="labStatus()">${st === "READY" ? "✅ READY" : st === "BUILT" ? "🏁 BUILT" : "✅ READY?"}</button></div>`;
       } else if (LAB.sub === "ask") {
@@ -6112,7 +6128,7 @@
     function hubSeenAll(c) { (HUB.last || []).filter(it => !c || it.cat === c).forEach(it => HUB.seen.add(hubNk(it))); hubSaveSeen(); renderView(); }
     function hubItems() {
       const R = liveData?.ripster || {}, out = [], tfOf = Object.fromEntries(HUB_CATS.map(c => [c[0], c[2]]));
-      const add = it => { if (it.side && !trkFind(it.sym, it.side) && (it.net ?? 0) < Q_MIN) return;  // v4.74: under 4/6 never shows
+      const add = it => { if (it.side && (it.net ?? 0) < Q_MIN) return;  // v4.74: under 4/6 never shows (v4.80: 📌 tracked too)
         out.push({ tf: tfOf[it.cat], hm: "", iv: "", pays: null, dead: false, ...it, k: (it.k || `${it.cat}:${it.sym}:${it.side}`).replace(/[^\w:.|-]/g, "") }); };
       const viaQ = (cat, sym, side, q, st, x) => { const ps = pState(st); if (qHide(q, sym, side)) return;
         add({ cat, sym, side, net: q ? qNet(q) : 0, go: ps.k === "GO" && q?.iv?.v !== "RICH", dead: ps.k === "DEAD", iv: q?.iv?.v || "", pays: qCt(q)?.pays ?? null, ...x }); };
@@ -6351,12 +6367,11 @@
         + extra + (on ? body : "") + `</div>`;
     }
     // v4.74 (the user's rule): lists never show a play scoring under 4/6 or with a target under $4. Single reads
-    // (the heatmap ticker card, BULL / BEAR theses) and your 📌 tracked plays always show.
+    // (the heatmap ticker card, BULL / BEAR theses) always show. v4.80: a 📌 tracked play under 4/6 is hidden from the lists
+    // too (the user's call); it stays in 📌 MY TRADES at the top.
     const Q_MIN = 4;
     function qHide(q, sym, side) {
       if (!q) return false;
-      sym = sym ?? q.sym; side = side ?? (q.sg > 0 ? "LONG" : q.sg < 0 ? "SHORT" : "");
-      if (sym && side && trkFind(sym, side)) return false;
       if (qNet(q) < Q_MIN) return true;
       const T = q.T, E = q.E;
       return !!(T && E != null && (T.kind === "NEAR" || Math.abs(T.px - E) < (T.min || MIN_MOVE_USD)));
