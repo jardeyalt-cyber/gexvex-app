@@ -1410,7 +1410,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.70";
+    const APP_VERSION = "v4.71";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1531,10 +1531,10 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["market", "manual"],   // SCANNERS = market scanner only (12-03). Setups + magnet panels off the screen; the bot still logs and scores them (SETUPS rows on SCORES)
-      terminal: ["map", "trend", "alerts", "bb", "scope"],  // v4.64: 🚨 ALERTS hub; v4.66: 📈 CHART SCANNER  // v4.48: FLOW pane removed (flow still feeds every filter); v4.19: HEATMAP (0DTE map + all expiries) leads; CONFLUENCE / STRUCTURE / SCANNER off, manual in ⚙  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
+      terminal: ["bb", "map", "trend", "alerts", "scope"],  // v4.64: 🚨 ALERTS hub; v4.66: 📈 CHART SCANNER  // v4.48: FLOW pane removed (flow still feeds every filter); v4.19: HEATMAP (0DTE map + all expiries) leads; CONFLUENCE / STRUCTURE / SCANNER off, manual in ⚙  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
       ghost: ["tonight", "chart", "more"],  // v3.81: TONIGHT + DAMPENERS + №1 target = GHOST BOARD; notes/run/score/movers fold into MORE
     };
-    const SEC_NEW_FIRST = { terminal: ["conf"] };   // panels added later that should open at the top on phones with a saved order
+    const SEC_NEW_FIRST = { terminal: ["conf", "bb"] };   // panels added later that should open at the top on phones with a saved order
     // v3.67: the GHOST 25 chart leads its own tab; move it ahead of TONIGHT once on phones whose saved order has TONIGHT first
     try { if (pref("gexvex_ghost_chart_first", "0") !== "1") { const o = JSON.parse(pref("gexvex_order_ghost", "[]")); const a = o.indexOf("chart"), b = o.indexOf("tonight"); if (a > b && b >= 0) { o.splice(a, 1); o.splice(b, 0, "chart"); savePref("gexvex_order_ghost", JSON.stringify(o)); } savePref("gexvex_ghost_chart_first", "1"); } } catch (e) {}
     try { if (pref("gexvex_term419", "0") !== "1") { savePref("gexvex_order_terminal", JSON.stringify(["map", "trend", "flow"])); savePref("gexvex_pane_map", "1"); savePref("gexvex_term419", "1"); } } catch (e) {}
@@ -5954,8 +5954,9 @@
       const seg = (k, o) => `<span class="seg">${o.map(([v, l]) => `<button class="${BB[k] === v ? "on" : ""}" onclick="bbSet('${k}','${v}')">${l}</button>`).join("")}</span>`;
       const bar = `<div class="bb-bar"><select class="sc-src" onchange="bbSet('src',this.value)">${srcs.map(([k, l]) => `<option value="${esc(k)}" ${k === BB.src ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
         <div class="hs-controls">${seg("tf", [["4h", "4H"], ["1d", "DAILY"]])}${seg("lean", [["ALL", "ALL"], ["BULL", "▲"], ["BEAR", "▼"]])}${seg("sort", [["lean", "STRONGEST"], ["az", "A-Z"]])}</div></div>`;
-      if (!liveData?.darvas?.rows) return bar + `<div class="empty-msg" style="padding:10px">Waiting for the bot's pattern read.</div>`;
-      if (!L.length) return bar + `<div class="empty-msg" style="padding:10px">No ${tf === "4h" ? "4H" : "daily"} patterns or boxes in this list.</div>`;
+      const any = (liveData?.darvas?.rows || []).some(r => r["1d"]?.bb || r["4h"]?.bb);
+      if (!any) return bar + `<div class="empty-msg" style="padding:10px">⏳ No bull / bear read yet. The bot reads both theses of every pattern live, from the 9:30 ET open (every few minutes while the market is open).</div>`;
+      if (!L.length) return bar + `<div class="empty-msg" style="padding:10px">No ${tf === "4h" ? "4H" : "daily"} patterns or boxes in this list. Try the other timeframe or 🌐 All.</div>`;
       const row = x => {
         const m = x.bb.meter, b = x.bb, on = BB.open === x.sym, w = Math.abs(m) / 2;
         const v = d => `<span class="${b[d].alive ? (b[d].verdict === "CAPPED" ? "rd" : b[d].verdict === "NO NODES" ? "" : "gn") : "dd"}">${d === "up" ? "▲" : "▼"} ${b[d].alive ? b[d].verdict : "BROKEN"}</span>`;
