@@ -474,6 +474,50 @@
     .dg-strip { display: flex; flex-wrap: wrap; gap: 3px 12px; align-items: center; margin: 6px 10px; padding: 6px 10px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; font-size: 8.5px; color: #94a3b8; }
     .dg-strip b { color: #fbbf24; letter-spacing: .5px; }
     .sc-hdr { font-size: 8.5px; color: var(--muted); font-weight: 700; height: 16px; }
+    .lab-top { position: sticky; top: 0; z-index: 5; background: var(--bg, #05070d); padding: 6px 6px 4px; }
+    .lab-seg { display: flex !important; width: 100%; } .lab-seg button { flex: 1; padding: 9px 2px !important; font-size: 11.5px !important; }
+    .lab-ttl { display: flex; align-items: center; gap: 8px; padding: 2px 10px 4px; font-size: 12px; } .lab-ttl b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lab-st { font-size: 9.5px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #1e293b; color: #94a3b8; white-space: nowrap; }
+    .lab-st.READY { background: #14532d; color: #bbf7d0; } .lab-st.BUILT { background: #312e81; color: #c7d2fe; }
+    .lab-v { font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .lab-busy { margin: 4px 8px; padding: 8px; border-radius: 6px; background: #1e1b4b; color: #c7d2fe; font-size: 11.5px; }
+    .lab-err { margin: 4px 8px; padding: 8px; border-radius: 6px; background: #450a0a; color: #fecaca; font-size: 11.5px; }
+    .lab-new { display: block; width: calc(100% - 16px); margin: 6px 8px; padding: 12px; border-radius: 8px; border: 1px dashed #facc15; background: none; color: #facc15; font-weight: 700; font-size: 13px; }
+    .lab-row { display: flex; align-items: center; gap: 8px; margin: 5px 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+    .lab-row.on { border-color: #facc15; } .lab-row > div { flex: 1; min-width: 0; } .lab-row b { display: block; font-size: 13px; } .lab-row small { color: var(--muted); font-size: 10px; }
+    .lab-x { background: none; border: none; font-size: 16px; padding: 4px 6px; }
+    .lab-help { margin: 8px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .lab-tl { display: flex; align-items: center; gap: 4px; padding: 2px 6px; flex-wrap: wrap; row-gap: 5px; }
+    .lab-tl button { min-width: 36px; height: 36px; border-radius: 7px; border: 1px solid var(--border); background: #0d1320; color: #e2e8f0; font-size: 16px; flex: none; }
+    .lab-tl button.on { border-color: #facc15; color: #facc15; background: #1f1a05; }
+    .lab-tl .dot { width: 26px; height: 26px; border-radius: 50%; flex: none; border: 2px solid transparent; } .lab-tl .dot.on { border-color: #fff; box-shadow: 0 0 0 2px #000 inset; }
+    .lab-tl .sp { width: 4px; flex: none; }
+    .lab-bg { display: flex; align-items: center; gap: 5px; padding: 4px 6px; flex-wrap: wrap; }
+    .lab-bg input { width: 64px; padding: 6px; border-radius: 6px; border: 1px solid var(--border); background: #0d1320; color: #fff; font-size: 13px; text-transform: uppercase; }
+    .lab-chip { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: none; color: var(--muted); font-size: 11px; } .lab-chip.on { color: #22c55e; border-color: #22c55e; }
+    .lab-cvw { position: relative; margin: 2px 6px; } .lab-cvw canvas { display: block; width: 100%; border-radius: 8px; border: 1px solid #1e293b; touch-action: none; background: #0b0f19; }
+    .lab-notes { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 40%; background: rgba(5,7,13,.94); color: #fff; border: 1px solid #facc15; border-radius: 8px; padding: 8px; font-size: 13px; }
+    .lab-act { display: flex; gap: 5px; padding: 6px; align-items: stretch; } .lab-act button { padding: 0 10px; min-height: 42px; border-radius: 8px; border: 1px solid var(--border); background: #0d1320; color: #e2e8f0; font-size: 13px; font-weight: 700; }
+    .lab-act button:disabled { opacity: .35; } .lab-act button.on, .lab-act button.has { border-color: #c084fc; color: #c084fc; }
+    .lab-act .lab-save { flex: 1; } .lab-act .lab-save.hot { background: #facc15; color: #000; border-color: #facc15; }
+    .lab-act .lab-ready.READY { background: #14532d; color: #bbf7d0; } .lab-act .lab-ready.BUILT { background: #312e81; color: #c7d2fe; }
+    .lab-spec { margin: 6px 8px; border: 1px solid #312e81; border-radius: 8px; background: #0d0f24; } .lab-spec .h { padding: 8px 10px; font-size: 11px; font-weight: 700; color: #c7d2fe; }
+    .lab-spec .b { padding: 0 10px 10px; font-size: 12px; white-space: pre-wrap; line-height: 1.45; color: #e2e8f0; max-height: 40vh; overflow-y: auto; }
+    .lab-th { padding: 4px 8px; } .lab-me, .lab-cl { margin: 6px 0; padding: 9px 11px; border-radius: 10px; font-size: 12.5px; line-height: 1.45; white-space: pre-wrap; }
+    .lab-me { background: #1e293b; margin-left: 15%; } .lab-me small { display: block; color: var(--muted); font-size: 9px; text-align: right; }
+    .lab-cl { background: #1e1b4b; margin-right: 8%; } .lab-cl ul { margin: 6px 0 0 16px; padding: 0; color: #fde68a; }
+    .lab-ask { position: sticky; bottom: calc(var(--navh) + 4px); display: flex; gap: 6px; padding: 6px 8px; background: var(--bg, #05070d); }
+    .lab-ask textarea { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid var(--border); background: #0d1320; color: #fff; font-size: 14px; }
+    .lab-ask button { padding: 0 14px; border-radius: 8px; border: none; background: #7c3aed; color: #fff; font-weight: 700; font-size: 13px; } .lab-ask button:disabled { opacity: .4; }
+    .lab-f { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 8px; font-size: 10.5px; color: var(--muted); font-weight: 700; }
+    .lab-pats { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; align-items: center; } .lab-pats small { color: var(--muted); font-size: 10px; }
+    .lab-pats button { padding: 6px 8px; border-radius: 14px; border: 1px solid var(--border); background: none; color: #cbd5e1; font-size: 11px; } .lab-pats button.on { background: #facc15; color: #000; border-color: #facc15; }
+    .lab-sl { padding: 6px 10px; border-top: 1px solid #0d1320; } .lab-sl div { display: flex; gap: 6px; align-items: baseline; font-size: 12px; } .lab-sl b { color: #facc15; }
+    .lab-sl small { color: var(--muted); font-size: 9.5px; margin-left: auto; text-align: right; } .lab-sl input { width: 100%; }
+    .lab-res { margin: 6px 8px 16px; } .lab-res .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .lab-res .cmp > div { border: 1px solid var(--border); border-radius: 8px; padding: 8px; } .lab-res .cmp small { display: block; color: var(--muted); font-size: 9.5px; } .lab-res .cmp b { font-size: 22px; }
+    .lab-res .sec { margin-top: 10px; font-size: 10px; font-weight: 700; color: #94a3b8; } .lab-note { font-size: 10px; color: var(--muted); margin-top: 5px; }
+    .lab-kv { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #0d1320; font-size: 12px; } .lab-kv small { color: var(--muted); } .lab-kv .gn { color: #22c55e; } .lab-kv .rd { color: #f87171; }
     .rv { margin: 6px 8px; padding: 8px 10px; border: 1px solid #312e81; border-radius: 8px; background: #0d0f24; font-size: 11px; cursor: pointer; }
     .rv .h { display: flex; justify-content: space-between; gap: 8px; color: #c7d2fe; font-size: 10px; letter-spacing: .04em; }
     .rv .hl { font-weight: 700; font-size: 13px; color: #fff; margin: 4px 0 2px; }
@@ -584,7 +628,7 @@
     }
     .flow-chip.on { background: var(--yellow); color: #000; border-color: var(--yellow); }
     .hdr-right { display: flex; align-items: center; gap: 8px; }
-    #gearBtn { background: none; border: 1px solid var(--border); color: var(--muted); font-size: 16px; line-height: 1; width: 30px; height: 28px; border-radius: 5px; cursor: pointer; }
+    #gearBtn { background: none; border: 1px solid var(--border); color: var(--muted); font-size: 24px; line-height: 1; width: 42px; height: 38px; border-radius: 5px; cursor: pointer; }
     #gearBtn:active { color: var(--yellow); border-color: var(--yellow); }
     #rpBtn { background: none; border: 1px solid #6b21a8; color: #c084fc; font-size: 13px; line-height: 1; width: 30px; height: 28px; border-radius: 5px; cursor: pointer; margin-right: 5px; }
     /* 🔄 ROTATION (v4.44) */
@@ -1337,7 +1381,7 @@
     <button id="tab-ripster" onclick="setTab('ripster')" aria-label="RIPSTER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M12.5 12.5l-2 3h3l-2 3"/></svg><span>RIPSTER</span></button>
     <button id="tab-darvas" onclick="setTab('darvas')" aria-label="MARTIS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="6" height="6"/><rect x="9" y="9" width="6" height="5"/><rect x="15" y="4" width="6" height="5"/></svg><span>MARTIS</span></button>
     <button id="tab-scores" onclick="setTab('scores')" aria-label="SCORES"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>SCORES</span></button>
-    <button id="tab-lists" onclick="setTab('lists')" aria-label="LISTS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg><span>LISTS</span></button>
+    <button id="tab-lab" onclick="setTab('lab')" aria-label="LAB"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M7 13l3-4 3 3 4-5M9 21l3-4 3 4"/></svg><span>LAB</span></button>
   </nav>
 
   <script>
@@ -1350,7 +1394,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.68";
+    const APP_VERSION = "v4.69";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1685,7 +1729,7 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "ripster" || activeTab === "darvas";
+      const hide = activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "lab" || activeTab === "ripster" || activeTab === "darvas";
       el.style.display = hide ? "none" : "flex";
       const z40 = activeTab === "ghost" && z40On;
       const list = activeTab === "0dte" ? ["TRINITY", ...ZERO_TICKERS]
@@ -1765,8 +1809,9 @@
         setTimeout(() => { const h = document.getElementById(`paneHead-${k}`); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
       }
       activeTab = tab;
+      if (tab === "lab") labRe = true;
       savePref("gexvex_last_tab", tab);
-      ["0dte", "ghost", "ripster", "darvas", "scores", "lists"].forEach(t => {
+      ["0dte", "ghost", "ripster", "darvas", "scores", "lab"].forEach(t => {
         document.getElementById(`tab-${t}`)?.classList.toggle("active", t === tab);
       });
       renderPills();
@@ -4219,6 +4264,11 @@
 
     function renderView() {
       const box = document.getElementById("viewContainer");
+      if (activeTab === "lab") {  // v4.69: 🧪 LAB works without live data and is never redrawn by a data refresh
+        if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; killFlow(); }
+        labView(box);
+        return;
+      }
       if (!liveData) {
         box.innerHTML = `<div class="empty-msg">${lastError ? "Fetch error: " + lastError : "Waiting for data..."}</div>`;
         return;
@@ -4296,8 +4346,8 @@
         box.innerHTML = renderClaude();
       } else if (activeTab === "scores") {
         box.innerHTML = renderScores();
-      } else if (activeTab === "lists") {
-        box.innerHTML = renderLists();
+      } else if (activeTab === "lists") {  // v4.69: opened from ⚙ SETTINGS › WATCHLISTS (its tab became 🧪 LAB)
+        box.innerHTML = `<button class="gx-more" onclick="setTab('0dte');openSettings()">← BACK TO SETTINGS</button>` + renderLists();
       }
     }
     // ---------- 🔥 HEATMAP pane (TERMINAL, v3.79; was its own tab): weekly OPEX GEX / VEX by strike x expiry ----------
@@ -5395,6 +5445,279 @@
           + `<div class="sec"><b>📌 YOUR TRADES</b><div class="it">${esc(r.my_trades)}</div></div>` + sug
           + `<div class="sec"><b>➡️ TOMORROW</b><div class="it">${esc(r.tomorrow)}</div></div>`
           + (old ? `<div class="old">Earlier:${old}</div>` : "") : "") + `</div>`;
+    }
+    // ---------- v4.69: 🧪 LAB. A whiteboard shared with Claude (bot lab.py, API /api/lab). Phone first: ONE drawing surface
+    // per screen, sub-screen toggles at the top. 📋 BOARDS (list, new) · ✍️ DRAW (draw on a blank page or a real chart with
+    // its GHOST nodes; every SAVE is a version; ✅ READY hands the board to the coding Claude, which reads it through the
+    // GexVex connector) · 🤖 ASK (Claude reads the board and answers, asks, keeps the SPEC and can draw on its own layer)
+    // · 🧪 TEST (MARTIS rules with your parameters over the bot's bar history, vs the default rules).
+    const LAB_COL = ["#ffffff", "#facc15", "#22c55e", "#f87171", "#60a5fa", "#fb923c"];
+    const LAB_TOOLS = [["pen", "✏️"], ["line", "╱"], ["box", "▭"], ["arrow", "➚"], ["text", "T"]];
+    const LAB_PATS = ["falling wedge", "rising wedge", "ascending triangle", "descending triangle", "symmetrical triangle", "broadening",
+      "ascending broadening", "descending broadening", "double bottom", "double top", "inverse head & shoulders", "head & shoulders"];
+    const LAB_PARAMS = [["swing_atr", "Swing size", 0.5, 4, 0.1, 1.5, "ATR a reversal must run to count as a swing"],
+      ["tol", "Line tolerance", 0.1, 1, 0.05, 0.35, "ATR a pivot may sit off its line"], ["min_bars", "Min length", 5, 40, 1, 10, "bars from first to last pivot"],
+      ["min_height", "Min height", 0.5, 5, 0.1, 1.5, "ATR"], ["double_tol", "Double top/bottom match", 0.1, 1.5, 0.05, 0.5, "ATR between the two tops"],
+      ["flat", "Flat side", 0.2, 1.5, 0.05, 0.6, "ATR a side may move and still be flat"], ["edge", "Edge zone", 0.05, 0.4, 0.01, 0.2, "outer share of the pattern"]];
+    const labDefTest = () => ({ tf: "1d", patterns: [], event: "break", direction: "any", min_touches: 3, params: Object.fromEntries(LAB_PARAMS.map(p => [p[0], p[5]])) });
+    const LAB = { sub: pref("gexvex_lab_sub", "boards"), id: pref("gexvex_lab_id", ""), b: null, list: null, err: "", busy: "", tool: "pen", col: "#facc15",
+      strokes: [], redo: [], bg: { type: "blank" }, notes: "", name: "", dirty: false, view: null, showCl: true, cur: null, ask: "", res: null,
+      test: null, notesOpen: false, specOpen: true, chSym: "", chTf: "1d", chNodes: true };
+    let labRe = true;
+    function labGo(sub) { if (sub) { LAB.sub = sub; savePref("gexvex_lab_sub", sub); } labRe = true; renderView(); }
+    const labOn = () => !!(srvUrl() && srvKey());
+    async function labGet(path, q = "") { const r = await fetch(apiUrl(path, q), { cache: "no-store" }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `server said ${r.status}`); return j; }
+    async function labList() { try { LAB.list = (await labGet("/api/lab")).boards; LAB.err = ""; } catch (e) { LAB.err = e.message; } labGo(); }
+    function labLoadInto(b, v) {
+      LAB.b = b; LAB.id = b.id; savePref("gexvex_lab_id", b.id); LAB.name = b.name;
+      const vs = b.versions || [], x = v != null ? vs.find(q => q.v === v) : vs[vs.length - 1];
+      LAB.view = x && x !== vs[vs.length - 1] ? x.v : null;
+      LAB.strokes = JSON.parse(JSON.stringify(x?.strokes || [])); LAB.bg = x?.bg || { type: "blank" }; LAB.notes = x?.notes || "";
+      LAB.redo = []; LAB.dirty = false; LAB.test = b.test || LAB.test || labDefTest();
+      if (LAB.bg.type === "chart") { LAB.chSym = LAB.bg.sym; LAB.chTf = LAB.bg.tf; }
+    }
+    async function labOpen(id, sub = "draw") {
+      LAB.busy = "Opening…"; labGo();
+      try { labLoadInto(await labGet("/api/lab/board", `&id=${encodeURIComponent(id)}`)); LAB.busy = ""; labGo(sub); }
+      catch (e) { LAB.busy = ""; LAB.err = e.message; labGo("boards"); }
+    }
+    function labNew() {
+      const n = prompt("Name the board (e.g. MARTIS shapes)", "");
+      if (n == null) return;
+      LAB.b = null; LAB.id = ""; LAB.name = n.trim() || "Untitled board"; LAB.strokes = []; LAB.redo = []; LAB.bg = { type: "blank" };
+      LAB.notes = ""; LAB.view = null; LAB.dirty = true; LAB.test = labDefTest(); LAB.res = null; labGo("draw");
+    }
+    async function labDel(id, name) {
+      if (!confirm(`Delete the board "${name}" and all its versions?`)) return;
+      try { await pushApi("/api/lab/delete", { id }); if (LAB.id === id) { LAB.id = ""; LAB.b = null; } } catch (e) { alert(e.message); }
+      labList();
+    }
+    function labImg() {
+      const cv = document.getElementById("labCv");
+      if (!cv) return null;
+      const s = Math.min(1, 1000 / cv.width), o = document.createElement("canvas");
+      o.width = Math.round(cv.width * s); o.height = Math.round(cv.height * s);
+      o.getContext("2d").drawImage(cv, 0, 0, o.width, o.height);
+      return o.toDataURL("image/jpeg", 0.85);
+    }
+    async function labSave(quiet) {
+      if (!labOn()) { alert("The LAB needs the live server (⚙ LIVE SERVER)."); return false; }
+      if (!LAB.dirty && LAB.b && !LAB.view) return true;
+      LAB.busy = "Saving…"; if (!quiet) labGo();
+      try {
+        const img = labImg();
+        const b = await pushApi("/api/lab/save", { id: LAB.id || undefined, name: LAB.name, strokes: LAB.strokes, bg: LAB.bg, notes: LAB.notes, img });
+        const t = LAB.test; labLoadInto(b); LAB.test = t; LAB.busy = ""; LAB.err = ""; labList(); return true;
+      } catch (e) { LAB.busy = ""; LAB.err = e.message; labGo(); return false; }
+    }
+    async function labStatus() {
+      if (!LAB.b) { if (!(await labSave())) return; }
+      const nx = { DRAFT: "READY", READY: "BUILT", BUILT: "DRAFT" }[LAB.b.status] || "READY";
+      if (nx === "READY" && !confirm("Mark READY TO BUILD? The coding Claude will build from this board (picture, notes, spec). Tell it: build LAB board \"" + LAB.name + "\".")) return;
+      if (LAB.dirty) await labSave(true);
+      try { const b = await pushApi("/api/lab/status", { id: LAB.id, status: nx }); LAB.b.status = b.status; labList(); } catch (e) { alert(e.message); }
+    }
+    function labVer(d) {
+      const vs = LAB.b?.versions || []; if (!vs.length) return;
+      if (LAB.dirty && !confirm("Leave this drawing without saving?")) return;
+      const cur = LAB.view ?? vs[vs.length - 1].v, i = Math.max(0, Math.min(vs.length - 1, vs.findIndex(x => x.v === cur) + d));
+      labLoadInto(LAB.b, vs[i].v); labGo();
+    }
+    // ----- chart background: a snapshot of the bot's candles + today's GHOST nodes (saved with the board)
+    function labChartBg(sym, tf, withNodes) {
+      const ch = dvData?.tickers?.[sym]?.[tf];
+      if (!ch?.t?.length) return null;
+      let lo = Math.min(...ch.l), hi = Math.max(...ch.h);
+      const tot = {}, blk = liveData?.zero40?.blocks?.[sym];
+      (blk?.exps || []).forEach(e => (e.k || []).forEach((k, i) => { const g = (e.g || [])[i]; if (k != null && g != null) tot[k] = (tot[k] || 0) + +g; }));
+      const span = hi - lo, nodes = withNodes ? Object.entries(tot).map(([k, g]) => [+k, g]).filter(([k]) => k >= lo - span * 0.25 && k <= hi + span * 0.25)
+        .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 6) : [];
+      nodes.forEach(([k]) => { lo = Math.min(lo, k); hi = Math.max(hi, k); });
+      const pad = (hi - lo) * 0.05;
+      return { type: "chart", sym, tf, c: { t: ch.t, o: ch.o, h: ch.h, l: ch.l, c: ch.c }, lo: +(lo - pad).toFixed(2), hi: +(hi + pad).toFixed(2), plot_w: 0.86, nodes, mt: !!ch.mt };
+    }
+    function labSetBg(type) {
+      if (type === "blank") { LAB.bg = { type: "blank" }; LAB.dirty = true; labGo(); return; }
+      fetchDarvas();
+      const sym = (document.getElementById("labSym")?.value || LAB.chSym || "SPY").toUpperCase().trim();
+      LAB.chSym = sym;
+      const bg = labChartBg(sym, LAB.chTf, LAB.chNodes);
+      if (!bg) { alert(dvData ? `No ${LAB.chTf === "4h" ? "4H" : "daily"} chart for ${sym}. The bot charts the Darvas universe and your watchlists.` : "Charts are still loading, try again in a moment."); return; }
+      if (LAB.strokes.length && LAB.bg.type === "chart" && LAB.bg.sym !== sym && !confirm("Your lines were drawn on the old chart. Switch anyway?")) return;
+      LAB.bg = bg; LAB.dirty = true; labGo();
+    }
+    // ----- drawing
+    function labPaint(cv, strokes, cl, tmp) {
+      const W = cv.width, H = cv.height, x = cv.getContext("2d"), dpr = cv._dpr || 1;
+      x.fillStyle = "#0b0f19"; x.fillRect(0, 0, W, H);
+      const bg = LAB.bg;
+      if (bg.type === "chart" && bg.c?.t?.length) {
+        const n = bg.c.t.length, pw = W * bg.plot_w, Y = p => (bg.hi - p) / (bg.hi - bg.lo) * H, bw = pw / n;
+        const raw = (bg.hi - bg.lo) / 8, mag = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+        x.font = `${10 * dpr}px monospace`; x.textAlign = "left";
+        for (let p = Math.ceil(bg.lo / step) * step; p <= bg.hi; p += step) {
+          x.strokeStyle = "#1e2638"; x.lineWidth = dpr; x.beginPath(); x.moveTo(0, Y(p)); x.lineTo(pw, Y(p)); x.stroke();
+          x.fillStyle = "#64748b"; x.fillText((+p.toFixed(2)).toString(), pw + 4 * dpr, Y(p) + 3 * dpr);
+        }
+        (bg.nodes || []).forEach(([k, g]) => {
+          x.strokeStyle = g > 0 ? "#22c55e" : "#f87171"; x.setLineDash([6 * dpr, 4 * dpr]); x.lineWidth = 1.2 * dpr;
+          x.beginPath(); x.moveTo(0, Y(k)); x.lineTo(pw, Y(k)); x.stroke(); x.setLineDash([]);
+          x.fillStyle = g > 0 ? "#22c55e" : "#f87171"; x.fillText(`γ${k} ${g > 0 ? "+" : "−"}${Math.round(Math.abs(g) / 1e6)}M`, 3 * dpr, Y(k) - 3 * dpr);
+        });
+        for (let i = 0; i < n; i++) {
+          const o = bg.c.o[i], c = bg.c.c[i], cx = (i + 0.5) * bw, up = c >= o;
+          x.strokeStyle = x.fillStyle = up ? "#16a34a" : "#dc2626"; x.lineWidth = Math.max(1, dpr * 0.8);
+          x.beginPath(); x.moveTo(cx, Y(bg.c.h[i])); x.lineTo(cx, Y(bg.c.l[i])); x.stroke();
+          x.fillRect(cx - bw * 0.32, Y(Math.max(o, c)), bw * 0.64, Math.max(dpr, Math.abs(Y(o) - Y(c))));
+        }
+        const last = bg.c.c[n - 1]; x.fillStyle = "#fff"; x.fillRect(pw + 2 * dpr, Y(last) - 7 * dpr, W - pw - 2 * dpr, 14 * dpr);
+        x.fillStyle = "#000"; x.fillText((+last.toFixed(2)).toString(), pw + 4 * dpr, Y(last) + 4 * dpr);
+        x.fillStyle = "#94a3b8"; x.fillText(`${bg.sym} ${bg.tf === "4h" ? "4H" : "DAILY"}`, 3 * dpr, 12 * dpr);
+      }
+      const draw = (s, dash) => {
+        const P = s.p.map(([a, b]) => [a * W, b * H]); if (!P.length) return;
+        x.strokeStyle = x.fillStyle = s.c; x.lineWidth = (s.w || 3) * dpr; x.lineCap = x.lineJoin = "round"; x.setLineDash(dash ? [8 * dpr, 5 * dpr] : []);
+        if (s.k === "text") { x.font = `bold ${14 * dpr}px sans-serif`; x.fillText(s.t || "", P[0][0], P[0][1]); }
+        else if (s.k === "box") { const b = P[1] || P[0]; x.strokeRect(P[0][0], P[0][1], b[0] - P[0][0], b[1] - P[0][1]); }
+        else {
+          x.beginPath(); x.moveTo(P[0][0], P[0][1]); P.slice(1).forEach(q => x.lineTo(q[0], q[1])); x.stroke();
+          if (s.k === "arrow" && P[1]) { const a = Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]), L = 14 * dpr; x.setLineDash([]); x.beginPath();
+            x.moveTo(P[1][0], P[1][1]); x.lineTo(P[1][0] - L * Math.cos(a - 0.45), P[1][1] - L * Math.sin(a - 0.45));
+            x.moveTo(P[1][0], P[1][1]); x.lineTo(P[1][0] - L * Math.cos(a + 0.45), P[1][1] - L * Math.sin(a + 0.45)); x.stroke(); }
+        }
+        if (s.t && s.k !== "text") { x.font = `bold ${12 * dpr}px sans-serif`; x.setLineDash([]); x.fillText(s.t, (P[P.length - 1][0]) + 4 * dpr, P[P.length - 1][1] - 4 * dpr); }
+        x.setLineDash([]);
+      };
+      strokes.forEach(s => draw(s));
+      if (cl) (LAB.b?.claude || []).forEach(s => draw(s, true));
+      if (tmp) draw(tmp);
+    }
+    function labMount() {
+      const cv = document.getElementById("labCv");
+      if (!cv) return;
+      const box = cv.parentElement, dpr = Math.min(2, window.devicePixelRatio || 1), r = box.getBoundingClientRect();
+      const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh")) || 64;
+      const h = Math.max(300, Math.min(window.innerHeight - r.top - nav - (cv.dataset.ro ? 0 : 58) - 8, cv.dataset.ro ? window.innerHeight * 0.36 : 2000));
+      cv.style.height = h + "px"; cv.width = Math.round(r.width * dpr); cv.height = Math.round(h * dpr); cv._dpr = dpr;
+      labPaint(cv, LAB.strokes, LAB.showCl);
+      if (cv.dataset.ro) return;
+      const pos = e => { const b = cv.getBoundingClientRect(); return [+((e.clientX - b.left) / b.width).toFixed(4), +((e.clientY - b.top) / b.height).toFixed(4)]; };
+      cv.onpointerdown = e => {
+        e.preventDefault(); cv.setPointerCapture(e.pointerId);
+        const p = pos(e);
+        if (LAB.tool === "text") { const t = prompt("Text"); if (t) { LAB.strokes.push({ k: "text", p: [p], c: LAB.col, t: t.slice(0, 200), w: 3 }); labChanged(); } return; }
+        LAB.cur = { k: LAB.tool, p: LAB.tool === "pen" ? [p] : [p, p], c: LAB.col, w: 3 };
+      };
+      cv.onpointermove = e => {
+        if (!LAB.cur) return; e.preventDefault();
+        const p = pos(e);
+        if (LAB.cur.k === "pen") { const q = LAB.cur.p[LAB.cur.p.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.004) LAB.cur.p.push(p); } else LAB.cur.p[1] = p;
+        labPaint(cv, LAB.strokes, LAB.showCl, LAB.cur);
+      };
+      cv.onpointerup = cv.onpointercancel = () => {
+        if (!LAB.cur) return;
+        const s = LAB.cur; LAB.cur = null;
+        if (s.k === "pen" ? s.p.length > 1 : Math.hypot(s.p[1][0] - s.p[0][0], s.p[1][1] - s.p[0][1]) > 0.01) { LAB.strokes.push(s); labChanged(); }
+        else labPaint(cv, LAB.strokes, LAB.showCl);
+      };
+    }
+    function labChanged() { LAB.redo = []; LAB.dirty = true; labRepaint(); }
+    function labRepaint() {
+      const cv = document.getElementById("labCv"); if (cv) labPaint(cv, LAB.strokes, LAB.showCl);
+      const s = document.getElementById("labSaveBtn"); if (s) s.classList.toggle("hot", LAB.dirty);
+    }
+    function labUndo() { if (LAB.strokes.length) { LAB.redo.push(LAB.strokes.pop()); LAB.dirty = true; labRepaint(); } }
+    function labRedo() { if (LAB.redo.length) { LAB.strokes.push(LAB.redo.pop()); LAB.dirty = true; labRepaint(); } }
+    function labClear() { if (LAB.strokes.length && confirm("Clear your drawing? (Undo brings it back one line at a time.)")) { LAB.redo = [...LAB.strokes].reverse(); LAB.strokes = []; LAB.dirty = true; labRepaint(); } }
+    function labTool(k, el) { LAB.tool = k; document.querySelectorAll(".lab-tl button[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === k)); }
+    function labCol(c) { LAB.col = c; document.querySelectorAll(".lab-tl .dot").forEach(b => b.classList.toggle("on", b.dataset.c === c)); }
+    // ----- ASK
+    async function labAsk() {
+      const t = (document.getElementById("labQ")?.value || "").trim();
+      LAB.ask = t;
+      if (LAB.dirty || !LAB.b) { if (!(await labSave(true))) return; }
+      LAB.busy = "🤖 Claude is reading the board… (20-60 s)"; labGo();
+      try { const b = await pushApi("/api/lab/ask", { id: LAB.id, text: t }); LAB.b = b; LAB.ask = ""; if (b.test) LAB.test = b.test; LAB.err = ""; }
+      catch (e) { LAB.err = e.message; }
+      LAB.busy = ""; labGo();
+    }
+    // ----- TEST
+    function labT(k, v) { LAB.test = LAB.test || labDefTest(); if (k === "pat") { const P = LAB.test.patterns; const i = P.indexOf(v); i < 0 ? P.push(v) : P.splice(i, 1); } else LAB.test[k] = v; labGo(); }
+    function labP(k, v) { LAB.test.params[k] = +v; const o = document.getElementById(`labPv-${k}`); if (o) o.textContent = (+v).toString(); }
+    async function labRun() {
+      LAB.busy = "🧪 Testing every ticker's history… (up to a minute)"; LAB.res = null; labGo();
+      try { LAB.res = await pushApi("/api/lab/test", { id: LAB.id || undefined, test: LAB.test }); LAB.err = LAB.res.error || ""; }
+      catch (e) { LAB.err = e.message; }
+      LAB.busy = ""; labGo();
+    }
+    // ----- screens
+    function renderLab() {
+      const subs = [["boards", "📋 BOARDS"], ["draw", "✍️ DRAW"], ["ask", "🤖 ASK"], ["test", "🧪 TEST"]];
+      const top = `<div class="lab-top"><span class="seg lab-seg">${subs.map(([k, l]) => `<button class="${LAB.sub === k ? "on" : ""}" onclick="labGo('${k}')">${l}</button>`).join("")}</span></div>`;
+      const st = LAB.b?.status || "DRAFT", vs = LAB.b?.versions || [], vNow = LAB.view ?? vs[vs.length - 1]?.v;
+      const title = LAB.sub !== "boards" && (LAB.b || LAB.name) ? `<div class="lab-ttl"><b onclick="const n=prompt('Rename',LAB.name);if(n){LAB.name=n.trim()||LAB.name;LAB.dirty=true;labGo()}">${esc(LAB.name)} ✎</b><span class="lab-st ${st}">${st === "READY" ? "✅ READY" : st === "BUILT" ? "🏁 BUILT" : "DRAFT"}</span>${vs.length ? `<span class="lab-v">v${vNow}${LAB.view ? " (old)" : ""} of ${vs.length}</span>` : `<span class="lab-v">not saved</span>`}</div>` : "";
+      const msg = (LAB.busy ? `<div class="lab-busy">${LAB.busy}</div>` : "") + (LAB.err ? `<div class="lab-err" onclick="LAB.err='';labGo()">⚠ ${esc(LAB.err)} ✕</div>` : "");
+      if (!labOn()) return top + `<div class="empty-msg">The LAB keeps your boards on the live server. Add the server link in ⚙ SETTINGS › LIVE SERVER.</div>`;
+      let body = "";
+      if (LAB.sub === "boards") {
+        if (LAB.list == null && !LAB.err) { labList(); body = `<div class="empty-msg">Loading boards…</div>`; }
+        else body = `<button class="lab-new" onclick="labNew()">＋ NEW BOARD</button>` + ((LAB.list || []).map(b => `<div class="lab-row${b.id === LAB.id ? " on" : ""}" onclick="labOpen('${b.id}')">
+            <div><b>${esc(b.name)}</b><small>v${b.versions}${b.asks ? ` · 🤖 ${b.asks}` : ""}${b.spec ? " · 📄 spec" : ""}${b.bg ? ` · 📈 ${esc(b.bg)}` : ""} · ${b.updated ? hmAgo(b.updated) : ""}</small></div>
+            <span class="lab-st ${b.status}">${b.status === "READY" ? "✅ READY" : b.status === "BUILT" ? "🏁 BUILT" : "DRAFT"}</span>
+            <button class="lab-x" onclick="event.stopPropagation();labDel('${b.id}','${esc(b.name).replace(/'/g, "")}')">🗑</button></div>`).join("")
+          || `<div class="empty-msg">No boards yet. Tap ＋ NEW BOARD, draw your idea, then ✅ READY when it should be built, or 🤖 ASK to work it out with Claude first.</div>`)
+          + `<div class="lab-help">✍️ DRAW: sketch on a blank page or a real chart with its GHOST nodes. Every 💾 SAVE is a version you can go back to.<br>✅ READY: hands the board to the coding Claude. In a coding session say <b>build LAB board "name"</b>: it reads the picture, your notes and the spec itself.<br>🤖 ASK: Claude reads the board, answers, asks what it needs, keeps the SPEC and can draw its version (dashed).<br>🧪 TEST: try MARTIS pattern rules on every ticker's history before anything goes live.</div>`;
+      } else if (!LAB.b && !LAB.name) {
+        body = `<div class="empty-msg">Open a board in 📋 BOARDS or make a new one.</div><button class="lab-new" onclick="labNew()">＋ NEW BOARD</button>`;
+      } else if (LAB.sub === "draw") {
+        const syms = Object.keys(dvData?.tickers || {}).sort();
+        body = `<div class="lab-tl">${LAB_TOOLS.map(([k, l]) => `<button data-t="${k}" class="${LAB.tool === k ? "on" : ""}" onclick="labTool('${k}')">${l}</button>`).join("")}
+            <span class="sp"></span>${LAB_COL.map(c => `<i class="dot${LAB.col === c ? " on" : ""}" data-c="${c}" style="background:${c}" onclick="labCol('${c}')"></i>`).join("")}
+            <span class="sp" style="flex:1"></span><button onclick="labUndo()">↶</button><button onclick="labRedo()">↷</button><button onclick="labClear()">🗑</button></div>
+          <div class="lab-bg"><span class="seg"><button class="${LAB.bg.type !== "chart" ? "on" : ""}" onclick="labSetBg('blank')">BLANK</button><button class="${LAB.bg.type === "chart" ? "on" : ""}" onclick="labSetBg('chart')">📈 CHART</button></span>
+            <input id="labSym" list="labSyms" value="${esc(LAB.chSym || chartTicker || "")}" placeholder="SYM" autocapitalize="characters" onchange="labSetBg('chart')"><datalist id="labSyms">${syms.map(s => `<option value="${s}">`).join("")}</datalist>
+            <span class="seg"><button class="${LAB.chTf === "4h" ? "on" : ""}" onclick="LAB.chTf='4h';labSetBg('chart')">4H</button><button class="${LAB.chTf === "1d" ? "on" : ""}" onclick="LAB.chTf='1d';labSetBg('chart')">D</button></span>
+            <button class="lab-chip ${LAB.chNodes ? "on" : ""}" onclick="LAB.chNodes=!LAB.chNodes;if(LAB.bg.type==='chart')labSetBg('chart');else labGo()">γ NODES</button></div>
+          <div class="lab-cvw"><canvas id="labCv"></canvas>${LAB.notesOpen ? `<textarea class="lab-notes" placeholder="Notes for Claude: what this is, what should happen…" oninput="LAB.notes=this.value;LAB.dirty=true;labRepaint()">${esc(LAB.notes)}</textarea>` : ""}</div>
+          <div class="lab-act"><button onclick="LAB.notesOpen=!LAB.notesOpen;labGo()" class="${LAB.notes ? "has" : ""}">📝${LAB.notesOpen ? "✕" : ""}</button>
+            <button onclick="labVer(-1)" ${vs.length > 1 ? "" : "disabled"}>◀</button><button onclick="labVer(1)" ${LAB.view ? "" : "disabled"}>▶</button>
+            ${(LAB.b?.claude || []).length ? `<button class="${LAB.showCl ? "on" : ""}" onclick="LAB.showCl=!LAB.showCl;labRepaint();this.classList.toggle('on')">🤖 layer</button>` : ""}
+            <button id="labSaveBtn" class="lab-save${LAB.dirty ? " hot" : ""}" onclick="labSave()">💾 ${LAB.view ? "SAVE AS NEW" : "SAVE"}</button>
+            <button class="lab-ready ${st}" onclick="labStatus()">${st === "READY" ? "✅ READY" : st === "BUILT" ? "🏁 BUILT" : "✅ READY?"}</button></div>`;
+      } else if (LAB.sub === "ask") {
+        const th = (LAB.b?.thread || []).slice(-16).map(t => t.role === "me" ? `<div class="lab-me">${esc(t.text)}<small>v${t.v ?? ""}</small></div>`
+          : `<div class="lab-cl">${esc(t.reply)}${(t.questions || []).length ? `<ul>${t.questions.map(q => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}</div>`).join("");
+        body = `<div class="lab-cvw ro"><canvas id="labCv" data-ro="1"></canvas></div>
+          ${LAB.b?.spec ? `<div class="lab-spec"><div class="h" onclick="LAB.specOpen=!LAB.specOpen;labGo()">📄 SPEC (what gets built) ${LAB.specOpen ? "▾" : "▸"}</div>${LAB.specOpen ? `<div class="b">${esc(LAB.b.spec)}</div>` : ""}</div>` : ""}
+          <div class="lab-th">${th || `<div class="lab-help">Ask anything about the board, or just tap 🤖 ASK and Claude reads it. It answers, asks what it needs to pin the rules down, and writes the SPEC. Its own drawing shows dashed on ✍️ DRAW.</div>`}</div>
+          <div class="lab-ask"><textarea id="labQ" rows="2" placeholder="e.g. the yellow line is the trigger, target the next γ node">${esc(LAB.ask)}</textarea><button onclick="labAsk()" ${LAB.busy ? "disabled" : ""}>🤖 ASK</button></div>`;
+      } else {
+        const T = LAB.test || (LAB.test = labDefTest()), R = LAB.res;
+        const seg = (k, opts) => `<span class="seg">${opts.map(([v, l]) => `<button class="${T[k] === v ? "on" : ""}" onclick="labT('${k}','${v}')">${l}</button>`).join("")}</span>`;
+        const pct = s => s?.n ? `<b>${s.hit_pct}%</b> <small>n ${s.n}${s.target_pct != null ? ` · full target ${s.target_pct}%` : ""}</small>` : `<small>no trades</small>`;
+        const res = !R || R.error ? "" : `<div class="lab-res"><div class="cmp"><div><small>YOUR RULES</small>${pct(R.mine)}</div><div><small>DEFAULT RULES</small>${pct(R.default)}</div></div>
+            <div class="lab-note">${T.event === "break" ? "Hit = reached half the target before closing back inside" : "Hit = reverted to the middle before breaking out"} · ${R.tickers} of ${R.of} tickers · ${R.secs}s</div>
+            ${Object.keys(R.by_pattern || {}).length ? `<div class="sec">BY PATTERN</div>${Object.entries(R.by_pattern).map(([k, s]) => `<div class="lab-kv"><span>${esc(k)}</span>${pct(s)}</div>`).join("")}` : ""}
+            ${R.live_graded ? `<div class="sec">LIVE ALERTS SO FAR · BY GHOST NODE ${R.live_graded.by === "verdict" ? "VERDICT" : "CLASS"}</div><div class="lab-kv"><span>all</span>${pct(R.live_graded.all)}</div>${Object.entries(R.live_graded.groups).map(([k, s]) => `<div class="lab-kv"><span>${esc(k)}</span>${pct(s)}</div>`).join("")}` : `<div class="lab-note">No live graded alerts match yet (they carry the GHOST node read).</div>`}
+            ${(R.now || []).length ? `<div class="sec">MATCHING NOW (today's nodes)</div>${R.now.map(x => `<div class="lab-kv" onclick="setTab('darvas');setDv('sub','martis');setDv('tf','${T.tf}');setDv('sel','${x.sym}')"><span><b>${x.sym}</b> ${esc(x.pattern)}</span><small>${esc(x.state)}${x.verdict ? ` · ${esc(x.verdict)}` : x.node_class && x.node_class !== "none" ? ` · node ${esc(x.node_class)}` : ""} ›</small></div>`).join("")}` : ""}
+            ${(R.examples || []).length ? `<div class="sec">LATEST TRADES</div>${R.examples.slice(0, 12).map(e => `<div class="lab-kv"><span><b>${e.sym}</b> ${new Date(e.t * 1000).toISOString().slice(5, 10)} ${esc(e.pattern)} ${e.dir === "up" ? "▲" : "▼"}</span><small class="${e.win ? "gn" : "rd"}">${e.res.toUpperCase()}</small></div>`).join("")}` : ""}</div>`;
+        body = res + `<div class="lab-help">${LAB.b?.test ? "🤖 Claude filled these rules from the board. " : ""}MARTIS patterns from zigzag swings, every break or edge visit graded on the bars after it.</div>
+          <div class="lab-f"><span>TIMEFRAME</span>${seg("tf", [["1d", "DAILY"], ["4h", "4H"]])}</div>
+          <div class="lab-f"><span>EVENT</span>${seg("event", [["break", "BREAKS"], ["edge", "EDGE TOUCHES"]])}</div>
+          <div class="lab-f"><span>DIRECTION</span>${seg("direction", [["any", "ANY"], ["up", "UP ▲"], ["down", "DOWN ▼"]])}</div>
+          <div class="lab-f"><span>MIN TOUCHES</span><span class="seg">${[3, 4, 5, 6, 7].map(n => `<button class="${T.min_touches === n ? "on" : ""}" onclick="labT('min_touches',${n})">${n}</button>`).join("")}</span></div>
+          <div class="lab-pats">${LAB_PATS.map(p => `<button class="${T.patterns.includes(p) ? "on" : ""}" onclick="labT('pat','${p}')">${p}</button>`).join("")}<small>${T.patterns.length ? "" : "none picked = all"}</small></div>
+          ${LAB_PARAMS.map(([k, l, lo, hi, stp, df, note]) => `<div class="lab-sl"><div><span>${l}</span><b id="labPv-${k}">${T.params[k]}</b><small>default ${df} · ${note}</small></div><input type="range" min="${lo}" max="${hi}" step="${stp}" value="${T.params[k]}" oninput="labP('${k}',this.value)"></div>`).join("")}
+          <div class="lab-act"><button onclick="LAB.test=labDefTest();labGo()">↺ DEFAULTS</button><button class="lab-save hot" onclick="labRun()" ${LAB.busy ? "disabled" : ""}>▶ RUN TEST</button></div>`;
+      }
+      return `<div id="labRoot">${top}${title}${msg}${body}</div>`;
+    }
+    const hmAgo = ts => { const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 60 ? `${Math.max(1, m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+    function labView(box) {
+      if (!labRe && document.getElementById("labRoot")) return;  // live-data refreshes never wipe a drawing
+      labRe = false; delete box.dataset.term;
+      box.innerHTML = renderLab();
+      if (document.getElementById("labCv")) requestAnimationFrame(labMount);
     }
     function renderTrkScore() {
       const T = liveData?.trades, S = T?.score;
@@ -7652,12 +7975,13 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["lists", "LISTS"]];
+      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["lab", "LAB"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
         ${row("COLOR MODE", `<div class="set-opts">${Object.keys(PALETTES).map(k => opt("palette", k, PALETTES[k].name, `<span class="swatch" style="background:${swatch(k)}"></span>`)).join("")}</div>`,
           "Heat colors on the 0DTE map, HEATMAP tab and SCANNERS. Left = negative, right = positive. The king stays yellow.")}
+        ${row("📋 WATCHLISTS", `<div class="set-opts"><button onclick="closeSettings();setTab('lists')">✎ EDIT WATCHLISTS ›</button></div>`, "Your lists: the ticker pills, the bot's LIGHT tickers, the chart scanner and the 0DTE map.")}
         ${row("USER MANUAL", `<div class="set-opts"><button onclick="openManual()">📖 OPEN THE TERMINAL MANUAL</button></div>`)}
         ${row("TEXT SIZE", `<div class="set-opts">${[["0.9", "S"], ["1", "M"], ["1.1", "L"], ["1.2", "XL"]].map(([v, l]) => opt("scale", v, l)).join("")}</div>`, "Scales everything under the ticker pills.")}
         ${row("NODE % BADGES", `<div class="set-opts">${opt2("10m")}${opt2("1h")}</div><div class="set-opts" style="margin-top:6px;">${["1", "3", "5", "10"].map(v => opt("badgeMin", v, `${v}%+`)).join("")}</div>`,
