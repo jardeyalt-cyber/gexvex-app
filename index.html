@@ -474,6 +474,15 @@
     .dg-strip { display: flex; flex-wrap: wrap; gap: 3px 12px; align-items: center; margin: 6px 10px; padding: 6px 10px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; font-size: 8.5px; color: #94a3b8; }
     .dg-strip b { color: #fbbf24; letter-spacing: .5px; }
     .sc-hdr { font-size: 8.5px; color: var(--muted); font-weight: 700; height: 16px; }
+    .rv { margin: 6px 8px; padding: 8px 10px; border: 1px solid #312e81; border-radius: 8px; background: #0d0f24; font-size: 11px; cursor: pointer; }
+    .rv .h { display: flex; justify-content: space-between; gap: 8px; color: #c7d2fe; font-size: 10px; letter-spacing: .04em; }
+    .rv .hl { font-weight: 700; font-size: 13px; color: #fff; margin: 4px 0 2px; }
+    .rv .sm { color: #cbd5e1; line-height: 1.35; }
+    .rv .sec { margin-top: 7px; } .rv .sec b { display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px; }
+    .rv .it { margin: 2px 0; line-height: 1.3; } .rv .it small { color: #94a3b8; }
+    .rv .cf { font-size: 9px; padding: 0 4px; border-radius: 3px; background: #1e293b; margin-left: 4px; }
+    .rv .cf.HIGH { background: #14532d; } .rv .cf.MEDIUM { background: #713f12; }
+    .rv .old { color: #64748b; font-size: 10px; margin-top: 6px; }
     .sc-row { height: 30px; border-bottom: 1px solid #0d1320; font-size: 9.5px; }
     .sc-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); }
     .sc-row .rk { font-weight: 800; color: #fff; text-align: right; } .sc-row .nm { display: flex; flex-direction: column; line-height: 1.1; color: #fff; font-weight: 700; font-size: 9px; overflow: hidden; text-overflow: ellipsis; } .sc-row .nm small { font-size: 8.5px; color: var(--muted); font-weight: 400; }
@@ -1341,7 +1350,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.67";
+    const APP_VERSION = "v4.68";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2255,7 +2264,7 @@
       fetchGhost();
       const rows = scoreRows();
       SCT.rows = [];
-      const head = renderTrkScore() + `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>`;
+      const head = renderReview() + renderTrkScore() + `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>`;
       const feed = `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
       if (!rows.length) return head + `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>` + feed;
       const cnt = l => rows.filter(r => r.label === l).length;
@@ -5368,6 +5377,25 @@
         + `<label class="trk-be" onclick="event.stopPropagation()"><input type="checkbox" ${be ? "checked" : ""} onchange="trkBe(this.checked)"> After ½ hits, move the stop to breakeven</label></div>`;
     }
     // SCORES: how your own tracked trades did
+    // v4.68: 🌙 NIGHTLY REVIEW (bot review.py): after the close Claude reads every scorecard's graded trades and writes a
+    // short report. Folded: headline + summary. Tap: what worked / failed, your 📌 trades, rule suggestions, tomorrow.
+    let rvOpen = pref("gexvex_rv_open", "0") === "1";
+    function rvTog() { rvOpen = !rvOpen; savePref("gexvex_rv_open", rvOpen ? "1" : "0"); renderView(); }
+    function renderReview() {
+      const v = liveData?.review;
+      if (!v) return "";
+      const r = v.report, when = `${v.date ? v.date.slice(5) : ""}${v.at ? ` · ${v.at}` : ""}`;
+      if (!r) return v.note ? `<div class="rv"><div class="h"><span>🌙 NIGHTLY REVIEW</span><span>${esc(when)}</span></div><div class="sm">${esc(v.note)}</div></div>` : "";
+      const list = (t, a, ic) => a?.length ? `<div class="sec"><b>${t}</b>${a.map(x => `<div class="it">${ic} ${esc(x.what)} <small>${esc(x.evidence)}</small></div>`).join("")}</div>` : "";
+      const sug = r.suggestions?.length ? `<div class="sec"><b>🔧 RULE SUGGESTIONS (you decide)</b>${r.suggestions.map(x => `<div class="it"><u>${esc(x.rule)}</u>: ${esc(x.change)}<span class="cf ${x.confidence}">${x.confidence}</span><br><small>${esc(x.why)}</small></div>`).join("")}</div>` : "";
+      const old = (v.history || []).filter(h => h.date !== v.date).slice(0, 5).map(h => `<div>${esc(h.date.slice(5))} · ${esc(h.headline)}</div>`).join("");
+      return `<div class="rv" onclick="rvTog()"><div class="h"><span>🌙 NIGHTLY REVIEW${r.suggestions?.length ? ` · 🔧 ${r.suggestions.length}` : ""}</span><span>${esc(when)} ${rvOpen ? "▾" : "▸"}</span></div>`
+        + `<div class="hl">${esc(r.headline)}</div><div class="sm">${esc(r.summary)}</div>`
+        + (rvOpen ? list("✅ WORKED", r.working, "•") + list("❌ FAILED", r.failing, "•")
+          + `<div class="sec"><b>📌 YOUR TRADES</b><div class="it">${esc(r.my_trades)}</div></div>` + sug
+          + `<div class="sec"><b>➡️ TOMORROW</b><div class="it">${esc(r.tomorrow)}</div></div>`
+          + (old ? `<div class="old">Earlier:${old}</div>` : "") : "") + `</div>`;
+    }
     function renderTrkScore() {
       const T = liveData?.trades, S = T?.score;
       if (!S?.n) return "";
