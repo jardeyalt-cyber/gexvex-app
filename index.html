@@ -518,6 +518,22 @@
     .lab-res .cmp > div { border: 1px solid var(--border); border-radius: 8px; padding: 8px; } .lab-res .cmp small { display: block; color: var(--muted); font-size: 9.5px; } .lab-res .cmp b { font-size: 22px; }
     .lab-res .sec { margin-top: 10px; font-size: 10px; font-weight: 700; color: #94a3b8; } .lab-note { font-size: 10px; color: var(--muted); margin-top: 5px; }
     .lab-kv { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #0d1320; font-size: 12px; } .lab-kv small { color: var(--muted); } .lab-kv .gn { color: #22c55e; } .lab-kv .rd { color: #f87171; }
+    .bb-bar { padding: 6px 8px; } .bb-bar .sc-src { width: 100%; margin-bottom: 5px; }
+    .bb-key { display: flex; justify-content: space-between; padding: 0 10px 3px; font-size: 9px; color: var(--muted); }
+    .bb-row { margin: 4px 6px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+    .bb-row.on { border-color: #facc15; }
+    .bb-l { display: flex; align-items: baseline; gap: 6px; } .bb-l b { font-size: 13px; } .bb-l small { color: var(--muted); font-size: 10px; }
+    .bb-m { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 5px; align-items: center; margin-top: 4px; }
+    .bb-g { display: flex; flex-wrap: wrap; gap: 3px; min-height: 18px; } .bb-g.dn { justify-content: flex-end; }
+    .bb-g i { font-style: normal; font-size: 10px; font-weight: 700; padding: 1px 4px; border-radius: 4px; background: #111827; }
+    .bb-g i.w { color: #86efac; } .bb-g i.a { color: #fca5a5; } .bb-g small { font-size: 8.5px; color: #facc15; margin-left: 2px; }
+    .bb-meter { position: relative; height: 22px; background: #0d1320; border-radius: 5px; overflow: hidden; }
+    .bb-meter u { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #475569; }
+    .bb-meter i { position: absolute; top: 0; bottom: 0; opacity: .55; }
+    .bb-meter em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 10.5px; font-weight: 800; }
+    .bb-s { display: flex; justify-content: space-between; gap: 6px; margin-top: 4px; font-size: 9.5px; font-weight: 700; } .bb-s span:nth-child(2) { color: var(--muted); font-weight: 400; }
+    .bb-s .gn, .bb-meter .gn { color: #22c55e; } .bb-s .rd, .bb-meter .rd { color: #f87171; } .bb-s .dd { color: #475569; text-decoration: line-through; }
+    .bb-cards { margin-top: 6px; cursor: default; } .bb-why { font-size: 11px; color: #cbd5e1; padding: 4px 0; } .bb-gr { font-size: 11px; color: #facc15; padding-bottom: 4px; }
     .rv { margin: 6px 8px; padding: 8px 10px; border: 1px solid #312e81; border-radius: 8px; background: #0d0f24; font-size: 11px; cursor: pointer; }
     .rv .h { display: flex; justify-content: space-between; gap: 8px; color: #c7d2fe; font-size: 10px; letter-spacing: .04em; }
     .rv .hl { font-weight: 700; font-size: 13px; color: #fff; margin: 4px 0 2px; }
@@ -1394,7 +1410,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.69";
+    const APP_VERSION = "v4.70";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1515,7 +1531,7 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["market", "manual"],   // SCANNERS = market scanner only (12-03). Setups + magnet panels off the screen; the bot still logs and scores them (SETUPS rows on SCORES)
-      terminal: ["map", "trend", "alerts", "scope"],  // v4.64: 🚨 ALERTS hub; v4.66: 📈 CHART SCANNER  // v4.48: FLOW pane removed (flow still feeds every filter); v4.19: HEATMAP (0DTE map + all expiries) leads; CONFLUENCE / STRUCTURE / SCANNER off, manual in ⚙  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
+      terminal: ["map", "trend", "alerts", "bb", "scope"],  // v4.64: 🚨 ALERTS hub; v4.66: 📈 CHART SCANNER  // v4.48: FLOW pane removed (flow still feeds every filter); v4.19: HEATMAP (0DTE map + all expiries) leads; CONFLUENCE / STRUCTURE / SCANNER off, manual in ⚙  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
       ghost: ["tonight", "chart", "more"],  // v3.81: TONIGHT + DAMPENERS + №1 target = GHOST BOARD; notes/run/score/movers fold into MORE
     };
     const SEC_NEW_FIRST = { terminal: ["conf"] };   // panels added later that should open at the top on phones with a saved order
@@ -1533,7 +1549,7 @@
     // Panels can be removed in Settings (unticked = not built at all); saved per phone as gexvex_off_<tab>_<key>.
     const secShown = (tab, key) => pref(`gexvex_off_${tab}_${key}`, "0") !== "1";
     const SEC_NAMES = {
-      terminal: { map: "🔥 Heatmap", trend: "Ripster command center", alerts: "🚨 Alerts hub · every feature", scope: "📈 Chart scanner · Darvas / patterns" },
+      terminal: { map: "🔥 Heatmap", trend: "Ripster command center", alerts: "🚨 Alerts hub · every feature", bb: "⚖️ Bull / bear meter · two theses per pattern", scope: "📈 Chart scanner · Darvas / patterns" },
       scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
       ghost: { tonight: "Swing board · every ticker's №1 magnet", chart: "Path to target · next targets · all 25", more: "Run · scorecard" },
       ghostsub: { g25: "🎯 Swing magnet · all expiries", z40: "⚡ 0DTE magnet" },
@@ -3215,8 +3231,8 @@
     const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", trend: pref("gexvex_pane_trend", "1") === "1", flow: pref("gexvex_pane_flow", "1") === "1", map: pref("gexvex_pane_map", "1") === "1",
                        structure: pref("gexvex_pane_structure", "1") === "1", manual: pref("gexvex_pane_manual", "0") === "1",
                        heat: pref("gexvex_pane_heat", "0") === "1", scan: pref("gexvex_pane_scan", "0") === "1", conf: pref("gexvex_pane_conf", "1") === "1",
-                       alerts: pref("gexvex_pane_alerts", "1") === "1", scope: pref("gexvex_pane_scope", "1") === "1" };
-    const PANE_EL = { chart: "chartWrap", trend: "trendWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap", manual: "manualWrap", heat: "heatWrap", scan: "scanWrap", conf: "confWrap", alerts: "alertsWrap", scope: "scopeWrap" };
+                       alerts: pref("gexvex_pane_alerts", "1") === "1", scope: pref("gexvex_pane_scope", "1") === "1", bb: pref("gexvex_pane_bb", "1") === "1" };
+    const PANE_EL = { chart: "chartWrap", trend: "trendWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap", manual: "manualWrap", heat: "heatWrap", scan: "scanWrap", conf: "confWrap", alerts: "alertsWrap", scope: "scopeWrap", bb: "bbWrap" };
     const PANE_LABEL = { trend: "☁️ RIPSTER COMMAND CENTER", chart: "CHART", flow: "FLOW", map: "0DTE MAP", structure: "STRUCTURE · ALL TICKERS", manual: "TERMINAL USER MANUAL", heat: "🔥 HEATMAP · WEEKLY OPEX", scan: "🌐 MARKET SCANNER", conf: "🧭 CONFLUENCE" };
     const paneHead = (k, label) => {
       const o = secOrder("terminal"), i = o.indexOf(k);
@@ -3233,7 +3249,8 @@
       const h = document.getElementById(`paneHead-${k}`);
       if (k === "alerts" && el) el.innerHTML = paneOpen.alerts ? renderHub() : "";
       if (k === "scope" && el) el.innerHTML = paneOpen.scope ? renderScope() : "";
-      if (h) h.outerHTML = paneHead(k, k === "map" ? mapPaneLabel() : k === "heat" ? heatLabel() : k === "conf" ? confLabel() : k === "alerts" ? hubLabel() : k === "scope" ? scLabel() : PANE_LABEL[k]);
+      if (k === "bb" && el) el.innerHTML = paneOpen.bb ? renderBB() : "";
+      if (h) h.outerHTML = paneHead(k, k === "map" ? mapPaneLabel() : k === "heat" ? heatLabel() : k === "conf" ? confLabel() : k === "alerts" ? hubLabel() : k === "scope" ? scLabel() : k === "bb" ? bbLabel() : PANE_LABEL[k]);
       if ((k === "heat" || k === "scan") && paneOpen[k] && el) { el.innerHTML = k === "heat" ? renderHeat() : renderScanPane(); if (k === "heat") heatAfter(true); }
       if (k === "chart" && paneOpen.chart && chartObj) { try { chartObj.chart.timeScale().fitContent(); } catch (e) {} }
       if (k === "manual" && paneOpen.manual) manIntoView("manual");
@@ -4309,6 +4326,10 @@
           if (sw && paneOpen.scope) sw.innerHTML = renderScope();
           const sh = document.getElementById("paneHead-scope");
           if (sh) sh.outerHTML = paneHead("scope", scLabel());
+          const bw = document.getElementById("bbWrap");
+          if (bw && paneOpen.bb) { const y = window.scrollY; bw.innerHTML = renderBB(); window.scrollTo(0, y); }
+          const bh = document.getElementById("paneHead-bb");
+          if (bh) bh.outerHTML = paneHead("bb", bbLabel());
           drawFlow();
         } else {
           killChart();
@@ -4320,6 +4341,7 @@
             manual: `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`,
             heat: `${paneHead("heat", heatLabel())}<div id="heatWrap" style="${paneOpen.heat ? "" : "display:none"}">${paneOpen.heat ? renderHeat() : ""}</div>`,
             conf: `${paneHead("conf", confLabel())}<div id="confWrap" style="${paneOpen.conf ? "" : "display:none"}">${renderConf()}</div>`,
+            bb: `${paneHead("bb", bbLabel())}<div id="bbWrap" style="${paneOpen.bb ? "" : "display:none"}">${paneOpen.bb ? renderBB() : ""}</div>`,
             scope: `${paneHead("scope", scLabel())}<div id="scopeWrap" style="${paneOpen.scope ? "" : "display:none"}">${paneOpen.scope ? renderScope() : ""}</div>`,
             alerts: (() => { const body = paneOpen.alerts ? renderHub() : (HUB.last = hubItems(), ""); return `${paneHead("alerts", hubLabel())}<div id="alertsWrap" style="${paneOpen.alerts ? "" : "display:none"}">${body}</div>`; })(),
           };
@@ -5903,6 +5925,50 @@
       }).join("") + (none.length ? `<div class="hub-none">Nothing${act.length ? " passing the filter" : ""}: ${none.map(c => c[1]).join(" · ")}</div>` : "");
     }
 
+    // ---------- v4.70: ⚖️ BULL / BEAR (TERMINAL pane). Every pattern (else Darvas box) has two theses until price breaks one
+    // (bot _bb). The list: one meter per ticker, the bear side's growing nodes on the left, the bull side's on the right.
+    // Tap: both thesis cards, graded the normal way (ripQ: node target, confluence, flow, IV, contract); a broken one greys out.
+    const BB = { tf: pref("gexvex_bb_tf", "1d"), src: pref("gexvex_bb_src", "all"), lean: pref("gexvex_bb_lean", "ALL"), sort: pref("gexvex_bb_sort", "lean"), open: "" };
+    function bbSet(k, v) { BB[k] = v; if (k !== "open") savePref("gexvex_bb_" + k, v); renderView(); }
+    function bbRows() {
+      const tf = BB.tf, rows = (liveData?.darvas?.rows || []).filter(r => !isSpx(r.sym) && r[tf]?.bb);
+      const wl = BB.src.startsWith("wl:") ? new Set(((lsGet().find(l => l.name === BB.src.slice(3)) || {}).t || []).map(t => isSpx(t) ? "SPY" : t)) : null;
+      let L = rows.filter(r => !wl || wl.has(r.sym)).map(r => ({ sym: r.sym, spot: r.spot, bb: r[tf].bb }));
+      if (BB.lean === "BULL") L = L.filter(x => x.bb.meter > 0); else if (BB.lean === "BEAR") L = L.filter(x => x.bb.meter < 0);
+      return L.sort(BB.sort === "az" ? (a, b) => a.sym.localeCompare(b.sym) : (a, b) => Math.abs(b.bb.meter) - Math.abs(a.bb.meter) || a.sym.localeCompare(b.sym));
+    }
+    const bbLabel = () => { const L = bbRows(), up = L.filter(x => x.bb.meter >= 25).length, dn = L.filter(x => x.bb.meter <= -25).length; return `⚖️ BULL / BEAR${L.length ? ` · ${up}▲ ${dn}▼` : ""}`; };
+    const bbGrow = (g, side) => (g || []).slice(0, side ? 3 : 3).map(([k, m, p]) => `<i class="${m > 0 ? "w" : "a"}">${+k}<small>+${p}%</small></i>`).join("");
+    function bbThesis(x, d) {
+      const t = x.bb[d], up = d === "up", side = up ? "LONG" : "SHORT", other = x.bb[up ? "down" : "up"];
+      const ok = t.verdict === "BACKED" || t.verdict === "AIR POCKET";
+      const q = ripQ(x.sym, side, { entry: t.trigger, stop: other.trigger, tgt: t.target, own: [`${t.verdict}: ${t.why}`, ok] });
+      const st = !t.alive ? "FAILED" : !other.alive ? "BREAK" : "WAIT";
+      const grow = (t.grow || []).length ? `<div class="bb-gr">Building on this side: ${t.grow.map(([k, m, p]) => `${m > 0 ? "+" : "−"}γ ${+k} (+${p}%)`).join(" · ")}</div>` : "";
+      return ripCard({ q, sym: x.sym, side, on: true, click: "", st, name: `${up ? "▲ BULL" : "▼ BEAR"} · ${t.verdict}${t.alive ? "" : " · BROKEN"}`,
+        sub: `trigger ${ripPx(t.trigger)} → target ${ripPx(t.target)} · stop ${ripPx(other.trigger)}`, det: grow });
+    }
+    function renderBB() {
+      const L = bbRows(), tf = BB.tf;
+      const srcs = [["all", "🌐 All (MARTIS universe)"], ...lsGet().map(l => [`wl:${l.name}`, `📋 ${l.name}`])];
+      const seg = (k, o) => `<span class="seg">${o.map(([v, l]) => `<button class="${BB[k] === v ? "on" : ""}" onclick="bbSet('${k}','${v}')">${l}</button>`).join("")}</span>`;
+      const bar = `<div class="bb-bar"><select class="sc-src" onchange="bbSet('src',this.value)">${srcs.map(([k, l]) => `<option value="${esc(k)}" ${k === BB.src ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
+        <div class="hs-controls">${seg("tf", [["4h", "4H"], ["1d", "DAILY"]])}${seg("lean", [["ALL", "ALL"], ["BULL", "▲"], ["BEAR", "▼"]])}${seg("sort", [["lean", "STRONGEST"], ["az", "A-Z"]])}</div></div>`;
+      if (!liveData?.darvas?.rows) return bar + `<div class="empty-msg" style="padding:10px">Waiting for the bot's pattern read.</div>`;
+      if (!L.length) return bar + `<div class="empty-msg" style="padding:10px">No ${tf === "4h" ? "4H" : "daily"} patterns or boxes in this list.</div>`;
+      const row = x => {
+        const m = x.bb.meter, b = x.bb, on = BB.open === x.sym, w = Math.abs(m) / 2;
+        const v = d => `<span class="${b[d].alive ? (b[d].verdict === "CAPPED" ? "rd" : b[d].verdict === "NO NODES" ? "" : "gn") : "dd"}">${d === "up" ? "▲" : "▼"} ${b[d].alive ? b[d].verdict : "BROKEN"}</span>`;
+        return `<div class="bb-row${on ? " on" : ""}" onclick="bbSet('open', BB.open === '${x.sym}' ? '' : '${x.sym}')">
+          <div class="bb-l"><b>${x.sym}</b><small>${esc(b.name)}</small></div>
+          <div class="bb-m"><div class="bb-g dn">${bbGrow(b.down.grow)}</div>
+            <div class="bb-meter"><u></u><i style="${m >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${m >= 0 ? "#22c55e" : "#f87171"}"></i><em class="${m > 0 ? "gn" : m < 0 ? "rd" : ""}">${m > 0 ? "BULL " + m : m < 0 ? "BEAR " + -m : "EVEN"}</em></div>
+            <div class="bb-g up">${bbGrow(b.up.grow)}</div></div>
+          <div class="bb-s">${v("down")}<span>${esc(b.state || "")}</span>${v("up")}</div>
+          ${on ? `<div class="bb-cards" onclick="event.stopPropagation()">${[bbThesis(x, "up"), bbThesis(x, "down")].sort((p, q) => (m >= 0) === (p.includes("▲ BULL")) ? -1 : 1).join("")}<div style="padding:0 6px 6px">${hubHmBtn(x.sym)}</div></div>` : ""}</div>`;
+      };
+      return bar + `<div class="bb-key"><span>◀ bear: nodes building below</span><span>bull: nodes building above ▶</span></div>` + L.slice(0, 40).map(row).join("");
+    }
     // ---------- v4.66: 📈 CHART SCANNER (TERMINAL pane). The MARTIS chart card, stepping ◀ ▶ through any watchlist or scanner
     // (dropdown): Darvas breaks, live patterns, forming patterns, all stocks, or any ALERTS hub panel. BOXES / PATTERNS, 4H / DAILY.
     const SC2 = { src: pref("gexvex_sc_src", "mt:live"), sym: pref("gexvex_sc_sym", ""), tf: pref("gexvex_sc_tf", "1d"), mode: pref("gexvex_sc_mode", "martis") };
