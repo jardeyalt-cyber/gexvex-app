@@ -800,11 +800,11 @@
     .g-mcol .mvr2 .mvs { width: 22px; height: 9px; margin-left: auto; flex: 0 0 auto; }
     .z40-call { margin: 4px 6px 2px; border: 1px solid #a16207; background: #171204; border-radius: 6px; padding: 5px 7px; font-size: 9.5px; line-height: 1.5; color: #e2e8f0; }
     .z40-call b { color: var(--yellow); }
-    .tr-hdr, .tr-row { display: grid; grid-template-columns: 34px 72px 1fr 44px 46px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+    .tr-hdr, .tr-row { display: grid; grid-template-columns: 50px 72px 1fr 44px 46px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
     .tr-hdr { font-size: 8.5px; color: var(--muted); font-weight: 700; height: 16px; }
     .tr-row { font-size: 9.5px; height: 32px; border-bottom: 1px solid #0d1320; }
     .tr-row.one { background: linear-gradient(90deg, rgba(250,204,21,.13), rgba(250,204,21,0) 70%); }
-    .tr-row b { color: #fff; font-size: 11px; } .tr-env { font-size: 8.5px; font-weight: 800; border-radius: 3px; padding: 2px 2px; text-align: center; }
+    .tr-row b { color: #fff; font-size: 11px; line-height: 1.1; } .tr-row b .tr-sp { display: block; font-size: 9px; font-weight: 600; color: #facc15; } .tr-env { font-size: 8.5px; font-weight: 800; border-radius: 3px; padding: 2px 2px; text-align: center; }
     .tr-env.fl { background: #052e16; color: #4ade80; border: 1px solid #166534; } .tr-env.ce { background: #2a0a0a; color: #f87171; border: 1px solid #7f1d1d; }
     .tr-env.ap { background: #1e1b4b; color: #a5b4fc; border: 1px solid #3730a3; } .tr-env.tp { background: #1f2937; color: #cbd5e1; border: 1px solid #334155; }
     .tr-lv { display: flex; flex-direction: column; line-height: 1.25; font-size: 9px; color: #cbd5e1; overflow: hidden; } .tr-lv i { font-style: normal; color: #94a3b8; font-size: 8.5px; }
@@ -1422,7 +1422,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.81";
+    const APP_VERSION = "v4.82";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2423,7 +2423,8 @@
         if (!e.env) return `<div class="tr-row"><b>${s}</b><span class="tr-env tp">—</span><span class="tr-lv">no map yet</span><span></span><span></span></div>`;
         const ch = [has(e.floor_chg) ? `floor${pc(e.floor_chg)}` : "", has(e.ceiling_chg) ? `ceil${pc(e.ceiling_chg)}` : ""].filter(Boolean).join("<br>") || "—";
         const was = [has(e.floor_was) && e.floor_was !== e.floor ? `floor was ${n(e.floor_was)}` : "", has(e.ceiling_was) && e.ceiling_was !== e.ceiling ? `ceil was ${n(e.ceiling_was)}` : ""].filter(Boolean).join(" · ");
-        return `<div class="tr-row ${i === 0 ? "one" : ""}"><b>${s}</b><span class="tr-env ${envCls(e.env)}">${e.env}</span>
+        const sp = e.spot ?? trkSpot(s);
+        return `<div class="tr-row ${i === 0 ? "one" : ""}"><b>${s}${has(sp) ? `<small class="tr-sp">${n(sp)}</small>` : ""}</b><span class="tr-env ${envCls(e.env)}">${e.env}</span>
           <span class="tr-lv"><span>floor ${n(e.floor)}${mv(e.floor, e.floor_was)} · ceil ${n(e.ceiling)}${mv(e.ceiling, e.ceiling_was)}</span><i>king ${n(e.king)}${was ? " · " + was : ""}</i></span>
           <span class="tr-ch">${ch}</span><span class="tr-bs ${b === "bull" ? "bu" : b === "bear" ? "be" : "ne"}">${b === "bull" ? "LONG ▲" : b === "bear" ? "SHORT ▼" : "NO LEAN"}</span></div>`;
       };
