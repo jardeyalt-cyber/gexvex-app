@@ -1341,7 +1341,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.66";
+    const APP_VERSION = "v4.67";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5585,7 +5585,7 @@
         + `<div class="hs-controls"><span class="seg"><button class="${SC2.mode === "boxes" ? "on" : ""}" onclick="scSet('mode','boxes')">📦 BOXES</button><button class="${SC2.mode === "martis" ? "on" : ""}" onclick="scSet('mode','martis')">📐 PATTERNS</button></span>`
         + `<span class="seg"><button class="${tf === "4h" ? "on" : ""}" onclick="scSet('tf','4h')">4H</button><button class="${tf === "1d" ? "on" : ""}" onclick="scSet('tf','1d')">DAILY</button></span></div>`;
       if (!sym) return nav + `<div class="empty-msg" style="padding:10px">Nothing in this list right now.</div>`;
-      const ch = dvData?.tickers?.[sym]?.[tf], r = (liveData?.darvas?.rows || []).find(x => x.sym === sym), a = r?.[tf], m = a?.mt;
+      const ch = dvData?.tickers?.[sym]?.[tf], r = [...(liveData?.darvas?.rows || []), ...(liveData?.darvas?.extra_rows || [])].find(x => x.sym === sym), a = r?.[tf], m = a?.mt;
       const verd = v => v ? `<span class="dv-pj ${(DV_VERD[v] || DV_VERD["NO NODES"])[1]}">${v}</span>` : "";
       const pat = SC2.mode === "martis" && ch?.mt && m && !["NO PATTERN", "VOID"].includes(m.state);
       const head = `<div class="dv-ch"><b>${sym}</b><span>${tfLab} · ${pat ? `${m.pattern} · ${m.state}` : a ? `${a.state}${a.top ? ` · box ${a.bot}–${a.top}` : ""}` : "no Darvas read"}</span></div>`
@@ -5594,7 +5594,7 @@
           : a?.proj ? `<div class="dv-pjl">${dvProj(a.proj, true)}<small>${a.proj.why || ""}</small></div>` : "")
         + (SC2.mode === "martis" && !pat && ch ? `<div class="sc-note">No ${tfLab.toLowerCase()} pattern on ${sym}: showing its boxes.</div>` : "");
       const chart = ch?.t?.length ? `<div class="dv-chart" onclick="setTab('darvas');setDv('sub','${pat ? "martis" : "boxes"}');setDv('tf','${tf}');setDv('sel','${sym}')">${pat ? martisSvg(ch) : darvasSvg(ch)}</div>`
-        : `<div class="empty-msg" style="padding:10px">${dvData ? `No ${tfLab.toLowerCase()} chart for ${sym}: the bot charts the Darvas universe (top names by options open interest).` : "Chart loading…"}</div>`;
+        : `<div class="empty-msg" style="padding:10px">${dvData ? `No ${tfLab.toLowerCase()} chart for ${sym}: the bot charts the Darvas universe and your watchlists (a ticker added today takes a few minutes).` : "Chart loading…"}</div>`;
       return nav + head + chart + `<div style="padding:0 10px 8px">${hubHmBtn(sym)}</div>`;
     }
     // v4.61: ONE compact alert row on every tab (the user: "all alerts should default to minimize like this"). Line 1: score,
