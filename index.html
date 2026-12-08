@@ -1411,7 +1411,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.73";
+    const APP_VERSION = "v4.74";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2379,6 +2379,12 @@
     }
     // v4.48: TRINITY folds to one card (grade · map leans · where SPX sits · the thesis in a line); tap for the full panel
     let triFull = false;
+    // v4.74: Trinity reads SPX; its destination in SPY dollars must clear the $4 minimum like every other play
+    function triMoveUsd(t) {
+      const th = t?.thesis || {}, spy = liveData?.zero_dte?.tickers?.SPY?.spot;
+      return th.dest_pct != null && spy ? Math.abs(th.dest_pct) / 100 * spy : null;
+    }
+    const triBigEnough = t => { const m = triMoveUsd(t); return m != null && m >= MIN_MOVE_USD; };
     function trinityCompact(t) {
       if (!t || !t.env) return "";
       const n = v => v == null ? "—" : (+v).toLocaleString(undefined, { maximumFractionDigits: 2 });
@@ -2387,7 +2393,7 @@
       const lean = s => { const m = mp[s]; return `<span class="${m === "bull" ? "c" : m === "bear" ? "p" : "m"}">${s} ${m === "bull" ? "▲" : m === "bear" ? "▼" : "flat"}</span>`; };
       const tog = `onclick="triFull=!triFull;renderView()"`;
       if (!g || !th.action || th.action === "NONE")
-        return `<div class="trx none" ${tog}><div class="a">🔱 TRINITY <span class="g-chip ng">NO TRADE</span><span class="tm">${t.veto ? "SPX vetoes it" : "maps don't agree"} ${triFull ? "▾" : "▸"}</span></div></div>`;
+        return `<div class="trx none" ${tog}><div class="a">🔱 TRINITY <span class="g-chip ng">NO TRADE</span><span class="tm">${t.veto ? "SPX vetoes it" : /\$4/.test(th.why || "") ? "target under $4" : "maps don't agree"} ${triFull ? "▾" : "▸"}</span></div></div>`;
       return `<div class="trx ${up ? "up" : "dn"}" ${tog}><div class="a">🔱 TRINITY <span class="g-chip ${up ? "pg" : "ng"}">${g} ${up ? "▲" : "▼"} ${t.agree}/3${g === "B" ? " · ½ size" : ""}</span>`
         + `<span class="tm">${prev && prev.grade !== g ? `was ${prev.grade || "—"} at ${prev.t} ` : ""}${triFull ? "▾" : "▸"}</span></div>`
         + `<div class="dots">${["SPX", "SPY", "QQQ"].map(lean).join("")}${e.env ? `<span class="m">· SPX ${e.env.toLowerCase()} ${n(e.floor)} ↔ ${n(e.ceiling)}</span>` : ""}</div>`
@@ -2419,7 +2425,7 @@
       const thesis = th.action && th.action !== "NONE"
         ? `<div class="tr-th"><div class="t">THESIS · ALL FOUR OR IT ISN'T FINISHED</div><div><b>DIRECTION</b>${th.direction} (${g}: ${agree}/3 with SPX)</div><div><b>TRIGGER</b>${th.trigger_txt}</div><div><b>DESTINATION</b>${th.destination ? `${n(th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)` : "no node in the window"}</div><div><b>INVALIDATION</b>${th.invalidation ? `SPX ${up ? "loses" : "reclaims"} ${n(th.invalidation)}` : "—"}</div></div>
            <div class="tr-wl">Watchlist: long ${up ? "calls" : "puts"} OK while ${g}${up ? "▲" : "▼"} holds${th.trigger ? ` and ${th.trigger_txt}` : ""}${g === "B" ? " · B = half size" : ""}</div>`
-        : `<div class="tr-th"><div class="t">THESIS</div><div class="big">Do nothing.</div><div>${t.veto ? "SPX vetoes it: SPY and QQQ agree, but SPX doesn't." : "The maps don't agree. Trinity filters trades out; it doesn't make them."}</div></div><div class="tr-wl no">Watchlist: no new longs from Trinity until a grade comes back</div>`;
+        : `<div class="tr-th"><div class="t">THESIS</div><div class="big">Do nothing.</div><div>${t.veto ? "SPX vetoes it: SPY and QQQ agree, but SPX doesn't." : /\$4/.test(th.why || "") ? "The maps agree, but the nearest SPX node is under $4 away in SPY terms: a scalp, not a play." : "The maps don't agree. Trinity filters trades out; it doesn't make them."}</div></div><div class="tr-wl no">Watchlist: no new longs from Trinity until a grade comes back</div>`;
       const sc = t.scorecard || {};
       const f = o => o ? `${o.hit}% vs ${o.base}% (n ${o.n})` : "—";
       const scl = sc.n ? `Scorecard since ${(sc.since || "").slice(5)}: SPX's next 60 min went the graded way · A ${f(sc.A)} · B ${f(sc.B)} · NO TRADE avg move ${sc.none_move ?? "—"}% vs graded ${sc.graded_move ?? "—"}%` : "Scorecard: logging every 5 min from Dec 3; grades show after the first full hour.";
@@ -4239,7 +4245,7 @@
     function thesisTop() {
       const t = liveData?.zero_dte?.trinity || {}, th = t.thesis || {};
       const n = v => v == null ? "—" : (+v).toLocaleString(undefined, { maximumFractionDigits: 2 });
-      if (!th.action || th.action === "NONE") return `<div class="thx none"><div class="thx-h"><b>TRINITY · SPX FIRST</b><span class="g-chip ng">NO TRADE</span></div><div class="thx-nt">Do nothing: ${t.veto ? "SPX vetoes it." : "the maps don't agree."}</div></div>`;
+      if (!th.action || th.action === "NONE") return `<div class="thx none"><div class="thx-h"><b>TRINITY · SPX FIRST</b><span class="g-chip ng">NO TRADE</span></div><div class="thx-nt">Do nothing: ${t.veto ? "SPX vetoes it." : /\$4/.test(th.why || "") ? "the nearest SPX node is under $4 away in SPY terms (a scalp)." : "the maps don't agree."}</div></div>`;
       const up = th.direction === "up";
       return `<div class="thx"><div class="thx-h"><b>TRINITY · SPX FIRST THESIS</b><span class="g-chip ${up ? "pg" : "ng"}">${t.grade} ${up ? "▲" : "▼"} ${t.agree}/3${t.grade === "B" ? " · ½ size" : ""}</span></div>
         <div class="thx-g"><div><i>DIRECTION</i><b class="${up ? "u" : "d"}">${up ? "UP · long calls" : "DOWN · long puts"}</b></div><div><i>TRIGGER</i><b class="y">${th.trigger_txt || "—"}</b></div>
@@ -4275,7 +4281,7 @@
       const n = (r.aligned || []).length, ag = (r.against || []).length;
       const det = cfOpen.has(sym) ? CF_SRC.map(([k, l]) => { const v = r.votes?.[k]; return v ? `<div><b>${l} ${cfArrow(v.dir)}</b> ${esc(v.why || "")}</div>` : ""; }).join("") : "";
       const closeLbl = liveData?.snapshot ? ` · <span style="color:#fbbf24">🌙 CLOSE</span>` : "";
-      return `<div id="tkCard"><div class="tk-lab">🧭 ${esc(sym)} READ · heatmap ticker${closeLbl}</div>` + ripCard({ q, sym, side: sd, st: r.dir && (r.label === "STACKED" || r.label === "BUILDING") ? "GO" : "WAIT", name: `${r.dir ? `${n}/${r.have} tabs agree` : "tabs split"} · 🧭 ${r.label.toLowerCase()}`, sub: `${r.dir ? `${n}/${r.have} tabs agree${ag ? ` · ${ag} against` : ""}` : `${r.have} tabs split`}${z.king ? ` · king ${z.king}` : ""} · tap for each tab`,
+      return `<div id="tkCard"><div class="tk-lab">🧭 ${esc(sym)} READ · heatmap ticker${closeLbl}</div>` + ripCard({ keep: true, q, sym, side: sd, st: r.dir && (r.label === "STACKED" || r.label === "BUILDING") ? "GO" : "WAIT", name: `${r.dir ? `${n}/${r.have} tabs agree` : "tabs split"} · 🧭 ${r.label.toLowerCase()}`, sub: `${r.dir ? `${n}/${r.have} tabs agree${ag ? ` · ${ag} against` : ""}` : `${r.have} tabs split`}${z.king ? ` · king ${z.king}` : ""} · tap for each tab`,
         big: z.spot != null ? fmt(z.spot) : "—", bigLab: "spot", on: cfOpen.has(sym), click: `cfToggle('${sym}')`, det }) + `</div>`;
     }
 
@@ -5314,7 +5320,7 @@
     const ripLane = q => (q.L.tier >= 2 && q.gam) ? 0 : q.mine ? 1 : 2;
     const RIP_LANES = ["🎯 TOP PRIORITY · γ target 2:1", "★ YOUR LIST", "OTHERS"];
     function ripLanes(items, render) {
-      items = items.filter(x => !x.q || x.q.L?.tier !== 1);  // v4.19: thin options are filtered out, not tagged
+      items = items.filter(x => !x.q || (x.q.L?.tier !== 1 && !qHide(x.q)));  // v4.19: thin options are filtered out, not tagged; v4.74: under 4/6 or $4
       if ((window.RIP_VAR || "C") !== "C") return items.map(render).join("");
       return [0, 1, 2].map(l => { const xs = items.filter(x => ripLane(x.q) === l); return xs.length ? `<div class="rc-lane l${l}">${RIP_LANES[l]} (${xs.length})</div>` + xs.map(render).join("") : ""; }).join("");
     }
@@ -5811,8 +5817,9 @@
     function hubSeenAll(c) { (HUB.last || []).filter(it => !c || it.cat === c).forEach(it => HUB.seen.add(hubNk(it))); hubSaveSeen(); renderView(); }
     function hubItems() {
       const R = liveData?.ripster || {}, out = [], tfOf = Object.fromEntries(HUB_CATS.map(c => [c[0], c[2]]));
-      const add = it => out.push({ tf: tfOf[it.cat], hm: "", iv: "", pays: null, dead: false, ...it, k: (it.k || `${it.cat}:${it.sym}:${it.side}`).replace(/[^\w:.|-]/g, "") });
-      const viaQ = (cat, sym, side, q, st, x) => { const ps = pState(st);
+      const add = it => { if (it.side && !trkFind(it.sym, it.side) && (it.net ?? 0) < Q_MIN) return;  // v4.74: under 4/6 never shows
+        out.push({ tf: tfOf[it.cat], hm: "", iv: "", pays: null, dead: false, ...it, k: (it.k || `${it.cat}:${it.sym}:${it.side}`).replace(/[^\w:.|-]/g, "") }); };
+      const viaQ = (cat, sym, side, q, st, x) => { const ps = pState(st); if (qHide(q, sym, side)) return;
         add({ cat, sym, side, net: q ? qNet(q) : 0, go: ps.k === "GO" && q?.iv?.v !== "RICH", dead: ps.k === "DEAD", iv: q?.iv?.v || "", pays: qCt(q)?.pays ?? null, ...x }); };
       const safe = (f) => { try { f(); } catch (e) { console.warn("hub", e); } };
       // 🔥 BUILDING · all stocks
@@ -5826,6 +5833,7 @@
       // 🔱 TRINITY (SPX read, shown as SPY)
       safe(() => { const t = liveData?.zero_dte?.trinity; if (!t?.env) return;
         const sd = t.bias === "bull" ? "LONG" : t.bias === "bear" ? "SHORT" : "", go = !!(t.grade && t.thesis?.action && t.thesis.action !== "NONE");
+        if (sd && !triBigEnough(t)) return;  // v4.74: a Trinity destination under $4 in SPY terms is a scalp, not a play
         add({ cat: "tri", sym: "SPY", side: sd, net: t.grade === "A" ? 5 : t.grade === "B" ? 4 : 0, go, k: "tri:SPY",
           render: () => trinityCompact(t).replace(`onclick="triFull=!triFull;renderView()"`, `onclick="hubTog('tri:SPY')"`) + (HUB.open.has("tri:SPY") ? trinityPanel(t) + hubHmBtn("SPY") : "") }); });
       // ↕️ GAPS
@@ -5952,7 +5960,7 @@
       const q = ripQ(x.sym, side, { entry: t.trigger, stop: other.trigger, tgt: t.target, own: [`${t.verdict}: ${t.why}`, ok] });
       const st = !t.alive ? "FAILED" : !other.alive ? "BREAK" : "WAIT";
       const grow = (t.grow || []).length ? `<div class="bb-gr">Building on this side: ${t.grow.map(([k, m, p]) => `${m > 0 ? "+" : "−"}γ ${+k} (+${p}%)`).join(" · ")}</div>` : "";
-      return ripCard({ q, sym: x.sym, side, on: true, click: "", st, name: `${up ? "▲ BULL" : "▼ BEAR"} · ${t.verdict}${t.alive ? "" : " · BROKEN"}`,
+      return ripCard({ keep: true, q, sym: x.sym, side, on: true, click: "", st, name: `${up ? "▲ BULL" : "▼ BEAR"} · ${t.verdict}${t.alive ? "" : " · BROKEN"}`,
         sub: `trigger ${ripPx(t.trigger)} → target ${ripPx(t.target)} · stop ${ripPx(other.trigger)}`, det: grow });
     }
     function renderBB() {
@@ -6045,7 +6053,19 @@
         + `<div class="pr-r">${tgt ? `<div class="pr-t"><small>🎯 ${tgt.kind}</small> <b>${ripPx(tgt.px)}</b></div><div class="pr-x">${tgt.x || ""}</div>` : `<div class="pr-t"><b>—</b></div>`}${spot != null ? `<div class="pr-s">spot <b>${ripPx(spot)}</b></div>` : ""}</div>`
         + extra + (on ? body : "") + `</div>`;
     }
-    function ripCard({ q, sym, side, name, sub, big, bigLab, click, on, det, st, hm, ct }) {
+    // v4.74 (the user's rule): lists never show a play scoring under 4/6 or with a target under $4. Single reads
+    // (the heatmap ticker card, BULL / BEAR theses) and your 📌 tracked plays always show.
+    const Q_MIN = 4;
+    function qHide(q, sym, side) {
+      if (!q) return false;
+      sym = sym ?? q.sym; side = side ?? (q.sg > 0 ? "LONG" : q.sg < 0 ? "SHORT" : "");
+      if (sym && side && trkFind(sym, side)) return false;
+      if (qNet(q) < Q_MIN) return true;
+      const T = q.T, E = q.E;
+      return !!(T && E != null && (T.kind === "NEAR" || Math.abs(T.px - E) < (T.min || MIN_MOVE_USD)));
+    }
+    function ripCard({ q, sym, side, name, sub, big, bigLab, click, on, det, st, hm, ct, keep }) {
+      if (!keep && qHide(q, sym, side)) return "";
       if (HUBK) on = HUB.open.has(HUBK);
       let ps = pState(st ?? (q?.own ? "GO" : "WAIT"));
       if (q?.iv?.v === "RICH" && ps.k === "GO") ps = { k: "WAIT", tag: "" };
@@ -6301,7 +6321,7 @@
         if (m && MC_LIVE_MT.includes(m.state) && mtSide(m)) { const sd = mtSide(m) > 0 ? "LONG" : "SHORT"; (by[r.sym + sd] = by[r.sym + sd] || { sym: r.sym, side: sd, xs: [] }).xs.push({ ic: "📐", w: `${m.pattern} ${tf2(tf)} ${m.state}`, w2: `${m.why || ""}${m.target ? ` · target ${m.target}` : ""}`, tf, sub: "martis", st: m.state }); }
       }));
       const G = Object.values(by).map(g => ({ ...g, q: ripQ(g.sym, g.side, { own: [`${g.xs.length} Martis read${g.xs.length > 1 ? "s" : ""}`, true], days: g.xs.some(x => x.tf === "1d") ? 5 : 2 }) }))
-        .filter(g => g.q.L?.tier !== 1).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.xs.length - a.xs.length));
+        .filter(g => g.q.L?.tier !== 1 && !qHide(g.q, g.sym, g.side)).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.xs.length - a.xs.length));
       return G;
     }
     function mcCardFn(D) {
@@ -6351,7 +6371,7 @@
       const by = {};
       items.forEach(x => { const sd = /short|fade/i.test(x.w) ? "SHORT" : "LONG"; (by[x.sym + sd] = by[x.sym + sd] || { sym: x.sym, side: sd, xs: [] }).xs.push(x); });
       const T = Object.values(by).map(g => ({ ...g, q: ripQ(g.sym, g.side, { own: [`${g.xs.length} Ripster play${g.xs.length > 1 ? "s" : ""}`, g.xs.some(x => x.p < 3)] }) }))
-        .filter(g => g.q.L.tier !== 1).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (c.xs.length - a.xs.length));
+        .filter(g => g.q.L.tier !== 1 && !qHide(g.q, g.sym, g.side)).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (c.xs.length - a.xs.length));
       const card = g => { const x = g.xs[0], k = g.sym + g.side, on = ccOpen.has(k);
         const det = g.xs.map(y => `<div>${y.ic} <b>${y.sym}</b> ${y.w} · ${y.st}${y.w2 ? ` · ${y.w2}` : ""}</div>`).join("") + `<div class="cc-more" style="margin:6px 0 0" onclick="event.stopPropagation();${x.go}">Open on RIPSTER →</div>`;
         const st = g.xs.some(y => y.p < 3) && pState(x.st).k !== "GO" && pState(x.st).k !== "DEAD" ? "GO" : x.st;
@@ -7000,7 +7020,7 @@
     const dvConfLine = (sym, ref) => { const c = dvConf(sym, ref); return c ? `<div class="dv-cfl">confluence ${dvConfBadge(sym, ref)} · ${c.who}</div>` : ""; };
     function dvCards(key, rows, sel, sideOf, why, sub, st, rowFn) {
       const it = rows.map(r => { const sd = sideOf(r) > 0 ? "LONG" : sideOf(r) < 0 ? "SHORT" : ""; return { r, sd, q: ripQ(r.sym, sd, { own: [st(r)[0], !!sd], days: dvTf === "1d" ? 5 : 2 }) }; });
-      const live = it.filter(x => x.sd && x.q.L?.tier !== 1).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length)), wait = it.filter(x => !x.sd);
+      const live = it.filter(x => x.sd && x.q.L?.tier !== 1 && !qHide(x.q, x.r.sym, x.sd)).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length)), wait = it.filter(x => !x.sd);
       const card = x => { const r = x.r; return ripCard({ q: x.q, sym: r.sym, side: x.sd, st: st(r)[0], hm: dvHm(r.sym), name: why(r), sub: sub(r), on: r === sel, click: `setDv('sel','${r.sym}')` }); };
       return `<div class="tm-h">🎯 ACTIVE · best score first (${live.length})</div>` + (ripLanes(live, card) || `<div class="empty-msg">Nothing breaking right now.</div>`)
         + ripMore(key + "w", `WATCH · ${wait.length} forming${wait.length ? ": " + wait.slice(0, 6).map(x => x.r.sym).join(" · ") + (wait.length > 6 ? " …" : "") : ""}`, wait.map(x => rowFn(x.r)).join(""));
