@@ -1368,7 +1368,8 @@
     .nw-det { font-size: 13.5px; line-height: 1.5; } .nw-h a { font-size: 14px; } .nw-h span { font-size: 12px; } .nw-k { margin-top: 5px; }
     .nw-dk { font-size: 13.5px; padding: 7px 9px; }
     .dk-cfl { font-size: 12.5px; } .dk-nwd { font-size: 13px; }
-  </style>
+      .tk-lab { font-size: 11px; letter-spacing: .06em; color: #94a3b8; margin: 8px 4px 4px; text-transform: uppercase; }
+</style>
 </head>
 <body>
   <header>
@@ -1410,7 +1411,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.72";
+    const APP_VERSION = "v4.73";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -4273,7 +4274,8 @@
       const sd = r.dir > 0 ? "LONG" : r.dir < 0 ? "SHORT" : "", q = ripQ(sym, sd, {}), z = liveData?.zero_dte?.tickers?.[sym] || {};
       const n = (r.aligned || []).length, ag = (r.against || []).length;
       const det = cfOpen.has(sym) ? CF_SRC.map(([k, l]) => { const v = r.votes?.[k]; return v ? `<div><b>${l} ${cfArrow(v.dir)}</b> ${esc(v.why || "")}</div>` : ""; }).join("") : "";
-      return `<div id="tkCard">` + ripCard({ q, sym, side: sd, st: r.dir && (r.label === "STACKED" || r.label === "BUILDING") ? "GO" : "WAIT", name: `${r.dir ? `${n}/${r.have} tabs agree` : "tabs split"} · 🧭 ${r.label.toLowerCase()}`, sub: `${r.dir ? `${n}/${r.have} tabs agree${ag ? ` · ${ag} against` : ""}` : `${r.have} tabs split`}${z.king ? ` · king ${z.king}` : ""} · tap for each tab`,
+      const closeLbl = liveData?.snapshot ? ` · <span style="color:#fbbf24">🌙 CLOSE</span>` : "";
+      return `<div id="tkCard"><div class="tk-lab">🧭 ${esc(sym)} READ · heatmap ticker${closeLbl}</div>` + ripCard({ q, sym, side: sd, st: r.dir && (r.label === "STACKED" || r.label === "BUILDING") ? "GO" : "WAIT", name: `${r.dir ? `${n}/${r.have} tabs agree` : "tabs split"} · 🧭 ${r.label.toLowerCase()}`, sub: `${r.dir ? `${n}/${r.have} tabs agree${ag ? ` · ${ag} against` : ""}` : `${r.have} tabs split`}${z.king ? ` · king ${z.king}` : ""} · tap for each tab`,
         big: z.spot != null ? fmt(z.spot) : "—", bigLab: "spot", on: cfOpen.has(sym), click: `cfToggle('${sym}')`, det }) + `</div>`;
     }
 
