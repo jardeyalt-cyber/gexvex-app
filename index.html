@@ -500,6 +500,9 @@
     .lab-pro #labPc .empty-msg { padding-top: 60px; }
     .lab-cvw.lab-pro > canvas { position: absolute; left: 0; top: 0; z-index: 5; background: transparent; border-color: transparent; }
     .lab-cvw.lab-pro.pan > canvas { pointer-events: none; }
+    .lab-selbar { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 10px; background: rgba(13,19,32,.96); border: 1px solid #334155; white-space: nowrap; font-size: 11px; }
+    .lab-selbar b { font-size: 11px; padding: 0 4px; } .lab-selbar small { color: var(--muted); padding: 4px 6px; } .lab-selbar span { min-width: 14px; text-align: center; color: #cbd5e1; }
+    .lab-selbar button { min-width: 32px; height: 32px; border-radius: 7px; border: 1px solid var(--border); background: #0b0f19; color: #e2e8f0; font-size: 14px; }
     .lab-notes { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 40%; background: rgba(5,7,13,.94); color: #fff; border: 1px solid #facc15; border-radius: 8px; padding: 8px; font-size: 13px; }
     .lab-act { display: flex; gap: 5px; padding: 6px; align-items: stretch; } .lab-act button { padding: 0 10px; min-height: 42px; border-radius: 8px; border: 1px solid var(--border); background: #0d1320; color: #e2e8f0; font-size: 13px; font-weight: 700; }
     .lab-act button:disabled { opacity: .35; } .lab-act button.on, .lab-act button.has { border-color: #c084fc; color: #c084fc; }
@@ -1419,7 +1422,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.78";
+    const APP_VERSION = "v4.79";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5495,7 +5498,7 @@
     // GexVex connector) · 🤖 ASK (Claude reads the board and answers, asks, keeps the SPEC and can draw on its own layer)
     // · 🧪 TEST (MARTIS rules with your parameters over the bot's bar history, vs the default rules).
     const LAB_COL = ["#ffffff", "#facc15", "#22c55e", "#f87171", "#60a5fa", "#fb923c"];
-    const LAB_TOOLS = [["pen", "✏️"], ["line", "╱"], ["hline", "─"], ["chan", "⫽"], ["box", "▭"], ["arrow", "➚"], ["text", "T"]];
+    const LAB_TOOLS = [["sel", "☝"], ["pen", "✏️"], ["line", "╱"], ["hline", "─"], ["chan", "⫽"], ["box", "▭"], ["arrow", "➚"], ["text", "T"]];
     // v4.77: LAB drawing settings (⚙ SETTINGS › 🧪 LAB), kept on this phone
     const LABS_DEF = { w: 3, col: "#facc15", snap: 0, ext: 0, mid: 1, fill: 1, tags: 1, fs: 0 };
     const LABS = (() => { try { return { ...LABS_DEF, ...JSON.parse(localStorage.getItem("gexvex_lab_set") || "{}") }; } catch (e) { return { ...LABS_DEF }; } })();
@@ -5509,7 +5512,7 @@
     const labDefTest = () => ({ tf: "1d", patterns: [], event: "break", direction: "any", min_touches: 3, params: Object.fromEntries(LAB_PARAMS.map(p => [p[0], p[5]])) });
     const LAB = { sub: pref("gexvex_lab_sub", "boards"), id: pref("gexvex_lab_id", ""), b: null, list: null, err: "", busy: "", tool: "pen", col: LABS.col, pend: null, fs: false,
       strokes: [], redo: [], bg: { type: "blank" }, notes: "", name: "", dirty: false, view: null, showCl: true, cur: null, ask: "", res: null,
-      test: null, notesOpen: false, specOpen: true, chSym: "", chTf: "1d", chNodes: true, pTf: pref("gexvex_lab_ptf", "1d"), pm: "pan" };
+      test: null, notesOpen: false, specOpen: true, chSym: "", chTf: "1d", chNodes: true, pTf: pref("gexvex_lab_ptf", "1d"), pm: "pan", undo: [], sel: null, drag: null, selPan: false };
     let labRe = true;
     function labGo(sub) { if (sub) { if (sub === "draw" && LAB.sub !== "draw" && LABS.fs) LAB.fs = true; if (sub !== "draw") LAB.fs = false; LAB.sub = sub; savePref("gexvex_lab_sub", sub); } labRe = true; renderView(); }
     const labOn = () => !!(srvUrl() && srvKey());
@@ -5520,7 +5523,7 @@
       const vs = b.versions || [], x = v != null ? vs.find(q => q.v === v) : vs[vs.length - 1];
       LAB.view = x && x !== vs[vs.length - 1] ? x.v : null;
       LAB.strokes = JSON.parse(JSON.stringify(x?.strokes || [])); LAB.bg = x?.bg || { type: "blank" }; LAB.notes = x?.notes || "";
-      LAB.redo = []; LAB.dirty = false; LAB.test = b.test || LAB.test || labDefTest();
+      LAB.redo = []; LAB.undo = []; LAB.sel = null; LAB.dirty = false; LAB.test = b.test || LAB.test || labDefTest();
       if (LAB.bg.type === "chart") { LAB.chSym = LAB.bg.sym; LAB.chTf = LAB.bg.tf; }
       if (LAB.bg.type === "pro") { LAB.chSym = LAB.bg.sym; LAB.pTf = LAB.bg.tf; PRO.view = LAB.bg.view?.from ? { from: LAB.bg.view.from, to: LAB.bg.view.to } : null; }
       LAB.pm = "pan"; LAB.pend = null;  // v4.78: a board opens in ✋ PAN (swipe = scroll / zoom); pick a tool to draw
@@ -5533,7 +5536,7 @@
     function labNew() {
       const n = prompt("Name the board (e.g. MARTIS shapes)", "");
       if (n == null) return;
-      LAB.b = null; LAB.id = ""; LAB.name = n.trim() || "Untitled board"; LAB.strokes = []; LAB.redo = []; LAB.pm = "pan"; PRO.view = null;
+      LAB.b = null; LAB.id = ""; LAB.name = n.trim() || "Untitled board"; LAB.strokes = []; LAB.redo = []; LAB.undo = []; LAB.sel = null; LAB.pm = "pan"; PRO.view = null;
       LAB.bg = { type: "pro", sym: LAB.chSym || (isSpx(chartTicker) ? "SPY" : chartTicker) || "SPY", tf: LAB.pTf || "1d", nodes: [] };
       LAB.notes = ""; LAB.view = null; LAB.dirty = true; LAB.test = labDefTest(); LAB.res = null; labGo("draw");
     }
@@ -5597,7 +5600,7 @@
       // Pro Chart strokes are time + price, the others are page units: switching between them can't keep the lines
       if (LAB.strokes.length && (type === "pro") !== proOn()) {
         if (!confirm("Your lines can't move to this kind of board. Clear them and switch?")) return;
-        LAB.redo = []; LAB.strokes = []; LAB.pend = null;
+        labBefore(); LAB.strokes = []; LAB.pend = null;
       }
       if (type === "blank") { LAB.bg = { type: "blank" }; LAB.dirty = true; labGo(); return; }
       if (type === "pro") {
@@ -5685,6 +5688,12 @@
         x.setLineDash([]);
       };
       strokes.forEach(s => draw(s));
+      const sel = strokes === LAB.strokes && !cv.dataset.ro ? strokes[LAB.sel] : null;
+      if (sel) {  // the picked drawing: a glow and its ● handles
+        x.save(); x.globalAlpha = 0.3; draw({ ...sel, w: (sel.w || 3) + 6, t: "" }); x.restore(); x.globalAlpha = 1; draw(sel);
+        labHandles(sel).forEach(([hx, hy]) => { x.beginPath(); x.arc(hx * dpr, hy * dpr, 7 * dpr, 0, 7); x.fillStyle = "#0b0f19"; x.fill();
+          x.setLineDash([]); x.lineWidth = 2.5 * dpr; x.strokeStyle = sel.c; x.stroke(); });
+      }
       if (cl) (LAB.b?.claude || []).forEach(s => draw(s, true));
       if (LAB.pend && LAB.pend !== tmp) draw(LAB.pend);
       if (tmp) draw(tmp);
@@ -5708,11 +5717,11 @@
       const xs = proXs(), y = PRO.series.priceToCoordinate(q[1]); if (!xs || y == null) return [-1e4, -1e4];
       return [(xs[0] + proL(q[0]) * xs[1]) * dpr, y * dpr];
     }
-    function proAt(cx, cy) {  // CSS pixels on the chart -> [time, price], 🧲 snapped to the bar's open / high / low / close
+    function proAt(cx, cy, raw) {  // CSS pixels on the chart -> [time, price], 🧲 snapped to the bar's open / high / low / close
       const xs = proXs(); if (!xs) return null;
       let l = (cx - xs[0]) / xs[1], pr = PRO.series.coordinateToPrice(cy); if (pr == null) return null;
       const i = Math.round(l), b = PRO.bars?.[i];
-      if (LABS.snap && b) { const best = [b.o, b.h, b.l, b.c].map(v => [v, Math.abs(PRO.series.priceToCoordinate(v) - cy)]).sort((u, v) => u[1] - v[1])[0];
+      if (LABS.snap && !raw && b) { const best = [b.o, b.h, b.l, b.c].map(v => [v, Math.abs(PRO.series.priceToCoordinate(v) - cy)]).sort((u, v) => u[1] - v[1])[0];
         if (best[1] < 22) { pr = best[0]; l = i; } }
       return [Math.round(proT(l)), +pr.toFixed(pr < 5 ? 4 : 2)];
     }
@@ -5770,6 +5779,9 @@
       const n = bars.length;
       if (PRO.view) chart.timeScale().setVisibleLogicalRange({ from: proL(PRO.view.from), to: proL(PRO.view.to) });
       else if (n > 130) chart.timeScale().setVisibleLogicalRange({ from: n - 120, to: n + 6 });
+      if (!ro) chart.subscribeClick(p => { if (LAB.pm === "draw" || !p?.point) return;  // ✋ PAN: a tap on a drawing picks it
+        const i = labHit(p.point.x, p.point.y); if (i < 0) return;
+        LAB.tool = "sel"; LAB.selPan = true; proMode("draw"); labSel(i); });
       chart.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r && PRO.chart === chart) PRO.view = { from: Math.round(proT(r.from)), to: Math.round(proT(r.to)) }; });
       const loop = () => {  // repaint the drawing layer whenever the chart scrolls, zooms or rescales
         if (PRO.chart !== chart || !document.body.contains(el)) { if (PRO.chart === chart) proKill(); return; }
@@ -5785,6 +5797,8 @@
       document.querySelector("#labRoot .lab-pro")?.classList.toggle("pan", m !== "draw");
       document.querySelectorAll(".lab-tl button[data-t]").forEach(b => b.classList.toggle("on", m === "draw" && b.dataset.t === LAB.tool));
       document.getElementById("labPan")?.classList.toggle("on", m !== "draw");
+      if (m !== "draw") { LAB.sel = null; LAB.selPan = false; labRepaint(); }
+      labSelUi();
     }
     function proTf(tf) { LAB.pTf = tf; savePref("gexvex_lab_ptf", tf); if (!proOn()) return; PRO.view = null; LAB.bg = { ...LAB.bg, tf }; LAB.dirty = true; labGo(); }
     function proSnap() {  // the view the board is saved in, for Claude and for the next time it opens
@@ -5801,13 +5815,14 @@
       const h = Math.max(LAB.fs ? 200 : 300, Math.min(window.innerHeight - r.top - nav - act - (LAB.fs ? 2 : 8), cv.dataset.ro ? window.innerHeight * 0.36 : 4000));
       cv.style.height = h + "px"; cv.width = Math.round(r.width * dpr); cv.height = Math.round(h * dpr); cv._dpr = dpr;
       if (proOn()) proMount(Math.round(r.width), Math.round(h)); else proKill();
-      labPaint(cv, LAB.strokes, LAB.showCl);
+      if (LAB.sel != null && !LAB.strokes[LAB.sel]) LAB.sel = null;
+      labPaint(cv, LAB.strokes, LAB.showCl); labSelUi();
       if (cv.dataset.ro) return;
-      const pos = e => { const b = cv.getBoundingClientRect();
-        if (proOn()) return proAt(e.clientX - b.left, e.clientY - b.top);
+      const pos = (e, raw) => { const b = cv.getBoundingClientRect();
+        if (proOn()) return proAt(e.clientX - b.left, e.clientY - b.top, raw);
         let px = (e.clientX - b.left) / b.width, py = (e.clientY - b.top) / b.height;
         const bg = LAB.bg;  // 🧲 magnet: snap to the nearest open / high / low / close of the bar under the finger
-        if (LABS.snap && bg.type === "chart" && bg.c?.t?.length && px < bg.plot_w) {
+        if (LABS.snap && !raw && bg.type === "chart" && bg.c?.t?.length && px < bg.plot_w) {
           const n = bg.c.t.length, i = Math.max(0, Math.min(n - 1, Math.floor(px / bg.plot_w * n))), Y = v => (bg.hi - v) / (bg.hi - bg.lo);
           const yy = ["o", "h", "l", "c"].map(k => Y(bg.c[k][i])).sort((u, v) => Math.abs(u - py) - Math.abs(v - py))[0];
           if (Math.abs(yy - py) * b.height < 22) { py = yy; px = (i + 0.5) / n * bg.plot_w; }
@@ -5817,12 +5832,14 @@
         if (proOn() && (LAB.pm !== "draw" || !PRO.chart)) return;
         e.preventDefault(); cv.setPointerCapture(e.pointerId);
         const p = pos(e); if (!p) return;
-        if (LAB.tool === "text") { const t = prompt("Text"); if (t) { LAB.strokes.push({ k: "text", p: [p], c: LAB.col, t: t.slice(0, 200), w: LABS.w }); labChanged(); } return; }
+        if (LAB.tool === "sel") { labSelDown(e, cv, pos); return; }
+        if (LAB.tool === "text") { const t = prompt("Text"); if (t) { labBefore(); LAB.strokes.push({ k: "text", p: [p], c: LAB.col, t: t.slice(0, 200), w: LABS.w }); labChanged(); } return; }
         if (LAB.tool === "chan" && LAB.pend) { LAB.cur = LAB.pend; LAB.cur.p[2] = p; labPaint(cv, LAB.strokes, LAB.showCl, LAB.cur); return; }
         if (LAB.tool === "hline") { LAB.cur = { k: "hline", p: [p], c: LAB.col, w: LABS.w }; labPaint(cv, LAB.strokes, LAB.showCl, LAB.cur); return; }
         LAB.cur = { k: LAB.tool, p: LAB.tool === "pen" ? [p] : [p, p], c: LAB.col, w: LABS.w };
       };
       cv.onpointermove = e => {
+        if (LAB.drag) { e.preventDefault(); labSelMove(e, pos); return; }
         if (!LAB.cur) return; e.preventDefault();
         const p = pos(e); if (!p) return;
         if (LAB.cur.k === "hline") LAB.cur.p[0] = p;  // drag the level up / down until it sits right
@@ -5831,28 +5848,106 @@
         labPaint(cv, LAB.strokes, LAB.showCl, LAB.cur);
       };
       cv.onpointerup = cv.onpointercancel = () => {
+        if (LAB.drag) { const d = LAB.drag; LAB.drag = null; if (d.moved) { LAB.dirty = true; labChanged(); } return; }
         if (!LAB.cur) return;
         const s = LAB.cur; LAB.cur = null;
         if (s.k === "chan") {  // first drag = the base line, second drag (or tap) = the width
-          if (s.p.length === 3) { LAB.pend = null; LAB.strokes.push(s); labChanged(); }
+          if (s.p.length === 3) { LAB.pend = null; labBefore(); LAB.strokes.push(s); labChanged(); }
           else if (labD(s.p[0], s.p[1]) > 4) { LAB.pend = s; labPaint(cv, LAB.strokes, LAB.showCl); }
           else labPaint(cv, LAB.strokes, LAB.showCl);
           return;
         }
-        if (s.k === "hline" || (s.k === "pen" ? s.p.length > 1 : labD(s.p[0], s.p[1]) > 4)) { LAB.strokes.push(s); labChanged(); }
+        if (s.k === "hline" || (s.k === "pen" ? s.p.length > 1 : labD(s.p[0], s.p[1]) > 4)) { labBefore(); LAB.strokes.push(s); labChanged(); }
         else labPaint(cv, LAB.strokes, LAB.showCl);
       };
     }
+    // ----- v4.79: ☝ SELECT. Tap a drawing to pick it (on a PRO chart a tap in ✋ PAN picks it too), drag a ● handle to
+    // reshape it or the line itself to move it; the bar on top recolours (colour dots), labels, thickens, copies or deletes.
+    const labCss = q => { if (proOn()) return proPx(q, 1); const cv = document.getElementById("labCv"); return [q[0] * (cv?.clientWidth || 1), q[1] * (cv?.clientHeight || 1)]; };
+    const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, u = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0;
+      return Math.hypot(p[0] - a[0] - u * dx, p[1] - a[1] - u * dy); };
+    function labHandles(s) {  // the points you can drag, in CSS pixels
+      if (!s || s.k === "pen" || s.k === "text") return [];
+      return s.p.map(labCss);
+    }
+    function labDist(s, x, y) {  // CSS pixels from (x, y) to a drawing
+      const P = s.p.map(labCss), q = [x, y];
+      if (s.k === "hline") return Math.abs(y - P[0][1]);
+      if (s.k === "text") { const w = (s.t || "").length * 8.5, h = 16; return x >= P[0][0] - 4 && x <= P[0][0] + w + 4 && y >= P[0][1] - h && y <= P[0][1] + 4 ? 0 : 99; }
+      if (s.k === "box") { const [a, b] = [P[0], P[1] || P[0]], c = [a[0], b[1]], d = [b[0], a[1]];
+        return Math.min(segD(q, a, c), segD(q, c, b), segD(q, b, d), segD(q, d, a)); }
+      if (s.k === "chan" && P[2]) { const dx = P[1][0] - P[0][0], dy = P[2][1] - (P[0][1] + (dx ? (P[1][1] - P[0][1]) * (P[2][0] - P[0][0]) / dx : 0));
+        const sh = v => [v[0], v[1] + dy], a = segD(q, P[0], P[1]), b = segD(q, sh(P[0]), sh(P[1]));
+        const lo = Math.min(P[0][0], P[1][0]), hi = Math.max(P[0][0], P[1][0]), t = dx ? (x - P[0][0]) / dx : 0, base = P[0][1] + (P[1][1] - P[0][1]) * t;
+        const inside = x >= lo && x <= hi && (y - base) * (y - base - dy) <= 0;  // a tap inside the channel picks it
+        return Math.min(a, b, inside ? 8 : 99); }
+      let m = 99; for (let i = 1; i < P.length; i++) m = Math.min(m, segD(q, P[i - 1], P[i])); return P.length === 1 ? Math.hypot(x - P[0][0], y - P[0][1]) : m;
+    }
+    function labHit(x, y) { let best = -1, bd = 16;
+      for (let i = LAB.strokes.length - 1; i >= 0; i--) { const d = labDist(LAB.strokes[i], x, y); if (d < bd) { bd = d; best = i; } }
+      return best; }
+    function labSel(i) { LAB.sel = i != null && LAB.strokes[i] ? i : null; labSelUi(); labRepaint(); }
+    function labSelUi() {
+      const bar = document.getElementById("labSelBar"); if (!bar) return;
+      const s = LAB.strokes[LAB.sel];
+      if (!s) { bar.style.display = LAB.tool === "sel" && (!proOn() || LAB.pm === "draw") ? "" : "none"; bar.innerHTML = `<small>☝ tap a drawing to pick it</small>`; return; }
+      const nm = { pen: "✏️ pen", line: "╱ line", hline: "─ level", chan: "⫽ channel", box: "▭ box", arrow: "➚ arrow", text: "T text" }[s.k] || s.k;
+      bar.style.display = "";
+      bar.innerHTML = `<b style="color:${s.c}">${nm}</b><button onclick="labSelAct('label')">✎</button><button onclick="labSelAct('w',-1)">−</button><span>${s.w || 3}</span><button onclick="labSelAct('w',1)">＋</button>`
+        + `<button onclick="labSelAct('copy')">⧉</button><button onclick="labSelAct('del')">🗑</button><button onclick="labSelAct('off')">✕</button>`;
+    }
+    function labSelAct(a, v) {
+      const s = LAB.strokes[LAB.sel];
+      if (a === "off" || !s) { labSelDone(); return; }
+      if (a === "label") { const t = prompt(s.k === "text" ? "Text" : "Label (empty = none)", s.t || ""); if (t == null) return; labBefore(); if (t.trim() || s.k === "text") s.t = t.trim().slice(0, 200) || s.t; else delete s.t; }
+      else if (a === "w") { const w = Math.max(1, Math.min(12, (s.w || 3) + v)); if (w === (s.w || 3)) return; labBefore(); s.w = w; }
+      else if (a === "copy") { labBefore(); const c = JSON.parse(JSON.stringify(s)); c.p = c.p.map(q => labShift(q, 14, 14)); LAB.strokes.push(c); LAB.sel = LAB.strokes.length - 1; }
+      else if (a === "del") { labBefore(); LAB.strokes.splice(LAB.sel, 1); LAB.sel = null; }
+      LAB.dirty = true; labChanged(); labSelUi();
+    }
+    function labSelDone() { LAB.sel = null; if (proOn() && LAB.selPan) { LAB.selPan = false; proMode("pan"); } labSelUi(); labRepaint(); }
+    function labShift(q, dx, dy) {  // move one point by CSS pixels, keeping its units (time + price, or page units)
+      if (proOn()) { const xs = proXs(), y = PRO.series.priceToCoordinate(q[1]); if (!xs || y == null) return q;
+        const pr = PRO.series.coordinateToPrice(y + dy); return [Math.round(proT(proL(q[0]) + dx / xs[1])), +(pr ?? q[1]).toFixed(q[1] < 5 ? 4 : 2)]; }
+      const cv = document.getElementById("labCv"), W = cv?.clientWidth || 1, H = cv?.clientHeight || 1;
+      return [+(q[0] + dx / W).toFixed(4), +(q[1] + dy / H).toFixed(4)];
+    }
+    function labSelDown(e, cv, pos) {
+      const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, s = LAB.strokes[LAB.sel];
+      const hs = labHandles(s), hi = hs.findIndex(h => Math.hypot(h[0] - x, h[1] - y) < 20);
+      if (s && hi >= 0) { LAB.drag = { h: hi, x, y, moved: false }; return; }
+      const i = labHit(x, y);
+      if (i < 0) { labSelDone(); return; }
+      if (i !== LAB.sel) labSel(i);
+      LAB.drag = { h: -1, x, y, orig: JSON.parse(JSON.stringify(LAB.strokes[i].p)), moved: false };
+    }
+    function labSelMove(e, pos) {
+      const d = LAB.drag, s = LAB.strokes[LAB.sel], cv = document.getElementById("labCv"); if (!s || !cv) return;
+      const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+      if (!d.moved) { if (Math.hypot(x - d.x, y - d.y) < 3) return; labBefore(); d.moved = true; }
+      if (d.h >= 0) { const p = pos(e); if (p) s.p[d.h] = s.k === "hline" ? [s.p[0][0], p[1]] : p; }  // a handle follows the finger (🧲 snaps)
+      else s.p = d.orig.map(q => labShift(q, s.k === "hline" ? 0 : x - d.x, y - d.y));  // the whole drawing moves
+      labRepaint();
+    }
+    document.addEventListener("keydown", e => {
+      if (LAB.sel == null || !document.getElementById("labCv") || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || "")) return;
+      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); labSelAct("del"); } else if (e.key === "Escape") labSelDone();
+    });
     function labChanged() { LAB.redo = []; LAB.dirty = true; labRepaint(); }
     function labRepaint() {
       const cv = document.getElementById("labCv"); if (cv) labPaint(cv, LAB.strokes, LAB.showCl);
       const s = document.getElementById("labSaveBtn"); if (s) s.classList.toggle("hot", LAB.dirty);
     }
-    function labUndo() { if (LAB.pend) { LAB.pend = null; labRepaint(); return; } if (LAB.strokes.length) { LAB.redo.push(LAB.strokes.pop()); LAB.dirty = true; labRepaint(); } }
-    function labRedo() { if (LAB.redo.length) { LAB.strokes.push(LAB.redo.pop()); LAB.dirty = true; labRepaint(); } }
-    function labClear() { if (LAB.strokes.length && confirm("Clear your drawing? (Undo brings it back one line at a time.)")) { LAB.redo = [...LAB.strokes].reverse(); LAB.strokes = []; LAB.dirty = true; labRepaint(); } }
-    function labTool(k, el) { if (LAB.pend) { LAB.pend = null; labRepaint(); } LAB.tool = k; if (proOn()) { proMode("draw"); return; } document.querySelectorAll(".lab-tl button[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === k)); }
-    function labCol(c) { LAB.col = c; document.querySelectorAll(".lab-tl .dot").forEach(b => b.classList.toggle("on", b.dataset.c === c)); }
+    // v4.79: undo / redo keep whole snapshots, so a move, recolour or delete undoes too (not only the last line drawn)
+    function labBefore() { LAB.undo.push(JSON.stringify(LAB.strokes)); if (LAB.undo.length > 120) LAB.undo.shift(); LAB.redo = []; }
+    function labUndo() { if (LAB.pend) { LAB.pend = null; labRepaint(); return; }
+      if (LAB.undo.length) { LAB.redo.push(JSON.stringify(LAB.strokes)); LAB.strokes = JSON.parse(LAB.undo.pop()); LAB.dirty = true; labSel(null); } }
+    function labRedo() { if (LAB.redo.length) { LAB.undo.push(JSON.stringify(LAB.strokes)); LAB.strokes = JSON.parse(LAB.redo.pop()); LAB.dirty = true; labSel(null); } }
+    function labClear() { if (LAB.strokes.length && confirm("Clear your drawing? (↶ brings it back.)")) { labBefore(); LAB.strokes = []; LAB.dirty = true; labSel(null); } }
+    function labTool(k, el) { if (LAB.pend) { LAB.pend = null; labRepaint(); } LAB.tool = k; LAB.selPan = false; if (k !== "sel") labSel(null);
+      if (proOn()) { proMode("draw"); return; } document.querySelectorAll(".lab-tl button[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === k)); }
+    function labCol(c) { LAB.col = c; document.querySelectorAll(".lab-tl .dot").forEach(b => b.classList.toggle("on", b.dataset.c === c));
+      const s = LAB.strokes[LAB.sel]; if (s && s.c !== c) { labBefore(); s.c = c; labChanged(); } }
     // ----- ⛶ full screen (v4.77): the drawing fills the phone; the browser's own full screen too where allowed
     function labFs(on) {
       LAB.fs = on ?? !LAB.fs;
@@ -5912,7 +6007,7 @@
               : `<span class="seg"><button class="${LAB.chTf === "4h" ? "on" : ""}" onclick="LAB.chTf='4h';labSetBg('chart')">4H</button><button class="${LAB.chTf === "1d" ? "on" : ""}" onclick="LAB.chTf='1d';labSetBg('chart')">D</button></span>`}
             <button class="lab-chip ${LAB.chNodes ? "on" : ""}" onclick="LAB.chNodes=!LAB.chNodes;if(LAB.bg.type==='chart')labSetBg('chart');else{PRO.key='';labGo()}">γ NODES</button>
             <button class="lab-chip ${LABS.snap ? "on" : ""}" onclick="LABS.snap=LABS.snap?0:1;labSet('snap',LABS.snap);labGo()">🧲</button></div>`}
-          <div class="lab-cvw${pro ? ` lab-pro${drawing ? "" : " pan"}` : ""}">${pro ? `<div id="labPc"></div>` : ""}<canvas id="labCv"></canvas>${LAB.notesOpen ? `<textarea class="lab-notes" placeholder="Notes for Claude: what this is, what should happen…" oninput="LAB.notes=this.value;LAB.dirty=true;labRepaint()">${esc(LAB.notes)}</textarea>` : ""}</div>
+          <div class="lab-cvw${pro ? ` lab-pro${drawing ? "" : " pan"}` : ""}">${pro ? `<div id="labPc"></div>` : ""}<canvas id="labCv"></canvas><div id="labSelBar" class="lab-selbar" style="display:none"></div>${LAB.notesOpen ? `<textarea class="lab-notes" placeholder="Notes for Claude: what this is, what should happen…" oninput="LAB.notes=this.value;LAB.dirty=true;labRepaint()">${esc(LAB.notes)}</textarea>` : ""}</div>
           <div class="lab-act"><button onclick="LAB.notesOpen=!LAB.notesOpen;labGo()" class="${LAB.notes ? "has" : ""}">📝${LAB.notesOpen ? "✕" : ""}</button>
             <button onclick="labVer(-1)" ${vs.length > 1 ? "" : "disabled"}>◀</button><button onclick="labVer(1)" ${LAB.view ? "" : "disabled"}>▶</button>
             ${(LAB.b?.claude || []).length ? `<button class="${LAB.showCl ? "on" : ""}" onclick="LAB.showCl=!LAB.showCl;labRepaint();this.classList.toggle('on')">🤖 layer</button>` : ""}
