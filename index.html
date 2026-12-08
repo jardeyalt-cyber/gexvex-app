@@ -538,7 +538,9 @@
     .bb-meter u { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #475569; }
     .bb-meter i { position: absolute; top: 0; bottom: 0; opacity: .55; }
     .bb-meter em { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 10.5px; font-weight: 800; }
-    .bb-s { display: flex; justify-content: space-between; gap: 6px; margin-top: 4px; font-size: 9.5px; font-weight: 700; } .bb-s span:nth-child(2) { color: var(--muted); font-weight: 400; }
+    .bb-s { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 4px; font-size: 9.5px; font-weight: 700; } .bb-s > span:nth-child(2) { color: var(--muted); font-weight: 400; text-align: center; }
+    .bb-sd { display: inline-flex; align-items: center; gap: 5px; } .bb-s .bb-pl { display: inline-block; margin: 0; padding: 2px 5px; border-radius: 5px; font-size: 8.5px; white-space: nowrap; }
+    .bb-s .bb-pl b { display: inline; font-size: 12px; } .bb-s .bb-pl.dd { opacity: .35; text-decoration: none; }
     .bb-s .gn, .bb-meter .gn { color: #22c55e; } .bb-s .rd, .bb-meter .rd { color: #f87171; } .bb-s .dd { color: #475569; text-decoration: line-through; }
     .bb-cards { margin-top: 6px; cursor: default; } .bb-why { font-size: 11px; color: #cbd5e1; padding: 4px 0; } .bb-gr { font-size: 11px; color: #facc15; padding-bottom: 4px; }
     .rv { margin: 6px 8px; padding: 8px 10px; border: 1px solid #312e81; border-radius: 8px; background: #0d0f24; font-size: 11px; cursor: pointer; }
@@ -1422,7 +1424,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.82";
+    const APP_VERSION = "v4.83";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6261,8 +6263,17 @@
     // ---------- v4.70: ⚖️ BULL / BEAR (TERMINAL pane). Every pattern (else Darvas box) has two theses until price breaks one
     // (bot _bb). The list: one meter per ticker, the bear side's growing nodes on the left, the bull side's on the right.
     // Tap: both thesis cards, graded the normal way (ripQ: node target, confluence, flow, IV, contract); a broken one greys out.
-    const BB = { tf: pref("gexvex_bb_tf", "1d"), src: pref("gexvex_bb_src", "all"), lean: pref("gexvex_bb_lean", "ALL"), sort: pref("gexvex_bb_sort", "lean"), open: "" };
+    const BB = { tf: pref("gexvex_bb_tf", "1d"), src: pref("gexvex_bb_src", "all"), lean: pref("gexvex_bb_lean", "ALL"), sort: pref("gexvex_bb_sort", "lean"), q: +pref("gexvex_bb_q", "0"), open: "" };
     function bbSet(k, v) { BB[k] = v; if (k !== "open") savePref("gexvex_bb_" + k, v); renderView(); }
+    // v4.83: each thesis graded /6 the normal way (ripQ, same as its card), shown beside its side and filterable
+    function bbQ(x, d) {
+      const t = x.bb[d], up = d === "up", other = x.bb[up ? "down" : "up"], ok = t.verdict === "BACKED" || t.verdict === "AIR POCKET";
+      return ripQ(x.sym, up ? "LONG" : "SHORT", { entry: t.trigger, stop: other.trigger, tgt: t.target, own: [`${t.verdict}: ${t.why}`, ok] });
+    }
+    function bbNet(x, d) { x.n = x.n || {}; if (x.n[d] == null) { try { x.n[d] = Math.min(6, qNet(bbQ(x, d))); } catch (e) { x.n[d] = 0; } } return x.n[d]; }
+    const bbBadge = (x, d) => { const n = bbNet(x, d), L = LVL[n]; return `<span class="bb-pl pl ${L}${x.bb[d].alive ? "" : " dd"}">${L} <b>${n}</b>/6</span>`; };
+    const bbSides = () => BB.lean === "BULL" ? ["up"] : BB.lean === "BEAR" ? ["down"] : ["up", "down"];
+    const bbPassQ = x => !BB.q || bbSides().some(d => x.bb[d].alive && bbNet(x, d) === BB.q);
     function bbRows() {
       const tf = BB.tf, rows = (liveData?.darvas?.rows || []).filter(r => !isSpx(r.sym) && r[tf]?.bb);
       const wl = BB.src.startsWith("wl:") ? new Set(((lsGet().find(l => l.name === BB.src.slice(3)) || {}).t || []).map(t => isSpx(t) ? "SPY" : t)) : null;
@@ -6270,26 +6281,28 @@
       if (BB.lean === "BULL") L = L.filter(x => x.bb.meter > 0); else if (BB.lean === "BEAR") L = L.filter(x => x.bb.meter < 0);
       return L.sort(BB.sort === "az" ? (a, b) => a.sym.localeCompare(b.sym) : (a, b) => Math.abs(b.bb.meter) - Math.abs(a.bb.meter) || a.sym.localeCompare(b.sym));
     }
-    const bbLabel = () => { const L = bbRows(), up = L.filter(x => x.bb.meter >= 25).length, dn = L.filter(x => x.bb.meter <= -25).length; return `⚖️ BULL / BEAR${L.length ? ` · ${up}▲ ${dn}▼` : ""}`; };
+    const bbShown = () => bbRows().filter(bbPassQ);
+    const bbLabel = () => { const L = bbShown(), up = L.filter(x => x.bb.meter >= 25).length, dn = L.filter(x => x.bb.meter <= -25).length; return `⚖️ BULL / BEAR${L.length ? ` · ${up}▲ ${dn}▼` : ""}`; };
     const bbGrow = (g, side) => (g || []).slice(0, side ? 3 : 3).map(([k, m, p]) => `<i class="${m > 0 ? "w" : "a"}">${+k}<small>+${p}%</small></i>`).join("");
     function bbThesis(x, d) {
       const t = x.bb[d], up = d === "up", side = up ? "LONG" : "SHORT", other = x.bb[up ? "down" : "up"];
-      const ok = t.verdict === "BACKED" || t.verdict === "AIR POCKET";
-      const q = ripQ(x.sym, side, { entry: t.trigger, stop: other.trigger, tgt: t.target, own: [`${t.verdict}: ${t.why}`, ok] });
+      const q = bbQ(x, d);
       const st = !t.alive ? "FAILED" : !other.alive ? "BREAK" : "WAIT";
       const grow = (t.grow || []).length ? `<div class="bb-gr">Building on this side: ${t.grow.map(([k, m, p]) => `${m > 0 ? "+" : "−"}γ ${+k} (+${p}%)`).join(" · ")}</div>` : "";
       return ripCard({ keep: true, q, sym: x.sym, side, on: true, click: "", st, name: `${up ? "▲ BULL" : "▼ BEAR"} · ${t.verdict}${t.alive ? "" : " · BROKEN"}`,
         sub: `trigger ${ripPx(t.trigger)} → target ${ripPx(t.target)} · stop ${ripPx(other.trigger)}`, det: grow });
     }
     function renderBB() {
-      const L = bbRows(), tf = BB.tf;
+      const all = bbRows(), L = all.filter(bbPassQ), tf = BB.tf;
+      const qn = v => all.filter(x => { const o = BB.q; BB.q = v; const ok = bbPassQ(x); BB.q = o; return ok; }).length;
+      const qbar = `<div class="hub-q"><small>SCORE</small><span class="seg">${[[0, "ALL"], [4, "4 GOOD"], [5, "5 HIGH"], [6, "6 MAX"]].map(([v, l]) => `<button class="${BB.q === v ? "on" : ""}" onclick="bbSet('q',${v})">${l} <i>${qn(v)}</i></button>`).join("")}</span></div>`;
       const srcs = [["all", "🌐 All (MARTIS universe)"], ...lsGet().map(l => [`wl:${l.name}`, `📋 ${l.name}`])];
       const seg = (k, o) => `<span class="seg">${o.map(([v, l]) => `<button class="${BB[k] === v ? "on" : ""}" onclick="bbSet('${k}','${v}')">${l}</button>`).join("")}</span>`;
       const bar = `<div class="bb-bar"><select class="sc-src" onchange="bbSet('src',this.value)">${srcs.map(([k, l]) => `<option value="${esc(k)}" ${k === BB.src ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
-        <div class="hs-controls">${seg("tf", [["4h", "4H"], ["1d", "DAILY"]])}${seg("lean", [["ALL", "ALL"], ["BULL", "▲"], ["BEAR", "▼"]])}${seg("sort", [["lean", "STRONGEST"], ["az", "A-Z"]])}</div></div>`;
+        <div class="hs-controls">${seg("tf", [["4h", "4H"], ["1d", "DAILY"]])}${seg("lean", [["ALL", "ALL"], ["BULL", "▲"], ["BEAR", "▼"]])}${seg("sort", [["lean", "STRONGEST"], ["az", "A-Z"]])}</div></div>` + qbar;
       const any = (liveData?.darvas?.rows || []).some(r => r["1d"]?.bb || r["4h"]?.bb);
       if (!any) return bar + `<div class="empty-msg" style="padding:10px">⏳ No bull / bear read yet. The bot reads both theses of every pattern live, from the 9:30 ET open (every few minutes while the market is open).</div>`;
-      if (!L.length) return bar + `<div class="empty-msg" style="padding:10px">No ${tf === "4h" ? "4H" : "daily"} patterns or boxes in this list. Try the other timeframe or 🌐 All.</div>`;
+      if (!L.length) return bar + `<div class="empty-msg" style="padding:10px">${all.length && BB.q ? `Nothing scores ${BB.q}/6 on ${BB.lean === "BULL" ? "the bull side" : BB.lean === "BEAR" ? "the bear side" : "either side"} right now.` : `No ${tf === "4h" ? "4H" : "daily"} patterns or boxes in this list. Try the other timeframe or 🌐 All.`}</div>`;
       const row = x => {
         const m = x.bb.meter, b = x.bb, on = BB.open === x.sym, w = Math.abs(m) / 2;
         const v = d => `<span class="${b[d].alive ? (b[d].verdict === "CAPPED" ? "rd" : b[d].verdict === "NO NODES" ? "" : "gn") : "dd"}">${d === "up" ? "▲" : "▼"} ${b[d].alive ? b[d].verdict : "BROKEN"}</span>`;
@@ -6298,7 +6311,7 @@
           <div class="bb-m"><div class="bb-g dn">${bbGrow(b.down.grow)}</div>
             <div class="bb-meter"><u></u><i style="${m >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${m >= 0 ? "#22c55e" : "#f87171"}"></i><em class="${m > 0 ? "gn" : m < 0 ? "rd" : ""}">${m > 0 ? "BULL " + m : m < 0 ? "BEAR " + -m : "EVEN"}</em></div>
             <div class="bb-g up">${bbGrow(b.up.grow)}</div></div>
-          <div class="bb-s">${v("down")}<span>${esc(b.state || "")}</span>${v("up")}</div>
+          <div class="bb-s"><span class="bb-sd">${bbBadge(x, "down")}${v("down")}</span><span>${esc(b.state || "")}</span><span class="bb-sd">${v("up")}${bbBadge(x, "up")}</span></div>
           ${on ? `<div class="bb-cards" onclick="event.stopPropagation()">${[bbThesis(x, "up"), bbThesis(x, "down")].sort((p, q) => (m >= 0) === (p.includes("▲ BULL")) ? -1 : 1).join("")}<div style="padding:0 6px 6px">${hubHmBtn(x.sym)}</div></div>` : ""}</div>`;
       };
       return bar + `<div class="bb-key"><span>◀ bear: nodes building below</span><span>bull: nodes building above ▶</span></div>` + L.slice(0, 40).map(row).join("");
