@@ -1412,7 +1412,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.75";
+    const APP_VERSION = "v4.76";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6029,7 +6029,7 @@
         + (pat ? `<div class="dv-pjl"><small>${m.why || ""}${m.target ? ` · target ${m.target}` : ""}</small>${verd(m.verdict)}</div>`
           : a?.proj ? `<div class="dv-pjl">${dvProj(a.proj, true)}<small>${a.proj.why || ""}</small></div>` : "")
         + (SC2.mode === "martis" && !pat && ch ? `<div class="sc-note">No ${tfLab.toLowerCase()} pattern on ${sym}: showing its boxes.</div>` : "");
-      const chart = ch?.t?.length ? `<div class="dv-chart" onclick="setTab('darvas');setDv('sub','${pat ? "martis" : "boxes"}');setDv('tf','${tf}');setDv('sel','${sym}')">${pat ? martisSvg(ch) : darvasSvg(ch)}</div>`
+      const chart = ch?.t?.length ? `<div class="dv-chart" onclick="setTab('darvas');setDv('sub','${pat ? "martis" : "boxes"}');setDv('tf','${tf}');setDv('sel','${sym}')">${pat ? martisSvg(ch) : darvasSvg(ch, dvBbOf(sym, tf))}</div>`
         : `<div class="empty-msg" style="padding:10px">${dvData ? `No ${tfLab.toLowerCase()} chart for ${sym}: the bot charts the Darvas universe and your watchlists (a ticker added today takes a few minutes).` : "Chart loading…"}</div>`;
       return nav + head + chart + `<div style="padding:0 10px 8px">${hubHmBtn(sym)}</div>`;
     }
@@ -6939,12 +6939,32 @@
       const tag = last == null ? "" : `<rect x="${W - R + 1}" y="${(yLast - 6).toFixed(1)}" width="${R - 2}" height="12" rx="2" fill="#e2e8f0"/><text x="${W - R + 3}" y="${(yLast + 3).toFixed(1)}" fill="#000" font-size="8.5" font-weight="700" font-family="Roboto Mono,monospace">${(+last).toFixed(2)}</text>`;
       return [out.join(""), tag];
     }
-    function darvasSvg(ch) {
+    // v4.76: the gamma nodes past each edge of the box (bot _bb: nodes, ntgt). The node target is a solid line with 🎯,
+    // the other nodes faint dashes; green above (bull side), red below (bear side). A broken side's nodes are dropped.
+    function dvNodeLines(bb, y, W, R, lo, hi) {
+      if (!bb) return ["", []];
+      const out = [], used = [];
+      [["up", "#22c55e"], ["down", "#ef4444"]].forEach(([d, col]) => {
+        const t = bb[d]; if (!t || !t.alive) return;
+        (t.nodes || []).forEach(([k]) => { if (k === t.ntgt || k < lo || k > hi) return;
+          out.push(`<line x1="0" x2="${W - R}" y1="${y(k).toFixed(1)}" y2="${y(k).toFixed(1)}" stroke="${col}" stroke-opacity=".45" stroke-width="0.7" stroke-dasharray="2 3"/>`); });
+        if (t.ntgt != null && t.ntgt >= lo && t.ntgt <= hi) {
+          const yy = y(t.ntgt); used.push(t.ntgt);
+          out.push(`<line x1="0" x2="${W - R}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="${col}" stroke-width="1.2"/>`
+            + `<text x="${W - R - 3}" y="${(yy + (yy > y(lo) - 12 ? -3 : yy < y(hi) + 12 ? 9 : d === "up" ? -3 : 9)).toFixed(1)}" text-anchor="end" fill="${col}" font-size="8.5" font-weight="700" font-family="Roboto Mono,monospace">🎯 ${+t.ntgt}</text>`
+            + `<text x="${W - R + 3}" y="${(yy + 3).toFixed(1)}" fill="${col}" font-size="9" font-weight="700" font-family="Roboto Mono,monospace">${+t.ntgt}</text>`);
+        }
+      });
+      return [out.join(""), used];
+    }
+    const dvBbOf = (sym, tf) => { const b = [...(liveData?.darvas?.rows || []), ...(liveData?.darvas?.extra_rows || [])].find(x => x.sym === sym)?.[tf]?.bb; return b && b.src === "box" ? b : null; };
+    function darvasSvg(ch, bb) {
       // candles + boxes only. Run boxes (a break leg / V-turn between boxes) are drawn thin and faint; the projected
       // next step (ch.proj = [x0, x1, hi, lo, dir, verdict, mm]) is a dashed box to the right, coloured by its node verdict.
       const pj = ch.proj, n = ch.t.length, span = Math.max(n, pj ? pj[1] : 0), W = 360, H = 200, pad = 6, R = 40, step = (W - R) / span;
       const lo0 = Math.min(...ch.l), hi0 = Math.max(...ch.h), rg = hi0 - lo0;
-      const ext = [...ch.boxes.flatMap(b => [b[2], b[3]]), ...(pj ? [pj[2], pj[3], pj[6]] : [])].filter(v => v > lo0 - rg && v < hi0 + rg);
+      const nt = bb ? ["up", "down"].map(d => bb[d]?.alive ? bb[d].ntgt : null).filter(v => v != null) : [];
+      const ext = [...ch.boxes.flatMap(b => [b[2], b[3]]), ...(pj ? [pj[2], pj[3], pj[6]] : []), ...nt].filter(v => v > lo0 - rg && v < hi0 + rg);
       const lo = Math.min(lo0, ...ext), hi = Math.max(hi0, ...ext);
       const y = v => pad + (hi - v) / ((hi - lo) || 1) * (H - 2 * pad);
       const lab = (v, col) => `<text x="${W - R + 3}" y="${(y(v) + 3).toFixed(1)}" fill="${col}" font-size="9" font-family="Roboto Mono,monospace">${v}</text>`;
@@ -6969,8 +6989,9 @@
         const yt = y(Math.max(ch.o[i], ch.c[i])), yb = y(Math.min(ch.o[i], ch.c[i]));
         return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(ch.h[i]).toFixed(1)}" y2="${y(ch.l[i]).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(x - cw / 2).toFixed(1)}" y="${yt.toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(1, yb - yt).toFixed(1)}" fill="${col}"/>`;
       }).join("");
-      const lb = ch.boxes[ch.boxes.length - 1], [gr, tag] = svgGrid(lo, hi, y, W, R, H, pad, pj ? [pj[2], pj[3]] : lb ? [lb[2], lb[3]] : [], ch.c[n - 1]);
-      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${gr}${box}${proj}${candles}${tag}</svg>`;
+      const [nl, nUsed] = dvNodeLines(bb, y, W, R, lo, hi);
+      const lb = ch.boxes[ch.boxes.length - 1], [gr, tag] = svgGrid(lo, hi, y, W, R, H, pad, [...(pj ? [pj[2], pj[3]] : lb ? [lb[2], lb[3]] : []), ...nUsed], ch.c[n - 1]);
+      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${gr}${box}${proj}${nl}${candles}${tag}</svg>`;
     }
     const dvProj = (p, long) => p ? `<span class="dv-pj ${(DV_VERD[p.verdict] || DV_VERD["NO NODES"])[1]}">NEXT STEP ${p.dir === "up" ? "↑" : "↓"} ${p.dir === "up" ? `${p.lo}–${p.hi}` : `${p.hi}–${p.lo}`} · ${p.verdict}${p.target ? ` ${p.target}` : ""}${long ? ` · ${p.steps} steps · MM ${p.mm}` : ""}</span>` : "";
     // ---------- 📐 MARTIS patterns (DARVAS › MARTIS, v3.73): classical chart patterns after @great_martis ----------
@@ -7081,7 +7102,7 @@
       const x = sel ? sel[dvTf] : null;
       const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>${dvConfLine(sel.sym, dvArrow(x.state))}`
         + (x.proj ? `<div class="dv-pjl">${dvProj(x.proj, true)}<small>${x.proj.why || ""}</small></div>` : "")
-        + (ch && ch.t?.length ? `<div class="dv-chart">${darvasSvg(ch)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
+        + (ch && ch.t?.length ? `<div class="dv-chart">${darvasSvg(ch, dvBbOf(sel.sym, dvTf))}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
       const other = dvTf === "4h" ? "1d" : "4h";
       const row = r => {
         const a = r[dvTf], o = r[other], pos = a.pos != null ? Math.max(0, Math.min(1, a.pos)) : null;
