@@ -1410,7 +1410,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.71";
+    const APP_VERSION = "v4.72";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1640,7 +1640,10 @@
 
       const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
       const hm = et.getHours() * 60 + et.getMinutes(), mktOpen = et.getDay() > 0 && et.getDay() < 6 && hm >= 570 && hm < 975;
-      if (ts > 0 && !mktOpen && !lastError) {
+      const snap = liveData?.snapshot;
+      if (snap?.label && !lastError) {
+        label = `🌙 LAST SESSION · ${snap.label.split(" ")[0]} ${(snap.label.split(" · ")[1] || "").replace(/ ET$/, "")}`;  // v4.72: the bot restarted after the close and shows the close snapshot
+      } else if (ts > 0 && !mktOpen && !lastError) {
         const when = new Date(ts * 1000).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
         label = `CLOSED · ${when}`;  // v3.67: no red STALE alarm while the market is shut
       } else if (ts > 0) {
@@ -4243,6 +4246,8 @@
     }
     // One line instead of "no 0DTE" in every pane (v3.58): weekends, holidays, tickers with no 0DTE today.
     function sessionBanner() {
+      const sn = liveData?.snapshot;
+      if (sn?.label) return `<div class="sess-banner">🌙 Last session snapshot · ${esc(sn.label)} · every pane shows the close until live data returns at 9:30 ET</div>`;
       const t = liveData?.zero_dte?.tickers || {};
       const spy = t.SPY || t[Object.keys(t)[0]];
       if (!spy || !spy.label || spy.label === "0DTE") return "";
