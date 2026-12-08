@@ -1370,6 +1370,9 @@
     .dk-cfl { font-size: 12.5px; } .dk-nwd { font-size: 13px; }
       .tk-lab { font-size: 11px; letter-spacing: .06em; color: #94a3b8; margin: 8px 4px 4px; text-transform: uppercase; }
     .hub-q { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; } .hub-q small { font-size: 10px; font-weight: 800; color: #94a3b8; letter-spacing: .06em; } .hub-q .seg { flex: 1; display: flex; } .hub-q .seg button { flex: 1; } .hub-q i { font-style: normal; opacity: .6; font-size: 10px; }
+    #labRoot.lab-fs { position: fixed; inset: 0; z-index: 3000; background: #05070d; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+    #labRoot.lab-fs .lab-cvw { margin: 2px 4px; } #labRoot.lab-fs .lab-act { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
+    .set-lab { display: grid; gap: 6px; } .set-lab label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #cbd5e1; }
 </style>
 </head>
 <body>
@@ -1412,7 +1415,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.76";
+    const APP_VERSION = "v4.77";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5488,7 +5491,11 @@
     // GexVex connector) · 🤖 ASK (Claude reads the board and answers, asks, keeps the SPEC and can draw on its own layer)
     // · 🧪 TEST (MARTIS rules with your parameters over the bot's bar history, vs the default rules).
     const LAB_COL = ["#ffffff", "#facc15", "#22c55e", "#f87171", "#60a5fa", "#fb923c"];
-    const LAB_TOOLS = [["pen", "✏️"], ["line", "╱"], ["box", "▭"], ["arrow", "➚"], ["text", "T"]];
+    const LAB_TOOLS = [["pen", "✏️"], ["line", "╱"], ["chan", "⫽"], ["box", "▭"], ["arrow", "➚"], ["text", "T"]];
+    // v4.77: LAB drawing settings (⚙ SETTINGS › 🧪 LAB), kept on this phone
+    const LABS_DEF = { w: 3, col: "#facc15", snap: 0, ext: 0, mid: 1, fill: 1, tags: 1, fs: 0 };
+    const LABS = (() => { try { return { ...LABS_DEF, ...JSON.parse(localStorage.getItem("gexvex_lab_set") || "{}") }; } catch (e) { return { ...LABS_DEF }; } })();
+    function labSet(k, v) { LABS[k] = v; if (k === "col") LAB.col = v; try { localStorage.setItem("gexvex_lab_set", JSON.stringify(LABS)); } catch (e) {} renderSettings(); labRe = true; }
     const LAB_PATS = ["falling wedge", "rising wedge", "ascending triangle", "descending triangle", "symmetrical triangle", "broadening",
       "ascending broadening", "descending broadening", "double bottom", "double top", "inverse head & shoulders", "head & shoulders"];
     const LAB_PARAMS = [["swing_atr", "Swing size", 0.5, 4, 0.1, 1.5, "ATR a reversal must run to count as a swing"],
@@ -5496,11 +5503,11 @@
       ["min_height", "Min height", 0.5, 5, 0.1, 1.5, "ATR"], ["double_tol", "Double top/bottom match", 0.1, 1.5, 0.05, 0.5, "ATR between the two tops"],
       ["flat", "Flat side", 0.2, 1.5, 0.05, 0.6, "ATR a side may move and still be flat"], ["edge", "Edge zone", 0.05, 0.4, 0.01, 0.2, "outer share of the pattern"]];
     const labDefTest = () => ({ tf: "1d", patterns: [], event: "break", direction: "any", min_touches: 3, params: Object.fromEntries(LAB_PARAMS.map(p => [p[0], p[5]])) });
-    const LAB = { sub: pref("gexvex_lab_sub", "boards"), id: pref("gexvex_lab_id", ""), b: null, list: null, err: "", busy: "", tool: "pen", col: "#facc15",
+    const LAB = { sub: pref("gexvex_lab_sub", "boards"), id: pref("gexvex_lab_id", ""), b: null, list: null, err: "", busy: "", tool: "pen", col: LABS.col, pend: null, fs: false,
       strokes: [], redo: [], bg: { type: "blank" }, notes: "", name: "", dirty: false, view: null, showCl: true, cur: null, ask: "", res: null,
       test: null, notesOpen: false, specOpen: true, chSym: "", chTf: "1d", chNodes: true };
     let labRe = true;
-    function labGo(sub) { if (sub) { LAB.sub = sub; savePref("gexvex_lab_sub", sub); } labRe = true; renderView(); }
+    function labGo(sub) { if (sub) { if (sub === "draw" && LAB.sub !== "draw" && LABS.fs) LAB.fs = true; if (sub !== "draw") LAB.fs = false; LAB.sub = sub; savePref("gexvex_lab_sub", sub); } labRe = true; renderView(); }
     const labOn = () => !!(srvUrl() && srvKey());
     async function labGet(path, q = "") { const r = await fetch(apiUrl(path, q), { cache: "no-store" }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `server said ${r.status}`); return j; }
     async function labList() { try { LAB.list = (await labGet("/api/lab")).boards; LAB.err = ""; } catch (e) { LAB.err = e.message; } labGo(); }
@@ -5610,8 +5617,28 @@
         x.fillStyle = "#000"; x.fillText((+last.toFixed(2)).toString(), pw + 4 * dpr, Y(last) + 4 * dpr);
         x.fillStyle = "#94a3b8"; x.fillText(`${bg.sym} ${bg.tf === "4h" ? "4H" : "DAILY"}`, 3 * dpr, 12 * dpr);
       }
+      const isCh = bg.type === "chart" && bg.c?.t?.length, PW = isCh ? W * bg.plot_w : W;
+      const pxAt = yy => bg.hi - yy / H * (bg.hi - bg.lo);
+      const tagAt = (xx, yy, col) => { if (!isCh || !LABS.tags) return; const t = (+pxAt(yy).toFixed(2)).toString(); x.font = `bold ${10 * dpr}px monospace`;
+        const tw = x.measureText(t).width + 6 * dpr; x.fillStyle = "#0b0f19"; x.fillRect(xx + 3 * dpr, yy - 7 * dpr, tw, 13 * dpr); x.fillStyle = col; x.fillText(t, xx + 6 * dpr, yy + 3 * dpr); };
+      const extTo = (a, b) => { if (!LABS.ext || b[0] <= a[0] + 1) return b; const m = (b[1] - a[1]) / (b[0] - a[0]); return [PW, b[1] + m * (PW - b[0])]; };
       const draw = (s, dash) => {
         const P = s.p.map(([a, b]) => [a * W, b * H]); if (!P.length) return;
+        if (s.k === "chan") {  // line a-b and its parallel through c (same slope, shifted up/down), filled, with a midline
+          x.strokeStyle = x.fillStyle = s.c; x.lineWidth = (s.w || 3) * dpr; x.lineCap = "round"; x.setLineDash(dash ? [8 * dpr, 5 * dpr] : []);
+          const a = P[0], b0 = P[1] || P[0], b = extTo(a, b0), seg = (u, v) => { x.beginPath(); x.moveTo(u[0], u[1]); x.lineTo(v[0], v[1]); x.stroke(); };
+          seg(a, b);
+          if (P[2]) {
+            const dx = b0[0] - a[0], dy = P[2][1] - (a[1] + (dx ? (b0[1] - a[1]) * (P[2][0] - a[0]) / dx : 0)), sh = q => [q[0], q[1] + dy];
+            seg(sh(a), sh(b));
+            if (LABS.fill) { x.globalAlpha = 0.09; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.lineTo(b[0], b[1] + dy); x.lineTo(a[0], a[1] + dy); x.closePath(); x.fill(); x.globalAlpha = 1; }
+            if (LABS.mid) { x.lineWidth = Math.max(1, (s.w || 3) * 0.4) * dpr; x.setLineDash([4 * dpr, 4 * dpr]); seg([a[0], a[1] + dy / 2], [b[0], b[1] + dy / 2]); }
+            x.setLineDash([]); tagAt(b[0], b[1], s.c); tagAt(b[0], b[1] + dy, s.c);
+          } else tagAt(b[0], b[1], s.c);
+          if (s.t) { x.font = `bold ${12 * dpr}px sans-serif`; x.setLineDash([]); x.fillText(s.t, a[0] + 4 * dpr, a[1] - 6 * dpr); }
+          x.setLineDash([]); return;
+        }
+        if (s.k === "line" && P[1]) P[1] = extTo(P[0], P[1]);
         x.strokeStyle = x.fillStyle = s.c; x.lineWidth = (s.w || 3) * dpr; x.lineCap = x.lineJoin = "round"; x.setLineDash(dash ? [8 * dpr, 5 * dpr] : []);
         if (s.k === "text") { x.font = `bold ${14 * dpr}px sans-serif`; x.fillText(s.t || "", P[0][0], P[0][1]); }
         else if (s.k === "box") { const b = P[1] || P[0]; x.strokeRect(P[0][0], P[0][1], b[0] - P[0][0], b[1] - P[0][1]); }
@@ -5621,38 +5648,57 @@
             x.moveTo(P[1][0], P[1][1]); x.lineTo(P[1][0] - L * Math.cos(a - 0.45), P[1][1] - L * Math.sin(a - 0.45));
             x.moveTo(P[1][0], P[1][1]); x.lineTo(P[1][0] - L * Math.cos(a + 0.45), P[1][1] - L * Math.sin(a + 0.45)); x.stroke(); }
         }
+        if ((s.k === "line" || s.k === "arrow") && P[1]) tagAt(P[1][0], P[1][1], s.c);
         if (s.t && s.k !== "text") { x.font = `bold ${12 * dpr}px sans-serif`; x.setLineDash([]); x.fillText(s.t, (P[P.length - 1][0]) + 4 * dpr, P[P.length - 1][1] - 4 * dpr); }
         x.setLineDash([]);
       };
       strokes.forEach(s => draw(s));
       if (cl) (LAB.b?.claude || []).forEach(s => draw(s, true));
+      if (LAB.pend && LAB.pend !== tmp) draw(LAB.pend);
       if (tmp) draw(tmp);
+      if (LAB.pend && !tmp) { x.font = `bold ${12 * dpr}px sans-serif`; x.fillStyle = "#facc15"; x.fillText("⫽ drag to set the channel width", 8 * dpr, H - 10 * dpr); }
     }
     function labMount() {
       const cv = document.getElementById("labCv");
       if (!cv) return;
       const box = cv.parentElement, dpr = Math.min(2, window.devicePixelRatio || 1), r = box.getBoundingClientRect();
-      const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh")) || 64;
-      const h = Math.max(300, Math.min(window.innerHeight - r.top - nav - (cv.dataset.ro ? 0 : 58) - 8, cv.dataset.ro ? window.innerHeight * 0.36 : 2000));
+      const nav = LAB.fs ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--navh")) || 64;
+      const act = cv.dataset.ro ? 0 : (document.querySelector("#labRoot .lab-act")?.offsetHeight || 54) + 4;
+      const h = Math.max(LAB.fs ? 200 : 300, Math.min(window.innerHeight - r.top - nav - act - (LAB.fs ? 2 : 8), cv.dataset.ro ? window.innerHeight * 0.36 : 4000));
       cv.style.height = h + "px"; cv.width = Math.round(r.width * dpr); cv.height = Math.round(h * dpr); cv._dpr = dpr;
       labPaint(cv, LAB.strokes, LAB.showCl);
       if (cv.dataset.ro) return;
-      const pos = e => { const b = cv.getBoundingClientRect(); return [+((e.clientX - b.left) / b.width).toFixed(4), +((e.clientY - b.top) / b.height).toFixed(4)]; };
+      const pos = e => { const b = cv.getBoundingClientRect(); let px = (e.clientX - b.left) / b.width, py = (e.clientY - b.top) / b.height;
+        const bg = LAB.bg;  // 🧲 magnet: snap to the nearest open / high / low / close of the bar under the finger
+        if (LABS.snap && bg.type === "chart" && bg.c?.t?.length && px < bg.plot_w) {
+          const n = bg.c.t.length, i = Math.max(0, Math.min(n - 1, Math.floor(px / bg.plot_w * n))), Y = v => (bg.hi - v) / (bg.hi - bg.lo);
+          const yy = ["o", "h", "l", "c"].map(k => Y(bg.c[k][i])).sort((u, v) => Math.abs(u - py) - Math.abs(v - py))[0];
+          if (Math.abs(yy - py) * b.height < 22) { py = yy; px = (i + 0.5) / n * bg.plot_w; }
+        }
+        return [+px.toFixed(4), +py.toFixed(4)]; };
       cv.onpointerdown = e => {
         e.preventDefault(); cv.setPointerCapture(e.pointerId);
         const p = pos(e);
-        if (LAB.tool === "text") { const t = prompt("Text"); if (t) { LAB.strokes.push({ k: "text", p: [p], c: LAB.col, t: t.slice(0, 200), w: 3 }); labChanged(); } return; }
-        LAB.cur = { k: LAB.tool, p: LAB.tool === "pen" ? [p] : [p, p], c: LAB.col, w: 3 };
+        if (LAB.tool === "text") { const t = prompt("Text"); if (t) { LAB.strokes.push({ k: "text", p: [p], c: LAB.col, t: t.slice(0, 200), w: LABS.w }); labChanged(); } return; }
+        if (LAB.tool === "chan" && LAB.pend) { LAB.cur = LAB.pend; LAB.cur.p[2] = p; labPaint(cv, LAB.strokes, LAB.showCl, LAB.cur); return; }
+        LAB.cur = { k: LAB.tool, p: LAB.tool === "pen" ? [p] : [p, p], c: LAB.col, w: LABS.w };
       };
       cv.onpointermove = e => {
         if (!LAB.cur) return; e.preventDefault();
         const p = pos(e);
-        if (LAB.cur.k === "pen") { const q = LAB.cur.p[LAB.cur.p.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.004) LAB.cur.p.push(p); } else LAB.cur.p[1] = p;
+        if (LAB.cur.k === "pen") { const q = LAB.cur.p[LAB.cur.p.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.004) LAB.cur.p.push(p); }
+        else if (LAB.cur.k === "chan" && LAB.cur.p.length === 3) LAB.cur.p[2] = p; else LAB.cur.p[1] = p;
         labPaint(cv, LAB.strokes, LAB.showCl, LAB.cur);
       };
       cv.onpointerup = cv.onpointercancel = () => {
         if (!LAB.cur) return;
         const s = LAB.cur; LAB.cur = null;
+        if (s.k === "chan") {  // first drag = the base line, second drag (or tap) = the width
+          if (s.p.length === 3) { LAB.pend = null; LAB.strokes.push(s); labChanged(); }
+          else if (Math.hypot(s.p[1][0] - s.p[0][0], s.p[1][1] - s.p[0][1]) > 0.01) { LAB.pend = s; labPaint(cv, LAB.strokes, LAB.showCl); }
+          else labPaint(cv, LAB.strokes, LAB.showCl);
+          return;
+        }
         if (s.k === "pen" ? s.p.length > 1 : Math.hypot(s.p[1][0] - s.p[0][0], s.p[1][1] - s.p[0][1]) > 0.01) { LAB.strokes.push(s); labChanged(); }
         else labPaint(cv, LAB.strokes, LAB.showCl);
       };
@@ -5662,11 +5708,20 @@
       const cv = document.getElementById("labCv"); if (cv) labPaint(cv, LAB.strokes, LAB.showCl);
       const s = document.getElementById("labSaveBtn"); if (s) s.classList.toggle("hot", LAB.dirty);
     }
-    function labUndo() { if (LAB.strokes.length) { LAB.redo.push(LAB.strokes.pop()); LAB.dirty = true; labRepaint(); } }
+    function labUndo() { if (LAB.pend) { LAB.pend = null; labRepaint(); return; } if (LAB.strokes.length) { LAB.redo.push(LAB.strokes.pop()); LAB.dirty = true; labRepaint(); } }
     function labRedo() { if (LAB.redo.length) { LAB.strokes.push(LAB.redo.pop()); LAB.dirty = true; labRepaint(); } }
     function labClear() { if (LAB.strokes.length && confirm("Clear your drawing? (Undo brings it back one line at a time.)")) { LAB.redo = [...LAB.strokes].reverse(); LAB.strokes = []; LAB.dirty = true; labRepaint(); } }
-    function labTool(k, el) { LAB.tool = k; document.querySelectorAll(".lab-tl button[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === k)); }
+    function labTool(k, el) { if (LAB.pend) { LAB.pend = null; labRepaint(); } LAB.tool = k; document.querySelectorAll(".lab-tl button[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === k)); }
     function labCol(c) { LAB.col = c; document.querySelectorAll(".lab-tl .dot").forEach(b => b.classList.toggle("on", b.dataset.c === c)); }
+    // ----- ⛶ full screen (v4.77): the drawing fills the phone; the browser's own full screen too where allowed
+    function labFs(on) {
+      LAB.fs = on ?? !LAB.fs;
+      try { if (LAB.fs && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+            else if (!LAB.fs && document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); } catch (e) {}
+      labGo();
+    }
+    document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && LAB.fs) { LAB.fs = false; labGo(); } });
+    window.addEventListener("resize", () => { if (document.getElementById("labCv")) requestAnimationFrame(labMount); });
     // ----- ASK
     async function labAsk() {
       const t = (document.getElementById("labQ")?.value || "").trim();
@@ -5709,11 +5764,12 @@
         const syms = Object.keys(dvData?.tickers || {}).sort();
         body = `<div class="lab-tl">${LAB_TOOLS.map(([k, l]) => `<button data-t="${k}" class="${LAB.tool === k ? "on" : ""}" onclick="labTool('${k}')">${l}</button>`).join("")}
             <span class="sp"></span>${LAB_COL.map(c => `<i class="dot${LAB.col === c ? " on" : ""}" data-c="${c}" style="background:${c}" onclick="labCol('${c}')"></i>`).join("")}
-            <span class="sp" style="flex:1"></span><button onclick="labUndo()">↶</button><button onclick="labRedo()">↷</button><button onclick="labClear()">🗑</button></div>
-          <div class="lab-bg"><span class="seg"><button class="${LAB.bg.type !== "chart" ? "on" : ""}" onclick="labSetBg('blank')">BLANK</button><button class="${LAB.bg.type === "chart" ? "on" : ""}" onclick="labSetBg('chart')">📈 CHART</button></span>
+            <span class="sp" style="flex:1"></span><button onclick="labUndo()">↶</button><button onclick="labRedo()">↷</button><button onclick="labClear()">🗑</button><button class="${LAB.fs ? "on" : ""}" onclick="labFs()" title="Full screen">${LAB.fs ? "✕" : "⛶"}</button></div>
+          ${LAB.fs ? "" : `<div class="lab-bg"><span class="seg"><button class="${LAB.bg.type !== "chart" ? "on" : ""}" onclick="labSetBg('blank')">BLANK</button><button class="${LAB.bg.type === "chart" ? "on" : ""}" onclick="labSetBg('chart')">📈 CHART</button></span>
             <input id="labSym" list="labSyms" value="${esc(LAB.chSym || chartTicker || "")}" placeholder="SYM" autocapitalize="characters" onchange="labSetBg('chart')"><datalist id="labSyms">${syms.map(s => `<option value="${s}">`).join("")}</datalist>
             <span class="seg"><button class="${LAB.chTf === "4h" ? "on" : ""}" onclick="LAB.chTf='4h';labSetBg('chart')">4H</button><button class="${LAB.chTf === "1d" ? "on" : ""}" onclick="LAB.chTf='1d';labSetBg('chart')">D</button></span>
-            <button class="lab-chip ${LAB.chNodes ? "on" : ""}" onclick="LAB.chNodes=!LAB.chNodes;if(LAB.bg.type==='chart')labSetBg('chart');else labGo()">γ NODES</button></div>
+            <button class="lab-chip ${LAB.chNodes ? "on" : ""}" onclick="LAB.chNodes=!LAB.chNodes;if(LAB.bg.type==='chart')labSetBg('chart');else labGo()">γ NODES</button>
+            <button class="lab-chip ${LABS.snap ? "on" : ""}" onclick="LABS.snap=LABS.snap?0:1;labSet('snap',LABS.snap);labGo()">🧲</button></div>`}
           <div class="lab-cvw"><canvas id="labCv"></canvas>${LAB.notesOpen ? `<textarea class="lab-notes" placeholder="Notes for Claude: what this is, what should happen…" oninput="LAB.notes=this.value;LAB.dirty=true;labRepaint()">${esc(LAB.notes)}</textarea>` : ""}</div>
           <div class="lab-act"><button onclick="LAB.notesOpen=!LAB.notesOpen;labGo()" class="${LAB.notes ? "has" : ""}">📝${LAB.notesOpen ? "✕" : ""}</button>
             <button onclick="labVer(-1)" ${vs.length > 1 ? "" : "disabled"}>◀</button><button onclick="labVer(1)" ${LAB.view ? "" : "disabled"}>▶</button>
@@ -5746,6 +5802,7 @@
           ${LAB_PARAMS.map(([k, l, lo, hi, stp, df, note]) => `<div class="lab-sl"><div><span>${l}</span><b id="labPv-${k}">${T.params[k]}</b><small>default ${df} · ${note}</small></div><input type="range" min="${lo}" max="${hi}" step="${stp}" value="${T.params[k]}" oninput="labP('${k}',this.value)"></div>`).join("")}
           <div class="lab-act"><button onclick="LAB.test=labDefTest();labGo()">↺ DEFAULTS</button><button class="lab-save hot" onclick="labRun()" ${LAB.busy ? "disabled" : ""}>▶ RUN TEST</button></div>`;
       }
+      if (LAB.fs && LAB.sub === "draw") return `<div id="labRoot" class="lab-fs">${msg}${body}</div>`;
       return `<div id="labRoot">${top}${title}${msg}${body}</div>`;
     }
     const hmAgo = ts => { const m = Math.round((Date.now() / 1000 - ts) / 60); return m < 60 ? `${Math.max(1, m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
@@ -8100,6 +8157,13 @@
         ${row("COLOR MODE", `<div class="set-opts">${Object.keys(PALETTES).map(k => opt("palette", k, PALETTES[k].name, `<span class="swatch" style="background:${swatch(k)}"></span>`)).join("")}</div>`,
           "Heat colors on the 0DTE map, HEATMAP tab and SCANNERS. Left = negative, right = positive. The king stays yellow.")}
         ${row("📋 WATCHLISTS", `<div class="set-opts"><button onclick="closeSettings();setTab('lists')">✎ EDIT WATCHLISTS ›</button></div>`, "Your lists: the ticker pills, the bot's LIGHT tickers, the chart scanner and the 0DTE map.")}
+        ${row("🧪 LAB · DRAWING", `<div class="set-lab">
+            <div class="set-opts">${[2, 3, 5, 8].map(v => `<button class="${LABS.w === v ? "on" : ""}" onclick="labSet('w',${v})">${v === 2 ? "THIN" : v === 3 ? "NORMAL" : v === 5 ? "THICK" : "MARKER"}</button>`).join("")}</div>
+            <div class="set-opts">${LAB_COL.map(c => `<button class="${LABS.col === c ? "on" : ""}" onclick="labSet('col','${c}')"><span class="swatch" style="background:${c}"></span></button>`).join("")}</div>
+            ${[["snap", "🧲 Magnet: snap to the candle's open / high / low / close (chart boards)"], ["ext", "→ Extend lines and channels to the right edge"],
+               ["tags", "Price tags at the end of lines and channels (chart boards)"], ["mid", "⫽ Channel midline"], ["fill", "⫽ Channel shading"],
+               ["fs", "⛶ Open ✍️ DRAW in full screen"]].map(([k, l]) => `<label><input type="checkbox" ${LABS[k] ? "checked" : ""} onchange="labSet('${k}',this.checked?1:0)">${l}</label>`).join("")}</div>`,
+          "Line thickness and starting colour for new lines; how lines, channels and the magnet behave. ⫽ CHANNEL: drag the first line, then drag (or tap) to set the width.")}
         ${row("USER MANUAL", `<div class="set-opts"><button onclick="openManual()">📖 OPEN THE TERMINAL MANUAL</button></div>`)}
         ${row("TEXT SIZE", `<div class="set-opts">${[["0.9", "S"], ["1", "M"], ["1.1", "L"], ["1.2", "XL"]].map(([v, l]) => opt("scale", v, l)).join("")}</div>`, "Scales everything under the ticker pills.")}
         ${row("NODE % BADGES", `<div class="set-opts">${opt2("10m")}${opt2("1h")}</div><div class="set-opts" style="margin-top:6px;">${["1", "3", "5", "10"].map(v => opt("badgeMin", v, `${v}%+`)).join("")}</div>`,
