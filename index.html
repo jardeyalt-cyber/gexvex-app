@@ -1244,6 +1244,11 @@
     .zd-feed .tk-iv { grid-column: 1 / -1; font-size: 13px; } .zd-feed .tk-iv b { font-size: 13px; }
     .ivt.FAIR { background: #334155; color: #e2e8f0; } .ivt.n { background: #1e293b; color: #94a3b8; }
     .zd-feed .t .ivt { font-size: 12px; vertical-align: 3px; }
+    /* v4.66: 📈 CHART SCANNER */
+    .sc-nav { display: flex; align-items: center; gap: 6px; padding: 8px 10px 2px; } .sc-nav span { min-width: 54px; text-align: center; font: 800 12px inherit; color: #94a3b8; }
+    .sc-src { flex: 1; min-width: 0; background: #0f172a; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 6px 8px; font: 700 13px inherit; font-family: inherit; }
+    .sc-nav button { background: #1e293b; border: 1px solid #334155; color: #facc15; border-radius: 6px; padding: 5px 12px; font: 900 14px inherit; font-family: inherit; }
+    .sc-note { padding: 0 12px 4px; font-size: 11.5px; color: #64748b; }
     /* v4.64: 🚨 ALERTS hub */
     .hub-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; }
     .hub-bar .seg button, .hub-fl .seg button { font-size: 11.5px; }
@@ -1336,7 +1341,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.65";
+    const APP_VERSION = "v4.66";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1457,7 +1462,7 @@
     // Order and open/closed state are kept per phone: gexvex_order_<tab>, gexvex_sec_<tab>_<key>.
     const SECTIONS = {
       scanners: ["market", "manual"],   // SCANNERS = market scanner only (12-03). Setups + magnet panels off the screen; the bot still logs and scores them (SETUPS rows on SCORES)
-      terminal: ["map", "trend", "alerts"],  // v4.64: 🚨 ALERTS hub  // v4.48: FLOW pane removed (flow still feeds every filter); v4.19: HEATMAP (0DTE map + all expiries) leads; CONFLUENCE / STRUCTURE / SCANNER off, manual in ⚙  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
+      terminal: ["map", "trend", "alerts", "scope"],  // v4.64: 🚨 ALERTS hub; v4.66: 📈 CHART SCANNER  // v4.48: FLOW pane removed (flow still feeds every filter); v4.19: HEATMAP (0DTE map + all expiries) leads; CONFLUENCE / STRUCTURE / SCANNER off, manual in ⚙  // "trend" replaced the candle chart (v3.41); HEATMAP + SCANNERS tabs became panes (v3.79)
       ghost: ["tonight", "chart", "more"],  // v3.81: TONIGHT + DAMPENERS + №1 target = GHOST BOARD; notes/run/score/movers fold into MORE
     };
     const SEC_NEW_FIRST = { terminal: ["conf"] };   // panels added later that should open at the top on phones with a saved order
@@ -1475,7 +1480,7 @@
     // Panels can be removed in Settings (unticked = not built at all); saved per phone as gexvex_off_<tab>_<key>.
     const secShown = (tab, key) => pref(`gexvex_off_${tab}_${key}`, "0") !== "1";
     const SEC_NAMES = {
-      terminal: { map: "🔥 Heatmap", trend: "Ripster command center", alerts: "🚨 Alerts hub · every feature" },
+      terminal: { map: "🔥 Heatmap", trend: "Ripster command center", alerts: "🚨 Alerts hub · every feature", scope: "📈 Chart scanner · Darvas / patterns" },
       scanners: { market: "Market scanner", setups: "Setups", magnets: "Magnet map", growth: "Node growth", conf7: "7DTE confluence", top7: "7DTE top", manual: "Manual" },
       ghost: { tonight: "Swing board · every ticker's №1 magnet", chart: "Path to target · next targets · all 25", more: "Run · scorecard" },
       ghostsub: { g25: "🎯 Swing magnet · all expiries", z40: "⚡ 0DTE magnet" },
@@ -3156,8 +3161,8 @@
     const paneOpen = { chart: pref("gexvex_pane_chart", "1") === "1", trend: pref("gexvex_pane_trend", "1") === "1", flow: pref("gexvex_pane_flow", "1") === "1", map: pref("gexvex_pane_map", "1") === "1",
                        structure: pref("gexvex_pane_structure", "1") === "1", manual: pref("gexvex_pane_manual", "0") === "1",
                        heat: pref("gexvex_pane_heat", "0") === "1", scan: pref("gexvex_pane_scan", "0") === "1", conf: pref("gexvex_pane_conf", "1") === "1",
-                       alerts: pref("gexvex_pane_alerts", "1") === "1" };
-    const PANE_EL = { chart: "chartWrap", trend: "trendWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap", manual: "manualWrap", heat: "heatWrap", scan: "scanWrap", conf: "confWrap", alerts: "alertsWrap" };
+                       alerts: pref("gexvex_pane_alerts", "1") === "1", scope: pref("gexvex_pane_scope", "1") === "1" };
+    const PANE_EL = { chart: "chartWrap", trend: "trendWrap", flow: "flowWrap", map: "zeroWrap", structure: "structWrap", manual: "manualWrap", heat: "heatWrap", scan: "scanWrap", conf: "confWrap", alerts: "alertsWrap", scope: "scopeWrap" };
     const PANE_LABEL = { trend: "☁️ RIPSTER COMMAND CENTER", chart: "CHART", flow: "FLOW", map: "0DTE MAP", structure: "STRUCTURE · ALL TICKERS", manual: "TERMINAL USER MANUAL", heat: "🔥 HEATMAP · WEEKLY OPEX", scan: "🌐 MARKET SCANNER", conf: "🧭 CONFLUENCE" };
     const paneHead = (k, label) => {
       const o = secOrder("terminal"), i = o.indexOf(k);
@@ -3173,7 +3178,8 @@
       document.getElementById("viewContainer").classList.toggle("map-hidden", !paneOpen.map);
       const h = document.getElementById(`paneHead-${k}`);
       if (k === "alerts" && el) el.innerHTML = paneOpen.alerts ? renderHub() : "";
-      if (h) h.outerHTML = paneHead(k, k === "map" ? mapPaneLabel() : k === "heat" ? heatLabel() : k === "conf" ? confLabel() : k === "alerts" ? hubLabel() : PANE_LABEL[k]);
+      if (k === "scope" && el) el.innerHTML = paneOpen.scope ? renderScope() : "";
+      if (h) h.outerHTML = paneHead(k, k === "map" ? mapPaneLabel() : k === "heat" ? heatLabel() : k === "conf" ? confLabel() : k === "alerts" ? hubLabel() : k === "scope" ? scLabel() : PANE_LABEL[k]);
       if ((k === "heat" || k === "scan") && paneOpen[k] && el) { el.innerHTML = k === "heat" ? renderHeat() : renderScanPane(); if (k === "heat") heatAfter(true); }
       if (k === "chart" && paneOpen.chart && chartObj) { try { chartObj.chart.timeScale().fitContent(); } catch (e) {} }
       if (k === "manual" && paneOpen.manual) manIntoView("manual");
@@ -4240,6 +4246,10 @@
           if (aw) { const y = window.scrollY; if (paneOpen.alerts) aw.innerHTML = renderHub(); else HUB.last = hubItems(); window.scrollTo(0, y); }
           const ah = document.getElementById("paneHead-alerts");
           if (ah) ah.outerHTML = paneHead("alerts", hubLabel());
+          const sw = document.getElementById("scopeWrap");
+          if (sw && paneOpen.scope) sw.innerHTML = renderScope();
+          const sh = document.getElementById("paneHead-scope");
+          if (sh) sh.outerHTML = paneHead("scope", scLabel());
           drawFlow();
         } else {
           killChart();
@@ -4251,6 +4261,7 @@
             manual: `${paneHead("manual", PANE_LABEL.manual)}<div id="manualWrap" style="${paneOpen.manual ? "" : "display:none"}">${renderManual()}</div>`,
             heat: `${paneHead("heat", heatLabel())}<div id="heatWrap" style="${paneOpen.heat ? "" : "display:none"}">${paneOpen.heat ? renderHeat() : ""}</div>`,
             conf: `${paneHead("conf", confLabel())}<div id="confWrap" style="${paneOpen.conf ? "" : "display:none"}">${renderConf()}</div>`,
+            scope: `${paneHead("scope", scLabel())}<div id="scopeWrap" style="${paneOpen.scope ? "" : "display:none"}">${paneOpen.scope ? renderScope() : ""}</div>`,
             alerts: (() => { const body = paneOpen.alerts ? renderHub() : (HUB.last = hubItems(), ""); return `${paneHead("alerts", hubLabel())}<div id="alertsWrap" style="${paneOpen.alerts ? "" : "display:none"}">${body}</div>`; })(),
           };
           box.innerHTML = vixTop + secOrder("terminal").map(k => panes[k] || "").join("");
@@ -5540,6 +5551,52 @@
           + (xs.length > n ? `<button class="gx-more cy" onclick="HUB.more.add('${c}');renderView()">+${xs.length - n} more ▾</button>` : HUB.more.has(c) && xs.length > 5 ? `<button class="gx-more cy" onclick="HUB.more.delete('${c}');renderView()">SHOW 5 ▴</button>` : "");
       }).join("") + (none.length ? `<div class="hub-none">Nothing${act.length ? " passing the filter" : ""}: ${none.map(c => c[1]).join(" · ")}</div>` : "");
     }
+
+    // ---------- v4.66: 📈 CHART SCANNER (TERMINAL pane). The MARTIS chart card, stepping ◀ ▶ through any watchlist or scanner
+    // (dropdown): Darvas breaks, live patterns, forming patterns, all stocks, or any ALERTS hub panel. BOXES / PATTERNS, 4H / DAILY.
+    const SC2 = { src: pref("gexvex_sc_src", "mt:live"), sym: pref("gexvex_sc_sym", ""), tf: pref("gexvex_sc_tf", "1d"), mode: pref("gexvex_sc_mode", "martis") };
+    function scSet(k, v) { SC2[k] = v; savePref("gexvex_sc_" + k, v); if (k === "src") { SC2.sym = ""; savePref("gexvex_sc_sym", ""); } renderView(); }
+    function scSources() {
+      const out = lsGet().map(l => [`wl:${l.name}`, `📋 ${l.name}`]);
+      out.push(["mt:live", "📐 Patterns · live breaks"], ["mt:form", "📐 Patterns · forming + watch"], ["dv:break", "📦 Darvas · breaks + reverts"],
+        ["dv:watch", "📦 Darvas · breakout watch"], ["dv:all", "🌐 All stocks (Darvas universe)"]);
+      HUB_CATS.forEach(([c, l]) => out.push([`hub:${c}`, `🚨 ${l.replace(/^\S+\s/, "")} (alerts)`]));
+      return out;
+    }
+    function scList() {
+      const src = SC2.src, rows = (liveData?.darvas?.rows || []).filter(r => !isSpx(r.sym)), tfs = ["4h", "1d"], uniq = a => [...new Set(a)];
+      if (src.startsWith("wl:")) return uniq(((lsGet().find(l => l.name === src.slice(3)) || {}).t || []).map(t => isSpx(t) ? "SPY" : t));
+      if (src === "mt:live") return rows.filter(r => tfs.some(tf => MC_LIVE_MT.includes(r[tf]?.mt?.state))).map(r => r.sym);
+      if (src === "mt:form") return rows.filter(r => tfs.some(tf => r[tf]?.mt && !["NO PATTERN", "VOID"].includes(r[tf].mt.state))).sort((a, b) => MT_ORDER.indexOf(a[SC2.tf]?.mt?.state) - MT_ORDER.indexOf(b[SC2.tf]?.mt?.state)).map(r => r.sym);
+      if (src === "dv:break") return rows.filter(r => tfs.some(tf => MC_LIVE_DV.includes(r[tf]?.state))).map(r => r.sym);
+      if (src === "dv:watch") return rows.filter(r => tfs.some(tf => /WATCH/.test(r[tf]?.state || ""))).map(r => r.sym);
+      if (src === "dv:all") return rows.map(r => r.sym).sort();
+      if (src.startsWith("hub:")) { const c = src.slice(4); return uniq((HUB.last || hubItems()).filter(it => it.cat === c && hubPass(it)).sort(hubSort).map(it => it.sym)); }
+      return [];
+    }
+    function scStep(d) { const L = scList(); if (!L.length) return; const i = Math.max(0, L.indexOf(SC2.sym)); scSet("sym", L[(i + d + L.length) % L.length]); }
+    const scLabel = () => `📈 CHART SCANNER${SC2.sym ? ` · ${SC2.sym}` : ""}`;
+    function renderScope() {
+      fetchDarvas();
+      const L = scList(), sym = L.includes(SC2.sym) ? SC2.sym : L[0] || "", i = L.indexOf(sym), tf = SC2.tf, tfLab = tf === "4h" ? "4H" : "DAILY";
+      if (sym && sym !== SC2.sym) SC2.sym = sym;
+      const sel = `<select class="sc-src" onchange="scSet('src',this.value)">${scSources().map(([k, l]) => `<option value="${esc(k)}" ${k === SC2.src ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+      const nav = `<div class="sc-nav">${sel}<button onclick="scStep(-1)">◀</button><span>${L.length ? `${i + 1} / ${L.length}` : "0"}</span><button onclick="scStep(1)">▶</button></div>`
+        + `<div class="hs-controls"><span class="seg"><button class="${SC2.mode === "boxes" ? "on" : ""}" onclick="scSet('mode','boxes')">📦 BOXES</button><button class="${SC2.mode === "martis" ? "on" : ""}" onclick="scSet('mode','martis')">📐 PATTERNS</button></span>`
+        + `<span class="seg"><button class="${tf === "4h" ? "on" : ""}" onclick="scSet('tf','4h')">4H</button><button class="${tf === "1d" ? "on" : ""}" onclick="scSet('tf','1d')">DAILY</button></span></div>`;
+      if (!sym) return nav + `<div class="empty-msg" style="padding:10px">Nothing in this list right now.</div>`;
+      const ch = dvData?.tickers?.[sym]?.[tf], r = (liveData?.darvas?.rows || []).find(x => x.sym === sym), a = r?.[tf], m = a?.mt;
+      const verd = v => v ? `<span class="dv-pj ${(DV_VERD[v] || DV_VERD["NO NODES"])[1]}">${v}</span>` : "";
+      const pat = SC2.mode === "martis" && ch?.mt && m && !["NO PATTERN", "VOID"].includes(m.state);
+      const head = `<div class="dv-ch"><b>${sym}</b><span>${tfLab} · ${pat ? `${m.pattern} · ${m.state}` : a ? `${a.state}${a.top ? ` · box ${a.bot}–${a.top}` : ""}` : "no Darvas read"}</span></div>`
+        + (a ? dvConfLine(sym, pat ? (dvArrow(m.state) || ({ bull: 1, bear: -1 })[m.bias] || 0) : dvArrow(a.state)) : "")
+        + (pat ? `<div class="dv-pjl"><small>${m.why || ""}${m.target ? ` · target ${m.target}` : ""}</small>${verd(m.verdict)}</div>`
+          : a?.proj ? `<div class="dv-pjl">${dvProj(a.proj, true)}<small>${a.proj.why || ""}</small></div>` : "")
+        + (SC2.mode === "martis" && !pat && ch ? `<div class="sc-note">No ${tfLab.toLowerCase()} pattern on ${sym}: showing its boxes.</div>` : "");
+      const chart = ch?.t?.length ? `<div class="dv-chart" onclick="setTab('darvas');setDv('sub','${pat ? "martis" : "boxes"}');setDv('tf','${tf}');setDv('sel','${sym}')">${pat ? martisSvg(ch) : darvasSvg(ch)}</div>`
+        : `<div class="empty-msg" style="padding:10px">${dvData ? `No ${tfLab.toLowerCase()} chart for ${sym}: the bot charts the Darvas universe (top names by options open interest).` : "Chart loading…"}</div>`;
+      return nav + head + chart + `<div style="padding:0 10px 8px">${hubHmBtn(sym)}</div>`;
+    }
     // v4.61: ONE compact alert row on every tab (the user: "all alerts should default to minimize like this"). Line 1: score,
     // ticker, direction, IV. Line 2: alert time, best contract (and what it pays at the target), what fired. Right: the
     // node target. Tap opens the full card (body).
@@ -6414,10 +6471,26 @@
         const r = await fetch(`https://gist.githubusercontent.com/${owner}/${gistId}/raw/${DARVAS_FILE}?t=${Date.now()}`, { cache: "no-store" });
         if (!r.ok) return;
         dvData = await r.json();
-        if (activeTab === "darvas") renderView();
+        if (activeTab === "darvas" || (activeTab === "0dte" && paneOpen.scope)) renderView();
       } catch (e) {}
     }
     const DV_VERD = { "BACKED": ["#22d3ee", "dv-bk"], "CAPPED": ["#f59e0b", "dv-cp"], "AIR POCKET": ["#a78bfa", "dv-ap"], "NO NODES": ["#94a3b8", "dv-nn"] };
+    // v4.66: a finer price scale on the MARTIS charts: ~6 round-number grid lines with labels (skipped where a coloured level
+    // label already sits), and the last close tagged in white.
+    function svgGrid(lo, hi, y, W, R, H, pad, avoid, last) {
+      const span = hi - lo; if (!(span > 0)) return ["", ""];
+      const raw = span / 10, mag = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => k >= raw - 1e-12);
+      const dec = Math.max(0, -Math.floor(Math.log10(st)) + (Math.abs(st / mag - 2.5) < 1e-9 ? 1 : 0));
+      const yl = (avoid || []).filter(v => v != null && isFinite(v)).map(y), yLast = last != null ? y(last) : null, out = [];
+      for (let v = Math.ceil(lo / st) * st; v <= hi + st * 1e-6; v += st) {
+        const yy = y(v); if (yy < pad - 1 || yy > H - pad + 1) continue;
+        out.push(`<line x1="0" x2="${W - R}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="#1e293b" stroke-width="0.6"/>`);
+        if (!yl.some(a => Math.abs(a - yy) < 9) && (yLast == null || Math.abs(yLast - yy) >= 10))
+          out.push(`<text x="${W - R + 3}" y="${(yy + 3).toFixed(1)}" fill="#64748b" font-size="8" font-family="Roboto Mono,monospace">${v.toFixed(dec)}</text>`);
+      }
+      const tag = last == null ? "" : `<rect x="${W - R + 1}" y="${(yLast - 6).toFixed(1)}" width="${R - 2}" height="12" rx="2" fill="#e2e8f0"/><text x="${W - R + 3}" y="${(yLast + 3).toFixed(1)}" fill="#000" font-size="8.5" font-weight="700" font-family="Roboto Mono,monospace">${(+last).toFixed(2)}</text>`;
+      return [out.join(""), tag];
+    }
     function darvasSvg(ch) {
       // candles + boxes only. Run boxes (a break leg / V-turn between boxes) are drawn thin and faint; the projected
       // next step (ch.proj = [x0, x1, hi, lo, dir, verdict, mm]) is a dashed box to the right, coloured by its node verdict.
@@ -6448,7 +6521,8 @@
         const yt = y(Math.max(ch.o[i], ch.c[i])), yb = y(Math.min(ch.o[i], ch.c[i]));
         return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(ch.h[i]).toFixed(1)}" y2="${y(ch.l[i]).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(x - cw / 2).toFixed(1)}" y="${yt.toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(1, yb - yt).toFixed(1)}" fill="${col}"/>`;
       }).join("");
-      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${box}${proj}${candles}</svg>`;
+      const lb = ch.boxes[ch.boxes.length - 1], [gr, tag] = svgGrid(lo, hi, y, W, R, H, pad, pj ? [pj[2], pj[3]] : lb ? [lb[2], lb[3]] : [], ch.c[n - 1]);
+      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${gr}${box}${proj}${candles}${tag}</svg>`;
     }
     const dvProj = (p, long) => p ? `<span class="dv-pj ${(DV_VERD[p.verdict] || DV_VERD["NO NODES"])[1]}">NEXT STEP ${p.dir === "up" ? "↑" : "↓"} ${p.dir === "up" ? `${p.lo}–${p.hi}` : `${p.hi}–${p.lo}`} · ${p.verdict}${p.target ? ` ${p.target}` : ""}${long ? ` · ${p.steps} steps · MM ${p.mm}` : ""}</span>` : "";
     // ---------- 📐 MARTIS patterns (DARVAS › MARTIS, v3.73): classical chart patterns after @great_martis ----------
@@ -6477,7 +6551,8 @@
         const yt = y(Math.max(ch.o[i], ch.c[i])), yb = y(Math.min(ch.o[i], ch.c[i]));
         return `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(ch.h[i]).toFixed(1)}" y2="${y(ch.l[i]).toFixed(1)}" stroke="${c}" stroke-width="1"/><rect x="${(x - cw / 2).toFixed(1)}" y="${yt.toFixed(1)}" width="${cw.toFixed(1)}" height="${Math.max(1, yb - yt).toFixed(1)}" fill="${c}"/>`;
       }).join("");
-      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${brk}${candles}${lines}${tgt}${piv}</svg>`;
+      const [gr, tag] = svgGrid(lo, hi, y, W, R, H, pad, [...m.lines.map(L => L[3]), m.target], ch.c[n - 1]);
+      return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${gr}${brk}${candles}${lines}${tgt}${piv}${tag}</svg>`;
     }
     // Confluence on the DARVAS tab (v3.84): the OTHER tabs' votes (DARVAS and MARTIS left out, so a box doesn't vote
     // for itself), up strength minus down, shown toward the row's own direction (+ = the other tabs agree).
