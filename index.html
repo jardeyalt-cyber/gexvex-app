@@ -896,6 +896,19 @@
     .ov-t .v { font: 800 14px system-ui, sans-serif; color: #fff; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ov-t .d { font-size: 11px; color: #cbd5e1; margin-top: 2px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .ov-t .c { color: #4ade80; } .ov-t .p { color: #f87171; } .ov-t .y { color: #facc15; } .ov-t.hot { border-color: #a16207; box-shadow: inset 3px 0 #facc15; } .ov-t.dim { opacity: .5; }
+    /* v4.84: 🔱 TRINITY tab */
+    .tre-h, .tre { display: grid; grid-template-columns: 38px 46px 1fr 74px 64px; gap: 4px; align-items: center; padding: 4px 10px; font-size: 10px; }
+    .tre-h { font-size: 8.5px; font-weight: 800; color: #64748b; } .tre { border-top: 1px solid #1e293b; }
+    .tre-t { color: #94a3b8; font-weight: 700; } .tre-l b { color: #fff; } .tre-l b.c { color: #4ade80; } .tre-l b.p { color: #f87171; }
+    .tre-l i { display: block; font-style: normal; font-size: 8.5px; color: #64748b; } .tre-m { font-size: 9px; color: #94a3b8; text-align: right; }
+    .tre-r { font-weight: 900; font-size: 9.5px; text-align: center; border-radius: 4px; padding: 2px 3px; }
+    .tre-r.w { background: #14532d; color: #4ade80; } .tre-r.l { background: #450a0a; color: #f87171; } .tre-r.t { background: #1e293b; color: #94a3b8; } .tre-r.op { background: #422006; color: #facc15; }
+    .trs-g { display: flex; gap: 8px; align-items: center; padding: 4px 10px; font-size: 10.5px; color: #cbd5e1; } .trs-g b { color: #fff; }
+    .trs-sw { display: flex; align-items: center; gap: 8px; padding: 8px 10px 4px; font-size: 9px; font-weight: 800; color: #64748b; }
+    .trs-d { padding: 6px 10px 2px; font-size: 8.5px; font-weight: 800; color: #facc15; }
+    .trs-r { display: grid; grid-template-columns: 1fr 34px 44px 44px 44px; gap: 4px; padding: 2px 10px; font-size: 10px; color: #cbd5e1; }
+    .trs-r span:not(:first-child) { text-align: right; } .trs-r.trs-hd { font-size: 8.5px; font-weight: 800; color: #64748b; }
+    .trs-r.up { background: rgba(34,197,94,.12); color: #4ade80; } .trs-r.dn { background: rgba(239,68,68,.12); color: #f87171; }
     /* v4.48: compact TRINITY */
     .trx { margin: 6px 10px; border: 1px solid #1e3a5f; border-radius: 10px; background: #050f1c; padding: 8px 10px; cursor: pointer; } .trx.up { box-shadow: inset 3px 0 #22c55e; } .trx.dn { box-shadow: inset 3px 0 #ef4444; }
     .trx .a { display: flex; align-items: center; gap: 7px; font: 900 13px system-ui, sans-serif; color: #fff; } .trx .a .tm { margin-left: auto; color: #94a3b8; font-size: 11px; font-weight: 700; }
@@ -1407,6 +1420,7 @@
   <button id="toTop" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Back to top">↑ TOP</button>
   <nav>
     <button id="tab-0dte" class="active" onclick="setTab('0dte')" aria-label="TERMINAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span>TERMINAL</span></button>
+    <button id="tab-trinity" onclick="setTab('trinity')" aria-label="TRINITY"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V6M5 4v5a7 7 0 0 0 14 0V4M12 3l-2 3h4z"/><path d="M8 21h8"/></svg><span>TRINITY</span></button>
     <button id="tab-ghost" onclick="setTab('ghost')" aria-label="GHOST"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8z"/><circle cx="9.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".8" fill="currentColor"/></svg><span>GHOST</span></button>
     <button id="tab-ripster" onclick="setTab('ripster')" aria-label="RIPSTER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M12.5 12.5l-2 3h3l-2 3"/></svg><span>RIPSTER</span></button>
     <button id="tab-darvas" onclick="setTab('darvas')" aria-label="MARTIS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="6" height="6"/><rect x="9" y="9" width="6" height="5"/><rect x="15" y="4" width="6" height="5"/></svg><span>MARTIS</span></button>
@@ -1424,7 +1438,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.83";
+    const APP_VERSION = "v4.84";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1618,7 +1632,8 @@
       }
       return `<div class="sec ${open ? "" : "closed"}" data-sec="${key}">${t.innerHTML}</div>`;
     }
-    let zeroView = pref("gexvex_zero_view", "TRINITY");  // "TRINITY" or one 0DTE ticker
+    let zeroView = pref("gexvex_zero_view", "SPY");  // one 0DTE ticker (v4.84: TRINITY moved to its own tab)
+    if (zeroView === "TRINITY") zeroView = "SPY";
     let weeklyTicker = pref("gexvex_weekly_ticker", "SPY");
     let deltaTf = pref("gexvex_delta_tf", "10m");        // % change badges on nodes: "10m" | "1h"
     let triGreek = pref("gexvex_tri_greek", "gex");      // what the Trinity columns show
@@ -1762,17 +1777,17 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "lab" || activeTab === "ripster" || activeTab === "darvas";
+      const hide = activeTab === "trinity" || activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "lab" || activeTab === "ripster" || activeTab === "darvas";
       el.style.display = hide ? "none" : "flex";
       const z40 = activeTab === "ghost" && z40On;
-      const list = activeTab === "0dte" ? ["TRINITY", ...ZERO_TICKERS]
+      const list = activeTab === "0dte" ? ZERO_TICKERS
         : activeTab === "weekly" ? weeklyTickers() : z40 ? z40Tickers() : activeTab === "ghost" ? GHOST_TICKERS : TICKERS;
       const cur = activeTab === "0dte" ? zeroView : activeTab === "weekly" ? weeklyTicker
         : z40 ? z40Ticker : activeTab === "ghost" ? ghostTicker : activeTicker;
       if (hide) { lsMenuOn = false; lsMenuRender(); return; }
       // the active list's tickers that this tab has data for, in the list's order (TRINITY first on TERMINAL)
       const L = lsCur().t, mineOnTab = L.filter(x => list.includes(x));
-      let pills = activeTab === "0dte" ? ["TRINITY", ...mineOnTab] : mineOnTab;
+      let pills = mineOnTab;
       if (cur && !pills.includes(cur) && list.includes(cur)) pills = [...pills, cur];
       el.innerHTML = `<span class="lsel" onclick="lsMenu(event)">📋 ${esc(lsCur().name)} ▾</span>`
         + (pills.length ? pills.map(x => `<button class="pill ${x === cur ? 'active' : ''}" onclick="setTicker('${x}')">${x}</button>`).join("")
@@ -1806,7 +1821,7 @@
       if (i < 0 || j < 0 || j >= w.length) return;
       [w[i], w[j]] = [w[j], w[i]]; wlSave(w); renderPills();
     }
-    function wlPick(t) { WL.open = false; WL.edit = false; wlRender(); setTicker(t); }
+    function wlPick(t) { WL.open = false; WL.edit = false; wlRender(); if (t === "TRINITY") setTab("trinity"); else setTicker(t); }
     function wlRender() {
       let dd = document.getElementById("wlDD");
       if (!WL.open) { if (dd) dd.remove(); return; }
@@ -1844,7 +1859,7 @@
       activeTab = tab;
       if (tab === "lab") labRe = true;
       savePref("gexvex_last_tab", tab);
-      ["0dte", "ghost", "ripster", "darvas", "scores", "lab"].forEach(t => {
+      ["0dte", "trinity", "ghost", "ripster", "darvas", "scores", "lab"].forEach(t => {
         document.getElementById(`tab-${t}`)?.classList.toggle("active", t === tab);
       });
       renderPills();
@@ -2239,8 +2254,8 @@
     // [match, label, nav, find] — nav: "ghost:GHOST|Z40", "rip:<sub>", "dv:<sub>", "term:<pane>", "trinity", "whales"; find: heading text
     const SC_WHERE = [
       [/^(MOVE OK|WATCH → 1\.5|SKIP stays)/, "GHOST › 🎯 SWING › SWING BOARD", "ghost:GHOST", "SWING BOARD"],
-      [/^Grade [AB]/, "TERMINAL › TRINITY › GRADE TODAY", "trinity", "GRADE TODAY|THESIS|TRINITY"],
-      [/→ 60m$/, "TERMINAL › TRINITY (flip / king crosses)", "trinity", "TRINITY · SPX|TRINITY"],
+      [/^Grade [AB]/, "TRINITY › GRADE TODAY", "trinity", "GRADE TODAY|THESIS|TRINITY"],
+      [/→ 60m$/, "TRINITY (flip / king crosses)", "trinity", "TRINITY · SPX|TRINITY"],
       [/^Debut into top 10/, "GHOST › 🎯 SWING › SWING MAGNET (pick the ticker)", "ghost:GHOST", "SWING MAGNET"],
       [/^№1 on the chart/, "GHOST › 🎯 SWING › PATH TO TARGET", "ghost:GHOST", "PATH TO TARGET"],
       [/^Bullet/, "GHOST › 🎯 SWING › SWING MAGNET (pick the ticker)", "ghost:GHOST", "SWING MAGNET"],
@@ -2271,7 +2286,7 @@
       else if (k === "rip") { setTab("ripster"); setRip("sub", v); }
       else if (k === "dv") { setTab("darvas"); setDv("sub", v); }
       else if (k === "term") { paneOpen[v] = true; savePref(`gexvex_pane_${v}`, "1"); setTab("0dte"); }
-      else if (k === "trinity") { zeroView = "TRINITY"; savePref("gexvex_zero_view", "TRINITY"); setTab("0dte"); }
+      else if (k === "trinity") { setTab("trinity"); }
       else if (k === "whales") { flowPreset = "whales"; activeTab = "flow"; renderView(); }
       setTimeout(() => {
         let el = null;
@@ -2398,13 +2413,13 @@
       return th.dest_pct != null && spy ? Math.abs(th.dest_pct) / 100 * spy : null;
     }
     const triBigEnough = t => { const m = triMoveUsd(t); return m != null && m >= MIN_MOVE_USD; };
-    function trinityCompact(t) {
+    function trinityCompact(t, toTab) {
       if (!t || !t.env) return "";
       const n = v => v == null ? "—" : (+v).toLocaleString(undefined, { maximumFractionDigits: 2 });
       const mp = t.maps || {}, g = t.grade, up = t.bias === "bull", th = t.thesis || {}, e = t.env.SPX || {}, tl = t.timeline || [];
       const prev = tl.length > 1 ? tl[tl.length - 2] : null;
       const lean = s => { const m = mp[s]; return `<span class="${m === "bull" ? "c" : m === "bear" ? "p" : "m"}">${s} ${m === "bull" ? "▲" : m === "bear" ? "▼" : "flat"}</span>`; };
-      const tog = `onclick="triFull=!triFull;renderView()"`;
+      const tog = toTab ? `onclick="setTab('trinity')"` : `onclick="triFull=!triFull;renderView()"`;
       if (!g || !th.action || th.action === "NONE")
         return `<div class="trx none" ${tog}><div class="a">🔱 TRINITY <span class="g-chip ng">NO TRADE</span><span class="tm">${t.veto ? "SPX vetoes it" : /\$4/.test(th.why || "") ? "target under $4" : "maps don't agree"} ${triFull ? "▾" : "▸"}</span></div></div>`;
       return `<div class="trx ${up ? "up" : "dn"}" ${tog}><div class="a">🔱 TRINITY <span class="g-chip ${up ? "pg" : "ng"}">${g} ${up ? "▲" : "▼"} ${t.agree}/3${g === "B" ? " · ½ size" : ""}</span>`
@@ -2555,14 +2570,73 @@
           </tbody></table>
         </div>`;
       });
-      const tri0 = ((liveData && liveData.zero_dte) || {}).trinity;
-      return trinityCompact(tri0) + (triFull ? trinityPanel(tri0) : "") + `
+      return `
         <div class="hs-controls">
           <span class="seg"><button class="${isG ? 'on' : ''}" onclick="setTriGreek('gex')">GEX</button><button class="${isG ? '' : 'on'}" onclick="setTriGreek('vex')">VEX</button></span>
           ${tfSwitch()}
           <span style="margin-left:auto;">${trinityExtras(((liveData && liveData.zero_dte) || {}).trinity)} ${trinityTag(((liveData && liveData.zero_dte) || {}).trinity)}</span>
         </div>
         <div class="tri-grid">${cols.join("")}</div>`;
+    }
+
+    // v4.84: 🔱 TRINITY tab = grade + thesis, the three maps, today's episodes and the v3 score (target before stop,
+    // and which facts lift A). Levels show in SPY terms (SPX × SPY/SPX now); SPX stays back end.
+    let triScG = pref("gexvex_tri_sc_g", "A");
+    function triSpy(v) {
+      const z = liveData?.zero_dte?.tickers || {}, a = +z.SPY?.spot, b = +z.SPX?.spot;
+      return v == null || !a || !b ? null : v * a / b;
+    }
+    const triUsd = v => v == null ? "—" : "$" + (+v).toFixed(2);
+    function triEpisodes(t) {
+      const eps = t?.episodes || [];
+      if (!eps.length) return `<div class="section-head">🎯 TODAY'S EPISODES</div><div class="g-foot">No graded episode yet today. One opens when the grade turns A or B; it wins if SPY reaches the destination before the invalidation.</div>`;
+      const spx = +liveData?.zero_dte?.tickers?.SPX?.spot;
+      const res = e => {
+        const up = e.bias === "bull";
+        if (!e.result) {
+          const f = spx && e.spx ? 100 * (spx / e.spx - 1) * (up ? 1 : -1) : null;
+          return `<span class="tre-r op">OPEN${f != null ? ` ${f >= 0 ? "+" : ""}${f.toFixed(2)}%` : ""}</span>`;
+        }
+        const m = e.res_min != null ? ` ${Math.round(e.res_min)}m` : "";
+        return e.result === "WIN" ? `<span class="tre-r w">WIN${m}</span>` : e.result === "LOSS" ? `<span class="tre-r l">LOSS${m}</span>`
+          : e.result === "TIME" ? `<span class="tre-r t">TIME</span>` : `<span class="tre-r t" title="No thesis (target under $4): only the 60-min move is scored">NO TARGET</span>`;
+      };
+      const rows = eps.map(e => {
+        const up = e.bias === "bull";
+        const tags = [e.env, e.trend ? `TREND ${e.trend}` : "", e.flip && e.flip !== "none" ? `flip ${e.flip}` : "", e.repeat ? "again" : ""].filter(Boolean).join(" · ");
+        return `<div class="tre"><span class="tre-t">${e.t_et}</span><span class="g-chip ${up ? "pg" : "ng"}">${e.grade} ${up ? "▲" : "▼"}</span>
+          <span class="tre-l"><b>${triUsd(triSpy(e.spx))}</b> → <b class="${up ? "c" : "p"}">${triUsd(triSpy(e.dest))}</b> · stop ${triUsd(triSpy(e.inval))}<i>${tags}</i></span>
+          <span class="tre-m">${e.mfe != null ? `+${(+e.mfe).toFixed(2)}% / ${(+e.mae).toFixed(2)}%` : ""}</span>${res(e)}</div>`;
+      }).join("");
+      return `<div class="section-head">🎯 TODAY'S EPISODES</div><div class="tre-h"><span>OPEN</span><span></span><span>ENTRY → TARGET · STOP (SPY)</span><span>BEST / WORST</span><span>RESULT</span></div>${rows}`;
+    }
+    const TRI_DIMS = [["side", "SIDE"], ["window", "TIME"], ["env", "SPX SITS"], ["trend", "TREND 34/50"], ["flip", "FLIP CROSS ≤30m"], ["vix", "VIX"], ["repeat", "FIRST OF DAY"], ["dest", "TARGET DISTANCE"]];
+    function triScore(t) {
+      const s = t?.ep_score || {};
+      const head = `<div class="section-head">📊 TRINITY SCORE · TARGET BEFORE STOP</div>`;
+      if (!s.n) return head + `<div class="g-foot">Scoring starts with the first episode. Each one is graded on the thesis: WIN = SPY reaches the destination before the invalidation, LOSS = the invalidation first, TIME = neither by 15:55.</div>`;
+      const cell = c => !c ? "—" : `${c.win != null ? `<b>${c.win}%</b> win (${c.w}W ${c.l}L ${c.t}T)` : "no target"}${c.hit60 != null ? ` · 60m right ${c.hit60}%` : ""}`;
+      const top = ["A", "B"].map(g => s[g] ? `<div class="trs-g"><span class="g-chip ${g === "A" ? "pg" : "fl"}">${g}</span><span>${s[g].n} episodes · ${cell(s[g])}${s[g].mins != null ? ` · median ${s[g].mins} min to target` : ""}</span></div>` : "").join("");
+      const g = s[triScG] ? triScG : s.A ? "A" : "B", G = s[g] || {}, base = G.win;
+      const sl = G.slices || {};
+      const tbl = TRI_DIMS.filter(([d]) => sl[d]).map(([d, lab]) => {
+        const ks = Object.entries(sl[d]).sort((a, b) => b[1].n - a[1].n);
+        return `<div class="trs-d">${lab}</div>` + ks.map(([k, c]) => {
+          const lift = c.win != null && base != null && c.nt >= 5 ? c.win - base : null;
+          const cls = lift == null ? "" : lift >= 10 ? "up" : lift <= -10 ? "dn" : "";
+          return `<div class="trs-r ${cls}"><span>${k}</span><span>${c.n}</span><span>${c.win != null ? c.win + "%" : "—"}</span><span>${c.hit60 != null ? c.hit60 + "%" : "—"}</span><span>${lift == null ? "" : (lift > 0 ? "+" : "") + lift}</span></div>`;
+        }).join("");
+      }).join("");
+      const src = `${s.days} day${s.days === 1 ? "" : "s"} since ${(s.since || "").slice(5)} · ${s.live || 0} live${s.bf ? ` + ${s.bf} rebuilt from stored days` : ""}`;
+      return head + `<div class="g-foot" style="padding-top:2px">${src}</div>${top}
+        <div class="trs-sw">WHAT LIFTS <span class="seg">${["A", "B"].map(x => `<button class="${x === g ? "on" : ""}" onclick="triScG='${x}';savePref('gexvex_tri_sc_g','${x}');renderView()">${x}</button>`).join("")}</span></div>
+        <div class="trs-r trs-hd"><span>FACT</span><span>N</span><span>WIN</span><span>60M</span><span>vs ${g}</span></div>${tbl}
+        <div class="g-foot">Green = 10+ points better than all ${g} episodes, red = 10+ worse (5 or more episodes with a target). These are the candidates for an A+ filter; nothing is switched on until the numbers hold.</div>`;
+    }
+    function renderTrinityTab() {
+      const t = liveData?.zero_dte?.trinity;
+      if (!t || !t.env) return `<div class="empty-msg">Trinity has no read yet (the bot grades SPX, SPY and QQQ during market hours).</div>`;
+      return `<div class="tri-tab">${trinityPanel(t)}${triEpisodes(t)}${triScore(t)}<div class="section-head">🗺 THE THREE MAPS</div>${renderTrinity()}</div>`;
     }
 
     // Trinity extras from the bot: roll in 2 of 3 maps, SPX reshuffle confirmed, SPX-point stack band, slingshot.
@@ -4323,7 +4397,7 @@
       box.classList.toggle("map-hidden", activeTab === "0dte" && !paneOpen.map);
       box.classList.toggle("tab-scan", activeTab === "7dte");
       if (activeTab === "0dte") {
-        const mapHtml = zeroView === "TRINITY" ? renderTrinity() : renderZeroDte(zeroView);
+        const mapHtml = trinityCompact(liveData?.zero_dte?.trinity, true) + renderZeroDte(zeroView);
         // v3.58: with VIX picked, VIX CRUSH leads the TERMINAL (above every pane).
         const vixTop = `<div id="myTr">${renderMyTrades()}</div><div id="pmTop">${pmTop()}</div>` + sessionBanner() + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "") + renderTkCard();
         if (!chartTicker) {
@@ -4383,6 +4457,10 @@
         box.innerHTML = secOrder("scanners").map(k => secBlock("scanners", k, build[k]())).join("");
       } else if (activeTab === "manual") {
         box.innerHTML = `<button class="gx-more" onclick="setTab('0dte')">← BACK TO TERMINAL</button><div class="section-head" style="font-size:14px">📖 TERMINAL USER MANUAL</div>${renderManual()}`;
+      } else if (activeTab === "trinity") {
+        const y = window.scrollY;
+        box.innerHTML = renderTrinityTab();
+        window.scrollTo(0, y);
       } else if (activeTab === "ghost") {
         box.innerHTML = renderGhost();
       } else if (activeTab === "ripster") {
@@ -8420,7 +8498,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["lab", "LAB"]];
+      const tabs = [["last", "LAST USED"], ["0dte", "TERMINAL"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["lab", "LAB"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
