@@ -1446,7 +1446,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.88";
+    const APP_VERSION = "v4.89";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -8745,7 +8745,7 @@
     function ruDesc(r) {
       const p = r.p || {}, w = (p.which || "gex").toUpperCase(), lv = p.level === "price" ? p.px : (RLV.find(x => x[0] === p.level) || ["", ""])[1];
       return { king_dist: p.dist != null ? `${w} king ≥ $${p.dist} from spot` : `${w} king ≥ ${p.pct}% from spot`, king_move: `${w} king changes strike`, king_sign: `${w} king flips +γ/−γ`,
-        node_grow: `a node grows ≥ ${p.pct}% in ${p.tf}`, near: `price within ${p.pct}% of ${lv}`, cross: `price crosses ${lv}`,
+        node_grow: `a node grows ≥ ${p.pct}% in ${p.tf}`, near: p.dist != null ? `price within $${p.dist} of ${lv}` : `price within ${p.pct}% of ${lv}`, cross: `price crosses ${lv}`,
         conf: `CONFLUENCE turns ${(p.labels || []).join("/")}`, desk: `DESK ${p.side === "ANY" ? "" : p.side + " "}setup goes GO${p.star ? " with ⭐" : ""}`,
         ghost: "GHOST №1 magnet changes", net_flow: `net flow today passes ±${ruMoney(p.usd)}`, print: `opening print ≥ ${ruMoney(p.usd)}` }[r.kind] || r.kind;
     }
@@ -8774,7 +8774,8 @@
       const v = id => document.getElementById(id)?.value, b = RULES.b, p = {}, kd = b.kind;
       if (["king_dist", "king_move", "king_sign"].includes(kd)) p.which = v("ruWhich");
       if (kd === "king_dist") p.dist = parseFloat(v("ruDist"));
-      if (["node_grow", "near"].includes(kd)) p.pct = parseFloat(v("ruPct"));
+      if (kd === "node_grow") p.pct = parseFloat(v("ruPct"));
+      if (kd === "near") p.dist = parseFloat(v("ruDist"));
       if (kd === "node_grow") p.tf = v("ruTf");
       if (["near", "cross"].includes(kd)) { p.level = v("ruLvl"); if (p.level === "price") p.px = parseFloat(v("ruPx")); }
       if (kd === "conf") p.labels = ["STACKED", "BUILDING", "LEANING"].filter(l => document.getElementById("ruL" + l)?.checked);
@@ -8804,7 +8805,7 @@
       if (["near", "cross"].includes(k)) {
         f.push(sel("ruLvl", RLV, b.lvl || "gex_king", "ruPick('lvl',this.value)"));
         if ((b.lvl || "gex_king") === "price") f.push(`<label>price <input id="ruPx" type="number" step="0.01" style="width:80px"></label>`);
-        if (k === "near") f.push(`<label>within <input id="ruPct" type="number" step="0.05" min="0.01" value="0.2" style="width:60px"> %</label>`);
+        if (k === "near") f.push(`<label>within $ <input id="ruDist" type="number" inputmode="decimal" step="0.25" min="0.05" value="1" style="width:60px"></label>`);
       }
       if (k === "conf") f.push(`<span class="w">${["STACKED", "BUILDING", "LEANING"].map(l => `<label><input type="checkbox" id="ruL${l}" ${l === "STACKED" ? "checked" : ""}>${l}</label>`).join("")}</span>`);
       if (k === "desk") f.push(sel("ruSide", [["ANY", "long or short"], ["LONG", "long only"], ["SHORT", "short only"]], "ANY"), `<label><input type="checkbox" id="ruStar">only with ⭐</label>`);
