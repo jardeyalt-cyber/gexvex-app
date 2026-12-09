@@ -1446,7 +1446,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.89";
+    const APP_VERSION = "v4.90";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6422,7 +6422,7 @@
             <div class="bb-meter"><u></u><i style="${m >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${m >= 0 ? "#22c55e" : "#f87171"}"></i><em class="${m > 0 ? "gn" : m < 0 ? "rd" : ""}">${m > 0 ? "BULL " + m : m < 0 ? "BEAR " + -m : "EVEN"}</em></div>
             <div class="bb-g up">${bbGrow(b.up.grow)}</div></div>
           <div class="bb-s"><span class="bb-sd">${bbBadge(x, "down")}${v("down")}</span><span>${esc(b.state || "")}</span><span class="bb-sd">${v("up")}${bbBadge(x, "up")}</span></div>
-          ${on ? `<div class="bb-cards" onclick="event.stopPropagation()">${[bbThesis(x, "up"), bbThesis(x, "down")].sort((p, q) => (m >= 0) === (p.includes("▲ BULL")) ? -1 : 1).join("")}<div style="padding:0 6px 6px">${hubHmBtn(x.sym)}</div></div>` : ""}</div>`;
+          ${on ? `<div class="bb-cards" onclick="event.stopPropagation()">${dvMini(x.sym, BB.tf, b.src === "pattern" ? "martis" : "boxes")}${[bbThesis(x, "up"), bbThesis(x, "down")].sort((p, q) => (m >= 0) === (p.includes("▲ BULL")) ? -1 : 1).join("")}<div style="padding:0 6px 6px">${hubHmBtn(x.sym)}</div></div>` : ""}</div>`;
       };
       return bar + `<div class="bb-key"><span>◀ bear: nodes building below</span><span>bull: nodes building above ▶</span></div>` + L.slice(0, 40).map(row).join("");
     }
