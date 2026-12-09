@@ -1340,6 +1340,9 @@
     .dv-chart svg { display: block; width: 100%; height: auto; }
     .dv-ch { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 10px 0; font-size: 10px; color: #94a3b8; }
     .dv-ch b { color: #fff; font-size: 12.5px; }
+    .dv-nav-row:empty { display: none; } .dv-nav-row { padding: 6px 10px 0; }
+    .dv-nav { display: flex; align-items: center; gap: 8px; } .dv-nav i { flex: 1; text-align: center; font-style: normal; color: #cbd5e1; font-size: 13px; }
+    .dv-nav button { flex: 0 0 64px; padding: 8px 0; border-radius: 8px; border: 1px solid #334155; background: #131b2b; color: #facc15; font-size: 16px; }
     .dv-pj { display: inline-block; margin-top: 3px; font-size: 10px; font-family: "Roboto Mono", monospace; padding: 1px 5px; border-radius: 4px; border: 1px dashed currentColor; }
     .dv-bk, .dv-row .mid .dv-bk { color: #22d3ee; } .dv-cp, .dv-row .mid .dv-cp { color: #f59e0b; } .dv-ap, .dv-row .mid .dv-ap { color: #a78bfa; } .dv-nn, .dv-row .mid .dv-nn { color: #94a3b8; }
     .dv-pjl { display: flex; flex-direction: column; gap: 2px; padding: 0 10px 6px; } .dv-pjl small { color: #94a3b8; font-size: 10px; }
@@ -1462,7 +1465,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.93";
+    const APP_VERSION = "v4.94";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -7666,6 +7669,11 @@
       return `<div class="tm-h">🎯 ACTIVE · best score first (${live.length})</div>` + (ripLanes(live, card) || `<div class="empty-msg">Nothing breaking right now.</div>`)
         + ripMore(key + "w", `WATCH · ${wait.length} forming${wait.length ? ": " + wait.slice(0, 6).map(x => x.r.sym).join(" · ") + (wait.length > 6 ? " …" : "") : ""}`, wait.map(x => rowFn(x.r)).join(""));
     }
+    // v4.94: ◀ n/N ▶ on the MARTIS chart (patterns and boxes): step through the list below without scrolling to it
+    let dvNavList = [];
+    function dvStep(d) { const L = dvNavList; if (!L.length) return; const i = Math.max(0, L.indexOf(dvSel)); setDv("sel", L[(i + d + L.length) % L.length]); }
+    const dvNav = (rows, sel) => { dvNavList = rows.map(r => r.sym); const i = Math.max(0, rows.indexOf(sel));
+      return rows.length > 1 ? `<span class="dv-nav"><button onclick="dvStep(-1)">◀</button><i>${i + 1} / ${rows.length}</i><button onclick="dvStep(1)">▶</button></span>` : ""; };
     function renderMartis(D) {
       const tfLab = tfName(dvTf);
       const head = `<div class="section-head">📐 PATTERNS<span class="sub">${tfLab} · nodes behind the thesis</span></div>`;
@@ -7681,7 +7689,7 @@
       const x = sel ? sel[dvTf].mt : null;
       const verd = v => v ? `<span class="dv-pj ${(DV_VERD[v] || DV_VERD["NO NODES"])[1]}">${v}</span>` : "";
       const mtRef = m => dvArrow(m?.state) || ({ bull: 1, bear: -1 })[m?.bias] || 0;
-      const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.pattern} · ${x.state}</span></div>${dvConfLine(sel.sym, mtRef(x))}`
+      const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.pattern} · ${x.state}</span></div>${dvConfLine(sel.sym, mtRef(x))}`
         + `<div class="dv-pjl"><small>${x.why || ""}${x.target ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`
         + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
       const other = tfOther(dvTf);
@@ -7717,7 +7725,7 @@
       const sel = rows.find(r => r.sym === dvSel) || rows[0];
       const ch = sel && dvData?.tickers?.[sel.sym]?.[dvTf];
       const x = sel ? sel[dvTf] : null;
-      const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>${dvConfLine(sel.sym, dvArrow(x.state))}`
+      const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>${dvConfLine(sel.sym, dvArrow(x.state))}`
         + (x.proj ? `<div class="dv-pjl">${dvProj(x.proj, true)}<small>${x.proj.why || ""}</small></div>` : "")
         + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
       const other = tfOther(dvTf);
