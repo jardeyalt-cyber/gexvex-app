@@ -1467,7 +1467,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.95";
+    const APP_VERSION = "v4.96";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6537,15 +6537,17 @@
       const ch = dvData?.tickers?.[sym]?.[tf], r = [...(liveData?.darvas?.rows || []), ...(liveData?.darvas?.extra_rows || [])].find(x => x.sym === sym), a = r?.[tf], m = a?.mt;
       const verd = v => v ? `<span class="dv-pj ${(DV_VERD[v] || DV_VERD["NO NODES"])[1]}">${v}</span>` : "";
       const pat = SC2.mode === "martis" && ch?.mt && m && !["NO PATTERN", "VOID"].includes(m.state);
+      // v4.96: toggles on top, then the chart, then the play box (same layout as MARTIS)
+      const hasBox = !!(a?.bb && ((pat && a.bb.src === "pattern") || (!pat && a.bb.src === "box")));
       const head = `<div class="dv-ch"><b>${sym}</b><span>${tfLab} · ${pat ? `${m.pattern} · ${m.state}` : a ? `${a.state}${a.top ? ` · box ${a.bot}–${a.top}` : ""}` : "no Darvas read"}</span></div>`
         + (a ? dvConfLine(sym, pat ? (dvArrow(m.state) || ({ bull: 1, bear: -1 })[m.bias] || 0) : dvArrow(a.state)) : "")
-        + (a?.bb && ((pat && a.bb.src === "pattern") || (!pat && a.bb.src === "box")) ? dvPlayBox(sym, tf, r)
+        + (hasBox ? ""
           : pat ? `<div class="dv-pjl"><small>${m.why || ""}${m.target ? ` · target ${m.target}` : ""}</small>${verd(m.verdict)}</div>`
           : a?.proj ? `<div class="dv-pjl">${dvProj(a.proj, true)}<small>${a.proj.why || ""}</small></div>` : "")
         + (SC2.mode === "martis" && !pat && ch ? `<div class="sc-note">No ${tfLab.toLowerCase()} pattern on ${sym}: showing its boxes.</div>` : "");
       const chart = ch?.t?.length ? `<div class="dv-chart">${dvChart(ch, pat ? "martis" : "boxes", dvBbOf(sym, tf), `sc:${sym}:${tf}:${pat ? "m" : "b"}`, tf, sym)}</div><div class="cc-more" style="margin:4px 10px 0" onclick="setTab('darvas');setDv('sub','${pat ? "martis" : "boxes"}');setDv('tf','${tf}');setDv('sel','${sym}')">Open on MARTIS →</div>`
         : `<div class="empty-msg" style="padding:10px">${dvData ? `No ${tfLab.toLowerCase()} chart for ${sym}: the bot charts the Darvas universe and your watchlists (a ticker added today takes a few minutes).` : "Chart loading…"}</div>`;
-      return nav + head + chart + `<div style="padding:0 10px 8px">${hubHmBtn(sym)}</div>`;
+      return nav + head + chart + (hasBox ? dvPlayBox(sym, tf, r) : "") + `<div style="padding:0 10px 8px">${hubHmBtn(sym)}</div>`;
     }
     // v4.61: ONE compact alert row on every tab (the user: "all alerts should default to minimize like this"). Line 1: score,
     // ticker, direction, IV. Line 2: alert time, best contract (and what it pays at the target), what fired. Right: the
