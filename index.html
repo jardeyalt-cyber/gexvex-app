@@ -1473,7 +1473,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.98";
+    const APP_VERSION = "v4.99";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2466,10 +2466,18 @@
       return th.dest_pct != null && spy ? Math.abs(th.dest_pct) / 100 * spy : null;
     }
     const triBigEnough = t => { const m = triMoveUsd(t); return m != null && m >= MIN_MOVE_USD; };
+    // v4.99: SPX is back end only: every Trinity level shows in SPY dollars (SPX level × SPY spot / SPX spot, the live ratio)
+    function triToSpy(t) {
+      const e = t?.env || {}, zt = liveData?.zero_dte?.tickers || {};
+      const spx = e.SPX?.spot ?? zt.SPX?.spot, spy = e.SPY?.spot ?? zt.SPY?.spot;
+      const r = spx && spy ? spy / spx : null;
+      return v => v == null || r == null ? null : +(v * r).toFixed(2);
+    }
+    const triTrig = (t, th, up) => { const c = triToSpy(t)(th.trigger); return c != null ? `SPY ${up ? "clears" : "breaks"} ${c.toFixed(2)}` : (th.trigger_txt || "—"); };
     function trinityCompact(t, toTab) {
       if (!t || !t.env) return "";
       const n = v => v == null ? "—" : (+v).toLocaleString(undefined, { maximumFractionDigits: 2 });
-      const mp = t.maps || {}, g = t.grade, up = t.bias === "bull", th = t.thesis || {}, e = t.env.SPX || {}, tl = t.timeline || [];
+      const mp = t.maps || {}, g = t.grade, up = t.bias === "bull", th = t.thesis || {}, e = t.env.SPX || {}, tl = t.timeline || [], S = triToSpy(t);
       const prev = tl.length > 1 ? tl[tl.length - 2] : null;
       const lean = s => { const m = mp[s]; return `<span class="${m === "bull" ? "c" : m === "bear" ? "p" : "m"}">${s} ${m === "bull" ? "▲" : m === "bear" ? "▼" : "flat"}</span>`; };
       const tog = toTab ? `onclick="setTab('trinity')"` : `onclick="triFull=!triFull;renderView()"`;
@@ -2477,9 +2485,9 @@
         return `<div class="trx none" ${tog}><div class="a">🔱 TRINITY <span class="g-chip ng">NO TRADE</span><span class="tm">${t.veto ? "SPX vetoes it" : /\$4/.test(th.why || "") ? "target under $4" : "maps don't agree"} ${triFull ? "▾" : "▸"}</span></div></div>`;
       return `<div class="trx ${up ? "up" : "dn"}" ${tog}><div class="a">🔱 TRINITY <span class="g-chip ${up ? "pg" : "ng"}">${g} ${up ? "▲" : "▼"} ${t.agree}/3${g === "B" ? " · ½ size" : ""}</span>`
         + `<span class="tm">${prev && prev.grade !== g ? `was ${prev.grade || "—"} at ${prev.t} ` : ""}${triFull ? "▾" : "▸"}</span></div>`
-        + `<div class="dots">${["SPX", "SPY", "QQQ"].map(lean).join("")}${e.env ? `<span class="m">· SPX ${e.env.toLowerCase()} ${n(e.floor)} ↔ ${n(e.ceiling)}</span>` : ""}</div>`
-        + `<div class="s">Long ${up ? "calls" : "puts"} while <b class="y">${th.trigger_txt || "—"}</b>${th.destination ? ` → <b class="${up ? "c" : "p"}">${n(th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)</b>` : ""}`
-        + `${th.invalidation ? ` · out if SPX ${up ? "loses" : "reclaims"} <b class="p">${n(th.invalidation)}</b>` : ""}</div></div>`;
+        + `<div class="dots">${["SPX", "SPY", "QQQ"].map(lean).join("")}${e.env ? `<span class="m">· ${e.env.toLowerCase()} ${n(S(e.floor) ?? e.floor)} ↔ ${n(S(e.ceiling) ?? e.ceiling)}</span>` : ""}</div>`
+        + `<div class="s">Long ${up ? "calls" : "puts"} while <b class="y">${triTrig(t, th, up)}</b>${th.destination ? ` → <b class="${up ? "c" : "p"}">${n(S(th.destination) ?? th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)</b>` : ""}`
+        + `${th.invalidation ? ` · out if SPY ${up ? "loses" : "reclaims"} <b class="p">${n(S(th.invalidation) ?? th.invalidation)}</b>` : ""}</div></div>`;
     }
     function trinityPanel(t) {
       if (!t || !t.env) return "";
@@ -2493,9 +2501,10 @@
         if (!e.env) return `<div class="tr-row"><b>${s}</b><span class="tr-env tp">—</span><span class="tr-lv">no map yet</span><span></span><span></span></div>`;
         const ch = [has(e.floor_chg) ? `floor${pc(e.floor_chg)}` : "", has(e.ceiling_chg) ? `ceil${pc(e.ceiling_chg)}` : ""].filter(Boolean).join("<br>") || "—";
         const was = [has(e.floor_was) && e.floor_was !== e.floor ? `floor was ${n(e.floor_was)}` : "", has(e.ceiling_was) && e.ceiling_was !== e.ceiling ? `ceil was ${n(e.ceiling_was)}` : ""].filter(Boolean).join(" · ");
-        const sp = e.spot ?? trkSpot(s);
-        return `<div class="tr-row ${i === 0 ? "one" : ""}"><b>${s}${has(sp) ? `<small class="tr-sp">${n(sp)}</small>` : ""}</b><span class="tr-env ${envCls(e.env)}">${e.env}</span>
-          <span class="tr-lv"><span>floor ${n(e.floor)}${mv(e.floor, e.floor_was)} · ceil ${n(e.ceiling)}${mv(e.ceiling, e.ceiling_was)}</span><i>king ${n(e.king)}${was ? " · " + was : ""}</i></span>
+        const sp = e.spot ?? trkSpot(s), cv = s === "SPX" ? (v => triToSpy(t)(v) ?? v) : (v => v);  // v4.99: the SPX map in SPY dollars
+        const was2 = [has(e.floor_was) && e.floor_was !== e.floor ? `floor was ${n(cv(e.floor_was))}` : "", has(e.ceiling_was) && e.ceiling_was !== e.ceiling ? `ceil was ${n(cv(e.ceiling_was))}` : ""].filter(Boolean).join(" · ");
+        return `<div class="tr-row ${i === 0 ? "one" : ""}"><b>${s}${has(sp) ? `<small class="tr-sp">${s === "SPX" ? "in SPY $" : n(sp)}</small>` : ""}</b><span class="tr-env ${envCls(e.env)}">${e.env}</span>
+          <span class="tr-lv"><span>floor ${n(cv(e.floor))}${mv(e.floor, e.floor_was)} · ceil ${n(cv(e.ceiling))}${mv(e.ceiling, e.ceiling_was)}</span><i>king ${n(cv(e.king))}${was2 ? " · " + was2 : ""}</i></span>
           <span class="tr-ch">${ch}</span><span class="tr-bs ${b === "bull" ? "bu" : b === "bear" ? "be" : "ne"}">${b === "bull" ? "LONG ▲" : b === "bear" ? "SHORT ▼" : "NO LEAN"}</span></div>`;
       };
       const up = t.bias === "bull", g = t.grade, agree = t.agree || 0, mp = t.maps || {};
@@ -2503,10 +2512,10 @@
       const spxE = t.env.SPX || {};
       const tlA = t.timeline || [];
       const tl = tlA.slice(-5).map((x, i, a) => `<span class="${x.grade === "A" ? "a" : x.grade === "B" ? "b" : ""} ${i === a.length - 1 ? "now" : ""}">${x.t}<b>${x.grade ? x.grade + (x.bias === "bear" ? "▼" : "▲") : "—"}</b></span>`).join("");
-      const th = t.thesis || {};
+      const th = t.thesis || {}, S = triToSpy(t);
       const thesis = th.action && th.action !== "NONE"
-        ? `<div class="tr-th"><div class="t">THESIS · ALL FOUR OR IT ISN'T FINISHED</div><div><b>DIRECTION</b>${th.direction} (${g}: ${agree}/3 with SPX)</div><div><b>TRIGGER</b>${th.trigger_txt}</div><div><b>DESTINATION</b>${th.destination ? `${n(th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)` : "no node in the window"}</div><div><b>INVALIDATION</b>${th.invalidation ? `SPX ${up ? "loses" : "reclaims"} ${n(th.invalidation)}` : "—"}</div></div>
-           <div class="tr-wl">Watchlist: long ${up ? "calls" : "puts"} OK while ${g}${up ? "▲" : "▼"} holds${th.trigger ? ` and ${th.trigger_txt}` : ""}${g === "B" ? " · B = half size" : ""}</div>`
+        ? `<div class="tr-th"><div class="t">THESIS · ALL FOUR OR IT ISN'T FINISHED</div><div><b>DIRECTION</b>${th.direction} (${g}: ${agree}/3 with SPX)</div><div><b>TRIGGER</b>${triTrig(t, th, up)}</div><div><b>DESTINATION</b>${th.destination ? `${n(S(th.destination) ?? th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)` : "no node in the window"}</div><div><b>INVALIDATION</b>${th.invalidation ? `SPY ${up ? "loses" : "reclaims"} ${n(S(th.invalidation) ?? th.invalidation)}` : "—"}</div></div>
+           <div class="tr-wl">Watchlist: long ${up ? "calls" : "puts"} OK while ${g}${up ? "▲" : "▼"} holds${th.trigger ? ` and ${triTrig(t, th, up)}` : ""}${g === "B" ? " · B = half size" : ""} · levels in SPY dollars (read from the SPX map)</div>`
         : `<div class="tr-th"><div class="t">THESIS</div><div class="big">Do nothing.</div><div>${t.veto ? "SPX vetoes it: SPY and QQQ agree, but SPX doesn't." : /\$4/.test(th.why || "") ? "The maps agree, but the nearest SPX node is under $4 away in SPY terms: a scalp, not a play." : "The maps don't agree. Trinity filters trades out; it doesn't make them."}</div></div><div class="tr-wl no">Watchlist: no new longs from Trinity until a grade comes back</div>`;
       const sc = t.scorecard || {};
       const f = o => o ? `${o.hit}% vs ${o.base}% (n ${o.n})` : "—";
@@ -4408,8 +4417,8 @@
       if (!th.action || th.action === "NONE") return `<div class="thx none"><div class="thx-h"><b>TRINITY · SPX FIRST</b><span class="g-chip ng">NO TRADE</span></div><div class="thx-nt">Do nothing: ${t.veto ? "SPX vetoes it." : /\$4/.test(th.why || "") ? "the nearest SPX node is under $4 away in SPY terms (a scalp)." : "the maps don't agree."}</div></div>`;
       const up = th.direction === "up";
       return `<div class="thx"><div class="thx-h"><b>TRINITY · SPX FIRST THESIS</b><span class="g-chip ${up ? "pg" : "ng"}">${t.grade} ${up ? "▲" : "▼"} ${t.agree}/3${t.grade === "B" ? " · ½ size" : ""}</span></div>
-        <div class="thx-g"><div><i>DIRECTION</i><b class="${up ? "u" : "d"}">${up ? "UP · long calls" : "DOWN · long puts"}</b></div><div><i>TRIGGER</i><b class="y">${th.trigger_txt || "—"}</b></div>
-        <div><i>DESTINATION</i><b class="u">${th.destination ? `${n(th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)` : "no node"}</b></div><div><i>INVALIDATION</i><b class="d">${th.invalidation ? `SPX ${up ? "loses" : "reclaims"} ${n(th.invalidation)}` : "—"}</b></div></div></div>`;
+        <div class="thx-g"><div><i>DIRECTION</i><b class="${up ? "u" : "d"}">${up ? "UP · long calls" : "DOWN · long puts"}</b></div><div><i>TRIGGER</i><b class="y">${triTrig(t, th, up)}</b></div>
+        <div><i>DESTINATION</i><b class="u">${th.destination ? `${n(triToSpy(t)(th.destination) ?? th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)` : "no node"}</b></div><div><i>INVALIDATION</i><b class="d">${th.invalidation ? `SPY ${up ? "loses" : "reclaims"} ${n(triToSpy(t)(th.invalidation) ?? th.invalidation)}` : "—"}</b></div></div></div>`;
     }
     // One line instead of "no 0DTE" in every pane (v3.58): weekends, holidays, tickers with no 0DTE today.
     function sessionBanner() {
