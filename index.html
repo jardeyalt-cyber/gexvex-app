@@ -896,6 +896,10 @@
     .ov-t .v { font: 800 14px system-ui, sans-serif; color: #fff; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .ov-t .d { font-size: 11px; color: #cbd5e1; margin-top: 2px; line-height: 1.35; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .ov-t .c { color: #4ade80; } .ov-t .p { color: #f87171; } .ov-t .y { color: #facc15; } .ov-t.hot { border-color: #a16207; box-shadow: inset 3px 0 #facc15; } .ov-t.dim { opacity: .5; }
+    /* v4.86: MARTIS charts on Lightweight Charts */
+    .dv-lwc { position: relative; width: 100%; overflow: hidden; } .dv-lwc > svg { width: 100%; height: 100%; }
+    .dv-lw { position: relative; } .dv-ov { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 5; }
+    .dv-mini { margin: 6px 0 0; border: 1px solid #1e293b; border-radius: 6px; overflow: hidden; }
     /* v4.84: 🔱 TRINITY tab */
     .tre-h, .tre { display: grid; grid-template-columns: 38px 46px 1fr 74px 64px; gap: 4px; align-items: center; padding: 4px 10px; font-size: 10px; }
     .tre-h { font-size: 8.5px; font-weight: 800; color: #64748b; } .tre { border-top: 1px solid #1e293b; }
@@ -1442,7 +1446,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.85";
+    const APP_VERSION = "v4.86";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6429,7 +6433,7 @@
       return out;
     }
     function scList() {
-      const src = SC2.src, rows = (liveData?.darvas?.rows || []).filter(r => !isSpx(r.sym)), tfs = ["4h", "1d"], uniq = a => [...new Set(a)];
+      const src = SC2.src, rows = (liveData?.darvas?.rows || []).filter(r => !isSpx(r.sym)), tfs = DV_TFS.map(x => x[0]), uniq = a => [...new Set(a)];
       if (src.startsWith("wl:")) return uniq(((lsGet().find(l => l.name === src.slice(3)) || {}).t || []).map(t => isSpx(t) ? "SPY" : t));
       if (src === "mt:live") return rows.filter(r => tfs.some(tf => MC_LIVE_MT.includes(r[tf]?.mt?.state))).map(r => r.sym);
       if (src === "mt:form") return rows.filter(r => tfs.some(tf => r[tf]?.mt && !["NO PATTERN", "VOID"].includes(r[tf].mt.state))).sort((a, b) => MT_ORDER.indexOf(a[SC2.tf]?.mt?.state) - MT_ORDER.indexOf(b[SC2.tf]?.mt?.state)).map(r => r.sym);
@@ -6443,12 +6447,12 @@
     const scLabel = () => `📈 CHART SCANNER${SC2.sym ? ` · ${SC2.sym}` : ""}`;
     function renderScope() {
       fetchDarvas();
-      const L = scList(), sym = L.includes(SC2.sym) ? SC2.sym : L[0] || "", i = L.indexOf(sym), tf = SC2.tf, tfLab = tf === "4h" ? "4H" : "DAILY";
+      const L = scList(), sym = L.includes(SC2.sym) ? SC2.sym : L[0] || "", i = L.indexOf(sym), tf = SC2.tf, tfLab = tfName(tf);
       if (sym && sym !== SC2.sym) SC2.sym = sym;
       const sel = `<select class="sc-src" onchange="scSet('src',this.value)">${scSources().map(([k, l]) => `<option value="${esc(k)}" ${k === SC2.src ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
       const nav = `<div class="sc-nav">${sel}<button onclick="scStep(-1)">◀</button><span>${L.length ? `${i + 1} / ${L.length}` : "0"}</span><button onclick="scStep(1)">▶</button></div>`
         + `<div class="hs-controls"><span class="seg"><button class="${SC2.mode === "boxes" ? "on" : ""}" onclick="scSet('mode','boxes')">📦 BOXES</button><button class="${SC2.mode === "martis" ? "on" : ""}" onclick="scSet('mode','martis')">📐 PATTERNS</button></span>`
-        + `<span class="seg"><button class="${tf === "4h" ? "on" : ""}" onclick="scSet('tf','4h')">4H</button><button class="${tf === "1d" ? "on" : ""}" onclick="scSet('tf','1d')">DAILY</button></span></div>`;
+        + `<span class="seg">${DV_TFS.map(([k, l]) => `<button class="${tf === k ? "on" : ""}" onclick="scSet('tf','${k}')">${l}</button>`).join("")}</span></div>`;
       if (!sym) return nav + `<div class="empty-msg" style="padding:10px">Nothing in this list right now.</div>`;
       const ch = dvData?.tickers?.[sym]?.[tf], r = [...(liveData?.darvas?.rows || []), ...(liveData?.darvas?.extra_rows || [])].find(x => x.sym === sym), a = r?.[tf], m = a?.mt;
       const verd = v => v ? `<span class="dv-pj ${(DV_VERD[v] || DV_VERD["NO NODES"])[1]}">${v}</span>` : "";
@@ -6458,7 +6462,7 @@
         + (pat ? `<div class="dv-pjl"><small>${m.why || ""}${m.target ? ` · target ${m.target}` : ""}</small>${verd(m.verdict)}</div>`
           : a?.proj ? `<div class="dv-pjl">${dvProj(a.proj, true)}<small>${a.proj.why || ""}</small></div>` : "")
         + (SC2.mode === "martis" && !pat && ch ? `<div class="sc-note">No ${tfLab.toLowerCase()} pattern on ${sym}: showing its boxes.</div>` : "");
-      const chart = ch?.t?.length ? `<div class="dv-chart" onclick="setTab('darvas');setDv('sub','${pat ? "martis" : "boxes"}');setDv('tf','${tf}');setDv('sel','${sym}')">${pat ? martisSvg(ch) : darvasSvg(ch, dvBbOf(sym, tf))}</div>`
+      const chart = ch?.t?.length ? `<div class="dv-chart">${dvChart(ch, pat ? "martis" : "boxes", dvBbOf(sym, tf), `sc:${sym}:${tf}:${pat ? "m" : "b"}`, tf, sym)}</div><div class="cc-more" style="margin:4px 10px 0" onclick="setTab('darvas');setDv('sub','${pat ? "martis" : "boxes"}');setDv('tf','${tf}');setDv('sel','${sym}')">Open on MARTIS →</div>`
         : `<div class="empty-msg" style="padding:10px">${dvData ? `No ${tfLab.toLowerCase()} chart for ${sym}: the bot charts the Darvas universe and your watchlists (a ticker added today takes a few minutes).` : "Chart loading…"}</div>`;
       return nav + head + chart + `<div style="padding:0 10px 8px">${hubHmBtn(sym)}</div>`;
     }
@@ -6758,7 +6762,8 @@
     function mcCardFn(D) {
       const go = (sub, tf, sym) => `setDv('sub','${sub}');setDv('tf','${tf}')${sym ? `;setDv('sel','${sym}')` : ""}`;
       return g => { const x = g.xs[0], k = "mc" + g.sym + g.side;
-        const det = g.xs.map(y => `<div>${y.ic} <b>${g.sym}</b> ${esc(y.w)}${y.w2 ? ` · ${esc(y.w2)}` : ""}</div>`).join("") + `<div class="cc-more" style="margin:6px 0 0" onclick="event.stopPropagation();${go(x.sub, x.tf, g.sym)}">Open on ${x.sub === "boxes" ? "DARVAS" : "PATTERNS"} →</div>`;
+        const mc = mcOpen.has(k) || (typeof HUBK !== "undefined" && HUBK && HUB.open.has(HUBK)) ? dvMini(g.sym, x.tf, x.sub) : "";
+        const det = g.xs.map(y => `<div>${y.ic} <b>${g.sym}</b> ${esc(y.w)}${y.w2 ? ` · ${esc(y.w2)}` : ""}</div>`).join("") + mc + `<div class="cc-more" style="margin:6px 0 0" onclick="event.stopPropagation();${go(x.sub, x.tf, g.sym)}">Open on ${x.sub === "boxes" ? "DARVAS" : "PATTERNS"} →</div>`;
         return ripCard({ q: g.q, sym: g.sym, side: g.side, st: "GO", hm: dvHm(g.sym, D), name: `${x.ic} ${esc(x.w)}${g.xs.length > 1 ? ` +${g.xs.length - 1}` : ""}`, sub: x.w2 || "", on: mcOpen.has(k), det, click: `mcOpen.has('${k}')?mcOpen.delete('${k}'):mcOpen.add('${k}');renderView()` }); };
     }
     function renderMartisCmd(D) {
@@ -7328,10 +7333,16 @@
     // Bot: darvas.py. Rows ride in the live payload (liveData.darvas); candles + boxes come from the Gist file
     // gexvex_darvas.json (fetched while the DARVAS tab is open). The chart is candles and boxes only.
     const DARVAS_FILE = "gexvex_darvas.json";
+    // v4.86: 1H and 2H next to 4H and daily (bot: 30m bars bucketed from 9:30; display only, no alerts / scores yet)
+    const DV_TFS = [["1h", "1H"], ["2h", "2H"], ["4h", "4H"], ["1d", "D"]];
+    const tfName = tf => ({ "1h": "1H", "2h": "2H", "4h": "4H", "1d": "DAILY" })[tf] || String(tf || "").toUpperCase();
+    const tfOther = tf => tf === "1d" ? "4h" : "1d";
+    const dvTfBar = (cur, fn) => `<div class="g-tfs" style="grid-template-columns:repeat(4,1fr)">${DV_TFS.map(([k, l]) => `<button class="${cur === k ? "on" : ""}" onclick="${fn}('${k}')">${l}</button>`).join("")}</div>`;
     let dvTf = pref("gexvex_dv_tf", "1d"), dvSel = pref("gexvex_dv_sel", ""), dvData = null, dvAt = 0, dvSub = pref("gexvex_dv_sub", "boxes");
     const DV_ORDER = ["BREAKOUT", "BREAKDOWN", "BREAKING OUT", "BREAKING DOWN", "REVERT ↓", "REVERT ↑", "BREAKOUT WATCH ↑", "BREAKDOWN WATCH ↓", "AT TOP", "AT BOTTOM", "FORMING", "INSIDE", "NO BOX"];
     const DV_CLS = { "BREAKOUT": "go", "BREAKDOWN": "sh", "BREAKING OUT": "ar", "BREAKING DOWN": "ar", "REVERT ↓": "wt", "REVERT ↑": "wt",
       "BREAKOUT WATCH ↑": "y", "BREAKDOWN WATCH ↓": "y", "AT TOP": "sk", "AT BOTTOM": "sk", "FORMING": "sk", "INSIDE": "sk", "NO BOX": "sk" };
+    const dvSetTf = v => setDv("tf", v);
     function setDv(k, v) {
       if (k === "tf") { dvTf = v; savePref("gexvex_dv_tf", v); }
       if (k === "sel") { dvSel = v; savePref("gexvex_dv_sel", v); }
@@ -7347,7 +7358,7 @@
         const r = await fetch(`https://gist.githubusercontent.com/${owner}/${gistId}/raw/${DARVAS_FILE}?t=${Date.now()}`, { cache: "no-store" });
         if (!r.ok) return;
         dvData = await r.json();
-        if (activeTab === "darvas" || (activeTab === "0dte" && paneOpen.scope)) renderView();
+        if (activeTab === "darvas" || activeTab === "0dte") renderView();  // v4.86: TERMINAL alerts show mini charts too
       } catch (e) {}
     }
     const DV_VERD = { "BACKED": ["#22d3ee", "dv-bk"], "CAPPED": ["#f59e0b", "dv-cp"], "AIR POCKET": ["#a78bfa", "dv-ap"], "NO NODES": ["#94a3b8", "dv-nn"] };
@@ -7421,6 +7432,108 @@
       const lb = ch.boxes[ch.boxes.length - 1], [gr, tag] = svgGrid(lo, hi, y, W, R, H, pad, [...(pj ? [pj[2], pj[3]] : lb ? [lb[2], lb[3]] : []), ...nUsed], ch.c[n - 1]);
       return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${gr}${box}${proj}${nl}${candles}${tag}</svg>`;
     }
+    // v4.86: MARTIS charts on TradingView Lightweight Charts, read-only (swipe to pan, pinch to zoom; no drawing tools).
+    // Candles from the bot's chart file; boxes, the projected step, pattern lines, pivots and targets are painted on a
+    // canvas over the chart and follow pan / zoom; node targets are price lines. The SVG stays inside as the fallback
+    // (shown until the library loads, or if it can't). A chart whose data hasn't changed is reused, so zoom survives refreshes.
+    const DVC = new Map(), DVP = new Map();
+    function dvChart(ch, mode, bb, key, tf, sym, h = 230) {
+      const m = mode === "martis" && ch?.mt ? "martis" : "boxes";
+      DVP.set(key, { ch, mode: m, bb, tf, sym, h });
+      return `<div class="dv-lwc" data-k="${esc(key)}" style="height:${h}px">${m === "martis" ? martisSvg(ch) : darvasSvg(ch, bb)}</div>`;
+    }
+    function dvMini(sym, tf, sub) {  // the TERMINAL alert's mini chart
+      fetchDarvas();
+      const ch = dvData?.tickers?.[sym]?.[tf];
+      if (!ch?.t?.length) return `<div class="empty-msg" style="padding:6px">${dvData ? "No chart for this one yet." : "Chart loading…"}</div>`;
+      return `<div class="dv-chart dv-mini" onclick="event.stopPropagation()">${dvChart(ch, sub === "martis" ? "martis" : "boxes", dvBbOf(sym, tf), `mini:${sym}:${tf}:${sub}`, tf, sym, 170)}</div>`;
+    }
+    const dvSig = p => { const c = p.ch, n = c.t.length; return [p.mode, p.tf, n, c.t[n - 1], c.c[n - 1], JSON.stringify(c.boxes?.slice(-2)), JSON.stringify(c.proj), JSON.stringify(c.mt), JSON.stringify(p.bb)].join("|"); };
+    function dvMountAll() {
+      const els = [...document.querySelectorAll(".dv-lwc[data-k]:not([data-m])")];
+      if (!els.length) return;
+      loadChartLib().then(() => els.forEach(el => { try { dvMount(el); } catch (e) {} })).catch(() => {});
+    }
+    function dvMount(el) {
+      if (!el.isConnected || el.dataset.m) return;
+      const key = el.dataset.k, p = DVP.get(key);
+      if (!p?.ch?.t?.length) return;
+      el.dataset.m = "1";
+      const sig = dvSig(p), old = DVC.get(key);
+      if (old && old.sig === sig) { el.innerHTML = ""; el.appendChild(old.wrap); old.chart.resize(el.clientWidth || 360, p.h); old.draw(); return; }
+      if (old) { try { old.chart.remove(); } catch (e) {} DVC.delete(key); }
+      const LC = window.LightweightCharts, ch = p.ch, n = ch.t.length, pj = p.mode === "boxes" ? ch.proj : null, m = p.mode === "martis" ? ch.mt : null;
+      const wrap = document.createElement("div"); wrap.className = "dv-lw";
+      el.innerHTML = ""; el.appendChild(wrap);
+      const nt = p.bb ? ["up", "down"].flatMap(d => p.bb[d]?.alive ? [[d, p.bb[d]]] : []) : [];
+      const lo0 = Math.min(...ch.l), hi0 = Math.max(...ch.h), rg = hi0 - lo0;
+      const ext = [...(p.mode === "boxes" ? (ch.boxes || []).flatMap(b => [b[2], b[3]]) : []), ...(pj ? [pj[2], pj[3], pj[6]] : []),
+        ...(m ? [...m.lines.flatMap(L => [L[1], L[3]]), m.target] : []), ...nt.map(([, t]) => t.ntgt)].filter(v => v != null && v > lo0 - rg && v < hi0 + rg);
+      const lo = Math.min(lo0, ...ext), hi = Math.max(hi0, ...ext);
+      const chart = LC.createChart(wrap, { width: el.clientWidth || 360, height: p.h,
+        layout: { background: { color: "#0b0f19" }, textColor: "#94a3b8", fontFamily: "Roboto Mono, monospace", fontSize: 10 },
+        grid: { vertLines: { color: "#131b2b" }, horzLines: { color: "#131b2b" } },
+        rightPriceScale: { borderColor: "#1d283b", scaleMargins: { top: 0.06, bottom: 0.06 } },
+        timeScale: { borderColor: "#1d283b", timeVisible: p.tf !== "1d", secondsVisible: false, rightOffset: pj ? Math.max(3, pj[1] - n + 2) : 3, tickMarkFormatter: proTick(p.tf) },
+        localization: { timeFormatter: proFmt(p.tf) },
+        crosshair: { mode: LC.CrosshairMode.Normal },
+        watermark: { visible: true, text: `${p.sym} · ${tfName(p.tf)}`, color: "rgba(148,163,184,.14)", fontSize: 20 },
+        handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+        handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true } });
+      const series = chart.addCandlestickSeries({ upColor: "#16a34a", downColor: "#dc2626", borderVisible: false, wickUpColor: "#16a34a", wickDownColor: "#dc2626",
+        autoscaleInfoProvider: orig => { const r = orig(); if (r?.priceRange) { r.priceRange.minValue = Math.min(r.priceRange.minValue, lo); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, hi); } return r; } });
+      series.setData(ch.t.map((t, i) => ({ time: t, open: ch.o[i], high: ch.h[i], low: ch.l[i], close: ch.c[i] })));
+      const LS = LC.LineStyle, pl = (price, color, title, o = {}) => series.createPriceLine({ price, color, title, lineWidth: 1, lineStyle: LS.Solid, axisLabelVisible: true, ...o });
+      nt.forEach(([d, t]) => { const col = d === "up" ? "#22c55e" : "#ef4444";
+        (t.nodes || []).forEach(([k]) => { if (k !== t.ntgt) pl(k, col + "88", "", { lineStyle: LS.Dotted, axisLabelVisible: false }); });
+        if (t.ntgt != null) pl(t.ntgt, col, "🎯", { lineWidth: 2 }); });
+      const lb = ch.boxes?.[ch.boxes.length - 1];
+      if (p.mode === "boxes" && lb && !pj) { const col = lb[5] ? "#64748b" : lb[4] === "up" ? "#22c55e" : lb[4] === "down" ? "#ef4444" : "#facc15"; pl(lb[2], col, "", { lineVisible: false }); pl(lb[3], col, "", { lineVisible: false }); }
+      if (pj) { const col = (DV_VERD[pj[5]] || DV_VERD["NO NODES"])[0]; pl(pj[4] === "up" ? pj[2] : pj[3], col, pj[5], { lineVisible: false }); }
+      const mcol = m ? (/rising wedge|head & shoulders|double top|descending/.test(m.name) && !/inverse/.test(m.name) ? "#f472b6" : /broadening|symmetrical/.test(m.name) ? "#facc15" : "#22d3ee") : "";
+      if (m) { m.lines.forEach(L => pl(L[3], mcol, "", { lineVisible: false })); if (m.target != null) pl(m.target, "#e2e8f0", "target", { lineVisible: false }); }
+      const cv = document.createElement("canvas"); cv.className = "dv-ov"; wrap.appendChild(cv);
+      const draw = () => {
+        const ts = chart.timeScale(), W = ts.width(), H = p.h - ts.height(), dpr = window.devicePixelRatio || 1;
+        if (!(W > 0 && H > 0)) return;
+        cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
+        const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+        x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
+        // bar index -> x, linear from two whole bars (works between bars and past the last one, where the projection sits)
+        const x0 = ts.logicalToCoordinate(0), x1 = ts.logicalToCoordinate(1);
+        if (x0 == null || x1 == null) { x.restore(); return; }
+        const X = i => x0 + i * (x1 - x0), Y = v => series.priceToCoordinate(v);
+        const rect = (i0, i1, top, bot, col, fillA, lw, dash) => { const a = X(i0), b = X(i1), yt = Y(top), yb = Y(bot); if ([a, b, yt, yb].some(v => v == null)) return;
+          x.globalAlpha = fillA; x.fillStyle = col; x.fillRect(a, yt, b - a, yb - yt); x.globalAlpha = 1; x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash || []); x.strokeRect(a, yt, b - a, yb - yt); x.setLineDash([]); };
+        if (p.mode === "boxes") {
+          (ch.boxes || []).forEach((b, i) => { const [s0, e0, top, bot, out, forming, run] = b, last = i === ch.boxes.length - 1;
+            const col = forming ? "#64748b" : out === "up" ? "#22c55e" : out === "down" ? "#ef4444" : "#facc15";
+            x.globalAlpha = run ? 0.45 : 1; rect(s0 - 0.5, e0 - 0.5, top, bot, col, run ? 0.025 : last ? 0.12 : 0.07, run ? 0.6 : last ? 1.4 : 1, forming ? [4, 3] : null); x.globalAlpha = 1; });
+          if (pj) { const [x0, x1, phi, plo, dir, verd, mm] = pj, col = (DV_VERD[verd] || DV_VERD["NO NODES"])[0];
+            rect(x0 - 0.5, x1 - 0.5, phi, plo, col, 0.06, 1.2, [5, 3]);
+            const far = dir === "up" ? phi : plo, a = X(x0 - 0.5), b = X(x1 - 0.5), ym = Y(mm);
+            if (Math.abs(mm - far) > 1e-6 && a != null && ym != null) { x.strokeStyle = col; x.lineWidth = 0.8; x.setLineDash([1, 3]); x.beginPath(); x.moveTo(a, ym); x.lineTo(b, ym); x.stroke(); x.setLineDash([]); } }
+        } else if (m) {
+          if (m.brk != null) { const xb = X(m.brk); if (xb != null) { x.strokeStyle = "#94a3b8"; x.lineWidth = 0.6; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(xb, 0); x.lineTo(xb, H); x.stroke(); x.setLineDash([]); } }
+          x.strokeStyle = mcol; x.lineWidth = 1.6;
+          m.lines.forEach(L => { const a = X(L[0]), b = X(L[2]), ya = Y(L[1]), yb = Y(L[3]); if ([a, b, ya, yb].some(v => v == null)) return; x.beginPath(); x.moveTo(a, ya); x.lineTo(b, yb); x.stroke(); });
+          if (m.target != null) { const a = X(Math.max(0, m.brk ?? n - 8)), yt = Y(m.target); if (a != null && yt != null) { x.strokeStyle = "#e2e8f0"; x.lineWidth = 1; x.setLineDash([5, 3]); x.beginPath(); x.moveTo(a, yt); x.lineTo(W, yt); x.stroke(); x.setLineDash([]); } }
+          x.font = "8px Roboto Mono, monospace"; x.textAlign = "center";
+          m.piv.forEach(([i, v], k) => { const cx = X(i), cy = Y(v); if (cx == null || cy == null) return;
+            x.beginPath(); x.arc(cx, cy, 3, 0, 2 * Math.PI); x.fillStyle = "#000"; x.fill(); x.strokeStyle = mcol; x.lineWidth = 1.3; x.stroke();
+            x.fillStyle = mcol; x.fillText(String(k + 1), cx, cy + (k % 2 ? 12 : -6)); });
+        }
+        x.restore();
+      };
+      chart.timeScale().fitContent();
+      chart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(draw));
+      requestAnimationFrame(draw);
+      DVC.set(key, { chart, series, wrap, draw, sig });
+      if (DVC.size > 16) { const [k0, v0] = DVC.entries().next().value; if (!v0.wrap.isConnected) { try { v0.chart.remove(); } catch (e) {} DVC.delete(k0); } }
+    }
+    new MutationObserver(() => { if (document.querySelector(".dv-lwc[data-k]:not([data-m])")) requestAnimationFrame(dvMountAll); })
+      .observe(document.getElementById("viewContainer"), { childList: true, subtree: true });
+    window.addEventListener("resize", () => DVC.forEach(c => { if (c.wrap.isConnected) { c.chart.resize(c.wrap.parentElement.clientWidth || 360, c.chart.options().height); c.draw(); } }));
     const dvProj = (p, long) => p ? `<span class="dv-pj ${(DV_VERD[p.verdict] || DV_VERD["NO NODES"])[1]}">NEXT STEP ${p.dir === "up" ? "↑" : "↓"} ${p.dir === "up" ? `${p.lo}–${p.hi}` : `${p.hi}–${p.lo}`} · ${p.verdict}${p.target ? ` ${p.target}` : ""}${long ? ` · ${p.steps} steps · MM ${p.mm}` : ""}</span>` : "";
     // ---------- 📐 MARTIS patterns (DARVAS › MARTIS, v3.73): classical chart patterns after @great_martis ----------
     // Bot: martis.py on the same 4H / daily bars. Chart = candles + the pattern's lines, its touch points and the target.
@@ -7478,9 +7591,9 @@
         + ripMore(key + "w", `WATCH · ${wait.length} forming${wait.length ? ": " + wait.slice(0, 6).map(x => x.r.sym).join(" · ") + (wait.length > 6 ? " …" : "") : ""}`, wait.map(x => rowFn(x.r)).join(""));
     }
     function renderMartis(D) {
-      const tfLab = dvTf === "4h" ? "4H" : "DAILY";
+      const tfLab = tfName(dvTf);
       const head = `<div class="section-head">📐 PATTERNS<span class="sub">${tfLab} · nodes behind the thesis</span></div>`;
-      const tfs = `<div class="g-tfs" style="grid-template-columns:1fr 1fr">${[["4h", "4H"], ["1d", "DAILY"]].map(([k, l]) => `<button class="${dvTf === k ? "on" : ""}" onclick="setDv('tf','${k}')">${l}</button>`).join("")}</div>`;
+      const tfs = dvTfBar(dvTf, "dvSetTf");
       if (!D || !Array.isArray(D.rows)) return head + dvSubBar() + `<div class="empty-msg">Starts when the bot runs: same 4H / daily bars as the boxes.</div>`;
       const all = D.rows.filter(r => r[dvTf]?.mt && !isSpx(r.sym));
       const rows = all.filter(r => !["NO PATTERN", "VOID"].includes(r[dvTf].mt.state)).sort((a, b) => MT_ORDER.indexOf(a[dvTf].mt.state) - MT_ORDER.indexOf(b[dvTf].mt.state));
@@ -7494,12 +7607,12 @@
       const mtRef = m => dvArrow(m?.state) || ({ bull: 1, bear: -1 })[m?.bias] || 0;
       const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.pattern} · ${x.state}</span></div>${dvConfLine(sel.sym, mtRef(x))}`
         + `<div class="dv-pjl"><small>${x.why || ""}${x.target ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`
-        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${martisSvg(ch)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
-      const other = dvTf === "4h" ? "1d" : "4h";
+        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
+      const other = tfOther(dvTf);
       const row = r => {
         const a = r[dvTf].mt, o = r[other]?.mt;
         return `<div class="dv-row ${r === sel ? "on" : ""}" onclick="setDv('sel','${r.sym}')"><span><b>${r.sym}</b><small>${r.spot != null ? (+r.spot).toFixed(2) : ""}</small>${dvConfBadge(r.sym, mtRef(a))}</span>
-          <span class="mid">${a.pattern}${a.touches ? ` · ${a.touches} touches` : ""}${a.apex_pct != null ? ` · ${a.apex_pct}% to apex` : ""}<br><span>${a.why || ""}${o && !["NO PATTERN", "VOID"].includes(o.state) ? ` · ${other === "4h" ? "4H" : "daily"} ${o.pattern} ${o.state}` : ""}</span>${a.verdict ? `<br>${verd(a.verdict)}` : ""}</span>
+          <span class="mid">${a.pattern}${a.touches ? ` · ${a.touches} touches` : ""}${a.apex_pct != null ? ` · ${a.apex_pct}% to apex` : ""}<br><span>${a.why || ""}${o && !["NO PATTERN", "VOID"].includes(o.state) ? ` · ${tfName(other).toLowerCase()} ${o.pattern} ${o.state}` : ""}</span>${a.verdict ? `<br>${verd(a.verdict)}` : ""}</span>
           <span class="rp-st ${MT_CLS[a.state] || "sk"}">${a.state}</span></div>`;
       };
       const sc = D.score?.martis || {}, p = v => v == null ? "—" : v + "%";
@@ -7517,9 +7630,9 @@
     function renderDarvasBody() {
       fetchDarvas();
       if (dvSub === "martis") return renderMartis(liveData?.darvas);
-      const D = liveData?.darvas, tfLab = dvTf === "4h" ? "4H" : "DAILY";
+      const D = liveData?.darvas, tfLab = tfName(dvTf);
       const head = `<div class="section-head">📦 DARVAS BOXES<span class="sub">${tfLab} · gamma at the edges</span></div>` + dvSubBar();
-      const tfs = `<div class="g-tfs" style="grid-template-columns:1fr 1fr">${[["4h", "4H"], ["1d", "DAILY"]].map(([k, l]) => `<button class="${dvTf === k ? "on" : ""}" onclick="setDv('tf','${k}')">${l}</button>`).join("")}</div>`;
+      const tfs = dvTfBar(dvTf, "dvSetTf");
       if (!D || !Array.isArray(D.rows)) return head + `<div class="empty-msg">Starts when the bot runs: it loads daily and 30-minute bars for the 0DTE 40 names (a few a minute), then boxes them.</div>`;
       const rows = D.rows.filter(r => r[dvTf] && !isSpx(r.sym)).sort((a, b) => DV_ORDER.indexOf(a[dvTf].state) - DV_ORDER.indexOf(b[dvTf].state));
       const loading = D.loaded < D.universe ? `<div class="g-sub"><span>loading bars: ${D.loaded} of ${D.universe} tickers</span></div>` : "";
@@ -7530,12 +7643,12 @@
       const x = sel ? sel[dvTf] : null;
       const chart = sel ? `<div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>${dvConfLine(sel.sym, dvArrow(x.state))}`
         + (x.proj ? `<div class="dv-pjl">${dvProj(x.proj, true)}<small>${x.proj.why || ""}</small></div>` : "")
-        + (ch && ch.t?.length ? `<div class="dv-chart">${darvasSvg(ch, dvBbOf(sel.sym, dvTf))}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
-      const other = dvTf === "4h" ? "1d" : "4h";
+        + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
+      const other = tfOther(dvTf);
       const row = r => {
         const a = r[dvTf], o = r[other], pos = a.pos != null ? Math.max(0, Math.min(1, a.pos)) : null;
         return `<div class="dv-row ${r === sel ? "on" : ""}" onclick="setDv('sel','${r.sym}')"><span><b>${r.sym}</b><small>${r.spot != null ? (+r.spot).toFixed(2) : ""}</small>${dvConfBadge(r.sym, dvArrow(a.state))}</span>
-          <span class="mid">${a.why || ""}${pos != null ? `<div class="dv-pos"><i style="left:calc(${(pos * 100).toFixed(0)}% - 1px)"></i></div>` : "<br>"}<span>${a.bot ? `${a.bot}–${a.top}` : ""}${a.since ? ` · since ${a.since}` : ""}${o ? ` · ${other === "4h" ? "4H" : "daily"} ${o.state}` : ""}</span>${dvProj(a.proj)}</span>
+          <span class="mid">${a.why || ""}${pos != null ? `<div class="dv-pos"><i style="left:calc(${(pos * 100).toFixed(0)}% - 1px)"></i></div>` : "<br>"}<span>${a.bot ? `${a.bot}–${a.top}` : ""}${a.since ? ` · since ${a.since}` : ""}${o ? ` · ${tfName(other).toLowerCase()} ${o.state}` : ""}</span>${dvProj(a.proj)}</span>
           <span class="rp-st ${DV_CLS[a.state] || "sk"}">${a.state}</span></div>`;
       };
       const sc = D.score || {}, p = v => v == null ? "—" : v + "%";
@@ -7545,7 +7658,7 @@
         br.beyond ? `breakouts with a node past the edge ran ½ box ${p(br.beyond.hit)} vs ${p(br.all.hit)} (n ${br.beyond.n})` : "",
         sc.proj?.BACKED ? `backed projections reached the step ${p(sc.proj.BACKED.hit)} vs ${p(sc.proj.all.hit)} of all (n ${sc.proj.BACKED.n})` : ""].filter(Boolean);
       return head + old + loading + tfs + chart
-        + dvCards("dvb", rows, sel, r => dvArrow(r[dvTf].state), r => r[dvTf].why || "", r => { const a = r[dvTf], o = r[other]; return `${a.bot ? `box ${a.bot}–${a.top}` : ""}${a.since ? ` · since ${a.since}` : ""}${o ? ` · ${other === "4h" ? "4H" : "daily"} ${o.state}` : ""}${dvProj(a.proj)}`; },
+        + dvCards("dvb", rows, sel, r => dvArrow(r[dvTf].state), r => r[dvTf].why || "", r => { const a = r[dvTf], o = r[other]; return `${a.bot ? `box ${a.bot}–${a.top}` : ""}${a.since ? ` · since ${a.since}` : ""}${o ? ` · ${tfName(other).toLowerCase()} ${o.state}` : ""}${dvProj(a.proj)}`; },
           r => [r[dvTf].state, DV_CLS[r[dvTf].state] || "sk"], row)
         + ripMore("dvbi", "ⓘ How boxes work", `Boxes: a high the next 3 bars don't beat sets the top, the lowest low after it that 3 bars don't undercut sets the bottom (mirrored after a breakdown); a close through an edge starts the next box. Faint boxes = the run between boxes (a breakout leg or a V-turn). NEXT STEP (dashed) = after 2+ breaks the same way: the edge + the median step height, dotted line = measured move (edge + the box height); BACKED = a node building inside it since the open (the target), CAPPED = a +γ wall right past the edge, AIR POCKET = net −γ across it. REVERT = a +γ wall sits on the edge price is testing; WATCH = a node sits past the edge with no wall (or −γ on it); BREAKOUT/BREAKDOWN = closed through in the last 2 bars. Nodes = every listed expiry summed. 4H = 9:30–13:30 and 13:30–16:00. Every edge visit and breakout is graded after the close.`);
     }
