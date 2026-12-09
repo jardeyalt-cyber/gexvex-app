@@ -1446,7 +1446,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.87";
+    const APP_VERSION = "v4.88";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -8744,7 +8744,7 @@
     const ruMoney = v => v >= 1e9 ? `$${v / 1e9}B` : v >= 1e6 ? `$${v / 1e6}M` : `$${v / 1e3}K`;
     function ruDesc(r) {
       const p = r.p || {}, w = (p.which || "gex").toUpperCase(), lv = p.level === "price" ? p.px : (RLV.find(x => x[0] === p.level) || ["", ""])[1];
-      return { king_dist: `${w} king ≥ ${p.pct}% from spot`, king_move: `${w} king changes strike`, king_sign: `${w} king flips +γ/−γ`,
+      return { king_dist: p.dist != null ? `${w} king ≥ $${p.dist} from spot` : `${w} king ≥ ${p.pct}% from spot`, king_move: `${w} king changes strike`, king_sign: `${w} king flips +γ/−γ`,
         node_grow: `a node grows ≥ ${p.pct}% in ${p.tf}`, near: `price within ${p.pct}% of ${lv}`, cross: `price crosses ${lv}`,
         conf: `CONFLUENCE turns ${(p.labels || []).join("/")}`, desk: `DESK ${p.side === "ANY" ? "" : p.side + " "}setup goes GO${p.star ? " with ⭐" : ""}`,
         ghost: "GHOST №1 magnet changes", net_flow: `net flow today passes ±${ruMoney(p.usd)}`, print: `opening print ≥ ${ruMoney(p.usd)}` }[r.kind] || r.kind;
@@ -8773,7 +8773,8 @@
     function ruAdd() {
       const v = id => document.getElementById(id)?.value, b = RULES.b, p = {}, kd = b.kind;
       if (["king_dist", "king_move", "king_sign"].includes(kd)) p.which = v("ruWhich");
-      if (["king_dist", "node_grow", "near"].includes(kd)) p.pct = parseFloat(v("ruPct"));
+      if (kd === "king_dist") p.dist = parseFloat(v("ruDist"));
+      if (["node_grow", "near"].includes(kd)) p.pct = parseFloat(v("ruPct"));
       if (kd === "node_grow") p.tf = v("ruTf");
       if (["near", "cross"].includes(kd)) { p.level = v("ruLvl"); if (p.level === "price") p.px = parseFloat(v("ruPx")); }
       if (kd === "conf") p.labels = ["STACKED", "BUILDING", "LEANING"].filter(l => document.getElementById("ruL" + l)?.checked);
@@ -8798,7 +8799,7 @@
       const sel = (id, opts, cur, js) => `<select id="${id}" ${js ? `onchange="${js}"` : ""}>${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
       const k = b.kind, f = [];
       if (["king_dist", "king_move", "king_sign"].includes(k)) f.push(sel("ruWhich", [["gex", "GEX king"], ["vex", "VEX king"]], "gex"));
-      if (k === "king_dist") f.push(`<label>at least <input id="ruPct" type="number" step="0.1" min="0.05" value="0.5" style="width:60px"> % from spot</label>`);
+      if (k === "king_dist") f.push(`<label>at least $ <input id="ruDist" type="number" inputmode="decimal" step="0.5" min="0.5" value="4" style="width:60px"> from spot</label>`);
       if (k === "node_grow") f.push(`<label>grows <input id="ruPct" type="number" step="5" min="5" value="50" style="width:60px"> %</label>`, sel("ruTf", [["10m", "in 10 min"], ["1h", "in 1 hour"]], "10m"));
       if (["near", "cross"].includes(k)) {
         f.push(sel("ruLvl", RLV, b.lvl || "gex_king", "ruPick('lvl',this.value)"));
