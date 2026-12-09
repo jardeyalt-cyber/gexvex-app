@@ -962,6 +962,9 @@
     .tk-bar .m { position: absolute; top: 0; transform: translateX(-50%); text-align: center; font-size: 9px; white-space: nowrap; }
     .tk-bar .m em { font-style: normal; display: block; } .tk-bar .m u { display: block; width: 2px; height: 10px; margin: 2px auto 0; background: currentColor; }
     .tk-bar .m b { display: block; margin-top: 8px; font-size: 10.5px; }
+    .tk-bar.st2 { margin-top: 24px; margin-bottom: 16px; }
+    .tk-bar .m.U em { position: relative; top: -16px; } .tk-bar .m.U b { position: relative; top: 19px; }
+    .tk-bar .m.U u { position: relative; top: -16px; height: 26px; margin-bottom: -16px; }
     .tk-bar .en { color: #e2e8f0; } .tk-bar .tg { color: #c084fc; } .tk-bar .st { color: #f87171; } .tk-bar .hf { color: #fbbf24; }
     .tk-l { font-size: 10.5px; color: #94a3b8; text-align: center; margin-top: 4px; } .tk-n, .tk-w, .tk-s { font-size: 11px; margin-top: 4px; } .tk-s { color: #94a3b8; }
     .tk-ct { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
@@ -1446,7 +1449,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.90";
+    const APP_VERSION = "v4.91";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5423,8 +5426,11 @@
         if (q.S != null) pts.push([q.S, "STOP", "st"]);
         if (T.half != null) pts.push([T.half, "½", "hf"]);
         const lo = Math.min(...pts.map(p => p[0])), hi = Math.max(...pts.map(p => p[0])), sp = (hi - lo) || 1, X = v => 6 + 88 * (v - lo) / sp;
-        bar = `<div class="tk-bar">${q.S != null ? `<i class="rk" style="left:${Math.min(X(q.S), X(E))}%;width:${Math.abs(X(E) - X(q.S))}%"></i>` : ""}<i class="rw" style="left:${Math.min(X(T.px), X(E))}%;width:${Math.abs(X(T.px) - X(E))}%"></i>`
-          + pts.map(([v, l, c]) => `<span class="m ${c}" style="left:${X(v)}%"><em>${l}</em><u></u><b>${ripPx(v)}</b></span>`).join("") + `</div>`;
+        // v4.91: two markers close together: the second one's label rides a row higher and its price a row lower
+        pts.forEach(p => p[3] = ""); const byX = [...pts].sort((a, c) => X(a[0]) - X(c[0]));
+        for (let i = 1; i < byX.length; i++) if (X(byX[i][0]) - X(byX[i - 1][0]) < 24 && !byX[i - 1][3]) byX[i][3] = " U";
+        bar = `<div class="tk-bar${pts.some(p => p[3]) ? " st2" : ""}">${q.S != null ? `<i class="rk" style="left:${Math.min(X(q.S), X(E))}%;width:${Math.abs(X(E) - X(q.S))}%"></i>` : ""}<i class="rw" style="left:${Math.min(X(T.px), X(E))}%;width:${Math.abs(X(T.px) - X(E))}%"></i>`
+          + pts.map(([v, l, c, a]) => `<span class="m ${c}${a}" style="left:${X(v)}%"><em>${l}</em><u></u><b>${ripPx(v)}</b></span>`).join("") + `</div>`;
       }
       const rr = q.S != null && T && E != null ? +(Math.abs(T.px - E) / Math.max(Math.abs(E - q.S), E * 0.003)).toFixed(1) : null;
       const line = [T && E != null ? `${T.px > E ? "+" : "−"}${ripPx(Math.abs(T.px - E))}${T.x != null ? ` = ${T.x}× ${T.days > 1 ? `${T.days}-day` : "day"} ATR${T.est ? " (est.)" : ""}` : ""}` : "",
@@ -6376,9 +6382,17 @@
     const BB = { tf: pref("gexvex_bb_tf", "1d"), src: pref("gexvex_bb_src", "all"), lean: pref("gexvex_bb_lean", "ALL"), sort: pref("gexvex_bb_sort", "lean"), q: +pref("gexvex_bb_q", "0"), open: "" };
     function bbSet(k, v) { BB[k] = v; if (k !== "open") savePref("gexvex_bb_" + k, v); renderView(); }
     // v4.83: each thesis graded /6 the normal way (ripQ, same as its card), shown beside its side and filterable
+    // v4.91: the stop is the other thesis's trigger, but never more than 1× day ATR back past the trigger
+    // (a tall box put MSFT's short stop 6 ATR away: 0.1 to 1)
+    function bbStop(x, d) {
+      const t = x.bb[d], other = x.bb[d === "up" ? "down" : "up"], sg = d === "up" ? 1 : -1, A = ripAtr(x.sym);
+      if (t.trigger == null || other.trigger == null || !A) return { px: other.trigger, capped: false };
+      const cap = +(t.trigger - sg * A).toFixed(2);
+      return Math.abs(other.trigger - t.trigger) > A ? { px: cap, capped: true } : { px: other.trigger, capped: false };
+    }
     function bbQ(x, d) {
-      const t = x.bb[d], up = d === "up", other = x.bb[up ? "down" : "up"], ok = t.verdict === "BACKED" || t.verdict === "AIR POCKET";
-      return ripQ(x.sym, up ? "LONG" : "SHORT", { entry: t.trigger, stop: other.trigger, tgt: t.target, own: [`${t.verdict}: ${t.why}`, ok] });
+      const t = x.bb[d], up = d === "up", ok = t.verdict === "BACKED" || t.verdict === "AIR POCKET";
+      return ripQ(x.sym, up ? "LONG" : "SHORT", { entry: t.trigger, stop: bbStop(x, d).px, tgt: t.target, own: [`${t.verdict}: ${t.why}`, ok] });
     }
     function bbNet(x, d) { x.n = x.n || {}; if (x.n[d] == null) { try { x.n[d] = Math.min(6, qNet(bbQ(x, d))); } catch (e) { x.n[d] = 0; } } return x.n[d]; }
     const bbBadge = (x, d) => { const n = bbNet(x, d), L = LVL[n]; return `<span class="bb-pl pl ${L}${x.bb[d].alive ? "" : " dd"}">${L} <b>${n}</b>/6</span>`; };
@@ -6400,7 +6414,7 @@
       const st = !t.alive ? "FAILED" : !other.alive ? "BREAK" : "WAIT";
       const grow = (t.grow || []).length ? `<div class="bb-gr">Building on this side: ${t.grow.map(([k, m, p]) => `${m > 0 ? "+" : "−"}γ ${+k} (+${p}%)`).join(" · ")}</div>` : "";
       return ripCard({ keep: true, q, sym: x.sym, side, on: true, click: "", st, name: `${up ? "▲ BULL" : "▼ BEAR"} · ${t.verdict}${t.alive ? "" : " · BROKEN"}`,
-        sub: `trigger ${ripPx(t.trigger)} → target ${ripPx(t.target)} · stop ${ripPx(other.trigger)}`, det: grow });
+        sub: `trigger ${ripPx(t.trigger)} → target ${ripPx(t.target)} · stop ${ripPx(bbStop(x, d).px)}${bbStop(x, d).capped ? ` (1× ATR back; the ${up ? "bear" : "bull"} trigger ${ripPx(other.trigger)} is too far)` : ""}`, det: grow });
     }
     function renderBB() {
       const all = bbRows(), L = all.filter(bbPassQ), tf = BB.tf;
