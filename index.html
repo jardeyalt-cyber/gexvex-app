@@ -966,7 +966,9 @@
     .dpb.dpb-lg.dpb-go { border-left-color: #22c55e; } .dpb.dpb-sh.dpb-go { border-left-color: #f87171; } .dpb.dpb-wait { border-left-color: #facc15; } .dpb.dpb-dead { opacity: .55; }
     .dpb-h { display: flex; align-items: center; gap: 8px; } .dpb-h > b { font-size: 15px; } .dpb.dpb-lg .dpb-h > b { color: #4ade80; } .dpb.dpb-sh .dpb-h > b { color: #f87171; }
     .dpb-h > span:nth-child(2) { flex: 1; min-width: 0; color: #94a3b8; font-size: 11px; }
-    .dpb-h .pl { white-space: nowrap; flex-shrink: 0; }
+    .dpb-sc { white-space: nowrap; flex-shrink: 0; padding: 2px 8px; border-radius: 7px; font: 800 10px system-ui, sans-serif; background: #1e293b; color: #94a3b8; }
+    .dpb-sc b { font-size: 14px; } .dpb-sc.MAX { background: #facc1522; color: #facc15; } .dpb-sc.HIGH { background: #4ade8022; color: #4ade80; }
+    .dpb-sc.GOOD { background: #60a5fa22; color: #60a5fa; } .dpb-sc.FAIR { background: #94a3b822; color: #cbd5e1; } .dpb-sc.LOW { background: #f8717122; color: #f87171; }
     .dpb-how { margin: 6px 0; color: #e2e8f0; line-height: 1.35; }
     .dpb-g { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 6px 0; } .dpb-g > div { display: flex; justify-content: space-between; gap: 6px; }
     .dpb-g span { color: #94a3b8; } .dpb-g b.yl { color: #facc15; } .dpb-g b.pu { color: #c084fc; } .dpb-g b.rd { color: #f87171; } .dpb-g b.gn { color: #4ade80; }
@@ -1465,7 +1467,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.94";
+    const APP_VERSION = "v4.95";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6510,7 +6512,7 @@
       const st = !t.alive ? "dead" : broke ? "go" : "wait";
       const rowv = (k, v, c = "") => `<div><span>${k}</span><b class="${c}">${v}</b></div>`;
       return `<div class="dpb ${L ? "dpb-lg" : "dpb-sh"} dpb-${st}">
-        <div class="dpb-h"><b>${side}</b><span>${esc(bb.name || "")} · ${esc(bb.state || "")}</span><span class="pl ${Lv}">${Lv} <b>${n}</b>/6</span></div>
+        <div class="dpb-h"><b>${side}</b><span>${esc(bb.name || "")} · ${esc(bb.state || "")}</span><span class="dpb-sc ${Lv}">${Lv} <b>${n}</b>/6</span></div>
         <div class="dpb-how">${how}</div>
         <div class="dpb-g">${rowv(broke ? "Broke at" : "Trigger", ripPx(t.trigger), "yl")}${rowv("🎯 Node target", node != null ? ripPx(node) : "none in reach", "pu")}
           ${rowv("Pattern target", ripPx(t.target))}${rowv("Stop", `${ripPx(stp.px)}${stp.capped ? " <small>1× ATR</small>" : ""}`, "rd")}
@@ -7690,8 +7692,9 @@
       const verd = v => v ? `<span class="dv-pj ${(DV_VERD[v] || DV_VERD["NO NODES"])[1]}">${v}</span>` : "";
       const mtRef = m => dvArrow(m?.state) || ({ bull: 1, bear: -1 })[m?.bias] || 0;
       const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.pattern} · ${x.state}</span></div>${dvConfLine(sel.sym, mtRef(x))}`
-        + `<div class="dv-pjl"><small>${x.why || ""}${x.target ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`
-        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
+        + (sel[dvTf]?.bb?.src === "pattern" ? "" : `<div class="dv-pjl"><small>${x.why || ""}${x.target ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`)
+        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
+        + (sel[dvTf]?.bb?.src === "pattern" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
       const other = tfOther(dvTf);
       const row = r => {
         const a = r[dvTf].mt, o = r[other]?.mt;
@@ -7727,7 +7730,8 @@
       const x = sel ? sel[dvTf] : null;
       const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>${dvConfLine(sel.sym, dvArrow(x.state))}`
         + (x.proj ? `<div class="dv-pjl">${dvProj(x.proj, true)}<small>${x.proj.why || ""}</small></div>` : "")
-        + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`) : "";
+        + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
+        + (x.bb?.src === "box" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
       const other = tfOther(dvTf);
       const row = r => {
         const a = r[dvTf], o = r[other], pos = a.pos != null ? Math.max(0, Math.min(1, a.pos)) : null;
