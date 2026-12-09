@@ -908,6 +908,10 @@
     .trs-d { padding: 6px 10px 2px; font-size: 8.5px; font-weight: 800; color: #facc15; }
     .trs-r { display: grid; grid-template-columns: 1fr 34px 44px 44px 44px; gap: 4px; padding: 2px 10px; font-size: 10px; color: #cbd5e1; }
     .trs-r span:not(:first-child) { text-align: right; } .trs-r.trs-hd { font-size: 8.5px; font-weight: 800; color: #64748b; }
+    .trh-lead { margin: 6px 10px; padding: 8px 10px; border: 1px solid #334155; border-radius: 8px; background: #0f172a; }
+    .trh-lead .t { font-size: 8.5px; font-weight: 800; color: #facc15; } .trh-lead .v { font-size: 15px; font-weight: 900; color: #fff; margin: 2px 0; }
+    .trh-lead .d { font-size: 9px; color: #94a3b8; } .trh-lead.up { border-color: #166534; } .trh-lead.up .v { color: #4ade80; } .trh-lead.dn { border-color: #7f1d1d; } .trh-lead.dn .v { color: #f87171; }
+    .trs-r.trh-on { outline: 1px solid #facc15; border-radius: 3px; }
     .trs-r.up { background: rgba(34,197,94,.12); color: #4ade80; } .trs-r.dn { background: rgba(239,68,68,.12); color: #f87171; }
     /* v4.48: compact TRINITY */
     .trx { margin: 6px 10px; border: 1px solid #1e3a5f; border-radius: 10px; background: #050f1c; padding: 8px 10px; cursor: pointer; } .trx.up { box-shadow: inset 3px 0 #22c55e; } .trx.dn { box-shadow: inset 3px 0 #ef4444; }
@@ -1438,7 +1442,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.84";
+    const APP_VERSION = "v4.85";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2633,10 +2637,29 @@
         <div class="trs-r trs-hd"><span>FACT</span><span>N</span><span>WIN</span><span>60M</span><span>vs ${g}</span></div>${tbl}
         <div class="g-foot">Green = 10+ points better than all ${g} episodes, red = 10+ worse (5 or more episodes with a target). These are the candidates for an A+ filter; nothing is switched on until the numbers hold.</div>`;
     }
+    // v4.85: trigger entry + hold with no stop (bot trinity_score.holds). B · trigger · 2-day is the backfill's one candidate
+    // edge (6 of 6 over 7 days, few independent moves), so it leads; the rest of the grid sits under it.
+    function triHolds(t) {
+      const H = t?.ep_score?.holds;
+      if (!H || (!H.A && !H.B)) return "";
+      const spy = +liveData?.zero_dte?.tickers?.SPY?.spot || 0;
+      const usd = p => p == null ? "—" : `${p >= 0 ? "+" : "−"}$${Math.abs(p / 100 * spy).toFixed(2)}`;
+      const lab = h => h === 0 ? "SAME DAY" : `${h} DAY${h > 1 ? "S" : ""}`;
+      const b2 = (H.B || []).find(r => r.h === 2) || {};
+      const hw = g => { const o = H.how?.[g] || {}; return `${(o.entry || 0) + (o.open || 0)} entered · ${o.lost || 0} lost grade · ${o.stopped || 0} stopped · ${o.never || 0} never · ${o.wait || 0} waiting`; };
+      const lead = `<div class="trh-lead ${b2.n ? (b2.avg > 0 ? "up" : "dn") : ""}"><div class="t">WATCH · B · TRIGGER · 2-DAY HOLD, NO STOP</div>
+        <div class="v">${b2.n ? `${b2.right}% right · avg ${usd(b2.avg)} SPY` : "no finished trade yet"}</div>
+        <div class="d">${b2.n || 0} done${b2.pending ? ` · ${b2.pending} still holding` : ""} · backfill read: 6 of 6, +$9.54 avg (7 days, few independent moves)</div></div>`;
+      const grid = ["B", "A"].filter(g => H[g]).map(g => `<div class="trs-d">GRADE ${g} · ${hw(g)}</div>` + H[g].map(r =>
+        `<div class="trs-r ${g === "B" && r.h === 2 ? "trh-on" : ""}"><span>${lab(r.h)}</span><span>${r.n}</span><span>${r.right != null ? r.right + "%" : "—"}</span><span>${usd(r.avg)}</span><span>${r.pending ? r.pending + " open" : ""}</span></div>`).join("")).join("");
+      return `<div class="section-head">⏳ TRIGGER ENTRY · HOLD, NO STOP</div>${lead}
+        <div class="trs-r trs-hd"><span>HOLD TO CLOSE</span><span>N</span><span>RIGHT</span><span>AVG SPY</span><span></span></div>${grid}
+        <div class="g-foot">Entry only when SPX clears (▲) or breaks (▼) the thesis trigger while the grade holds (a drop under 5 min is ignored). Held with no stop to that day's close, or 1 / 2 / 3 sessions later. A 1–3 day hold means longer-dated options, not 0DTE, and single moves ran −$10 to −$18 against in the backfill. Scored only; nothing trades on it.</div>`;
+    }
     function renderTrinityTab() {
       const t = liveData?.zero_dte?.trinity;
       if (!t || !t.env) return `<div class="empty-msg">Trinity has no read yet (the bot grades SPX, SPY and QQQ during market hours).</div>`;
-      return `<div class="tri-tab">${trinityPanel(t)}${triEpisodes(t)}${triScore(t)}<div class="section-head">🗺 THE THREE MAPS</div>${renderTrinity()}</div>`;
+      return `<div class="tri-tab">${trinityPanel(t)}${triEpisodes(t)}${triHolds(t)}${triScore(t)}<div class="section-head">🗺 THE THREE MAPS</div>${renderTrinity()}</div>`;
     }
 
     // Trinity extras from the bot: roll in 2 of 3 maps, SPX reshuffle confirmed, SPX-point stack band, slingshot.
