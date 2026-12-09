@@ -962,6 +962,19 @@
     .tk-bar .m { position: absolute; top: 0; transform: translateX(-50%); text-align: center; font-size: 9px; white-space: nowrap; }
     .tk-bar .m em { font-style: normal; display: block; } .tk-bar .m u { display: block; width: 2px; height: 10px; margin: 2px auto 0; background: currentColor; }
     .tk-bar .m b { display: block; margin-top: 8px; font-size: 10.5px; }
+    .dpb { margin: 6px 8px; padding: 9px 11px; border: 1px solid #334155; border-left: 4px solid #64748b; border-radius: 9px; background: #0b1220; font-size: 12px; white-space: normal; }
+    .dpb.dpb-lg.dpb-go { border-left-color: #22c55e; } .dpb.dpb-sh.dpb-go { border-left-color: #f87171; } .dpb.dpb-wait { border-left-color: #facc15; } .dpb.dpb-dead { opacity: .55; }
+    .dpb-h { display: flex; align-items: center; gap: 8px; } .dpb-h > b { font-size: 15px; } .dpb.dpb-lg .dpb-h > b { color: #4ade80; } .dpb.dpb-sh .dpb-h > b { color: #f87171; }
+    .dpb-h > span:nth-child(2) { flex: 1; min-width: 0; color: #94a3b8; font-size: 11px; }
+    .dpb-h .pl { white-space: nowrap; flex-shrink: 0; }
+    .dpb-how { margin: 6px 0; color: #e2e8f0; line-height: 1.35; }
+    .dpb-g { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 6px 0; } .dpb-g > div { display: flex; justify-content: space-between; gap: 6px; }
+    .dpb-g span { color: #94a3b8; } .dpb-g b.yl { color: #facc15; } .dpb-g b.pu { color: #c084fc; } .dpb-g b.rd { color: #f87171; } .dpb-g b.gn { color: #4ade80; }
+    .dpb-n { color: #cbd5e1; margin-top: 4px; } .dpb-n b.c { color: #4ade80; } .dpb-n b.p { color: #f87171; } .dpb-w { color: #fbbf24; margin-top: 4px; }
+    .dpb-p { margin-top: 6px; } .dpb-p small { color: #64748b; } .dpb-p > div { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 2px; }
+    .dpb-p i { font-style: normal; padding: 1px 6px; border-radius: 5px; background: #131b2b; } .dpb-p i.ng { color: #c084fc; } .dpb-p i.ps { color: #22d3ee; }
+    .dpb-p i small { margin-left: 4px; color: #94a3b8; } .dpb-p > div > b { color: #475569; }
+    .dpb-o { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #1e293b; color: #94a3b8; font-size: 11px; }
     .tk-bar.st2 { margin-top: 24px; margin-bottom: 16px; }
     .tk-bar .m.U em { position: relative; top: -16px; } .tk-bar .m.U b { position: relative; top: 19px; }
     .tk-bar .m.U u { position: relative; top: -16px; height: 26px; margin-bottom: -16px; }
@@ -1449,7 +1462,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.92";
+    const APP_VERSION = "v4.93";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -6469,6 +6482,44 @@
     }
     function scStep(d) { const L = scList(); if (!L.length) return; const i = Math.max(0, L.indexOf(SC2.sym)); scSet("sym", L[(i + d + L.length) % L.length]); }
     const scLabel = () => `📈 CHART SCANNER${SC2.sym ? ` · ${SC2.sym}` : ""}`;
+    // v4.93: CHART SCANNER play box (alert style): which side to play the pattern / box, how to enter, the node target and
+    // what sits in the way, the stop, R:R, the /6 score and the contract; the other side as the alternative. From the bot's
+    // bull / bear read (darvas row [tf].bb, bot _bb), graded the normal way (bbQ → ripQ).
+    function dvPlayBox(sym, tf, r) {
+      const bb = r?.[tf]?.bb;
+      if (!bb) return "";
+      const x = { sym, spot: r.spot, bb }, up = bb.up, dn = bb.down;
+      const lead = !dn.alive ? "up" : !up.alive ? "down" : bb.meter < 0 ? "down" : "up", t = bb[lead], o = bb[lead === "up" ? "down" : "up"];
+      const L = lead === "up", sg = L ? 1 : -1, q = bbQ(x, lead), n = bbNet(x, lead), stp = bbStop(x, lead), spot = r.spot;
+      const broke = t.alive && !o.alive, retest = /BACKTEST/.test(bb.state || "");
+      const node = t.ntgt, tgt = node ?? t.target, risk = t.trigger != null && stp.px != null ? Math.max(Math.abs(t.trigger - stp.px), t.trigger * 0.003) : null;
+      const rr = risk && tgt != null ? +(Math.abs(tgt - t.trigger) / risk).toFixed(1) : null;
+      const side = L ? "▲ LONG" : "▼ SHORT", word = L ? "above" : "below";
+      const how = broke ? (retest ? `Broke ${word === "above" ? "up through" : "down through"} ${ripPx(t.trigger)} and is retesting it now: enter on a rejection at ${ripPx(t.trigger)}, not on the way back through.`
+          : `Broke ${word} ${ripPx(t.trigger)}: enter on a pullback toward ${ripPx(t.trigger)}; don't chase a move already ${spot != null && t.trigger ? `${Math.abs(spot - t.trigger).toFixed(2)} past it` : "away"}.`)
+        : `Not broken yet. ${side.slice(2)} only on a ${L ? "break and hold above" : "break and hold below"} ${ripPx(t.trigger)}${o.alive ? `; ${L ? "short below" : "long above"} ${ripPx(o.trigger)} instead if that side breaks first` : ""}.`;
+      const vtxt = { "AIR POCKET": "little or negative gamma in the way: the move can run fast", BACKED: "a node is building inside the move: it backs the target",
+        CAPPED: `a +γ wall${t.node != null ? ` at ${ripPx(t.node)}` : ""} sits right past the trigger: take profit there or skip`, "NO NODES": "no node backs the move: take profit at the pattern target" }[t.verdict] || "";
+      const path = (t.nodes || []).map(([k, g]) => `<i class="${g < 0 ? "ng" : "ps"}">${+k}<small>${g < 0 ? "−" : "+"}γ $${Math.abs(g)}M</small></i>`).join("<b>→</b>");
+      const grow = (t.grow || []).map(([k, g, p]) => `${g > 0 ? "+" : "−"}γ ${+k} <small>+${p}%</small>`).join(" · ");
+      const first = (t.nodes || []).find(([k]) => tgt != null && Math.abs(k - t.trigger) < Math.abs(tgt - t.trigger) && Math.abs(k - (t.trigger ?? spot)) >= MIN_MOVE_USD);
+      const ct = qCt(q), Lv = LVL[n];
+      const st = !t.alive ? "dead" : broke ? "go" : "wait";
+      const rowv = (k, v, c = "") => `<div><span>${k}</span><b class="${c}">${v}</b></div>`;
+      return `<div class="dpb ${L ? "dpb-lg" : "dpb-sh"} dpb-${st}">
+        <div class="dpb-h"><b>${side}</b><span>${esc(bb.name || "")} · ${esc(bb.state || "")}</span><span class="pl ${Lv}">${Lv} <b>${n}</b>/6</span></div>
+        <div class="dpb-how">${how}</div>
+        <div class="dpb-g">${rowv(broke ? "Broke at" : "Trigger", ripPx(t.trigger), "yl")}${rowv("🎯 Node target", node != null ? ripPx(node) : "none in reach", "pu")}
+          ${rowv("Pattern target", ripPx(t.target))}${rowv("Stop", `${ripPx(stp.px)}${stp.capped ? " <small>1× ATR</small>" : ""}`, "rd")}
+          ${rowv("Reward : risk", rr != null ? `${rr} to 1` : "—", rr != null && rr >= 2 ? "gn" : "rd")}${rowv("Read", `<span class="dv-pj ${(DV_VERD[t.verdict] || DV_VERD["NO NODES"])[1]}">${t.verdict}</span>`)}</div>
+        ${vtxt ? `<div class="dpb-n">${vtxt}${first ? ` · take half at ${+first[0]}` : ""}</div>` : ""}
+        ${path ? `<div class="dpb-p"><small>Nodes past the trigger</small><div>${path}</div></div>` : ""}
+        ${grow ? `<div class="dpb-n">Building on this side: ${grow}</div>` : ""}
+        ${ct ? `<div class="dpb-n">Contract: <b class="${ct.t === "C" ? "c" : "p"}">${ct.k}${ct.t}</b> ${+ct.e.slice(5, 7)}/${+ct.e.slice(8, 10)} $${(+ct.px).toFixed(2)}${ct.pays != null ? ` · pays ${ct.pays}× at the target` : ""}${q.iv?.v ? ` · IV ${q.iv.v}` : ""}</div>` : ""}
+        ${q.ag?.length ? `<div class="dpb-w">⚠ ${q.ag.join(" · ")}</div>` : ""}
+        ${o.alive ? `<div class="dpb-o">Other side: ${L ? "▼ short below" : "▲ long above"} ${ripPx(o.trigger)} → ${ripPx(o.ntgt ?? o.target)} · ${o.verdict} · ${LVL[bbNet(x, L ? "down" : "up")]} ${bbNet(x, L ? "down" : "up")}/6</div>` : `<div class="dpb-o">Other side broken: no ${L ? "short" : "long"} thesis left.</div>`}
+      </div>`;
+    }
     function renderScope() {
       fetchDarvas();
       const L = scList(), sym = L.includes(SC2.sym) ? SC2.sym : L[0] || "", i = L.indexOf(sym), tf = SC2.tf, tfLab = tfName(tf);
@@ -6483,7 +6534,8 @@
       const pat = SC2.mode === "martis" && ch?.mt && m && !["NO PATTERN", "VOID"].includes(m.state);
       const head = `<div class="dv-ch"><b>${sym}</b><span>${tfLab} · ${pat ? `${m.pattern} · ${m.state}` : a ? `${a.state}${a.top ? ` · box ${a.bot}–${a.top}` : ""}` : "no Darvas read"}</span></div>`
         + (a ? dvConfLine(sym, pat ? (dvArrow(m.state) || ({ bull: 1, bear: -1 })[m.bias] || 0) : dvArrow(a.state)) : "")
-        + (pat ? `<div class="dv-pjl"><small>${m.why || ""}${m.target ? ` · target ${m.target}` : ""}</small>${verd(m.verdict)}</div>`
+        + (a?.bb && ((pat && a.bb.src === "pattern") || (!pat && a.bb.src === "box")) ? dvPlayBox(sym, tf, r)
+          : pat ? `<div class="dv-pjl"><small>${m.why || ""}${m.target ? ` · target ${m.target}` : ""}</small>${verd(m.verdict)}</div>`
           : a?.proj ? `<div class="dv-pjl">${dvProj(a.proj, true)}<small>${a.proj.why || ""}</small></div>` : "")
         + (SC2.mode === "martis" && !pat && ch ? `<div class="sc-note">No ${tfLab.toLowerCase()} pattern on ${sym}: showing its boxes.</div>` : "");
       const chart = ch?.t?.length ? `<div class="dv-chart">${dvChart(ch, pat ? "martis" : "boxes", dvBbOf(sym, tf), `sc:${sym}:${tf}:${pat ? "m" : "b"}`, tf, sym)}</div><div class="cc-more" style="margin:4px 10px 0" onclick="setTab('darvas');setDv('sub','${pat ? "martis" : "boxes"}');setDv('tf','${tf}');setDv('sel','${sym}')">Open on MARTIS →</div>`
