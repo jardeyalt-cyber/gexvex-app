@@ -1449,7 +1449,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.91";
+    const APP_VERSION = "v4.92";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2158,6 +2158,11 @@
       [["Z0DTE", "0DTE growing node 1–3% (stocks) → node"], ["G2D", "2-day growing node → node in 2 days"]].forEach(([k, nm]) => {
         const c = nt[k]; if (c?.n && c.hit != null && c.mirror != null) add(nm, "nodes", c.n, c.hit, c.mirror, `vs mirror · node first ${c.first}%${c.open ? ` · ${c.open} open` : ""}`);
       });
+      // v4.92: 🔄 ROTATION flip cross (bot rot_track.py, scorecard only): hot / cold basket names crossing the gamma flip
+      const rtk = liveData?.rotation?.track || {};
+      [["REV", "Rotation fade: hot ↓ / cold ↑ past the flip → node"], ["MOM", "Rotation with: hot ↑ / cold ↓ past the flip → node"]].forEach(([k, nm]) => {
+        const c = rtk[k]; if (c?.n && c.hit != null && c.mirror != null) add(nm, "rotation", c.n, c.hit, c.mirror, `vs mirror · node first ${c.first}%${c.usd4?.n ? ` · $4+ targets ${c.usd4.hit}% vs ${c.usd4.mirror}% (n ${c.usd4.n})` : ""}${c.open ? ` · ${c.open} open` : ""}`);
+      });
       Object.entries(liveData?.zero_dte?.setups?.scorecard || {}).forEach(([k, s]) => s.n && s.hit_rate != null &&
         add(`Setup ${k.replace(/_/g, " ").toLowerCase()}`, "setups", s.n, Math.round(100 * s.hit_rate), Math.round(100 * (s.breakeven_hit_rate || 0)), "vs break-even"));
       const tr = liveData?.trend?.score, rr = v => v == null ? "—" : `${v > 0 ? "+" : ""}${v}R`;
@@ -2383,7 +2388,7 @@
       const card = (cls, t, v, d) => `<div class="${cls}"><div class="t">${t}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
       const dg = liveData?.discord || null, live = new Set(Object.values(dg?.names || {}));
       const provN = new Set((dg?.provisional || []).map(i => dg.names?.[i]));
-      const fils = ["ALL", "DISCORD", "KEEP", "TESTING", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "CONF", "MARTIS", "SIGNALS", "WHALES", "NODES"]
+      const fils = ["ALL", "DISCORD", "KEEP", "TESTING", "CUT", "TONIGHT", "TRINITY", "CROSS", "GHOST", "0DTE40", "RAMP", "SETUPS", "TREND", "RIPSTER", "CONF", "MARTIS", "SIGNALS", "WHALES", "NODES", "ROTATION"]
         .map(f => `<button class="${scoresFil === f ? "on" : ""}" onclick="setScoresFil('${f}')">${f}</button>`).join("");
       if (scoresFil === "DARVAS") scoresFil = "MARTIS";  // the tab was renamed (v3.74)
       const shown = rows.filter(r => scoresFil === "ALL" || (scoresFil === "DISCORD" ? live.has(r.name) : r.label === scoresFil || r.grp.toUpperCase() === scoresFil));
