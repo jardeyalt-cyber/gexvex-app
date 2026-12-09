@@ -976,6 +976,7 @@
     .dpb-p { margin-top: 6px; } .dpb-p small { color: #64748b; } .dpb-p > div { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 2px; }
     .dpb-p i { font-style: normal; padding: 1px 6px; border-radius: 5px; background: #131b2b; } .dpb-p i.ng { color: #c084fc; } .dpb-p i.ps { color: #22d3ee; }
     .dpb-p i small { margin-left: 4px; color: #94a3b8; } .dpb-p > div > b { color: #475569; }
+    .dpb-lk { margin-top: 6px; padding: 5px 8px; border-radius: 6px; background: #1e1b4b; color: #c7d2fe; font-size: 11.5px; } .dpb-lk.off { background: transparent; color: #64748b; padding: 2px 0; }
     .dpb-o { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #1e293b; color: #94a3b8; font-size: 11px; }
     .tk-bar.st2 { margin-top: 24px; margin-bottom: 16px; }
     .tk-bar .m.U em { position: relative; top: -16px; } .tk-bar .m.U b { position: relative; top: 19px; }
@@ -1467,7 +1468,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.96";
+    const APP_VERSION = "v4.97";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2176,6 +2177,14 @@
       [["Z0DTE", "0DTE growing node 1–3% (stocks) → node"], ["G2D", "2-day growing node → node in 2 days"]].forEach(([k, nm]) => {
         const c = nt[k]; if (c?.n && c.hit != null && c.mirror != null) add(nm, "nodes", c.n, c.hit, c.mirror, `vs mirror · node first ${c.first}%${c.open ? ` · ${c.open} open` : ""}`);
       });
+      // v4.97: 🔒 locked MARTIS / Darvas play cards (bot bb_lock.py): 2 closes past the trigger, then target vs stop
+      const lks = liveData?.darvas?.score?.lock || {}, la = lks.all;
+      if (la?.n) {
+        add("Locked play card → target before stop", "martis", la.n, la.target, la.stop, `avg ${la.avg_r > 0 ? "+" : ""}${la.avg_r}R · neither ${la.none}%`);
+        [["box", "Locked Darvas box card → target"], ["pattern", "Locked pattern card → target"]].forEach(([k, nm]) => { const c = lks[k]; if (c?.n) add(nm, "martis", c.n, c.target, la.target, `vs all locks · avg ${c.avg_r}R`); });
+        Object.entries(lks.verdict || {}).forEach(([v, c]) => add(`Locked card ${v.toLowerCase()} → target`, "martis", c.n, c.target, la.target, `vs all locks · avg ${c.avg_r}R`));
+        Object.entries(lks.score || {}).forEach(([v, c]) => add(`Locked card ${v}/6 at lock → target`, "martis", c.n, c.target, la.target, `vs all locks · avg ${c.avg_r}R`));
+      }
       // v4.92: 🔄 ROTATION flip cross (bot rot_track.py, scorecard only): hot / cold basket names crossing the gamma flip
       const rtk = liveData?.rotation?.track || {};
       [["REV", "Rotation fade: hot ↓ / cold ↑ past the flip → node"], ["MOM", "Rotation with: hot ↑ / cold ↓ past the flip → node"]].forEach(([k, nm]) => {
@@ -6408,7 +6417,7 @@
     // v4.91: the stop is the other thesis's trigger, but never more than 1× day ATR back past the trigger
     // (a tall box put MSFT's short stop 6 ATR away: 0.1 to 1)
     function bbStop(x, d) {
-      const t = x.bb[d], other = x.bb[d === "up" ? "down" : "up"], sg = d === "up" ? 1 : -1, A = ripAtr(x.sym);
+      const t = x.bb[d], other = x.bb[d === "up" ? "down" : "up"], sg = d === "up" ? 1 : -1, A = ripAtr(x.sym) || x.bb.atr;  // v4.97: the bot's own day ATR when the confluence board has none
       if (t.trigger == null || other.trigger == null || !A) return { px: other.trigger, capped: false };
       const cap = +(t.trigger - sg * A).toFixed(2);
       return Math.abs(other.trigger - t.trigger) > A ? { px: cap, capped: true } : { px: other.trigger, capped: false };
@@ -6522,6 +6531,9 @@
         ${grow ? `<div class="dpb-n">Building on this side: ${grow}</div>` : ""}
         ${ct ? `<div class="dpb-n">Contract: <b class="${ct.t === "C" ? "c" : "p"}">${ct.k}${ct.t}</b> ${+ct.e.slice(5, 7)}/${+ct.e.slice(8, 10)} $${(+ct.px).toFixed(2)}${ct.pays != null ? ` · pays ${ct.pays}× at the target` : ""}${q.iv?.v ? ` · IV ${q.iv.v}` : ""}</div>` : ""}
         ${q.ag?.length ? `<div class="dpb-w">⚠ ${q.ag.join(" · ")}</div>` : ""}
+        ${t.lock ? (() => { const k = t.lock, rk = k.stop != null ? Math.max(Math.abs(k.entry - k.stop), k.entry * 0.003) : null, R = rk && spot != null ? ((spot - k.entry) * sg / rk).toFixed(1) : null;
+          return `<div class="dpb-lk">🔒 LOCKED ${hmS(k.hm)} @ ${ripPx(k.entry)} · target ${ripPx(k.target)} · stop ${ripPx(k.stop)} · ${k.score}/6 at the lock${R != null ? ` · now ${R > 0 ? "+" : ""}${R}R` : ""}</div>`; })()
+          : t.alive ? `<div class="dpb-lk off">Locks as a tracked trade after 2 ${tfName(tf).toLowerCase()} closes past ${ripPx(t.trigger)}.</div>` : ""}
         ${o.alive ? `<div class="dpb-o">Other side: ${L ? "▼ short below" : "▲ long above"} ${ripPx(o.trigger)} → ${ripPx(o.ntgt ?? o.target)} · ${o.verdict} · ${LVL[bbNet(x, L ? "down" : "up")]} ${bbNet(x, L ? "down" : "up")}/6</div>` : `<div class="dpb-o">Other side broken: no ${L ? "short" : "long"} thesis left.</div>`}
       </div>`;
     }
