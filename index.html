@@ -468,6 +468,7 @@
     }
     nav button svg { width: 27px; height: 27px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     nav button.active { color: var(--yellow); }
+    nav button.tab-off { display: none; }
     nav button.active::before { content: ""; position: absolute; top: -1px; left: 22%; right: 22%; height: 2px; background: var(--yellow); border-radius: 0 0 2px 2px; }
     .sc-hdr, .sc-row { display: grid; grid-template-columns: 17px 128px 1fr 40px; gap: 5px; align-items: center; padding: 0 10px; white-space: nowrap; }
     .dg-bell { margin-right: 3px; font-size: 9px; } .dg-bell.pv { opacity: .5; }
@@ -1473,7 +1474,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v4.99";
+    const APP_VERSION = "v5.00";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1617,6 +1618,17 @@
       ghost: { tonight: "Swing board · every ticker's №1 magnet", chart: "Path to target · next targets · all 25", more: "Run · scorecard" },
       ghostsub: { g25: "🎯 Swing magnet · all expiries", z40: "⚡ 0DTE magnet" },
     };
+    // v5.00: bottom tabs can be hidden in Settings (TERMINAL always stays). Only this phone's screen changes:
+    // the bot keeps collecting, scoring and alerting on everything. Saved per phone as gexvex_tab_off_<tab>.
+    const TAB_NAMES = [["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["lab", "LAB"]];
+    const tabShown = t => !TAB_NAMES.some(([k]) => k === t) || pref(`gexvex_tab_off_${t}`, "0") !== "1";
+    function applyTabs() { TAB_NAMES.forEach(([t]) => document.getElementById(`tab-${t}`)?.classList.toggle("tab-off", !tabShown(t))); }
+    function setTabShown(t, on) {
+      savePref(`gexvex_tab_off_${t}`, on ? "0" : "1");
+      applyTabs();
+      if (!on && activeTab === t) setTab("0dte");
+      renderSettings();
+    }
     function setPanel(tab, key, on) {
       savePref(`gexvex_off_${tab}_${key}`, on ? "0" : "1");
       if (tab === "ghostsub") { z40Fix(); renderPills(); renderView(); renderSettings(); return; }
@@ -1886,6 +1898,7 @@
     function setTab(tab) {
       if (tab === "claude" || tab === "earn") { ripSub = tab; savePref("gexvex_rip_sub", tab); tab = "ripster"; }  // a 🤖 / 📅 push opens its section  // v4.29: a 🤖 push opens the CLAUDE desk
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
+      if (!tabShown(tab)) tab = "0dte";  // a hidden tab (Settings › TABS), e.g. from a push or the saved start tab
       if (tab === "weekly" || tab === "7dte") {  // v3.79: HEATMAP and SCANNERS are TERMINAL panes
         const k = "map"; if (tab === "weekly") { heatMode = "all"; savePref("gexvex_heat_mode", "all"); }
         paneOpen[k] = true; savePref(`gexvex_pane_${k}`, "1"); tab = "0dte";
@@ -8746,10 +8759,11 @@
     }
     function settingsClear(kind) {
       try {
-        const pre = kind === "layout" ? ["gexvex_order_", "gexvex_sec_", "gexvex_off_"] : ["gexvex_chart_"];
+        const pre = kind === "layout" ? ["gexvex_order_", "gexvex_sec_", "gexvex_off_", "gexvex_tab_off_"] : ["gexvex_chart_"];
         Object.keys(localStorage).filter(k => pre.some(p => k.startsWith(p))).forEach(k => localStorage.removeItem(k));
       } catch (e) {}
       if (typeof chartObj !== "undefined" && chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; }
+      if (kind === "layout") applyTabs();
       const b = document.getElementById(kind === "layout" ? "setLayoutBtn" : "setChartBtn");
       if (b) b.textContent = "DONE ✓";
       renderView();
@@ -8777,7 +8791,10 @@
           "Timeframe for the % change on nodes, and the smallest change that gets a badge.")}
         ${row("REFRESH EVERY", `<div class="set-opts">${["15", "30", "60"].map(v => opt("refresh", v, `${v}s`)).join("")}</div>`, "How often the phone checks for new data. The server updates about every 30s.")}
         ${row("STALE WARNING AFTER", `<div class="set-opts">${["2", "5", "10"].map(v => opt("staleMin", v, `${v} min`)).join("")}</div>`, "When the header stamp turns red.")}
-        ${row("OPEN ON", `<div class="set-opts">${tabs.map(([v, l]) => opt("startTab", v, l)).join("")}</div>`)}
+        ${row("TABS", `<div class="set-pan"><span>BOTTOM BAR</span><label><input type="checkbox" checked disabled>TERMINAL (always on)</label>${TAB_NAMES.map(([t, l]) =>
+            `<label><input type="checkbox" ${tabShown(t) ? "checked" : ""} onchange="setTabShown('${t}',this.checked)">${l}</label>`).join("")}</div>`,
+          "Untick a tab to take it off the bottom bar. The bot keeps collecting, scoring and alerting on it; tick to bring it back with everything up to date.")}
+        ${row("OPEN ON", `<div class="set-opts">${tabs.filter(([v]) => tabShown(v)).map(([v, l]) => opt("startTab", v, l)).join("")}</div>`)}
         ${row(`DATA SOURCE (GIST ID) ${connDot("gist")}`, `<div class="set-gist"><input id="setGist" value="${gid.replace(/"/g, "")}" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveGist()">SAVE</button></div>`)}
         ${row(`LIVE SERVER (PUSH) ${connDot("srv")}`, `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
@@ -8786,8 +8803,8 @@
         ${row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
         ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
-          "Untick a panel to remove it from that tab. Removed panels aren't drawn at all; tick to bring them back.")}
-        ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW + PANELS</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
+          "Untick a panel to remove it from that tab. Removed panels aren't drawn on this phone, but the bot keeps collecting and scoring their data; tick to bring them back.")}
+        ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW + PANELS + TABS</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
         <div class="set-foot">GexVex ${APP_VERSION} · settings are saved on this phone only.</div>`;
     }
     // PHONE NOTIFICATIONS (v3.95): Web Push from our own server (bot push.py, API /api/push/*). No third-party service.
@@ -8944,6 +8961,7 @@
     function opt2(tf) { return `<button class="${deltaTf === tf ? "on" : ""}" onclick="setDeltaTf('${tf}');renderSettings()">${tf}</button>`; }
 
     applySettings();
+    applyTabs();
     if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
       const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
       if (["0dte", "7dte", "weekly", "ghost", "ripster", "darvas", "scores", "lists"].includes(t0) && t0 !== activeTab) setTab(t0);  // 7dte / weekly open their TERMINAL pane
