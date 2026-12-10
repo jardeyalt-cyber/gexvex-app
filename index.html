@@ -1230,6 +1230,14 @@
     .dk-ch.go { color: #4ade80; border-color: #166534; } .dk-ch.ar { color: #fbbf24; border-color: #a16207; } .dk-ch.fl { color: #fb7185; border-color: #9f1239; }
     .dk-det { padding: 4px 10px 8px 20px; font-size: 9px; color: #94a3b8; line-height: 1.6; border-bottom: 1px solid #0d1320; background: #070b14; }
     .dk-det .dk-w { color: #fbbf24; }
+    .tk { margin: 8px 0 4px; padding: 10px; border: 1px solid #1d283b; border-radius: 8px; background: #05080d; }
+    .tk-top { display: flex; gap: 10px; align-items: center; font-size: 13px; color: #e5e7eb; } .tk-top small { color: #94a3b8; font-size: 11px; }
+    .tk-g { font-size: 30px; font-weight: 900; min-width: 44px; text-align: center; border-radius: 8px; padding: 2px 6px; background: #0f172a; }
+    .tk-g.g, .tk-gi.g, .tk .g { color: #4ade80; } .tk-g.r, .tk-gi.r, .tk .r { color: #f87171; } .tk-g.y, .tk-gi.y, .tk .y { color: #facc15; } .tk-g.m, .tk .m { color: #94a3b8; } .tk .c { color: #22d3ee; }
+    .tk-svg { width: 100%; height: auto; margin: 8px 0; background: #000; border-radius: 6px; } .tk-nochart { font-size: 12px; color: #64748b; padding: 14px 0; text-align: center; }
+    .tk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; } .tk-grid div { background: #0a0e13; border-radius: 6px; padding: 5px 6px; text-align: center; }
+    .tk-grid small { display: block; font-size: 9px; color: #64748b; } .tk-grid b { font-size: 13px; color: #e5e7eb; }
+    .tk-l { font-size: 12px; color: #cbd5e1; margin-top: 5px; line-height: 1.35; text-align: left; } .tk-tf { font-size: 10px; font-weight: 800; color: #c084fc; border: 1px solid #7e22ce; border-radius: 4px; padding: 0 4px; }
     .dk-feed { display: grid; grid-template-columns: 44px 44px auto 1fr; gap: 6px; align-items: baseline; padding: 6px 10px; border-bottom: 1px solid #0d1320; font-size: 9px; color: #cbd5e1; }
     .dk-feed .hm { color: #64748b; } .dk-feed b { color: #fff; } .dk-feed i { font-style: normal; }
     .dk-tab { grid-template-columns: 1.6fr repeat(4, 1fr) !important; }
@@ -1474,7 +1482,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.01";
+    const APP_VERSION = "v5.02";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -5284,6 +5292,7 @@
     let ripSub = pref("gexvex_rip_sub", "desk");
     if (!RIP_LIVE.includes(ripSub)) ripSub = "desk";
     let dkKind = pref("gexvex_dk_kind", "ALL"), dkSide = pref("gexvex_dk_side", "ALL"), dkView = pref("gexvex_dk_view", "board");
+    let dkTf = pref("gexvex_dk_tf", "ALL"), dkSort = pref("gexvex_dk_sort", "NEW");  // v5.02 trade tracker
     const dkOpen = new Set();
     let ripSel = pref("gexvex_rip_sel", "");
     let ripDSel = pref("gexvex_rip_dsel", "");
@@ -5295,6 +5304,8 @@
       if (k === "dkKind") { dkKind = v; savePref("gexvex_dk_kind", v); }
       if (k === "dkSide") { dkSide = v; savePref("gexvex_dk_side", v); }
       if (k === "dkView") { dkView = v; savePref("gexvex_dk_view", v); }
+      if (k === "dkTf") { dkTf = v; savePref("gexvex_dk_tf", v); }
+      if (k === "dkSort") { dkSort = v; savePref("gexvex_dk_sort", v); }
       if (k === "dkOpen") { dkOpen.has(v) ? dkOpen.delete(v) : dkOpen.add(v); }
       if (k === "dsel") { ripDSel = ripDSel === v ? "" : v; savePref("gexvex_rip_dsel", ripDSel); }
       if (["rtView", "rtCyc", "rtSort", "rtSide"].includes(k)) { RT[k] = v; savePref("gexvex_" + k, v); if (k === "rtView") RT.sel = ""; }
@@ -7004,6 +7015,63 @@
       if (compact) return `<div class="dk-ban ${cls} sm" onclick="setTab('ripster');setRip('sub','desk')"><b>${t || "DAY TYPE"}</b><span>${t ? tgt + (d.gamma ? ` · SPY ${d.gamma === "pin" ? "+γ pins" : "−γ trends"}` : "") : esc(d.why || "")}</span></div>`;
       return `<div class="dk-ban ${cls}"><b>${t || "DAY TYPE: WAITING"}</b><div>${esc(d.why || "")}</div>${d.how ? `<div><em>HOW TO HANDLE</em> ${esc(d.how)}</div>` : ""}</div>`;
     }
+    // ---------- v5.02 TRADE TRACKER (RIPSTER › DESK): the path from the alert to the magnet, a grade so far, hold time ----------
+    // Bot: desk.track adds trk {path, status, now_r, mfe_r, mae_r, pct, mins} to every feed GO; desk.timeframe sets tf;
+    // RIP_DESK_STATS[kind].hold = minutes to the magnet on the setup's past hits (median, 75th percentile).
+    const DK_TF = [["0DTE", "0DTE"], ["2DAY", "2-DAY"], ["5DAY", "5-DAY"], ["SWING", "SWING"]];
+    const DK_TF_EXP = { "0DTE": "0DTE contracts", "2DAY": "2–3 DTE contracts", "5DAY": "weekly contracts (5–7 DTE)", "SWING": "contracts 2–4 weeks out" };
+    const DK_TF_HOLD = { "2DAY": "1–2 sessions", "5DAY": "up to 5 sessions", "SWING": "1–3 weeks" };
+    function dkTfOf(entry, tgt, atr) {  // same edges as the bot: |magnet − entry| in daily ATRs
+      if (!atr || tgt == null || entry == null) return "0DTE";
+      const d = Math.abs(tgt - entry) / atr;
+      return d <= 0.6 ? "0DTE" : d <= 1.2 ? "2DAY" : d <= 2.5 ? "5DAY" : "SWING";
+    }
+    const dkTfName = t => (DK_TF.find(x => x[0] === t) || DK_TF[0])[1];
+    function dkGrade(t) {  // the trade so far
+      if (!t) return { g: "—", cls: "m", txt: "waiting for the next bar" };
+      if (t.status === "hit") return { g: "A", cls: "g", txt: `magnet hit in ${t.mins} min` };
+      if (t.status === "stop") return { g: "F", cls: "r", txt: `stopped after ${t.mins} min` };
+      const p = t.pct ?? 0;
+      return p >= 50 ? { g: "B", cls: "g", txt: `${p}% of the way` } : p > 0 ? { g: "C", cls: "y", txt: `${p}% of the way` } : { g: "D", cls: "r", txt: `${p}% · against you` };
+    }
+    function dkHold(f, stats) {
+      const h = stats?.[f.kind]?.hold, tf = f.tf || "0DTE";
+      if (tf !== "0DTE") return { txt: DK_TF_HOLD[tf], late: false };
+      if (!h || h.n < 5) return { txt: `about 60 min (not enough ${f.kind ? f.kind.toLowerCase() + " " : ""}hits yet to measure), out by 3:45`, late: f.trk?.status === "open" && f.trk.mins > 90 };
+      return { txt: `${h.med} min typical, ${h.p75} min at most (${h.n} past hits), out by 3:45`, late: f.trk?.status === "open" && f.trk.mins > h.p75 };
+    }
+    function dkPathSvg(f) {
+      const pts = f.trk?.path || [], mg = f.magnet?.px;
+      if (pts.length < 2) return `<div class="tk-nochart">The path draws after the next 10-min bar.</div>`;
+      const W = 340, H = 130, P = 8, R = 58, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const lv = [f.px, f.stop, mg].filter(v => v != null);
+      const lo = Math.min(...ys, ...lv), hi = Math.max(...ys, ...lv), t0 = xs[0], t1 = Math.max(xs[xs.length - 1], t0 + 1);
+      const x = t => P + (t - t0) / (t1 - t0) * (W - R - P), y = v => P + (hi - v) / ((hi - lo) || 1) * (H - 2 * P);
+      const line = (v, col, lab, dash) => v == null ? "" : `<line x1="${P}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${col}" stroke-width="1" ${dash ? 'stroke-dasharray="4 3"' : ""}/><text x="${W - R + 3}" y="${(y(v) + 3).toFixed(1)}" fill="${col}" font-size="9" font-family="Roboto Mono,monospace">${lab}</text>`;
+      const up = f.side === "LONG", col = (pts[pts.length - 1][1] - f.px) * (up ? 1 : -1) >= 0 ? "#4ade80" : "#f87171";
+      const d = pts.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" "), last = pts[pts.length - 1];
+      return `<svg class="tk-svg" viewBox="0 0 ${W} ${H}">${line(mg, "#22d3ee", "🎯 " + ripPx(mg))}${line(f.px, "#e2e8f0", "IN " + ripPx(f.px), true)}${line(f.stop, "#f87171", "STOP")}`
+        + `<path d="${d}" fill="none" stroke="${col}" stroke-width="2"/><circle cx="${x(pts[0][0]).toFixed(1)}" cy="${y(f.px).toFixed(1)}" r="3.5" fill="#facc15"/>`
+        + `<circle cx="${x(last[0]).toFixed(1)}" cy="${y(last[1]).toFixed(1)}" r="3.5" fill="${col}"/></svg>`;
+    }
+    function dkTracker(f, stats) {
+      const t = f.trk, G = dkGrade(t), H = dkHold(f, stats), st = stats?.[f.kind], tf = f.tf || "0DTE";
+      const now = t?.path?.length ? t.path[t.path.length - 1][1] : null;
+      const cell = (l, v, c = "") => `<div><small>${l}</small><b class="${c}">${v}</b></div>`;
+      return `<div class="tk"><div class="tk-top"><div class="tk-g ${G.cls}">${G.g}</div><div><b>${t?.status === "hit" ? "🎯 TARGET HIT" : t?.status === "stop" ? "⛔ STOPPED" : "📈 OPEN"}</b> · ${G.txt}<br><small>Alert ${f.hm} · ${t ? `${t.mins} min in the trade` : "just fired"}</small></div></div>`
+        + dkPathSvg(f)
+        + `<div class="tk-grid">${cell("ENTRY", ripPx(f.px))}${cell("NOW", now != null ? ripPx(now) : "—")}${cell("STOP", ripPx(f.stop), "r")}${cell("MAGNET", ripPx(f.magnet?.px), "c")}`
+        + `${cell("R NOW", t ? ripR(t.now_r) : "—", t?.now_r > 0 ? "g" : t?.now_r < 0 ? "r" : "")}${cell("BEST", t ? ripR(t.mfe_r) : "—", "g")}${cell("WORST", t ? ripR(-t.mae_r) : "—", "r")}${cell("R TO MAGNET", f.r_to != null ? f.r_to + "R" : "—")}</div>`
+        + `<div class="tk-l"><span class="tk-tf">${dkTfName(tf)}</span> ${esc(DK_TF_EXP[tf])}</div>`
+        + `<div class="tk-l">⏱ Hold: ${esc(H.txt)}</div>`
+        + (H.late ? `<div class="tk-l y">⏰ Past the usual time to the magnet. Tighten to the 5/12 trail or take what's there.</div>` : "")
+        + (t?.status === "open" && t.mfe_r >= 1 && t.now_r < t.mfe_r / 2 ? `<div class="tk-l y">↩ Gave back over half of its best (${ripR(t.mfe_r)}). The trail is the line to respect.</div>` : "")
+        + (st ? `<div class="tk-l m">${esc(f.name || f.kind)} record: magnet ${st.hit}% vs ${st.b_hit ?? "—"}% at a random time · avg ${ripR(st.avg_r)} · n ${st.n}</div>` : "")
+        + (tf !== "0DTE" ? `<div class="tk-l m">Tracked today; tomorrow's desk starts fresh.</div>` : "")
+        + `<div class="tk-l m">Grade: A magnet hit · B half way or more · C working · D against you · F stopped.</div></div>`;
+    }
+    const DK_GRADE_RANK = { A: 0, B: 1, C: 2, D: 3, "—": 4, F: 5 };
+
     function renderRipDesk() {
       const R = liveData?.ripster, D = R?.desk;
       const head = `<div class="section-head">🖥️ DESK<span class="sub">named 10m cloud setups · our magnets</span></div>`;
@@ -7012,7 +7080,11 @@
       const old = R.date && R.date !== todayEt ? `<div class="rp-old">Last session (${R.date.slice(5)}). The desk refreshes when the bot runs.</div>` : "";
       const rows0 = (D.rows || []).filter(r => !isSpx(r.sym));
       const views = `<div class="g-fil">${[["board", "BOARD"], ["feed", `LIVE FEED${D.feed?.length ? " · " + D.feed.length : ""}`]].map(([k, l]) => `<button class="${dkView === k ? "on" : ""}" onclick="setRip('dkView','${k}')">${l}</button>`).join("")}<span style="width:10px"></span>${["ALL", "LONG", "SHORT", "NEWS"].map(k => `<button class="${dkSide === k ? "on" : ""}" onclick="setRip('dkSide','${k}')">${k === "NEWS" ? `📰 NEWS${rows0.filter(r => r.news).length ? ` <b>${new Set(rows0.filter(r => r.news).map(r => r.sym)).size}</b>` : ""}` : k}</button>`).join("")}</div>`;
-      const rows = (D.rows || []).filter(r => !isSpx(r.sym));
+      const rows = (D.rows || []).filter(r => !isSpx(r.sym) && (dkTf === "ALL" || dkTfOf(r.spot, r.magnet?.px, r.atr) === dkTf));
+      const fdTf = f => f.tf || dkTfOf(f.px, f.magnet?.px, f.atr);
+      const feedAll = (D.feed || []).filter(f => !isSpx(f.sym));
+      const tfCnt = t => (dkView === "feed" ? feedAll.filter(f => fdTf(f) === t) : rows0.filter(r => r.state === "GO" && dkTfOf(r.spot, r.magnet?.px, r.atr) === t)).length;
+      const tfs = `<div class="g-fil">${[["ALL", "ALL"], ...DK_TF].map(([k, l]) => `<button class="${dkTf === k ? "on" : ""}" onclick="setRip('dkTf','${k}')">${l}${k !== "ALL" && tfCnt(k) ? ` <b>${tfCnt(k)}</b>` : ""}</button>`).join("")}${dkView === "feed" ? `<span style="width:10px"></span>${[["NEW", "NEWEST"], ["GRADE", "BEST GRADE"], ["TF", "TIMEFRAME"]].map(([k, l]) => `<button class="${dkSort === k ? "on" : ""}" onclick="setRip('dkSort','${k}')">${l}</button>`).join("")}` : ""}</div>`;
       const cnt = k => rows.filter(r => (k === "ALL" || r.kind === k) && r.state === "GO").length;
       const kinds = `<div class="g-fil">${DK_KINDS.map(([k, l]) => `<button class="${dkKind === k ? "on" : ""}" onclick="setRip('dkKind','${k}')">${l}${cnt(k) ? ` <b>${cnt(k)}</b>` : ""}</button>`).join("")}</div>`;
       const keep = r => (dkKind === "ALL" || r.kind === dkKind) && (dkSide === "ALL" || r.side === dkSide || (dkSide === "NEWS" && r.news));
@@ -7036,9 +7108,19 @@
       };
       let body;
       if (dkView === "feed") {
-        const fd = (D.feed || []).filter(f => !isSpx(f.sym) && (dkKind === "ALL" || f.kind === dkKind) && (dkSide === "ALL" || f.side === dkSide));
-        body = fd.map(f => `<div class="dk-feed"><span class="hm">${f.hm}</span><b>${f.sym}</b><i class="rs-dir ${f.side === "LONG" ? "l" : "s"}">${f.side === "LONG" ? "LONG" : "SHORT"} GO</i><span>${esc(f.txt)}${f.magnet ? ` · magnet ${ripPx(f.magnet.px)} (${esc(f.magnet.kind)})` : ""}${f.news ? ` ${nwChip(f.news)}` : ""}</span></div>`).join("")
-          || `<div class="empty-msg">No GO signals yet today. Each new GO lands here with the 10m 34/50 rule beside it.</div>`;
+        let fd = feedAll.filter(f => (dkKind === "ALL" || f.kind === dkKind) && (dkSide === "ALL" || f.side === dkSide || (dkSide === "NEWS" && f.news)) && (dkTf === "ALL" || fdTf(f) === dkTf));
+        const tfRank = f => DK_TF.findIndex(x => x[0] === fdTf(f));
+        if (dkSort === "GRADE") fd = [...fd].sort((a, b) => DK_GRADE_RANK[dkGrade(a.trk).g] - DK_GRADE_RANK[dkGrade(b.trk).g] || (b.trk?.now_r ?? 0) - (a.trk?.now_r ?? 0));
+        if (dkSort === "TF") fd = [...fd].sort((a, b) => tfRank(a) - tfRank(b));
+        body = fd.map(f => {
+          const k = `feed|${f.sym}|${f.side}|${f.hm}`, G = dkGrade(f.trk), tf = fdTf(f), fx = { ...f, tf };
+          const q = f.magnet ? ripQ(f.sym, f.side, { entry: f.px, stop: f.stop, tgt: f.magnet.px, own: ["desk GO", true] }) : null;
+          return ripCard({ q, sym: f.sym, side: f.side, hm: f.hm, st: f.trk?.status === "hit" ? "TARGET HIT" : f.trk?.status === "stop" ? "STOPPED" : "GO",
+            name: `<b class="tk-gi ${G.cls}">${G.g}${f.trk ? ` ${ripR(f.trk.now_r)}` : ""}</b> <span class="tk-tf">${dkTfName(tf)}</span> ${esc(f.name || f.kind || "")}`,
+            on: dkOpen.has(k), click: `setRip('dkOpen','${k}')`, big: G.g, bigLab: "so far",
+            sub: `${esc(f.txt)}${f.magnet ? ` · magnet ${ripPx(f.magnet.px)} (${esc(f.magnet.kind)})` : ""}${f.news ? ` ${nwChip(f.news)}` : ""}`,
+            det: dkTracker(fx, D.stats || {}), keep: true });  // the feed is the log of alerts that fired: all stay, score badge shows
+        }).join("") || `<div class="empty-msg">No GO signals yet today${dkTf !== "ALL" ? ` in ${dkTfName(dkTf)}` : ""}. Each new GO lands here; tap one for its trade tracker.</div>`;
       } else {
         const cfFirst = xs => dkSide === "NEWS" ? [...xs].sort((a, b) => (b.conf?.pass ? 1 : 0) - (a.conf?.pass ? 1 : 0) || (b.conf ? cfPts(b.conf) : 0) - (a.conf ? cfPts(a.conf) : 0)) : xs;
         const sc = xs => xs.map(r => ({ ...r, q: dkQ(r) })).sort(qSort);
@@ -7052,7 +7134,7 @@
         + (st.news ? `<div class="rp-dfoot">With the news plan ${pc(st.news.with?.hit)} vs ${pc(st.news.with?.b_hit)} random (n ${st.news.with?.n ?? 0}) · against ${pc(st.news.against?.hit)} (n ${st.news.against?.n ?? 0}) · no news ${pc(st.news.none?.hit)} (n ${st.news.none?.n ?? 0})</div>` : "")
         + (st.day ? `<div class="rp-dfoot">By day type: ${Object.entries(st.day).map(([k, c]) => `${k} ${pc(c.hit)} vs ${pc(c.b_hit)} random (n ${c.n})`).join(" · ")}</div>` : "")
         : `<div class="rp-dfoot">Graded after each close: every GO is followed to its magnet or its stop and compared with the same trade taken at a random time that day. A 2-week replay before launch (no GEX magnets) had 5/12 Fail, 34/50 Reclaim and 34/50 Bounce ahead of random and 5/12 Hold and Cloud Highs behind, so let the scorecard decide.</div>`;
-      return head + old + dayBanner(false) + views + ripMore("dkkinds", `SETUP TYPE: ${(DK_KINDS.find(x => x[0] === dkKind) || DK_KINDS[0])[1]}`, kinds) + body + ripMore("dkscore", "SCORECARD", tab)
+      return head + old + dayBanner(false) + views + tfs + ripMore("dkkinds", `SETUP TYPE: ${(DK_KINDS.find(x => x[0] === dkKind) || DK_KINDS[0])[1]}`, kinds) + body + ripMore("dkscore", "SCORECARD", tab)
         + ripMore("dkrules", "RULES", `<div class="g-foot">The 10m 34/50 rule: over it no shorts, under it no longs, inside it both (chop). GO = triggered on one of the last 3 closed 10m bars, on the allowed side, not run more than 0.35 ATR, ATR room left, before 15:30. Stop = the setup's cloud edge, at least 0.2 ATR away; trail = the 5/12 edge. Magnet = the nearest of a strong GEX node, the prior-day high/low or the day's ATR target (50% on a CHOP day, 100% on a TREND day). COND n/3 = 1h cloud, daily cloud and the day type with you. Grade A+ = all three outside the 34/50 chop.</div>`);
     }
     // ---------- 📰 NEWS PLAY (v3.91): overnight catalysts on liquid-options names, our pivots, a one-line plan ----------
