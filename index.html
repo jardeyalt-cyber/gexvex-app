@@ -1298,6 +1298,9 @@
     .rk-vix { margin: 6px 12px 8px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 10px 12px; cursor: pointer; }
     .rk-vix.on { border-color: #854d0e; } .rk-vix .rk-ch2 b { font-size: 13px; color: #fff; }
     .rk-vixbtn { font: 700 11px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 8px; padding: 6px 9px; margin-left: 6px; } .rk-vixbtn.on { color: #000; background: #facc15; border-color: #facc15; }
+    .rk-rep { margin: 6px 12px 8px; background: #0a0e13; border: 1px solid #854d0e; border-radius: 12px; padding: 10px 12px; } .rk-rep .rk-ch2 b { font-size: 13px; color: #facc15; }
+    .rk-rr { display: grid; grid-template-columns: 14px 50px 72px 64px 1fr 60px 24px; gap: 4px; align-items: center; padding: 8px 0; border-bottom: 1px solid #111827; font-size: 12px; cursor: pointer; }
+    .rk-rr small { display: block; font-size: 10px; color: #64748b; } .rk-rr small.rk-pull { color: #c084fc; font-weight: 700; }
     .rk-kd { font-size: 10px; color: #facc15; font-weight: 700; opacity: 1; } .rk-done { opacity: .6; }
     .rk-alt { display: block; width: 100%; margin-top: 10px; font: 700 12px "Roboto Mono", monospace; background: none; color: #c084fc; border: 1px dashed #6b21a8; border-radius: 8px; padding: 10px; }
     .rk-btns2 { display: flex; gap: 8px; margin-top: 12px; } .rk-btns2 .go { flex: 1; background: #facc15; color: #000; border-color: #facc15; padding: 13px; font-size: 14px; } .rk-btns2 .go:disabled { opacity: .4; }
@@ -1556,7 +1559,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.09";
+    const APP_VERSION = "v5.10";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2677,6 +2680,17 @@
       const last = (st.fired || []).slice(-1)[0];
       return `<div class="rk-vix ${t ? "on" : ""}" onclick="rkVixSheet()"><div class="rk-ch2"><b>📉 VIX KING ALERT</b><span class="${t ? "rk-gd" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "above" ? "above only" : "below only"}` : "OFF · tap to set"}</span></div><div class="rk-l">${read}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
+    function rkReport() {  // 🕙 the bot's 10:00 top-5 king node plays (reaper.top_plays)
+      const R = liveData?.reaper?.report;
+      if (!R) return `<div class="rk-rep"><div class="rk-ch2"><b>🕙 TOP 5 KING PLAYS</b><span class="rk-mu">at 10:00 ET</span></div><div class="rk-mu rk-s">Purple (−GEX) kings $4+ from spot, KING PULL band first. Sent to your phone at 10:00.</div></div>`;
+      const rows = (R.plays || []).map((r, i) => `<div class="rk-rr" onclick="rkSheet('${r.sym}',${r.king},'${r.exp}')"><span class="rk-mu">${i + 1}</span><b class="rk-w">${r.sym}</b>`
+        + `<b class="${r.side === "LONG" ? "rk-up" : "rk-dn"}">${r.side === "LONG" ? "LONG ▲" : "SHORT ▼"}</b><span>👑<b class="rk-gd">${rkK(r.king)}</b></span>`
+        + `<span>$${r.usd.toFixed(2)}<small>${r.pct.toFixed(2)}%</small></span><span>${r.grow == null ? "" : rkPct(r.grow)}${r.pull ? `<small class="rk-pull">KING PULL</small>` : ""}</span>`
+        + `<span class="rk-bell ${rkOn(r.sym, r.king) ? "t" : ""}">🔔</span></div>`).join("");
+      return `<div class="rk-rep"><div class="rk-ch2"><b>🕙 TOP 5 KING PLAYS · ${esc(R.hm)}</b><span class="rk-mu">tap one to track its king</span></div>`
+        + (rows || `<div class="rk-mu rk-s">Nothing qualified at ${esc(R.hm)}: no purple king $4+ from spot within 2.5%.</div>`)
+        + `<div class="rk-mu rk-s">Side = toward the king. KING PULL = 0.25–1% away, the backtested band (a candidate rule, not live). Growth = king size vs the first read today.</div></div>`;
+    }
     function rkVixSheet() {
       if (!REAP.tracks) rkLoad();
       const t = rkVix();
@@ -2755,7 +2769,7 @@
       const key = s => { const e = z40Exps(b[s])[0]; return REAP.f === "near" ? Math.abs(e.king - e.spot) / e.spot : -(rkToday(e, e.king)?.p ?? -1e9); };
       const srt = a => [...a].sort((x, y) => key(x) - key(y));
       const cols = l => `<div class="rk-cols rk-tkc"><span>${l}</span><span>KING</span><span>KING SIZE TODAY</span><span>${REAP.f === "near" ? "TODAY" : "GROWTH"}</span><span></span></div>`;
-      return fil + msg + rkVixCard() + strip + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
+      return fil + msg + rkReport() + rkVixCard() + strip + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
         + (rest.length ? cols("ALL") + srt(rest).map(rkRow).join("") : "")
         + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king." : "Growth = the king's size now vs the first read today."} Nearest expiry per ticker (0DTE when listed). Tap a ticker for its strikes.</div>`;
     }
