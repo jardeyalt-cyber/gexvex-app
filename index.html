@@ -1267,7 +1267,7 @@
     .rk-rise { flex: none; min-width: 148px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 8px 10px; }
     .rk-rise > div { display: flex; justify-content: space-between; } .rk-rise small { display: block; font-size: 10px; color: #64748b; margin-top: 2px; } .rk-big { font-size: 20px; }
     .rk-w { color: #fff; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
-    .rk-cols { display: grid; grid-template-columns: 56px 1fr 36px 96px 24px; gap: 4px; font-size: 10px; color: #64748b; padding: 6px 8px 4px; letter-spacing: .5px; }
+    .rk-cols { display: grid; grid-template-columns: 54px 1fr 18px; gap: 4px; font-size: 10px; color: #64748b; padding: 6px 8px 4px; letter-spacing: .5px; }
     .rk-cols.rk-tkc { grid-template-columns: 64px 70px 1fr 28px; padding: 10px 12px 4px; border-top: 1px solid #1d283b; } .rk-cols.rk-tkc span:first-child { color: #c084fc; }
     .rk-tk { display: grid; grid-template-columns: 64px 70px 1fr 28px; gap: 4px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
     .rk-tk small { display: block; font-size: 10px; color: #64748b; } .rk-tk small.rk-up { color: #4ade80; } .rk-tk small.rk-dn { color: #f87171; } .rk-tk.on { background: #0f0c02; }
@@ -1276,8 +1276,13 @@
     .rk-dte { display: flex; gap: 4px; padding: 6px 8px; overflow-x: auto; } .rk-dte button, .rk-all { flex: 1; min-width: 54px; text-align: center; background: #0a0e13; border: 1px solid #1d283b; border-radius: 6px; padding: 4px 0; font: 10px "Roboto Mono", monospace; color: #94a3b8; }
     .rk-dte b { display: block; font-size: 13px; color: #e2e8f0; } .rk-dte button.on { border-color: #facc15; } .rk-dte button.on b { color: #facc15; } .rk-all b { color: #fde68a; }
     .rk-lh { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px; font-size: 10px; color: #64748b; gap: 6px; }
-    .rk-lad { max-height: 216px; overflow-y: auto; padding: 0 8px; overscroll-behavior: contain; }
-    .rk-lr { display: grid; grid-template-columns: 56px 1fr 36px 96px 24px; gap: 4px; align-items: center; height: 42px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
+    .rk-lad { max-height: 216px; overflow-y: auto; padding: 0 4px 0 8px; overscroll-behavior: contain; }
+    .rk-split { display: flex; } .rk-sl { flex: 1 1 54%; min-width: 0; } .rk-sr { flex: 1 1 46%; min-width: 0; border-left: 1px solid #1d283b; }
+    .rk-cols.rk-t5c { grid-template-columns: 1fr 34px; color: #a78bfa; padding-left: 6px; } .rk-t5 { padding: 0 8px 0 6px; }
+    .rk-t5r { height: 42px; border-bottom: 1px solid #111827; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 2px; } .rk-t5r.king { background: rgba(250,204,21,.06); }
+    .rk-t5h { display: grid; grid-template-columns: 14px 1fr 34px; align-items: center; font-size: 12px; } .rk-t5n { color: #64748b; font-size: 10px; } .rk-t5r .rk-gb { height: 19px; }
+    .rk-t5e { color: #64748b; font-size: 11px; padding: 12px 0; }
+    .rk-lr { display: grid; grid-template-columns: 54px 1fr 18px; gap: 4px; align-items: center; height: 42px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
     .rk-lr.king { background: rgba(250,204,21,.06); } .rk-st { font-weight: 700; color: #cbd5e1; } .rk-st i { color: #facc15; font-style: normal; }
     .rk-bar { display: flex; align-items: center; height: 28px; border-radius: 5px; padding: 0 6px; font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; overflow: visible; }
     .rk-bar.neg { background: linear-gradient(90deg, #3b0764, #7e22ce); } .rk-bar.pos { background: linear-gradient(90deg, #083344, #0891b2); }
@@ -1543,12 +1548,12 @@
   <button id="toTop" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Back to top">↑ TOP</button>
   <nav>
     <button id="tab-0dte" class="active" onclick="setTab('0dte')" aria-label="TERMINAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span>TERMINAL</span></button>
+    <button id="tab-reaper" onclick="setTab('reaper')" aria-label="REAPER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 8 0 0 0-8 8c0 3 1.6 5 3.5 6v3h9v-3c1.9-1 3.5-3 3.5-6a8 8 0 0 0-8-8z"/><circle cx="9" cy="11" r="1.6"/><circle cx="15" cy="11" r="1.6"/><path d="M10.5 20v-2M13.5 20v-2"/></svg><span>REAPER</span></button>
     <button id="tab-trinity" onclick="setTab('trinity')" aria-label="TRINITY"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V6M5 4v5a7 7 0 0 0 14 0V4M12 3l-2 3h4z"/><path d="M8 21h8"/></svg><span>TRINITY</span></button>
     <button id="tab-ghost" onclick="setTab('ghost')" aria-label="GHOST"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8z"/><circle cx="9.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".8" fill="currentColor"/></svg><span>GHOST</span></button>
     <button id="tab-ripster" onclick="setTab('ripster')" aria-label="RIPSTER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M12.5 12.5l-2 3h3l-2 3"/></svg><span>RIPSTER</span></button>
     <button id="tab-darvas" onclick="setTab('darvas')" aria-label="MARTIS"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="14" width="6" height="6"/><rect x="9" y="9" width="6" height="5"/><rect x="15" y="4" width="6" height="5"/></svg><span>MARTIS</span></button>
     <button id="tab-scores" onclick="setTab('scores')" aria-label="SCORES"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>SCORES</span></button>
-    <button id="tab-reaper" onclick="setTab('reaper')" aria-label="REAPER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 8 0 0 0-8 8c0 3 1.6 5 3.5 6v3h9v-3c1.9-1 3.5-3 3.5-6a8 8 0 0 0-8-8z"/><circle cx="9" cy="11" r="1.6"/><circle cx="15" cy="11" r="1.6"/><path d="M10.5 20v-2M13.5 20v-2"/></svg><span>REAPER</span></button>
   </nav>
 
   <script>
@@ -1561,7 +1566,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.13";
+    const APP_VERSION = "v5.14";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1710,7 +1715,7 @@
     };
     // v5.00: bottom tabs can be hidden in Settings (TERMINAL always stays). Only this phone's screen changes:
     // the bot keeps collecting, scoring and alerting on everything. Saved per phone as gexvex_tab_off_<tab>.
-    const TAB_NAMES = [["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["reaper", "REAPER"]];
+    const TAB_NAMES = [["reaper", "REAPER"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"]];
     const tabShown = t => !TAB_NAMES.some(([k]) => k === t) || pref(`gexvex_tab_off_${t}`, "0") !== "1";
     function applyTabs() { TAB_NAMES.forEach(([t]) => document.getElementById(`tab-${t}`)?.classList.toggle("tab-off", !tabShown(t))); }
     function setTabShown(t, on) {
@@ -2733,18 +2738,20 @@
       const ks = e.k.map((k, i) => [k, i]).sort((a, c) => c[0] - a[0]), G = rkGhost(e, key);
       let spotDone = false;
       const rows = ks.map(([k, i]) => {
-        const v = arr[i] || 0, king = k === e.king, gh = G.m[k];
+        const v = arr[i] || 0, king = k === e.king;
         let line = "";
         if (!spotDone && k < e.spot) { spotDone = true; line = `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`; }
         return line + `<div class="rk-lr ${king ? "king" : ""}" onclick="rkSheet('${s}',${k},'${e.exp}')"><span class="rk-st">${king ? "<i>★</i>" : ""}${rkK(k)}${oiR[k] ? `<small class="rk-oi">OI ⇧${oiR[k]}</small>` : ""}</span>`
           + `<span><span class="rk-bar ${v < 0 ? "neg" : "pos"}" style="width:${Math.max(30, Math.abs(v) / mx * 100)}%">${king ? "👑 " : ""}${rkM(v)}</span></span>`
-          + `<span class="rk-mv">${rkMv(gh)}</span>${rkGbar(gh, G.tf)}`
           + `<span class="rk-bell ${rkOn(s, k) ? "t" : ""}">🔔</span></div>`;
       }).join("");
+      const top5 = Object.values(G.m).sort((a, c) => (a.rank || 99) - (c.rank || 99)).slice(0, 5).map((r, n) =>
+        `<div class="rk-t5r ${r.k === e.king ? "king" : ""}" onclick="rkSheet('${s}',${r.k},'${e.exp}')"><div class="rk-t5h"><b class="rk-t5n">${n + 1}</b><span class="rk-st">${r.k === e.king ? "<i>★</i>" : ""}${rkK(r.k)}${rkOn(s, r.k) ? ` <span class="rk-bell t">🔔</span>` : ""}</span><span class="rk-mv">${rkMv(r)}</span></div>${rkGbar(r, G.tf)}</div>`).join("");
       return `<div class="rk-ladw" onclick="event.stopPropagation()"><div class="rk-dte">${bar}</div>`
         + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · tap a strike to track it</span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
-        + `<div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${rkM(kg)}</span><span>MOVE</span><span>GHOST · ${G.tf === "TODAY" ? "today" : G.tf || "—"}</span><span></span></div>`
-        + `<div class="rk-lad" id="rkLad">${rows}${spotDone ? "" : `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`}</div></div>`;
+        + `<div class="rk-split"><div class="rk-sl"><div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${rkM(kg)}</span><span></span></div>`
+        + `<div class="rk-lad" id="rkLad">${rows}${spotDone ? "" : `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`}</div></div>`
+        + `<div class="rk-sr"><div class="rk-cols rk-t5c"><span>GHOST TOP 5 · ${G.tf === "TODAY" ? "today" : G.tf || "size"}</span><span>MOVE</span></div><div class="rk-t5" id="rkTop5">${top5 || `<div class="rk-t5e">No change data yet</div>`}</div></div></div></div>`;
     }
     function rkToggle(s) { REAP.open = REAP.open === s ? "" : s; REAP.ex = 0; savePref("gexvex_rp_open", REAP.open); renderView(); }
     function rkFil(f) { REAP.f = f; savePref("gexvex_rp_f", f); window.scrollTo(0, 0); renderView(); }
