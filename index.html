@@ -1295,6 +1295,9 @@
     .rk-chips { display: flex; gap: 4px; } .rk-chips button { font: 700 12px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 6px; padding: 6px 8px; } .rk-chips button.on { background: #facc15; color: #000; border-color: #facc15; }
     .rk-tg { flex: none; width: 40px; height: 22px; border-radius: 11px; background: #334155; position: relative; cursor: pointer; } .rk-tg::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; top: 2px; left: 2px; } .rk-tg.y { background: #facc15; } .rk-tg.y::after { left: 20px; }
     .rk-fired.mu { color: #64748b; border-color: #334155; }
+    .rk-vix { margin: 6px 12px 8px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+    .rk-vix.on { border-color: #854d0e; } .rk-vix .rk-ch2 b { font-size: 13px; color: #fff; }
+    .rk-vixbtn { font: 700 11px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 8px; padding: 6px 9px; margin-left: 6px; } .rk-vixbtn.on { color: #000; background: #facc15; border-color: #facc15; }
     .rk-kd { font-size: 10px; color: #facc15; font-weight: 700; opacity: 1; } .rk-done { opacity: .6; }
     .rk-alt { display: block; width: 100%; margin-top: 10px; font: 700 12px "Roboto Mono", monospace; background: none; color: #c084fc; border: 1px dashed #6b21a8; border-radius: 8px; padding: 10px; }
     .rk-btns2 { display: flex; gap: 8px; margin-top: 12px; } .rk-btns2 .go { flex: 1; background: #facc15; color: #000; border-color: #facc15; padding: 13px; font-size: 14px; } .rk-btns2 .go:disabled { opacity: .4; }
@@ -1553,7 +1556,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.08";
+    const APP_VERSION = "v5.09";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2661,6 +2664,25 @@
       }
       return out.sort((a, c) => c.p - a.p).slice(0, 10);
     }
+    const rkVix = () => rkTr().find(t => t.kind === "vix");
+    function rkVixNow() {  // VIX GEX heatmap king + spot (TERMINAL 0DTE map)
+      const v = liveData?.zero_dte?.tickers?.VIX, rows = (v?.rows || []).filter(r => r.strike != null && r.gex);
+      if (!rows.length || !v.spot) return null;
+      const k = +rows.reduce((a, r) => Math.abs(r.gex) > Math.abs(a.gex) ? r : a).strike;
+      return { k, spot: +v.spot, side: k > +v.spot ? "above" : "below" };
+    }
+    function rkVixCard() {
+      const t = rkVix(), n = rkVixNow(), st = t ? liveData?.reaper?.st?.[t.id] || {} : {};
+      const read = n ? `king <b class="rk-gd">${rkK(n.k)}</b> ${n.side} spot ${fmt(n.spot)} · ${n.side === "above" ? "<b class='rk-dn'>VIX up · SPY down risk</b>" : "<b class='rk-up'>VIX crush side · SPY up</b>"}` : `<span class="rk-mu">no VIX heatmap data yet</span>`;
+      const last = (st.fired || []).slice(-1)[0];
+      return `<div class="rk-vix ${t ? "on" : ""}" onclick="rkVixSheet()"><div class="rk-ch2"><b>📉 VIX KING ALERT</b><span class="${t ? "rk-gd" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "above" ? "above only" : "below only"}` : "OFF · tap to set"}</span></div><div class="rk-l">${read}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
+    }
+    function rkVixSheet() {
+      if (!REAP.tracks) rkLoad();
+      const t = rkVix();
+      REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: "VIX", kind: "vix", side: "both", hold: 5, cool: 15, keep: true };
+      rkDrawSheet();
+    }
     const rkKd = s => rkTr().find(t => t.sym === s && t.kind === "kdist" && !t.done);
     const rkOn = (s, k) => rkTr().some(t => t.sym === s && (k == null || t.k === k));
     function rkRow(s) {
@@ -2701,6 +2723,7 @@
     function rkToggle(s) { REAP.open = REAP.open === s ? "" : s; REAP.ex = 0; savePref("gexvex_rp_open", REAP.open); renderView(); }
     function rkFil(f) { REAP.f = f; savePref("gexvex_rp_f", f); window.scrollTo(0, 0); renderView(); }
     function rkTrkCard(t) {
+      if (t.kind === "vix") return rkVixCard().replace('class="rk-vix', 'class="rk-card rk-vix');
       if (t.kind === "kdist") {
         const st = liveData?.reaper?.st?.[t.id] || {}, done = t.done || st.done;
         const now = st.seen ? `king <b class="rk-gd">${rkK(st.king)}</b> is $${Math.abs(st.dist).toFixed(2)} ${st.dist >= 0 ? "above" : "below"} spot · ${st.far ? `<b class="rk-up">≥ $${t.dist} now</b>` : `inside $${t.dist}`}` : `<span class="rk-mu">the bot checks it on its next cycle</span>`;
@@ -2732,7 +2755,7 @@
       const key = s => { const e = z40Exps(b[s])[0]; return REAP.f === "near" ? Math.abs(e.king - e.spot) / e.spot : -(rkToday(e, e.king)?.p ?? -1e9); };
       const srt = a => [...a].sort((x, y) => key(x) - key(y));
       const cols = l => `<div class="rk-cols rk-tkc"><span>${l}</span><span>KING</span><span>KING SIZE TODAY</span><span>${REAP.f === "near" ? "TODAY" : "GROWTH"}</span><span></span></div>`;
-      return fil + msg + strip + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
+      return fil + msg + rkVixCard() + strip + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
         + (rest.length ? cols("ALL") + srt(rest).map(rkRow).join("") : "")
         + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king." : "Growth = the king's size now vs the first read today."} Nearest expiry per ticker (0DTE when listed). Tap a ticker for its strikes.</div>`;
     }
@@ -2749,14 +2772,14 @@
       REAP.busy = true;
       try { REAP.tracks = (await pushApi("/api/reaper")).tracks || []; } catch (e) { REAP.tracks = []; REAP.msg = `Couldn't load your tracks: ${e.message}`; }
       REAP.busy = false;
-      if (activeTab === "reaper") renderView();
+      if (activeTab === "reaper" || activeTab === "0dte") renderView();
     }
     async function rkSave(list, ok) {
       if (!srvUrl()) { REAP.msg = "Set ⚙ LIVE SERVER to track nodes and get phone alerts."; return renderView(); }
       try { REAP.tracks = (await pushApi("/api/reaper", { tracks: list })).tracks || []; REAP.msg = ok; } catch (e) { REAP.msg = `Not saved: ${e.message}`; }
       renderView();
     }
-    const rkName = t => t.kind === "kdist" ? `${t.sym} king ≥ $${t.dist}` : `${t.sym} ${rkK(t.k)}`;
+    const rkName = t => t.kind === "vix" ? "the VIX king alert" : t.kind === "kdist" ? `${t.sym} king ≥ $${t.dist}` : `${t.sym} ${rkK(t.k)}`;
     function rkStop(id) { const t = rkTr().find(x => x.id === id); rkSave(rkTr().filter(x => x.id !== id), t ? `Stopped ${rkName(t)}.` : ""); }
     function rkRearm(id) { rkSave(rkTr().map(x => x.id === id ? { ...x, done: false } : x), "Re-armed."); }
     function rkTkSheet(s, id) {  // per-ticker alert: its king at least $X from spot, one time or recurring
@@ -2769,13 +2792,27 @@
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: s, k, exp, a: { king: true, grow: 25, near: 1, shrink: 0 }, keep: false, cool: 15 };
       rkDrawSheet();
     }
-    function rkSet(f, v) { if (f === "keep" || f === "cool" || REAP.sheet.kind === "kdist") REAP.sheet[f] = v; else REAP.sheet.a[f] = v; rkDrawSheet(); }
+    function rkSet(f, v) { if (f === "keep" || f === "cool" || REAP.sheet.kind === "kdist" || REAP.sheet.kind === "vix") REAP.sheet[f] = v; else REAP.sheet.a[f] = v; rkDrawSheet(); }
     function rkDrawSheet() {
       let el = document.getElementById("rkSheet");
       const S = REAP.sheet;
       if (!S) { el?.remove(); document.body.classList.remove("ns-lock"); return; }
       if (!el) { el = document.createElement("div"); el.id = "rkSheet"; document.body.appendChild(el); document.body.classList.add("ns-lock"); }
       const close = `<div class="rk-dim" onclick="REAP.sheet=null;rkDrawSheet()"></div>`;
+      if (S.kind === "vix") {
+        const n = rkVixNow(), had = !!S.id;
+        const chip = (f, v, l) => `<button class="${S[f] === v ? "on" : ""}" onclick="rkSet('${f}',${typeof v === "string" ? `'${v}'` : v})">${l}</button>`;
+        el.innerHTML = close + `<div class="rk-sh"><div class="rk-shh"><b class="rk-gd">🔔 VIX KING MOVE</b><button onclick="REAP.sheet=null;rkDrawSheet()">✕</button></div>`
+          + `<div class="rk-l">${n ? `VIX GEX heatmap king <b class="rk-gd">${rkK(n.k)}</b>, ${n.side} spot ${fmt(n.spot)}` : "no VIX heatmap data yet"}</div>`
+          + `<div class="rk-l rk-mu">Alerts when the king moves to a new strike: <b class="rk-dn">above spot</b> = VIX pushed up, SPY down risk · <b class="rk-up">below spot</b> = VIX crush incoming, SPY up.</div>`
+          + `<div class="rk-opt"><span>Which moves</span><span class="rk-chips">${chip("side", "both", "BOTH")}${chip("side", "above", "ABOVE ↑")}${chip("side", "below", "BELOW ↓")}</span></div>`
+          + `<div class="rk-opt"><span>New king must hold</span><span class="rk-chips">${[0, 5, 10].map(v => chip("hold", v, v ? `${v}m` : "NO")).join("")}</span></div>`
+          + `<div class="rk-opt"><span>Cool-down</span><span class="rk-chips">${[5, 15, 30, 60].map(v => chip("cool", v, `${v}m`)).join("")}</span></div>`
+          + `<div class="rk-opt"><span>Keep after today</span><span class="rk-tg ${S.keep ? "y" : ""}" onclick="rkSet('keep',${!S.keep})"></span></div>`
+          + `<div class="rk-btns2"><button class="go" onclick="rkTrack()">${had ? "UPDATE" : "TURN ON"}</button>${had ? `<button onclick="const id=REAP.sheet.id;REAP.sheet=null;rkDrawSheet();rkStop(id)">✕ OFF</button>` : ""}</div>`
+          + `<div class="rk-note">"Hold" waits for the new king to stay put that long, so a king that flips straight back doesn't alert. At most one alert per ${S.cool || 15} min. Phone alerts only.</div></div>`;
+        return;
+      }
       if (S.kind === "kdist") {
         const e = z40Exps(rkBlocks()[S.sym])[0], d = e ? e.king - e.spot : null, had = !!S.id;
         el.innerHTML = close + `<div class="rk-sh"><div class="rk-shh"><b class="rk-gd">🔔 ${S.sym} · KING DISTANCE</b><button onclick="REAP.sheet=null;rkDrawSheet()">✕</button></div>`
@@ -2809,6 +2846,11 @@
     }
     function rkTrack() {
       const now = new Date().toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" });
+      if (REAP.sheet.kind === "vix") {
+        const S = REAP.sheet, t = { id: S.id || `v${Date.now().toString(36)}`, sym: "VIX", kind: "vix", side: S.side, hold: S.hold, cool: S.cool || 15, keep: S.keep, at: S.at || now, day: S.day };
+        REAP.sheet = null; rkDrawSheet();
+        return rkSave([...rkTr().filter(x => x.id !== t.id && x.kind !== "vix"), t], `VIX king alert on (${t.side === "both" ? "above and below spot" : t.side + " spot"}).`);
+      }
       if (REAP.sheet.kind === "kdist") {
         const S = REAP.sheet, t = { id: S.id || `k${Date.now().toString(36)}`, sym: S.sym, kind: "kdist", dist: S.dist, rep: S.rep, keep: S.keep, cool: S.cool || 15, done: false, at: S.at || now, day: S.day };
         REAP.sheet = null; rkDrawSheet();
@@ -4856,7 +4898,11 @@
     function setHeatMode(m) { heatMode = m; savePref("gexvex_heat_mode", m); const b = document.getElementById("viewContainer"); if (b) b.dataset.term = ""; renderView(); }
     function mapBody(mapHtml) {
       // v4.63: 0DTE / ALL sits in the same row as GEX·VEX and 10m·1h (one row of chips), own row only when there's none
-      const seg = `<span class="seg"><button class="${heatMode !== "all" ? "on" : ""}" onclick="setHeatMode('0dte')">0DTE</button><button class="${heatMode === "all" ? "on" : ""}" onclick="setHeatMode('all')">ALL</button></span>`;
+      let seg = `<span class="seg"><button class="${heatMode !== "all" ? "on" : ""}" onclick="setHeatMode('0dte')">0DTE</button><button class="${heatMode === "all" ? "on" : ""}" onclick="setHeatMode('all')">ALL</button></span>`;
+      if (zeroView === "VIX" && heatMode !== "all") {  // v5.09: ☠ Reaper VIX king-move alert from the VIX heatmap
+        if (!REAP.tracks) rkLoad();
+        seg += `<button class="rk-vixbtn ${rkVix() ? "on" : ""}" onclick="rkVixSheet()">🔔 KING ALERT${rkVix() ? " ON" : ""}</button>`;
+      }
       if (heatMode !== "all" && mapHtml.includes('<div class="hs-controls">')) return mapHtml.replace('<div class="hs-controls">', `<div class="hs-controls">${seg}`);
       if (heatMode === "all") { const h = renderHeat();
         return `<div id="heatWrap">${h.includes('<div class="hs-controls">') ? h.replace('<div class="hs-controls">', `<div class="hs-controls">${seg}`) : `<div class="hs-controls">${seg}</div>` + h}</div>`; }
