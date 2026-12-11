@@ -1291,6 +1291,7 @@
     .rk-bar.neg { background: linear-gradient(90deg, #3b0764, #7e22ce); } .rk-bar.pos { background: linear-gradient(90deg, #083344, #0891b2); }
     .rk-ch { display: flex; flex-direction: column; font-size: 10px; line-height: 1.1; } .rk-oi { color: #facc15; font-size: 9px; display: block; font-weight: 400; }
     .rk-mv { text-align: center; font-size: 12px; } .rk-gb { height: 28px; display: block; } .rk-gb i { height: 14px; } .rk-gb em { font-size: 11px; } .rk-gb s { font-size: 10px; } .rk-sp { display: block; } .rk-nosp { display: block; height: 20px; }
+    .rk-flip { border-top: 1px dashed #fb923c; position: relative; margin: 1px 0; height: 0; opacity: .7; } .rk-flip.main { border-top: 2px solid #fb923c; opacity: 1; } .rk-flip span { position: absolute; left: 4px; top: -8px; background: #05080c; color: #fb923c; font-size: 9px; padding: 0 4px; white-space: nowrap; } .rk-fl { color: #fb923c; font-weight: 400; }
     .rk-spot { border-top: 2px dashed #facc15; position: relative; margin: 2px 0; height: 0; } .rk-spot span { position: absolute; right: 4px; top: -9px; background: #05080c; color: #facc15; font-size: 10px; padding: 0 4px; }
     .rk-card { margin: 8px 12px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 10px 12px; }
     .rk-ch2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; } .rk-ch2 b { font-size: 18px; } .rk-keep { font-style: normal; font-size: 10px; color: #000; background: #facc15; border-radius: 4px; padding: 1px 4px; }
@@ -1569,7 +1570,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.20";
+    const APP_VERSION = "v5.21";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2765,11 +2766,19 @@
       const bar = exps.map((x, i) => `<button class="${i === j ? "on" : ""}" onclick="event.stopPropagation();REAP.ex=${i};renderView()">${rkDte(x)}<b>${rkK(x.king)}</b></button>`).join("")
         + (allk != null ? `<span class="rk-all">ALL EXP<b>${rkK(allk)}</b></span>` : "");
       const ks = e.k.map((k, i) => [k, i]).sort((a, c) => c[0] - a[0]), G = rkGhost(e, key);
-      let spotDone = false;
+      let spotDone = false, prev = null;
+      const gg = e.g || [], main = e.flip ?? null;  // v5.21: gamma flips (GEX sign change between two strikes); the bot's flip = the one nearest spot
+      const nFlips = ks.reduce((n, [k, i], j) => n + (j && (gg[ks[j - 1][1]] || 0) * (gg[i] || 0) < 0 ? 1 : 0), 0);
       const rows = ks.map(([k, i]) => {
         const v = arr[i] || 0, king = k === e.king;
-        let line = "";
-        if (!spotDone && k < e.spot) { spotDone = true; line = `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`; }
+        const ln = [];
+        if (prev && (gg[prev[1]] || 0) * (gg[i] || 0) < 0) {
+          const f = (prev[0] + k) / 2, up = (gg[prev[1]] || 0) > 0, isMain = main != null && Math.abs(f - main) < 0.01;
+          ln.push([f, `<div class="rk-flip ${isMain ? "main" : ""}"><span>γ FLIP ${rkK(f)} ${up ? "+▲ −▼" : "−▲ +▼"}</span></div>`]);
+        }
+        if (!spotDone && k < e.spot) { spotDone = true; ln.push([e.spot, `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`]); }
+        prev = [k, i];
+        const line = ln.sort((a, c) => c[0] - a[0]).map(x => x[1]).join("");
         const pc = Math.round(Math.abs(v) / mx * 100);  // v5.15: same GHOST bar as the right side; cyan +γ, purple −γ
         return line + `<div class="rk-lr ${king ? "king" : ""}" onclick="rkSheet('${s}',${k},'${e.exp}')"><div class="rk-t5h rk-lh2"><span class="rk-st">${king ? "<i>★</i>" : ""}${rkK(k)}${oiR[k] ? `<small class="rk-oi">OI ⇧${oiR[k]}</small>` : ""}</span>`
           + `<span class="rk-bell ${rkOn(s, k) ? "t" : ""}">🔔</span></div>`
@@ -2778,7 +2787,7 @@
       const top5 = Object.values(G.m).sort((a, c) => (a.rank || 99) - (c.rank || 99)).slice(0, 5).map((r, n) =>
         `<div class="rk-t5r ${r.k === e.king ? "king" : ""}" onclick="rkSheet('${s}',${r.k},'${e.exp}')"><div class="rk-t5h"><b class="rk-t5n">${n + 1}</b><span class="rk-st">${r.k === e.king ? "<i>★</i>" : ""}${rkK(r.k)}${rkOn(s, r.k) ? ` <span class="rk-bell t">🔔</span>` : ""}</span><span class="rk-mv">${rkMv(r)}</span></div>${rkGbar(r, G.tf)}</div>`).join("");
       return `<div class="rk-ladw" onclick="event.stopPropagation()"><div class="rk-dte">${bar}</div>`
-        + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · tap a strike to track it</span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
+        + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · ${main != null ? `<b class="rk-fl">γ flip ${rkK(main)}</b>` : nFlips ? "γ flips marked" : "no γ flip"} · tap to track</span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
         + `<div class="rk-split"><div class="rk-sl"><div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${(arr[e.k.indexOf(e.king)] || 0) < 0 ? "−" : "+"}${rkM(kg)}</span></div>`
         + `<div class="rk-lad" id="rkLad">${rows}${spotDone ? "" : `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`}</div></div>`
         + `<div class="rk-sr"><div class="rk-cols rk-t5c"><span>GHOST TOP 5 · ${G.tf === "TODAY" ? "today" : G.tf || "size"}</span><span>MOVE</span></div><div class="rk-t5" id="rkTop5">${top5 || `<div class="rk-t5e">No change data yet</div>`}</div></div></div></div>`;
