@@ -1267,9 +1267,9 @@
     .rk-rise { flex: none; min-width: 148px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 8px 10px; }
     .rk-rise > div { display: flex; justify-content: space-between; } .rk-rise small { display: block; font-size: 10px; color: #64748b; margin-top: 2px; } .rk-big { font-size: 20px; }
     .rk-w { color: #fff; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
-    .rk-cols { display: grid; grid-template-columns: 54px 1fr 84px 30px 26px; gap: 4px; font-size: 10px; color: #64748b; padding: 6px 8px 4px; letter-spacing: .5px; }
-    .rk-cols.rk-tkc { grid-template-columns: 64px 70px 1fr 56px 28px; padding: 10px 12px 4px; border-top: 1px solid #1d283b; } .rk-cols.rk-tkc span:first-child { color: #c084fc; }
-    .rk-tk { display: grid; grid-template-columns: 64px 70px 1fr 56px 28px; gap: 4px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
+    .rk-cols { display: grid; grid-template-columns: 56px 1fr 36px 96px 24px; gap: 4px; font-size: 10px; color: #64748b; padding: 6px 8px 4px; letter-spacing: .5px; }
+    .rk-cols.rk-tkc { grid-template-columns: 64px 70px 1fr 28px; padding: 10px 12px 4px; border-top: 1px solid #1d283b; } .rk-cols.rk-tkc span:first-child { color: #c084fc; }
+    .rk-tk { display: grid; grid-template-columns: 64px 70px 1fr 28px; gap: 4px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
     .rk-tk small { display: block; font-size: 10px; color: #64748b; } .rk-tk small.rk-up { color: #4ade80; } .rk-tk small.rk-dn { color: #f87171; } .rk-tk.on { background: #0f0c02; }
     .rk-bell { text-align: center; font-size: 15px; opacity: .3; } .rk-bell.t { opacity: 1; }
     .rk-ladw { background: #05080c; border-bottom: 1px solid #1d283b; padding: 2px 0 8px; }
@@ -1277,11 +1277,12 @@
     .rk-dte b { display: block; font-size: 13px; color: #e2e8f0; } .rk-dte button.on { border-color: #facc15; } .rk-dte button.on b { color: #facc15; } .rk-all b { color: #fde68a; }
     .rk-lh { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px; font-size: 10px; color: #64748b; gap: 6px; }
     .rk-lad { max-height: 216px; overflow-y: auto; padding: 0 8px; overscroll-behavior: contain; }
-    .rk-lr { display: grid; grid-template-columns: 54px 1fr 84px 30px 26px; gap: 4px; align-items: center; height: 42px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
+    .rk-lr { display: grid; grid-template-columns: 56px 1fr 36px 96px 24px; gap: 4px; align-items: center; height: 42px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
     .rk-lr.king { background: rgba(250,204,21,.06); } .rk-st { font-weight: 700; color: #cbd5e1; } .rk-st i { color: #facc15; font-style: normal; }
     .rk-bar { display: flex; align-items: center; height: 28px; border-radius: 5px; padding: 0 6px; font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; overflow: visible; }
     .rk-bar.neg { background: linear-gradient(90deg, #3b0764, #7e22ce); } .rk-bar.pos { background: linear-gradient(90deg, #083344, #0891b2); }
-    .rk-ch { display: flex; flex-direction: column; font-size: 10px; line-height: 1.1; } .rk-oi { color: #facc15; font-size: 11px; } .rk-sp { display: block; } .rk-nosp { display: block; height: 20px; }
+    .rk-ch { display: flex; flex-direction: column; font-size: 10px; line-height: 1.1; } .rk-oi { color: #facc15; font-size: 9px; display: block; font-weight: 400; }
+    .rk-mv { text-align: center; font-size: 12px; } .rk-gb { height: 28px; display: block; } .rk-gb i { height: 14px; } .rk-gb em { font-size: 11px; } .rk-gb s { font-size: 10px; } .rk-sp { display: block; } .rk-nosp { display: block; height: 20px; }
     .rk-spot { border-top: 2px dashed #facc15; position: relative; margin: 2px 0; height: 0; } .rk-spot span { position: absolute; right: 4px; top: -9px; background: #05080c; color: #facc15; font-size: 10px; padding: 0 4px; }
     .rk-card { margin: 8px 12px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 10px 12px; }
     .rk-ch2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; } .rk-ch2 b { font-size: 18px; } .rk-keep { font-style: normal; font-size: 10px; color: #000; background: #facc15; border-radius: 4px; padding: 1px 4px; }
@@ -1560,7 +1561,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.12";
+    const APP_VERSION = "v5.13";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2628,7 +2629,17 @@
     const rkK = k => k == null ? "—" : String(+(+k).toFixed(2));
     const rkTr = () => REAP.tracks || [];
     const rkExp = (s, exp) => { const ex = z40Exps(rkBlocks()[s]); return ex.find(e => e.exp === exp) || ex[0] || null; };
-    const rkDte = e => { const d = Math.round((new Date(String(e.exp).slice(0, 10) + "T12:00:00") - new Date(nsToday() + "T12:00:00")) / 864e5); return isNaN(d) ? (e.lab || "?") : `${d}D`; };
+    const rkDay = e => e?.ts ? new Date(e.ts * 1000).toLocaleDateString("en-CA", { timeZone: "America/New_York" }) : nsToday();
+    const rkDte = e => { const d = Math.round((new Date(String(e.exp).slice(0, 10) + "T12:00:00") - new Date(rkDay(e) + "T12:00:00")) / 864e5); return isNaN(d) ? (e.lab || "?") : `${Math.max(0, d)}D`; };
+    // v5.13: GHOST's own scoring (z40Rows): score bar = 60% size + 40% growth rank, MOVE = places climbed in size rank
+    const rkTf = e => ["1h", "15m", "10m", "5m", "TODAY"].find(t => e.lag?.[t]) || null;
+    function rkGhost(e, key = "g") { const tf = rkTf(e), m = {}; z40Rows(e, tf || "1h", key === "v" ? "VEX" : "GEX").forEach(r => { m[r.k] = r; }); return { tf, m }; }
+    function rkGbar(r, tf) {  // the GHOST bar: score fills the bar, growth % under it
+      if (!r) return `<span class="g-bar rk-gb"></span>`;
+      const col = r.g > 0 ? "#22c55e" : r.g < 0 ? "#ef4444" : "#64748b";
+      return `<span class="g-bar rk-gb"><i style="width:${Math.max(3, r.s)}%;background:linear-gradient(90deg,#3b528b,${col})"></i><em>${r.s}</em><s>${tf ? `${r.g > 0 ? "+" : ""}${r.g}% ${tf === "TODAY" ? "today" : tf}` : "size only"}</s></span>`;
+    }
+    const rkMv = r => !r || r.mv === 0 ? `<b class="rk-mu">=</b>` : r.mv === "NEW" ? `<b class="rk-gd">NEW</b>` : r.mv > 0 ? `<b class="rk-up">▲${r.mv}</b>` : `<b class="rk-dn">▼${-r.mv}</b>`;
     const rkKg = e => Math.max(0, ...(e.g || []).map(x => Math.abs(x || 0)));
     function rkSyms() {
       const b = rkBlocks(), z = liveData?.zero40 || {};
@@ -2706,7 +2717,7 @@
       const d = e.king - e.spot, td = rkToday(e, e.king), open = REAP.open === s;
       return `<div class="rk-tk ${open ? "on" : ""}" onclick="rkToggle('${s}')"><span><b class="rk-w">${s}</b><small>${fmt(e.spot)}</small></span>`
         + `<span><b class="rk-gd">👑${rkK(e.king)}</b><small class="${d >= 0 ? "rk-up" : "rk-dn"}">${d >= 0 ? "+" : "−"}${Math.abs(d).toFixed(2)}</small></span>`
-        + `<span>${rkSpark(rkSeries(e, e.king), 90, 24)}</span>${rkPct(td?.p)}`
+        + rkGbar(rkGhost(e).m[e.king], rkTf(e))
         + `<span class="rk-bell ${rkOn(s) ? "t" : ""}" onclick="event.stopPropagation();rkTkSheet('${s}')">${rkKd(s) ? `<small class="rk-kd">≥$${rkKd(s).dist}${rkKd(s).rep === "every" ? "↻" : ""}</small>` : "🔔"}</span></div>`
         + (open ? rkLadder(s) : "");
     }
@@ -2719,20 +2730,20 @@
       const allk = liveData?.magnet_map?.tickers?.[s]?.magnet;
       const bar = exps.map((x, i) => `<button class="${i === j ? "on" : ""}" onclick="event.stopPropagation();REAP.ex=${i};renderView()">${rkDte(x)}<b>${rkK(x.king)}</b></button>`).join("")
         + (allk != null ? `<span class="rk-all">ALL EXP<b>${rkK(allk)}</b></span>` : "");
-      const ks = e.k.map((k, i) => [k, i]).sort((a, c) => c[0] - a[0]);
+      const ks = e.k.map((k, i) => [k, i]).sort((a, c) => c[0] - a[0]), G = rkGhost(e, key);
       let spotDone = false;
       const rows = ks.map(([k, i]) => {
-        const v = arr[i] || 0, king = k === e.king, gr = rkGrow(e, k, key);
+        const v = arr[i] || 0, king = k === e.king, gh = G.m[k];
         let line = "";
         if (!spotDone && k < e.spot) { spotDone = true; line = `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`; }
-        return line + `<div class="rk-lr ${king ? "king" : ""}" onclick="rkSheet('${s}',${k},'${e.exp}')"><span class="rk-st">${king ? "<i>★</i>" : ""}${rkK(k)}</span>`
+        return line + `<div class="rk-lr ${king ? "king" : ""}" onclick="rkSheet('${s}',${k},'${e.exp}')"><span class="rk-st">${king ? "<i>★</i>" : ""}${rkK(k)}${oiR[k] ? `<small class="rk-oi">OI ⇧${oiR[k]}</small>` : ""}</span>`
           + `<span><span class="rk-bar ${v < 0 ? "neg" : "pos"}" style="width:${Math.max(30, Math.abs(v) / mx * 100)}%">${king ? "👑 " : ""}${rkM(v)}</span></span>`
-          + `<span class="rk-ch">${rkSpark(rkSeries(e, k, key))}${rkPct(gr?.p)}</span><span class="rk-oi">${oiR[k] ? `⇧${oiR[k]}` : ""}</span>`
+          + `<span class="rk-mv">${rkMv(gh)}</span>${rkGbar(gh, G.tf)}`
           + `<span class="rk-bell ${rkOn(s, k) ? "t" : ""}">🔔</span></div>`;
       }).join("");
       return `<div class="rk-ladw" onclick="event.stopPropagation()"><div class="rk-dte">${bar}</div>`
         + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · tap a strike to track it</span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
-        + `<div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${rkM(kg)}</span><span>1H CHANGE</span><span>OI</span><span></span></div>`
+        + `<div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${rkM(kg)}</span><span>MOVE</span><span>GHOST · ${G.tf === "TODAY" ? "today" : G.tf || "—"}</span><span></span></div>`
         + `<div class="rk-lad" id="rkLad">${rows}${spotDone ? "" : `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`}</div></div>`;
     }
     function rkToggle(s) { REAP.open = REAP.open === s ? "" : s; REAP.ex = 0; savePref("gexvex_rp_open", REAP.open); renderView(); }
@@ -2769,10 +2780,10 @@
       const { wl, rest } = rkSyms();
       const key = s => { const e = z40Exps(b[s])[0]; return REAP.f === "near" ? Math.abs(e.king - e.spot) / e.spot : -(rkToday(e, e.king)?.p ?? -1e9); };
       const srt = a => [...a].sort((x, y) => key(x) - key(y));
-      const cols = l => `<div class="rk-cols rk-tkc"><span>${l}</span><span>KING</span><span>KING SIZE TODAY</span><span>${REAP.f === "near" ? "TODAY" : "GROWTH"}</span><span></span></div>`;
+      const cols = l => `<div class="rk-cols rk-tkc"><span>${l}</span><span>KING</span><span>KING · GHOST SCORE · GROWTH</span><span></span></div>`;
       return fil + msg + rkReport() + rkVixCard() + strip + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
         + (rest.length ? cols("ALL") + srt(rest).map(rkRow).join("") : "")
-        + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king." : "Growth = the king's size now vs the first read today."} Nearest expiry per ticker (0DTE when listed). Tap a ticker for its strikes.</div>`;
+        + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king." : "Sorted by the king's growth since the first read today."} Bars = GHOST score (60% size, 40% growth rank) with the growth % under it; MOVE = places a strike climbed (▲) or dropped (▼) in size over that window. Nearest expiry per ticker (0DTE when listed). Tap a ticker for its strikes.</div>`;
     }
     function rkAfter() {  // keep the ladder and strip where they were across data refreshes; center spot on a new ladder
       const l = document.getElementById("rkLad"), st = document.getElementById("rkStrip"), lk = `${REAP.open}|${REAP.ex}|${REAP.mode}`;
