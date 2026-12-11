@@ -1276,7 +1276,7 @@
     .rk-dte { display: flex; gap: 4px; padding: 6px 8px; overflow-x: auto; } .rk-dte button, .rk-all { flex: 1; min-width: 54px; text-align: center; background: #0a0e13; border: 1px solid #1d283b; border-radius: 6px; padding: 4px 0; font: 10px "Roboto Mono", monospace; color: #94a3b8; }
     .rk-dte b { display: block; font-size: 13px; color: #e2e8f0; } .rk-dte button.on { border-color: #facc15; } .rk-dte button.on b { color: #facc15; } .rk-all b { color: #fde68a; }
     .rk-lh { display: flex; justify-content: space-between; align-items: center; padding: 2px 8px; font-size: 10px; color: #64748b; gap: 6px; }
-    .rk-lad { max-height: 470px; overflow-y: auto; padding: 0 8px; overscroll-behavior: contain; }
+    .rk-lad { max-height: 216px; overflow-y: auto; padding: 0 8px; overscroll-behavior: contain; }
     .rk-lr { display: grid; grid-template-columns: 54px 1fr 84px 30px 26px; gap: 4px; align-items: center; height: 42px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
     .rk-lr.king { background: rgba(250,204,21,.06); } .rk-st { font-weight: 700; color: #cbd5e1; } .rk-st i { color: #facc15; font-style: normal; }
     .rk-bar { display: flex; align-items: center; height: 28px; border-radius: 5px; padding: 0 6px; font-size: 11px; font-weight: 700; color: #fff; white-space: nowrap; overflow: visible; }
@@ -1560,7 +1560,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.11";
+    const APP_VERSION = "v5.12";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2776,7 +2776,10 @@
     }
     function rkAfter() {  // keep the ladder and strip where they were across data refreshes; center spot on a new ladder
       const l = document.getElementById("rkLad"), st = document.getElementById("rkStrip"), lk = `${REAP.open}|${REAP.ex}|${REAP.mode}`;
-      if (l) { if (REAP.lad !== lk) { const sp = document.getElementById("rkSpot"); if (sp) l.scrollTop = sp.offsetTop - l.offsetTop - l.clientHeight / 2; REAP.lad = lk; } else l.scrollTop = REAP.top.l || 0;
+      if (l) {  // v5.12: exactly 5 strikes in view (3 above spot, 2 below on open); the rest scroll
+        const row = l.querySelector(".rk-lr"), sp = document.getElementById("rkSpot"), rh = row ? row.offsetHeight : 42, sh = sp ? sp.offsetHeight + 4 : 0;
+        l.style.maxHeight = `${5 * rh + sh}px`;
+        if (REAP.lad !== lk) { if (sp) l.scrollTop = sp.offsetTop - l.offsetTop - 2 - 3 * rh; REAP.lad = lk; } else l.scrollTop = REAP.top.l || 0;
         l.onscroll = () => { REAP.top.l = l.scrollTop; }; if (REAP.lad === lk && REAP.top.l == null) REAP.top.l = l.scrollTop; }
       else REAP.lad = "";
       if (st) { st.scrollLeft = REAP.top.s || 0; st.onscroll = () => { REAP.top.s = st.scrollLeft; }; }
