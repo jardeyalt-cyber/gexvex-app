@@ -1506,7 +1506,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.03";
+    const APP_VERSION = "v5.04";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2492,12 +2492,12 @@
     function nsSheet() {
       const rows = (NS.data[NS.day] || {})[NS.sym] || [];
       if (!rows.length) return `<div class="ns-empty">${NS.err === "loading" ? "Loading…" : NS.err || `No ${NS.sym} rows on ${NS.day}.`}</div>`;
-      const H = ["Time", "Spot", "Chg", "King", "Spot − King", "Side", "King move", ...[1, 2, 3, 4, 5].flatMap(i => [`Node ${i}`, "$M"]), "Node changes", "VEX king", ...[1, 2, 3].flatMap(i => [`VEX ${i}`, "$M"]), "All-exp king"];
+      const H = ["Time", "Spot", "Chg", "King", "Spot − King", "Side", "King move", ...[1, 2, 3, 4, 5].flatMap(i => [`Node ${i}`, "$M"]), "VEX king", ...[1, 2, 3].flatMap(i => [`VEX ${i}`, "$M"]), "All-exp king"];
       let prevK = null, prevS = null, prevSet = null, prevA = null;
       const body = rows.map(r => {
         const sp = r.spot, k = r.king, n = r.nodes || [], v = r.vnodes || [];
         const chg = prevS != null && sp != null ? sp - prevS : null, moved = prevK != null && k !== prevK;
-        const set = new Set(n.map(x => x[0])), inn = prevSet ? [...set].filter(x => !prevSet.has(x)) : [], out = prevSet ? [...prevSet].filter(x => !set.has(x)) : [];
+        const set = new Set(n.map(x => x[0]));
         const ach = prevA != null && r.allk != null && r.allk !== prevA;
         const cells = [`<td class="ns-t">${r.mark}</td>`, `<td class="ns-s">${sp != null ? (+sp).toFixed(2) : ""}</td>`,
           `<td class="${chg > 0 ? "up" : chg < 0 ? "dn" : ""}">${chg != null ? (chg > 0 ? "+" : "") + chg.toFixed(2) : ""}</td>`,
@@ -2506,7 +2506,6 @@
           `<td class="${sp > k ? "up" : "dn"}">${sp != null && k != null ? (sp > k ? "ABOVE" : sp < k ? "BELOW" : "AT") : ""}</td>`,
           `<td class="${moved ? "ns-km" : ""}">${moved ? `${nsK(prevK)} › ${nsK(k)}` : ""}</td>`];
         for (let i = 0; i < 5; i++) { const x = n[i]; const c = !x ? "" : x[0] === k ? "kg" : x[1] < 0 ? "ng" : "pg"; cells.push(`<td class="ns-n ${c}">${x ? nsK(x[0]) : ""}</td><td class="ns-m ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsM(x[1]) : ""}</td>`); }
-        cells.push(`<td class="ns-ch">${[inn.length ? "in " + inn.map(nsK).join(", ") : "", out.length ? "out " + out.map(nsK).join(", ") : ""].filter(Boolean).join("  ")}</td>`);
         cells.push(`<td class="ns-k">${v[0] ? nsK(v[0][0]) : ""}</td>`);
         for (let i = 0; i < 3; i++) { const x = v[i]; cells.push(`<td class="ns-n ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsK(x[0]) : ""}</td><td class="ns-m ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsM(x[1]) : ""}</td>`); }
         cells.push(`<td class="ns-k${ach ? " mv" : ""}">${nsK(r.allk)}</td>`);
