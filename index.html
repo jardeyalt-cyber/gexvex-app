@@ -1269,7 +1269,7 @@
     .rk-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 12px 8px; scrollbar-width: none; } .rk-strip::-webkit-scrollbar { display: none; }
     .rk-rise { flex: none; min-width: 148px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 8px 10px; }
     .rk-rise > div { display: flex; justify-content: space-between; } .rk-rise small { display: block; font-size: 10px; color: #64748b; margin-top: 2px; } .rk-big { font-size: 20px; }
-    .rk-w { color: #fff; } .rk-wall.on { border-color: #22d3ee; } .rk-aw { border-bottom: 0; padding: 4px 8px 6px; } .rk-aw > div { cursor: pointer; } .rk-flipc.on { border-color: #fb923c; } .rk-tri { padding: 6px 12px 0; } .rk-trib { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 9px 12px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 10px; font-size: 13px; cursor: pointer; } .rk-trib.on { border-color: #facc15; } .rk-repb { border-color: #92400e; } .rk-repb b:first-child { color: #facc15; } .rk-trib .g-chip { font-size: 11px; } .rk-trid { flex: 1; font-size: 11px; white-space: nowrap; overflow: hidden; } .rk-trib i { font-style: normal; color: #64748b; margin-left: auto; } .rk-tri .trx { margin: 0; } .rk-cy { color: #22d3ee; } .rk-nr { display: flex; flex-direction: column; border-left: 3px solid; padding-left: 7px; font-size: 12px; line-height: 1.3; } .rk-nr.pos { border-color: #22d3ee; } .rk-nr.neg { border-color: #a855f7; } .rk-nr small { color: #94a3b8; font-size: 11px; } .rk-nr b { white-space: nowrap; } .rk-nr i { font-style: normal; font-weight: 400; font-size: 10px; color: #94a3b8; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
+    .rk-w { color: #fff; } .rk-wall.on { border-color: #22d3ee; } .rt-nds { grid-column: 1 / -1; margin-top: 8px; border-top: 1px solid #1d283b; padding-top: 6px; } .rt-ndh { font-size: 11px; color: #facc15; font-weight: 700; display: flex; justify-content: space-between; gap: 6px; } .rt-ndh span { color: #64748b; font-weight: 400; font-size: 10px; } .rt-nd { display: grid; grid-template-columns: 52px 62px 1fr auto; gap: 6px; align-items: baseline; font-size: 12px; padding: 5px 0; border-bottom: 1px solid #111827; cursor: pointer; } .rt-nd small { font-size: 9px; color: #94a3b8; } .rt-nd .rk-mu { font-size: 10px; } .rk-aw { border-bottom: 0; padding: 4px 8px 6px; } .rk-aw > div { cursor: pointer; } .rk-flipc.on { border-color: #fb923c; } .rk-tri { padding: 6px 12px 0; } .rk-trib { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 9px 12px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 10px; font-size: 13px; cursor: pointer; } .rk-trib.on { border-color: #facc15; } .rk-repb { border-color: #92400e; } .rk-repb b:first-child { color: #facc15; } .rk-trib .g-chip { font-size: 11px; } .rk-trid { flex: 1; font-size: 11px; white-space: nowrap; overflow: hidden; } .rk-trib i { font-style: normal; color: #64748b; margin-left: auto; } .rk-tri .trx { margin: 0; } .rk-cy { color: #22d3ee; } .rk-nr { display: flex; flex-direction: column; border-left: 3px solid; padding-left: 7px; font-size: 12px; line-height: 1.3; } .rk-nr.pos { border-color: #22d3ee; } .rk-nr.neg { border-color: #a855f7; } .rk-nr small { color: #94a3b8; font-size: 11px; } .rk-nr b { white-space: nowrap; } .rk-nr i { font-style: normal; font-weight: 400; font-size: 10px; color: #94a3b8; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
     .rk-cols { display: grid; grid-template-columns: 54px 1fr; gap: 4px; font-size: 10px; color: #64748b; padding: 6px 8px 4px; letter-spacing: .5px; }
     .rk-cols.rk-tkc { grid-template-columns: 64px 70px 1fr 28px; padding: 10px 12px 4px; border-top: 1px solid #1d283b; } .rk-cols.rk-tkc span:first-child { color: #c084fc; }
     .rk-tk { display: grid; grid-template-columns: 64px 70px 1fr 28px; gap: 4px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
@@ -1570,7 +1570,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.25";
+    const APP_VERSION = "v5.26";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -8074,6 +8074,21 @@
       return `<div class="zd-why">${ck.map(([l, ok]) => `<span class="${ok > 0 ? "y" : ok < 0 ? "x" : "n"}">${ok > 0 ? "✓" : ok < 0 ? "✗" : "·"} ${l}</span>`).join("")}</div>`
         + (b.sell ? `<div class="rt-sell">⚠ Selling off: ${esc(b.sell)}. The ${RT_HEAT[b.heat_base] || ""} read is from the ${D.rules?.rs_days || 20}-day trend and hasn't caught up.</div>` : "");
     }
+    // v5.26: 🔥 TOP GROWING NODES across a basket's names (0DTE scanner blocks, nearest expiry, GHOST growth over 1h/15m/…)
+    function rtNodes(b, n) {
+      const blocks = liveData?.zero40?.blocks || {}, names = (b.names || []).map(x => x.sym);
+      const have = names.filter(x => blocks[x] && z40Exps(blocks[x]).length), out = [];
+      have.forEach(sym => { const e = z40Exps(blocks[sym])[0], G = rkGhost(e);
+        if (!G.tf) return;
+        Object.values(G.m).forEach(r => { if (r.g > 0 && (r.sz ?? 1) >= 0.05) out.push({ sym, e, r, tf: G.tf }); }); });
+      out.sort((a, c) => c.r.g - a.r.g);
+      const top = out.slice(0, n);
+      const row = h => `<div class="rt-nd" onclick="event.stopPropagation();rkSheet('${h.sym}',${h.r.k},'${h.e.exp}')"><b class="rk-w">${h.sym}</b><span class="${(h.e.g || [])[h.e.k.indexOf(h.r.k)] < 0 ? "rk-pu" : "rk-cy"}">${rkK(h.r.k)}${h.r.k === h.e.king ? " ♛" : ""}</span>`
+        + `<span class="rk-up">${gPct(h.r.g)} <small>${h.tf === "TODAY" ? "today" : h.tf}</small></span><span class="rk-mu">${gMoney(h.r.d)} · ${Math.round((h.r.sz ?? 0) * 100)}% king</span></div>`;
+      const cov = `${have.length}/${names.length} on scanner`;
+      return `<div class="rt-nds" onclick="event.stopPropagation()"><div class="rt-ndh">🔥 TOP GROWING NODES<span>${cov}</span></div>`
+        + (top.length ? top.map(row).join("") : `<div class="rk-mu rk-s">${have.length ? "No node growing yet (windows open after the first readings)." : "None of these names are on the 0DTE scanner, so no node data."}</div>`) + `</div>`;
+    }
     const rtSg = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`;
     const rtDir = m => Math.abs(m) < 0.5 ? "flat" : `${m > 0 ? "rising" : "falling"}${Math.abs(m) >= 2 ? " fast" : ""}`;
     const rtMd = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
@@ -8109,7 +8124,7 @@
           + `<div class="s">rank <b style="color:#fff">${b.rank}</b>${b.rank_move ? ` <i class="${b.rank_move > 0 ? "rt-g" : "rt-r"}" style="font-style:normal">${b.rank_move > 0 ? "▲" : "▼"}${Math.abs(b.rank_move)} places</i>` : " · held"} · avg ${rtSg(b.avg)}% · 5d ${rtSg(b.avg5)}%</div>`
           + `<div class="s rt-m" style="font-size:12px">liquid ${b.n_liquid}/${b.n} · ${b.names.filter(x => x.tier).slice(0, 4).map(x => x.sym).join(" ")}</div></div>`
           + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY ${D.rules?.rs_days || 20}D</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
-          + rtChecks(b, D, false) + `</div>`;
+          + rtChecks(b, D, false) + rtNodes(b, 3) + `</div>`;
       };
       return fils + (rows.length ? rows.map(card).join("") : `<div class="empty-msg">No baskets in this filter.</div>`)
         + `<div class="g-foot">Big number = "vs SPY" = the basket's ${D.rules?.rs_days || 20}-session return minus SPY's, in % points; the line is its last 10 sessions. Heat = which way that is moving over ${D.rules?.mom_days || 5} sessions. A name counts only if its options are liquid (top ${D.rules?.liq2 || 400} by open interest); baskets need ${D.rules?.min_liquid || 3}. Tap a basket for its names.</div>`;
@@ -8188,7 +8203,7 @@
         + `<div class="s">rank <b style="color:#fff">${b.rank}</b>${b.rank_move ? ` <span class="${b.rank_move > 0 ? "rt-g" : "rt-r"}">${b.rank_move > 0 ? "▲" : "▼"}${Math.abs(b.rank_move)} places</span>` : " · held"} · avg ${rtSg(b.avg)}% · 5d ${rtSg(b.avg5)}%</div>`
         + `<div class="s">was ${rtSg(b.rs_was)} vs SPY ${D.rules?.mom_days || 5} sessions ago · liquid ${b.n_liquid}/${b.n}</div></div>`
         + `<div class="g ${b.rs >= 0 ? "rt-g" : "rt-r"}">${rtSg(b.rs)}<small>VS SPY ${D.rules?.rs_days || 20}D</small>${rtSpark(b.spark, RT_COL[b.stage])}</div>`
-        + rtChecks(b, D, true) + `</div>`;
+        + rtChecks(b, D, true) + rtNodes(b, 8) + `</div>`;
       const nm = x => { const t = tn[x.sym];
         if (t) return rtRow(t);
         return `<div class="rt-f${x.tier ? "" : " thin"}${t ? " " + t.side : ""}" style="cursor:default">`
