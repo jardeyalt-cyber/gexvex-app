@@ -1569,7 +1569,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.17";
+    const APP_VERSION = "v5.18";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2747,13 +2747,13 @@
         const pc = Math.round(Math.abs(v) / mx * 100);  // v5.15: same GHOST bar as the right side; cyan +γ, purple −γ
         return line + `<div class="rk-lr ${king ? "king" : ""}" onclick="rkSheet('${s}',${k},'${e.exp}')"><div class="rk-t5h rk-lh2"><span class="rk-st">${king ? "<i>★</i>" : ""}${rkK(k)}${oiR[k] ? `<small class="rk-oi">OI ⇧${oiR[k]}</small>` : ""}</span>`
           + `<span class="rk-bell ${rkOn(s, k) ? "t" : ""}">🔔</span></div>`
-          + `<span class="g-bar rk-gb"><i style="width:${Math.max(3, pc)}%;background:linear-gradient(90deg,#3b528b,${v < 0 ? "#a855f7" : "#22d3ee"})"></i><em>${rkM(v)}</em><s>${king ? "👑 king" : `${pc}% of king`}</s></span></div>`;
+          + `<span class="g-bar rk-gb"><i style="width:${Math.max(3, pc)}%;background:linear-gradient(90deg,#3b528b,${v < 0 ? "#a855f7" : "#22d3ee"})"></i><em>${v < 0 ? "−" : "+"}${rkM(v)}</em><s>${king ? "👑 king" : `${pc}% of king`}</s></span></div>`;
       }).join("");
       const top5 = Object.values(G.m).sort((a, c) => (a.rank || 99) - (c.rank || 99)).slice(0, 5).map((r, n) =>
         `<div class="rk-t5r ${r.k === e.king ? "king" : ""}" onclick="rkSheet('${s}',${r.k},'${e.exp}')"><div class="rk-t5h"><b class="rk-t5n">${n + 1}</b><span class="rk-st">${r.k === e.king ? "<i>★</i>" : ""}${rkK(r.k)}${rkOn(s, r.k) ? ` <span class="rk-bell t">🔔</span>` : ""}</span><span class="rk-mv">${rkMv(r)}</span></div>${rkGbar(r, G.tf)}</div>`).join("");
       return `<div class="rk-ladw" onclick="event.stopPropagation()"><div class="rk-dte">${bar}</div>`
         + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · tap a strike to track it</span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
-        + `<div class="rk-split"><div class="rk-sl"><div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${rkM(kg)}</span></div>`
+        + `<div class="rk-split"><div class="rk-sl"><div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${(arr[e.k.indexOf(e.king)] || 0) < 0 ? "−" : "+"}${rkM(kg)}</span></div>`
         + `<div class="rk-lad" id="rkLad">${rows}${spotDone ? "" : `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`}</div></div>`
         + `<div class="rk-sr"><div class="rk-cols rk-t5c"><span>GHOST TOP 5 · ${G.tf === "TODAY" ? "today" : G.tf || "size"}</span><span>MOVE</span></div><div class="rk-t5" id="rkTop5">${top5 || `<div class="rk-t5e">No change data yet</div>`}</div></div></div></div>`;
     }
