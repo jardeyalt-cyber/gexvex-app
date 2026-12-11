@@ -1269,7 +1269,7 @@
     .rk-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 12px 8px; scrollbar-width: none; } .rk-strip::-webkit-scrollbar { display: none; }
     .rk-rise { flex: none; min-width: 148px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 8px 10px; }
     .rk-rise > div { display: flex; justify-content: space-between; } .rk-rise small { display: block; font-size: 10px; color: #64748b; margin-top: 2px; } .rk-big { font-size: 20px; }
-    .rk-w { color: #fff; } .rk-wall.on { border-color: #22d3ee; } .rk-flipc.on { border-color: #fb923c; } .rk-tri { padding: 6px 12px 0; } .rk-trib { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 9px 12px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 10px; font-size: 13px; cursor: pointer; } .rk-trib.on { border-color: #facc15; } .rk-trib .g-chip { font-size: 11px; } .rk-trid { flex: 1; font-size: 11px; white-space: nowrap; overflow: hidden; } .rk-trib i { font-style: normal; color: #64748b; margin-left: auto; } .rk-tri .trx { margin: 0; } .rk-cy { color: #22d3ee; } .rk-nr { display: flex; flex-direction: column; border-left: 3px solid; padding-left: 7px; font-size: 12px; line-height: 1.3; } .rk-nr.pos { border-color: #22d3ee; } .rk-nr.neg { border-color: #a855f7; } .rk-nr small { color: #94a3b8; font-size: 11px; } .rk-nr b { white-space: nowrap; } .rk-nr i { font-style: normal; font-weight: 400; font-size: 10px; color: #94a3b8; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
+    .rk-w { color: #fff; } .rk-wall.on { border-color: #22d3ee; } .rk-flipc.on { border-color: #fb923c; } .rk-tri { padding: 6px 12px 0; } .rk-trib { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 9px 12px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 10px; font-size: 13px; cursor: pointer; } .rk-trib.on { border-color: #facc15; } .rk-repb { border-color: #92400e; } .rk-repb b:first-child { color: #facc15; } .rk-trib .g-chip { font-size: 11px; } .rk-trid { flex: 1; font-size: 11px; white-space: nowrap; overflow: hidden; } .rk-trib i { font-style: normal; color: #64748b; margin-left: auto; } .rk-tri .trx { margin: 0; } .rk-cy { color: #22d3ee; } .rk-nr { display: flex; flex-direction: column; border-left: 3px solid; padding-left: 7px; font-size: 12px; line-height: 1.3; } .rk-nr.pos { border-color: #22d3ee; } .rk-nr.neg { border-color: #a855f7; } .rk-nr small { color: #94a3b8; font-size: 11px; } .rk-nr b { white-space: nowrap; } .rk-nr i { font-style: normal; font-weight: 400; font-size: 10px; color: #94a3b8; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
     .rk-cols { display: grid; grid-template-columns: 54px 1fr; gap: 4px; font-size: 10px; color: #64748b; padding: 6px 8px 4px; letter-spacing: .5px; }
     .rk-cols.rk-tkc { grid-template-columns: 64px 70px 1fr 28px; padding: 10px 12px 4px; border-top: 1px solid #1d283b; } .rk-cols.rk-tkc span:first-child { color: #c084fc; }
     .rk-tk { display: grid; grid-template-columns: 64px 70px 1fr 28px; gap: 4px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
@@ -1570,7 +1570,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.23";
+    const APP_VERSION = "v5.24";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2632,7 +2632,7 @@
     // ---------- ☠ REAPER (v5.06): king-node scanner. Watchlist first, then every 0DTE-scanner ticker (bot zero40).
     // Tap a strike (or a 🔔) to track that node. Tracks live on the server (/api/reaper); the bot checks them every
     // cycle and pushes to every phone (bot reaper.py). Never Discord.
-    const REAP = { f: pref("gexvex_rp_f", "grow"), open: pref("gexvex_rp_open", "SPY"), ex: 0, mode: "g", sheet: null, tracks: null, msg: "", busy: false, lad: "", top: {}, tri: pref("gexvex_rp_tri", "0") === "1" };
+    const REAP = { f: pref("gexvex_rp_f", "grow"), open: pref("gexvex_rp_open", "SPY"), ex: 0, mode: "g", sheet: null, tracks: null, msg: "", busy: false, lad: "", top: {}, tri: pref("gexvex_rp_tri", "0") === "1", rep: pref("gexvex_rp_rep", "0") === "1" };
     const rkBlocks = () => liveData?.zero40?.blocks || {};
     const rkM = x => { const a = Math.abs(x || 0); return a >= 1e9 ? `$${(a / 1e9).toFixed(1)}B` : a >= 1e6 ? `$${a >= 1e7 ? Math.round(a / 1e6) : (a / 1e6).toFixed(1)}M` : `$${Math.round(a / 1e3)}K`; };
     const rkK = k => k == null ? "—" : String(+(+k).toFixed(2));
@@ -2701,14 +2701,19 @@
       const last = (st.fired || []).slice(-1)[0];
       return `<div class="rk-vix ${t ? "on" : ""}" onclick="rkVixSheet()"><div class="rk-ch2"><b>📉 VIX KING ALERT</b><span class="${t ? "rk-gd" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "above" ? "above only" : "below only"}` : "OFF · tap to set"}</span></div><div class="rk-l">${read}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
-    function rkReport() {  // 🕙 the bot's 10:00 top-5 king node plays (reaper.top_plays)
-      const R = liveData?.reaper?.report;
+    function rkReport() {  // 🕙 v5.24: one-line bar; tap to open the bot's 10:00 top-5 king node plays
+      const R = liveData?.reaper?.report, open = REAP.rep, p0 = R?.plays?.[0];
+      const sum = !R ? `<span class="rk-mu">at 10:00 ET</span>` : p0 ? `<span class="rk-trid">${esc(R.hm)} · <b class="rk-w">${p0.sym}</b> <b class="${p0.side === "LONG" ? "rk-up" : "rk-dn"}">${p0.side === "LONG" ? "▲" : "▼"}</b> ${rkK(p0.king)} first</span>` : `<span class="rk-mu">${esc(R.hm)} · nothing qualified</span>`;
+      const bar = `<div class="rk-trib rk-repb ${open ? "on" : ""}" onclick="REAP.rep=!REAP.rep;savePref('gexvex_rp_rep',REAP.rep?'1':'0');renderView()"><b>🕙 TOP 5 KING PLAYS</b>${sum}<i>${open ? "▾" : "▸"}</i></div>`;
+      return open ? bar + rkReportBody(R) : bar;
+    }
+    function rkReportBody(R) {
       if (!R) return `<div class="rk-rep"><div class="rk-ch2"><b>🕙 TOP 5 KING PLAYS</b><span class="rk-mu">at 10:00 ET</span></div><div class="rk-mu rk-s">Kings (purple −γ or cyan +γ) $4+ from spot, KING PULL first. Sent to your phone at 10:00.</div></div>`;
       const rows = (R.plays || []).map((r, i) => `<div class="rk-rr" onclick="rkSheet('${r.sym}',${r.king},'${r.exp}')"><span class="rk-mu">${i + 1}</span><b class="rk-w">${r.sym}</b>`
         + `<b class="${r.side === "LONG" ? "rk-up" : "rk-dn"}">${r.side === "LONG" ? "LONG ▲" : "SHORT ▼"}</b><span>👑<b class="rk-gd">${rkK(r.king)}</b><small class="${r.sign === "+" ? "rk-cy" : "rk-pu"}">${r.sign === "+" ? "+γ cyan" : "−γ purple"}</small></span>`
         + `<span>$${r.usd.toFixed(2)}<small>${r.pct.toFixed(2)}%</small></span><span>${r.grow == null ? "" : rkPct(r.grow)}${r.pull ? `<small class="rk-pull">KING PULL</small>` : ""}</span>`
         + `<span class="rk-bell ${rkOn(r.sym, r.king) ? "t" : ""}">🔔</span></div>`).join("");
-      return `<div class="rk-rep"><div class="rk-ch2"><b>🕙 TOP 5 KING PLAYS · ${esc(R.hm)}</b><span class="rk-mu">tap one to track its king</span></div>`
+      return `<div class="rk-rep"><div class="rk-mu rk-s">Tap one to track its king.</div>`
         + (rows || `<div class="rk-mu rk-s">Nothing qualified at ${esc(R.hm)}: no king $4+ from spot within 2.5%.</div>`)
         + `<div class="rk-mu rk-s">Side = toward the king. KING PULL = a purple king 0.25–1% away, the backtested band (a candidate rule, not live). Cyan kings tested more like walls. Growth = king size vs the first read today.</div></div>`;
     }
