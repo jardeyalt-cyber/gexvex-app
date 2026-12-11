@@ -1230,6 +1230,30 @@
     .dk-ch.go { color: #4ade80; border-color: #166534; } .dk-ch.ar { color: #fbbf24; border-color: #a16207; } .dk-ch.fl { color: #fb7185; border-color: #9f1239; }
     .dk-det { padding: 4px 10px 8px 20px; font-size: 9px; color: #94a3b8; line-height: 1.6; border-bottom: 1px solid #0d1320; background: #070b14; }
     .dk-det .dk-w { color: #fbbf24; }
+    .ns-open { display: block; width: calc(100% - 20px); margin: 10px; padding: 14px; text-align: left; font: 700 13px "Roboto Mono", monospace; color: #facc15; background: #0a0e13; border: 1px solid #7e22ce; border-radius: 10px; }
+    .ns-open span { float: right; color: #c084fc; }
+    body.ns-lock { overflow: hidden; }
+    #nsOverlay { position: fixed; inset: 0; z-index: 5000; background: #000; display: flex; flex-direction: column; font-family: "Roboto Mono", monospace; padding-top: env(safe-area-inset-top); }
+    .ns-top { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid #1d283b; color: #facc15; font-size: 14px; }
+    .ns-x { font-size: 18px; background: #0f172a; color: #e5e7eb; border: 1px solid #1d283b; border-radius: 8px; width: 40px; height: 36px; }
+    .ns-seg { margin-left: auto; display: flex; gap: 4px; } .ns-seg button, .ns-ctl button, .ns-ctl select { font: 700 12px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 6px; padding: 7px 9px; }
+    .ns-seg button.on { background: #e5e7eb; color: #000; } .ns-ctl { display: flex; gap: 6px; padding: 8px 10px; } .ns-ctl select { flex: 1; } .ns-ctl button:disabled { opacity: .35; }
+    .ns-leg { font-size: 10px; color: #94a3b8; padding: 0 10px 6px; } .ns-bar { font-size: 12px; color: #cbd5e1; padding: 8px 10px; background: #0b2233; border-top: 1px solid #234f6e; border-bottom: 1px solid #234f6e; line-height: 1.5; }
+    .ns-sub { color: #facc15; font-size: 12px; font-weight: 700; padding: 10px 10px 4px; }
+    .ns-wrap { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; min-height: 0; }
+    .ns-scroll { flex: 1; overflow: auto; min-height: 0; } .ns-scroll .ns-wrap { flex: none; overflow-x: auto; overflow-y: visible; }
+    .ns-tb { border-collapse: separate; border-spacing: 0; font-size: 12px; color: #e5e7eb; white-space: nowrap; }
+    .ns-tb th { position: sticky; top: 0; z-index: 2; background: #0a0e13; color: #94a3b8; font-size: 10px; padding: 7px 8px; border-bottom: 2px solid #7e22ce; }
+    .ns-tb td { padding: 6px 8px; text-align: center; border-bottom: 1px solid #1d283b; background: #000; }
+    .ns-tb th:nth-child(1), .ns-tb td:nth-child(1) { position: sticky; left: 0; z-index: 1; border-right: 1px solid #1d283b; }
+    .ns-tb:not(.bt) th:nth-child(1), .ns-tb:not(.bt) td:nth-child(1) { box-sizing: border-box; width: 54px; min-width: 54px; max-width: 54px; } .ns-tb th:nth-child(1) { z-index: 3; }
+    .ns-tb:not(.bt) th:nth-child(2), .ns-tb:not(.bt) td:nth-child(2) { position: sticky; left: 54px; z-index: 1; border-right: 1px solid #1d283b; } .ns-tb:not(.bt) th:nth-child(2) { z-index: 3; }
+    .ns-tb td.ns-t { color: #94a3b8; text-align: left; } .ns-tb td.ns-s { font-weight: 700; }
+    .ns-tb .up { color: #4ade80; } .ns-tb .dn { color: #f87171; } .ns-tb td.ns-k { color: #facc15; font-weight: 700; } .ns-tb td.ns-k.mv, .ns-tb td.ns-km { background: #3f3511; color: #facc15; }
+    .ns-tb td.ns-n.ng, .ns-tb td.ns-m.ng { background: #2e1065; color: #e9d5ff; } .ns-tb td.ns-n.pg, .ns-tb td.ns-m.pg { background: #083344; color: #a5f3fc; } .ns-tb td.ns-n.kg { background: #713f12; color: #fde047; font-weight: 800; }
+    .ns-tb td.ns-ch { color: #94a3b8; text-align: left; font-size: 11px; } .ns-tb tr.kp td { background: #1c1606; }
+    .ns-empty { padding: 30px 16px; color: #94a3b8; font-size: 13px; text-align: center; }
+    #nsOverlay .pu { color: #c084fc; } #nsOverlay .cy { color: #22d3ee; } #nsOverlay .gd { color: #facc15; }
     .tk { margin: 8px 0 4px; padding: 10px; border: 1px solid #1d283b; border-radius: 8px; background: #05080d; }
     .tk-top { display: flex; gap: 10px; align-items: center; font-size: 13px; color: #e5e7eb; } .tk-top small { color: #94a3b8; font-size: 11px; }
     .tk-g { font-size: 30px; font-weight: 900; min-width: 44px; text-align: center; border-radius: 8px; padding: 2px 6px; background: #0f172a; }
@@ -1482,7 +1506,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.02";
+    const APP_VERSION = "v5.03";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1627,7 +1651,7 @@
       ghostsub: { g25: "🎯 Swing magnet · all expiries", z40: "⚡ 0DTE magnet" },
       // v5.01: RIPSTER sub-views and SCORES panels
       ripster: { pre: "🌅 PRE", claude: "🤖 CLAUDE", earn: "📅 EARN", desk: "🖥️ DESK", news: "📰 NEWS", score: "☁️ SCORE", days: "📅 1·2·3 DAY", gaps: "↕️ GAPS", rot: "🔄 ROTATION" },
-      scores: { review: "🌙 Nightly review", trades: "📌 My trades", discord: "🔔 Discord strip", board: "📊 Signal board · best / most / weakest + list", today: "🔔 Today's alerts (DISCORD / MARTIS filters)", claude: "🤖 Claude calls feed", foot: "How to read it (footnote)" },
+      scores: { sheet: "🧮 King & Nodes sheet button", review: "🌙 Nightly review", trades: "📌 My trades", discord: "🔔 Discord strip", board: "📊 Signal board · best / most / weakest + list", today: "🔔 Today's alerts (DISCORD / MARTIS filters)", claude: "🤖 Claude calls feed", foot: "How to read it (footnote)" },
     };
     // v5.00: bottom tabs can be hidden in Settings (TERMINAL always stays). Only this phone's screen changes:
     // the bot keeps collecting, scoring and alerting on everything. Saved per phone as gexvex_tab_off_<tab>.
@@ -2430,12 +2454,105 @@
       return `<div class="sct-h">${D.n} trade${D.n === 1 ? "" : "s"} · ${D.wins} hit · newest first</div>${rows}`
         + (tr.length > 15 ? `<button class="gx-more gd" onclick="event.stopPropagation();scAllTog(${si})">${SCT.all.has(k) ? "SHOW 15 ▴" : `SHOW ALL ${tr.length} ▾`}</button>` : "");
     }
+    // ---------- v5.03 SCORES › NODES SHEET: the King & Nodes sheet, full screen, from the live server ----------
+    // /api/days (every recorded day in history.db), /api/nodes?date= (each ticker's 0DTE top-5 nodes every 10 min,
+    // the same rows as the Google Sheet), /api/king_bt (the nightly KING PULL backtest). Read-only.
+    const NS = { open: false, view: "sheet", days: [], day: "", sym: pref("gexvex_ns_sym", "SPY"), data: {}, bt: null, err: "", at: {} };
+    const nsOn = () => !!(srvUrl() && srvKey());
+    async function nsGet(path, q = "") {
+      const r = await fetch(apiUrl(path, q), { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status === 404 ? "not there yet" : `HTTP ${r.status}`);
+      return r.json();
+    }
+    async function nsLoad(force) {
+      if (!nsOn()) { NS.err = "Needs the live server: ⚙ Settings › LIVE SERVER."; return nsDraw(); }
+      try {
+        if (!NS.days.length || force) { NS.days = ((await nsGet("/api/days")).days || []).slice().sort(); if (!NS.day) NS.day = NS.days[NS.days.length - 1] || ""; }
+        const d = NS.day, today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+        if (d && (!NS.data[d] || (d === today && Date.now() - (NS.at[d] || 0) > 60000))) {
+          NS.err = "loading"; nsDraw();
+          NS.data[d] = (await nsGet("/api/nodes", `&date=${d}`)).syms || {}; NS.at[d] = Date.now();
+        }
+        if (NS.view === "bt" && (!NS.bt || force)) NS.bt = await nsGet("/api/king_bt");
+        NS.err = "";
+      } catch (e) { NS.err = `Couldn't load: ${e.message}`; }
+      nsDraw();
+    }
+    function nsOpen() { NS.open = true; document.body.classList.add("ns-lock"); nsDraw(); nsLoad(); clearInterval(NS.tick); NS.tick = setInterval(() => NS.open && nsLoad(), 60000); }
+    function nsClose() { NS.open = false; clearInterval(NS.tick); document.body.classList.remove("ns-lock"); document.getElementById("nsOverlay")?.remove(); }
+    function nsSet(k, v) {
+      if (k === "sym") { NS.sym = v; savePref("gexvex_ns_sym", v); }
+      if (k === "day") NS.day = v;
+      if (k === "step") { const i = NS.days.indexOf(NS.day) + v; if (i >= 0 && i < NS.days.length) NS.day = NS.days[i]; }
+      if (k === "view") NS.view = v;
+      nsDraw(); nsLoad();
+    }
+    const nsM = g => g == null ? "" : Math.abs(g / 1e6) >= 100 ? Math.round(g / 1e6) : +(g / 1e6).toFixed(1);
+    const nsK = v => v == null ? "" : String(+(+v).toFixed(2));
+    function nsSheet() {
+      const rows = (NS.data[NS.day] || {})[NS.sym] || [];
+      if (!rows.length) return `<div class="ns-empty">${NS.err === "loading" ? "Loading…" : NS.err || `No ${NS.sym} rows on ${NS.day}.`}</div>`;
+      const H = ["Time", "Spot", "Chg", "King", "Spot − King", "Side", "King move", ...[1, 2, 3, 4, 5].flatMap(i => [`Node ${i}`, "$M"]), "Node changes", "VEX king", ...[1, 2, 3].flatMap(i => [`VEX ${i}`, "$M"]), "All-exp king"];
+      let prevK = null, prevS = null, prevSet = null, prevA = null;
+      const body = rows.map(r => {
+        const sp = r.spot, k = r.king, n = r.nodes || [], v = r.vnodes || [];
+        const chg = prevS != null && sp != null ? sp - prevS : null, moved = prevK != null && k !== prevK;
+        const set = new Set(n.map(x => x[0])), inn = prevSet ? [...set].filter(x => !prevSet.has(x)) : [], out = prevSet ? [...prevSet].filter(x => !set.has(x)) : [];
+        const ach = prevA != null && r.allk != null && r.allk !== prevA;
+        const cells = [`<td class="ns-t">${r.mark}</td>`, `<td class="ns-s">${sp != null ? (+sp).toFixed(2) : ""}</td>`,
+          `<td class="${chg > 0 ? "up" : chg < 0 ? "dn" : ""}">${chg != null ? (chg > 0 ? "+" : "") + chg.toFixed(2) : ""}</td>`,
+          `<td class="ns-k${moved ? " mv" : ""}">${nsK(k)}</td>`,
+          `<td>${sp != null && k != null ? ((sp - k) > 0 ? "+" : "") + (sp - k).toFixed(2) : ""}</td>`,
+          `<td class="${sp > k ? "up" : "dn"}">${sp != null && k != null ? (sp > k ? "ABOVE" : sp < k ? "BELOW" : "AT") : ""}</td>`,
+          `<td class="${moved ? "ns-km" : ""}">${moved ? `${nsK(prevK)} › ${nsK(k)}` : ""}</td>`];
+        for (let i = 0; i < 5; i++) { const x = n[i]; const c = !x ? "" : x[0] === k ? "kg" : x[1] < 0 ? "ng" : "pg"; cells.push(`<td class="ns-n ${c}">${x ? nsK(x[0]) : ""}</td><td class="ns-m ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsM(x[1]) : ""}</td>`); }
+        cells.push(`<td class="ns-ch">${[inn.length ? "in " + inn.map(nsK).join(", ") : "", out.length ? "out " + out.map(nsK).join(", ") : ""].filter(Boolean).join("  ")}</td>`);
+        cells.push(`<td class="ns-k">${v[0] ? nsK(v[0][0]) : ""}</td>`);
+        for (let i = 0; i < 3; i++) { const x = v[i]; cells.push(`<td class="ns-n ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsK(x[0]) : ""}</td><td class="ns-m ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsM(x[1]) : ""}</td>`); }
+        cells.push(`<td class="ns-k${ach ? " mv" : ""}">${nsK(r.allk)}</td>`);
+        prevK = k; prevS = sp; prevSet = set; prevA = r.allk ?? prevA;
+        return `<tr>${cells.join("")}</tr>`;
+      }).join("");
+      const f = rows[0], l = rows[rows.length - 1], moves = rows.filter((r, i) => i && r.king !== rows[i - 1].king).length;
+      const bar = `<div class="ns-bar">open <b>${(+f.spot).toFixed(2)}</b> · close <b>${(+l.spot).toFixed(2)}</b> <span class="${l.spot >= f.spot ? "up" : "dn"}">${l.spot >= f.spot ? "+" : ""}${(l.spot - f.spot).toFixed(2)}</span> · king <b class="gd">${nsK(f.king)}</b> at the open, <b class="gd">${nsK(l.king)}</b> at the close · ${moves} king move${moves === 1 ? "" : "s"}</div>`;
+      return bar + `<div class="ns-wrap"><table class="ns-tb"><thead><tr>${H.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+    function nsBt() {
+      const b = NS.bt;
+      if (!b) return `<div class="ns-empty">${NS.err || "Loading…"}</div>`;
+      const ec = e => e == null ? "" : e >= 3 ? "up" : e <= 0 ? "dn" : "gd";
+      const kc = k => k === "KING PULL" ? "gd" : k === "purple" ? "pu" : "cy";
+      return `<div class="ns-scroll"><div class="ns-bar">Does price reach the 0DTE king more often than a plain level the same distance the other way (Base)? KING PULL = purple king 0.25–1% from spot, move ≥ $4 (candidate, not live). Updated ${esc(b.updated || "")} · ${b.days} days.</div>`
+        + `<div class="ns-wrap"><table class="ns-tb bt"><thead><tr>${(b.head || []).map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>`
+        + (b.rows || []).map(r => `<tr class="${r[1] === "KING PULL" ? "kp" : ""}"><td class="ns-t">${r[0]}</td><td class="${kc(r[1])}">${r[1]}</td>${r.slice(2, 11).map(x => `<td>${x ?? "—"}</td>`).join("")}<td class="${ec(r[11])}"><b>${r[11] == null ? "—" : (r[11] > 0 ? "+" : "") + r[11]}</b></td></tr>`).join("")
+        + `</tbody></table></div><div class="ns-sub">KING PULL by day (all tickers, running totals)</div><div class="ns-wrap"><table class="ns-tb bt"><thead><tr><th>Day</th><th>Alerts</th><th>Total</th><th>Reach close</th><th>Base close</th><th>Edge</th></tr></thead><tbody>`
+        + [...(b.trend || [])].reverse().map(t => `<tr><td class="ns-t">${t[0].slice(5)}</td><td>${t[1]}</td><td>${t[2]}</td><td>${t[3] ?? "—"}</td><td>${t[4] ?? "—"}</td><td class="${ec(t[5])}"><b>${t[5] == null ? "—" : (t[5] > 0 ? "+" : "") + t[5]}</b></td></tr>`).join("") + `</tbody></table></div></div>`;
+    }
+    function nsDraw() {
+      if (!NS.open) return;
+      let el = document.getElementById("nsOverlay");
+      if (!el) { el = document.createElement("div"); el.id = "nsOverlay"; document.body.appendChild(el); }
+      const syms = Object.keys(NS.data[NS.day] || {});
+      const lead = ["SPY", "QQQ", "IWM"], ord = [...lead.filter(x => syms.includes(x)), ...syms.filter(x => !lead.includes(x)).sort()];
+      if (ord.length && !ord.includes(NS.sym)) ord.unshift(NS.sym);
+      const i = NS.days.indexOf(NS.day), dn = d => d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" }).toUpperCase() : "—";
+      const scroll = el.querySelector(".ns-wrap") ? [el.querySelector(".ns-wrap").scrollLeft, el.querySelector(".ns-wrap").scrollTop] : null;
+      el.innerHTML = `<div class="ns-top"><button class="ns-x" onclick="nsClose()">✕</button><b>🧮 KING &amp; NODES</b>`
+        + `<span class="ns-seg"><button class="${NS.view === "sheet" ? "on" : ""}" onclick="nsSet('view','sheet')">10 MIN</button><button class="${NS.view === "bt" ? "on" : ""}" onclick="nsSet('view','bt')">KING BT</button></span></div>`
+        + (NS.view === "sheet" ? `<div class="ns-ctl"><select onchange="nsSet('sym',this.value)">${(ord.length ? ord : [NS.sym]).map(x => `<option${x === NS.sym ? " selected" : ""}>${x}</option>`).join("")}</select>`
+          + `<button ${i <= 0 ? "disabled" : ""} onclick="nsSet('step',-1)">◀</button><select onchange="nsSet('day',this.value)">${[...NS.days].reverse().map(d => `<option value="${d}"${d === NS.day ? " selected" : ""}>${dn(d)}</option>`).join("") || `<option>—</option>`}</select><button ${i < 0 || i >= NS.days.length - 1 ? "disabled" : ""} onclick="nsSet('step',1)">▶</button></div>`
+          + `<div class="ns-leg"><span class="pu">purple = negative GEX</span> <span class="cy">cyan = positive GEX</span> <span class="gd">gold = king</span> · $M = node size in $ millions</div>` + nsSheet()
+          : nsBt());
+      const w = el.querySelector(".ns-wrap");
+      if (w && scroll && NS.view === "sheet") { w.scrollLeft = scroll[0]; w.scrollTop = scroll[1]; }
+    }
     function renderScores() {
       fetchGhost();
       const rows = scoreRows();
       SCT.rows = [];
       const on = k => secShown("scores", k);
-      const head = (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
+      const nsBtn = !on("sheet") ? "" : `<button class="ns-open" onclick="nsOpen()">🧮 KING &amp; NODES SHEET · every ticker, every 10 min · KING BT <span>FULL SCREEN ›</span></button>`;
+      const head = nsBtn + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
       const feed = !on("claude") ? "" : `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
       if (!rows.length) return head + (!on("board") ? "" : `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>`) + feed;
       const cnt = l => rows.filter(r => r.label === l).length;
