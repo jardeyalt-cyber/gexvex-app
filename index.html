@@ -1269,7 +1269,7 @@
     .rk-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 12px 8px; scrollbar-width: none; } .rk-strip::-webkit-scrollbar { display: none; }
     .rk-rise { flex: none; min-width: 148px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 8px 10px; }
     .rk-rise > div { display: flex; justify-content: space-between; } .rk-rise small { display: block; font-size: 10px; color: #64748b; margin-top: 2px; } .rk-big { font-size: 20px; }
-    .rk-w { color: #fff; } .rk-wall.on { border-color: #22d3ee; } .rk-flipc.on { border-color: #fb923c; } .rk-tri { padding: 8px 12px 0; } .rk-tri .trx { margin: 0; } .rk-cy { color: #22d3ee; } .rk-nr { display: flex; flex-direction: column; border-left: 3px solid; padding-left: 7px; font-size: 12px; line-height: 1.3; } .rk-nr.pos { border-color: #22d3ee; } .rk-nr.neg { border-color: #a855f7; } .rk-nr small { color: #94a3b8; font-size: 11px; } .rk-nr b { white-space: nowrap; } .rk-nr i { font-style: normal; font-weight: 400; font-size: 10px; color: #94a3b8; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
+    .rk-w { color: #fff; } .rk-wall.on { border-color: #22d3ee; } .rk-flipc.on { border-color: #fb923c; } .rk-tri { padding: 6px 12px 0; } .rk-trib { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 9px 12px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 10px; font-size: 13px; cursor: pointer; } .rk-trib.on { border-color: #facc15; } .rk-trib .g-chip { font-size: 11px; } .rk-trid { flex: 1; font-size: 11px; white-space: nowrap; overflow: hidden; } .rk-trib i { font-style: normal; color: #64748b; margin-left: auto; } .rk-tri .trx { margin: 0; } .rk-cy { color: #22d3ee; } .rk-nr { display: flex; flex-direction: column; border-left: 3px solid; padding-left: 7px; font-size: 12px; line-height: 1.3; } .rk-nr.pos { border-color: #22d3ee; } .rk-nr.neg { border-color: #a855f7; } .rk-nr small { color: #94a3b8; font-size: 11px; } .rk-nr b { white-space: nowrap; } .rk-nr i { font-style: normal; font-weight: 400; font-size: 10px; color: #94a3b8; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
     .rk-cols { display: grid; grid-template-columns: 54px 1fr; gap: 4px; font-size: 10px; color: #64748b; padding: 6px 8px 4px; letter-spacing: .5px; }
     .rk-cols.rk-tkc { grid-template-columns: 64px 70px 1fr 28px; padding: 10px 12px 4px; border-top: 1px solid #1d283b; } .rk-cols.rk-tkc span:first-child { color: #c084fc; }
     .rk-tk { display: grid; grid-template-columns: 64px 70px 1fr 28px; gap: 4px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
@@ -1570,7 +1570,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.22";
+    const APP_VERSION = "v5.23";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2632,7 +2632,7 @@
     // ---------- ☠ REAPER (v5.06): king-node scanner. Watchlist first, then every 0DTE-scanner ticker (bot zero40).
     // Tap a strike (or a 🔔) to track that node. Tracks live on the server (/api/reaper); the bot checks them every
     // cycle and pushes to every phone (bot reaper.py). Never Discord.
-    const REAP = { f: pref("gexvex_rp_f", "grow"), open: pref("gexvex_rp_open", "SPY"), ex: 0, mode: "g", sheet: null, tracks: null, msg: "", busy: false, lad: "", top: {} };
+    const REAP = { f: pref("gexvex_rp_f", "grow"), open: pref("gexvex_rp_open", "SPY"), ex: 0, mode: "g", sheet: null, tracks: null, msg: "", busy: false, lad: "", top: {}, tri: pref("gexvex_rp_tri", "0") === "1" };
     const rkBlocks = () => liveData?.zero40?.blocks || {};
     const rkM = x => { const a = Math.abs(x || 0); return a >= 1e9 ? `$${(a / 1e9).toFixed(1)}B` : a >= 1e6 ? `$${a >= 1e7 ? Math.round(a / 1e6) : (a / 1e6).toFixed(1)}M` : `$${Math.round(a / 1e3)}K`; };
     const rkK = k => k == null ? "—" : String(+(+k).toFixed(2));
@@ -2747,10 +2747,14 @@
       REAP.sheet.scope = REAP.sheet.syms?.length ? "list" : "all";
       rkDrawSheet();
     }
-    function rkTriCard() {  // 🔱 the Trinity read (SPX/SPY/QQQ) on top of REAPER; tap for the full panel
-      const t = liveData?.zero_dte?.trinity;
-      if (!t || !t.env) return `<div class="rk-vix"><div class="rk-ch2"><b>🔱 TRINITY</b><span class="rk-mu">no read yet</span></div></div>`;
-      return `<div class="rk-tri">${trinityCompact(t).replace(`onclick="triFull=!triFull;renderView()"`, `onclick="REAP.tri=!REAP.tri;renderView()"`).replace(/[▾▸](<\/span><\/div>)/, `${REAP.tri ? "▾" : "▸"}$1`)}${REAP.tri ? trinityPanel(t) : ""}</div>`;
+    function rkTriCard() {  // 🔱 v5.23: one-line Trinity bar on top of REAPER; tap to open the card + full panel
+      const t = liveData?.zero_dte?.trinity, open = REAP.tri;
+      if (!t || !t.env) return `<div class="rk-trib"><b>🔱 TRINITY</b><span class="rk-mu">no read yet</span><i></i></div>`;
+      const g = t.grade, up = t.bias === "bull", th = t.thesis || {}, mp = t.maps || {};
+      const chip = g && th.action && th.action !== "NONE" ? `<span class="g-chip ${up ? "pg" : "ng"}">${g} ${up ? "▲" : "▼"} ${t.agree}/3</span>` : `<span class="g-chip ng">NO TRADE</span>`;
+      const dots = ["SPX", "SPY", "QQQ"].map(x => `<span class="${mp[x] === "bull" ? "rk-up" : mp[x] === "bear" ? "rk-dn" : "rk-mu"}">${x}${mp[x] === "bull" ? "▲" : mp[x] === "bear" ? "▼" : "·"}</span>`).join(" ");
+      const bar = `<div class="rk-trib ${open ? "on" : ""}" onclick="REAP.tri=!REAP.tri;savePref('gexvex_rp_tri',REAP.tri?'1':'0');renderView()"><b>🔱 TRINITY</b>${chip}<span class="rk-trid">${dots}</span><i>${open ? "▾" : "▸"}</i></div>`;
+      return bar + (open ? `<div class="rk-tri">${trinityCompact(t).replace(/onclick="[^"]*"/, "").replace(/ [▾▸](<\/span><\/div>)/, "$1")}${trinityPanel(t)}</div>` : "");
     }
     function rkWallSheet() {
       if (!REAP.tracks) rkLoad();
