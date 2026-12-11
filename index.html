@@ -1269,7 +1269,7 @@
     .rk-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 12px 8px; scrollbar-width: none; } .rk-strip::-webkit-scrollbar { display: none; }
     .rk-rise { flex: none; min-width: 148px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 8px 10px; }
     .rk-rise > div { display: flex; justify-content: space-between; } .rk-rise small { display: block; font-size: 10px; color: #64748b; margin-top: 2px; } .rk-big { font-size: 20px; }
-    .rk-w { color: #fff; } .rk-wall.on { border-color: #22d3ee; } .rk-flipc.on { border-color: #fb923c; } .rk-tri { padding: 6px 12px 0; } .rk-trib { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 9px 12px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 10px; font-size: 13px; cursor: pointer; } .rk-trib.on { border-color: #facc15; } .rk-repb { border-color: #92400e; } .rk-repb b:first-child { color: #facc15; } .rk-trib .g-chip { font-size: 11px; } .rk-trid { flex: 1; font-size: 11px; white-space: nowrap; overflow: hidden; } .rk-trib i { font-style: normal; color: #64748b; margin-left: auto; } .rk-tri .trx { margin: 0; } .rk-cy { color: #22d3ee; } .rk-nr { display: flex; flex-direction: column; border-left: 3px solid; padding-left: 7px; font-size: 12px; line-height: 1.3; } .rk-nr.pos { border-color: #22d3ee; } .rk-nr.neg { border-color: #a855f7; } .rk-nr small { color: #94a3b8; font-size: 11px; } .rk-nr b { white-space: nowrap; } .rk-nr i { font-style: normal; font-weight: 400; font-size: 10px; color: #94a3b8; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
+    .rk-w { color: #fff; } .rk-wall.on { border-color: #22d3ee; } .rk-aw { border-bottom: 0; padding: 4px 8px 6px; } .rk-aw > div { cursor: pointer; } .rk-flipc.on { border-color: #fb923c; } .rk-tri { padding: 6px 12px 0; } .rk-trib { display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 9px 12px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 10px; font-size: 13px; cursor: pointer; } .rk-trib.on { border-color: #facc15; } .rk-repb { border-color: #92400e; } .rk-repb b:first-child { color: #facc15; } .rk-trib .g-chip { font-size: 11px; } .rk-trid { flex: 1; font-size: 11px; white-space: nowrap; overflow: hidden; } .rk-trib i { font-style: normal; color: #64748b; margin-left: auto; } .rk-tri .trx { margin: 0; } .rk-cy { color: #22d3ee; } .rk-nr { display: flex; flex-direction: column; border-left: 3px solid; padding-left: 7px; font-size: 12px; line-height: 1.3; } .rk-nr.pos { border-color: #22d3ee; } .rk-nr.neg { border-color: #a855f7; } .rk-nr small { color: #94a3b8; font-size: 11px; } .rk-nr b { white-space: nowrap; } .rk-nr i { font-style: normal; font-weight: 400; font-size: 10px; color: #94a3b8; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
     .rk-cols { display: grid; grid-template-columns: 54px 1fr; gap: 4px; font-size: 10px; color: #64748b; padding: 6px 8px 4px; letter-spacing: .5px; }
     .rk-cols.rk-tkc { grid-template-columns: 64px 70px 1fr 28px; padding: 10px 12px 4px; border-top: 1px solid #1d283b; } .rk-cols.rk-tkc span:first-child { color: #c084fc; }
     .rk-tk { display: grid; grid-template-columns: 64px 70px 1fr 28px; gap: 4px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
@@ -1570,7 +1570,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.24";
+    const APP_VERSION = "v5.25";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2821,9 +2821,21 @@
         `<div class="rk-t5r ${r.k === e.king ? "king" : ""}" onclick="rkSheet('${s}',${r.k},'${e.exp}')"><div class="rk-t5h"><b class="rk-t5n">${n + 1}</b><span class="rk-st">${r.k === e.king ? "<i>★</i>" : ""}${rkK(r.k)}${rkOn(s, r.k) ? ` <span class="rk-bell t">🔔</span>` : ""}</span><span class="rk-mv">${rkMv(r)}</span></div>${rkGbar(r, G.tf)}</div>`).join("");
       return `<div class="rk-ladw" onclick="event.stopPropagation()"><div class="rk-dte">${bar}</div>`
         + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · ${main != null ? `<b class="rk-fl">γ flip ${rkK(main)}</b>` : nFlips ? "γ flips marked" : "no γ flip"} · tap to track</span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
+        + rkAwards(s, e, G)
         + `<div class="rk-split"><div class="rk-sl"><div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${(arr[e.k.indexOf(e.king)] || 0) < 0 ? "−" : "+"}${rkM(kg)}</span></div>`
         + `<div class="rk-lad" id="rkLad">${rows}${spotDone ? "" : `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`}</div></div>`
         + `<div class="rk-sr"><div class="rk-cols rk-t5c"><span>GHOST TOP 5 · ${G.tf === "TODAY" ? "today" : G.tf || "size"}</span><span>MOVE</span></div><div class="rk-t5" id="rkTop5">${top5 || `<div class="rk-t5e">No change data yet</div>`}</div></div></div></div>`;
+    }
+    function rkAwards(s, e, G) {  // v5.25: GHOST's №1 / GREATEST GAINER / HOT DEBUT for this expiry; never the same strike twice
+      const rows = Object.values(G.m).sort((a, c) => (a.rank || 99) - (c.rank || 99)), seen = new Set();
+      const take = r => { if (r) seen.add(r.k); return r; };
+      const no1 = take(rows[0]);
+      const gain = take(G.tf ? rows.slice(0, 25).filter(r => r.g > 0 && !seen.has(r.k)).sort((a, c) => c.g - a.g)[0] : null);
+      const deb = take(rows.slice(0, 25).find(r => r.mv === "NEW" && !seen.has(r.k)));
+      const aw = (cls, t, r, v, d) => `<div class="${cls}"${r ? ` onclick="rkSheet('${s}',${r.k},'${e.exp}')"` : ""}><div class="t">${t}</div><div class="v">${r ? v(r) : "—"}</div><div class="d">${r ? d(r) : G.tf ? "none yet" : "after the open"}</div></div>`;
+      return `<div class="g-aw rk-aw">${aw("gold", `№1 · ${G.tf ? (G.tf === "TODAY" ? "TODAY" : G.tf) : "SIZE"}`, no1, r => `${rkK(r.k)} ♛`, r => `${typeof r.mv === "number" && r.mv ? (r.mv > 0 ? "▲" : "▼") + Math.abs(r.mv) : r.mv === "NEW" ? "new" : "held"} · ${gMoney(r.d)}`)}`
+        + `${aw("hot", "GREATEST GAINER", gain, r => `${rkK(r.k)} ▲`, r => `${gPct(r.g)} · ${gMoney(r.d)}`)}`
+        + `${aw("deb", "HOT DEBUT", deb, r => `${rkK(r.k)} NEW`, r => `in at №${r.rank} · ${gMoney(r.d)}`)}</div>`;
     }
     function rkToggle(s) { REAP.open = REAP.open === s ? "" : s; REAP.ex = 0; savePref("gexvex_rp_open", REAP.open); renderView(); }
     function rkFil(f) { REAP.f = f; savePref("gexvex_rp_f", f); window.scrollTo(0, 0); renderView(); }
@@ -2864,7 +2876,7 @@
       const key = s => { const e = z40Exps(b[s])[0]; return REAP.f === "near" ? Math.abs(e.king - e.spot) / e.spot : -(rkToday(e, e.king)?.p ?? -1e9); };
       const srt = a => [...a].sort((x, y) => key(x) - key(y));
       const cols = l => `<div class="rk-cols rk-tkc"><span>${l}</span><span>KING</span><span>${REAP.f === "near" ? "KING vs SPOT · READ" : "KING · GHOST SCORE · GROWTH"}</span><span></span></div>`;
-      return fil + msg + rkReport() + rkVixCard() + rkWallCard() + rkFlipCard() + strip + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
+      return fil + msg + rkReport() + rkVixCard() + rkWallCard() + rkFlipCard() + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
         + (rest.length ? cols("ALL") + srt(rest).map(rkRow).join("") : "")
         + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king. Cyan king = +γ: a wall above (fade) or floor below (bounce). Purple king = −γ: a magnet that pulls price to it, can overshoot. Check the GHOST bar (tap the ticker) that the king isn't shrinking." : "Sorted by the king's growth since the first read today."} Bars = GHOST score (60% size, 40% growth rank) with the growth % under it; MOVE = places a strike climbed (▲) or dropped (▼) in size over that window. Nearest expiry per ticker (0DTE when listed). Tap a ticker for its strikes.</div>`;
     }
