@@ -1269,7 +1269,7 @@
     .rk-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 12px 8px; scrollbar-width: none; } .rk-strip::-webkit-scrollbar { display: none; }
     .rk-rise { flex: none; min-width: 148px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 8px 10px; }
     .rk-rise > div { display: flex; justify-content: space-between; } .rk-rise small { display: block; font-size: 10px; color: #64748b; margin-top: 2px; } .rk-big { font-size: 20px; }
-    .rk-w { color: #fff; } .rk-cy { color: #22d3ee; } .rk-nr { display: flex; flex-direction: column; border-left: 3px solid; padding-left: 7px; font-size: 12px; line-height: 1.3; } .rk-nr.pos { border-color: #22d3ee; } .rk-nr.neg { border-color: #a855f7; } .rk-nr small { color: #94a3b8; font-size: 11px; } .rk-nr b { white-space: nowrap; } .rk-nr i { font-style: normal; font-weight: 400; font-size: 10px; color: #94a3b8; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
+    .rk-w { color: #fff; } .rk-wall.on { border-color: #22d3ee; } .rk-cy { color: #22d3ee; } .rk-nr { display: flex; flex-direction: column; border-left: 3px solid; padding-left: 7px; font-size: 12px; line-height: 1.3; } .rk-nr.pos { border-color: #22d3ee; } .rk-nr.neg { border-color: #a855f7; } .rk-nr small { color: #94a3b8; font-size: 11px; } .rk-nr b { white-space: nowrap; } .rk-nr i { font-style: normal; font-weight: 400; font-size: 10px; color: #94a3b8; } .rk-gd { color: #facc15; } .rk-pu { color: #c084fc; } .rk-up { color: #4ade80; } .rk-dn { color: #f87171; } .rk-mu { color: #64748b; }
     .rk-cols { display: grid; grid-template-columns: 54px 1fr; gap: 4px; font-size: 10px; color: #64748b; padding: 6px 8px 4px; letter-spacing: .5px; }
     .rk-cols.rk-tkc { grid-template-columns: 64px 70px 1fr 28px; padding: 10px 12px 4px; border-top: 1px solid #1d283b; } .rk-cols.rk-tkc span:first-child { color: #c084fc; }
     .rk-tk { display: grid; grid-template-columns: 64px 70px 1fr 28px; gap: 4px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
@@ -1569,7 +1569,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.19";
+    const APP_VERSION = "v5.20";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2711,6 +2711,29 @@
         + (rows || `<div class="rk-mu rk-s">Nothing qualified at ${esc(R.hm)}: no king $4+ from spot within 2.5%.</div>`)
         + `<div class="rk-mu rk-s">Side = toward the king. KING PULL = a purple king 0.25–1% away, the backtested band (a candidate rule, not live). Cyan kings tested more like walls. Growth = king size vs the first read today.</div></div>`;
     }
+    // 🧱 v5.20: cyan wall shorts (reaper kind "wall"): +γ king just above spot, not shrinking, a target $4+ below
+    const rkWall = () => rkTr().find(t => t.kind === "wall");
+    function rkWallNow(pct) {  // tickers in the zone on this screen's data (the bot also checks the 15m growth and the target)
+      const b = rkBlocks();
+      return Object.keys(b).filter(s => !isSpx(s) && s !== "SPXW" && s !== "VIX").filter(s => {
+        const e = z40Exps(b[s])[0]; if (!e) return false;
+        const g = (e.g || [])[e.k.indexOf(e.king)] || 0, d = e.king - e.spot;
+        return g > 0 && d > 0 && d / e.spot * 100 <= pct;
+      });
+    }
+    function rkWallCard() {
+      const t = rkWall(), st = t ? liveData?.reaper?.st?.[t.id] || {} : {}, pct = t?.pct || 0.25;
+      const z = st.zone || rkWallNow(pct), last = (st.fired || []).slice(-1)[0];
+      return `<div class="rk-vix rk-wall ${t ? "on" : ""}" onclick="rkWallSheet()"><div class="rk-ch2"><b>🧱 CYAN WALL SHORTS</b><span class="${t ? "rk-cy" : "rk-mu"}">${t ? `🔔 ON · within ${pct}% · ${t.syms?.length ? "my list" : "all tickers"}` : "OFF · tap to set"}</span></div>`
+        + `<div class="rk-l">${z.length ? `under a <b class="rk-cy">+γ wall</b> now: ${z.map(x => `<b class="rk-w">${x}</b>`).join(" ")}` : `<span class="rk-mu">nothing under a cyan wall within ${pct}% right now</span>`}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
+    }
+    function rkWallSheet() {
+      if (!REAP.tracks) rkLoad();
+      const t = rkWall();
+      REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: "WALL", kind: "wall", syms: [], pct: 0.25, cool: 30, keep: true };
+      REAP.sheet.scope = REAP.sheet.syms?.length ? "list" : "all";
+      rkDrawSheet();
+    }
     function rkVixSheet() {
       if (!REAP.tracks) rkLoad();
       const t = rkVix();
@@ -2764,6 +2787,7 @@
     function rkFil(f) { REAP.f = f; savePref("gexvex_rp_f", f); window.scrollTo(0, 0); renderView(); }
     function rkTrkCard(t) {
       if (t.kind === "vix") return rkVixCard().replace('class="rk-vix', 'class="rk-card rk-vix');
+      if (t.kind === "wall") return rkWallCard().replace('class="rk-vix', 'class="rk-card rk-vix');
       if (t.kind === "kdist") {
         const st = liveData?.reaper?.st?.[t.id] || {}, done = t.done || st.done;
         const now = st.seen ? `king <b class="rk-gd">${rkK(st.king)}</b> is $${Math.abs(st.dist).toFixed(2)} ${st.dist >= 0 ? "above" : "below"} spot · ${st.far ? `<b class="rk-up">≥ $${t.dist} now</b>` : `inside $${t.dist}`}` : `<span class="rk-mu">the bot checks it on its next cycle</span>`;
@@ -2796,7 +2820,7 @@
       const key = s => { const e = z40Exps(b[s])[0]; return REAP.f === "near" ? Math.abs(e.king - e.spot) / e.spot : -(rkToday(e, e.king)?.p ?? -1e9); };
       const srt = a => [...a].sort((x, y) => key(x) - key(y));
       const cols = l => `<div class="rk-cols rk-tkc"><span>${l}</span><span>KING</span><span>${REAP.f === "near" ? "KING vs SPOT · READ" : "KING · GHOST SCORE · GROWTH"}</span><span></span></div>`;
-      return fil + msg + rkReport() + rkVixCard() + strip + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
+      return fil + msg + rkReport() + rkVixCard() + rkWallCard() + strip + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
         + (rest.length ? cols("ALL") + srt(rest).map(rkRow).join("") : "")
         + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king. Cyan king = +γ: a wall above (fade) or floor below (bounce). Purple king = −γ: a magnet that pulls price to it, can overshoot. Check the GHOST bar (tap the ticker) that the king isn't shrinking." : "Sorted by the king's growth since the first read today."} Bars = GHOST score (60% size, 40% growth rank) with the growth % under it; MOVE = places a strike climbed (▲) or dropped (▼) in size over that window. Nearest expiry per ticker (0DTE when listed). Tap a ticker for its strikes.</div>`;
     }
@@ -2873,7 +2897,7 @@
       try { REAP.tracks = (await pushApi("/api/reaper", { tracks: list })).tracks || []; REAP.msg = ok; } catch (e) { REAP.msg = `Not saved: ${e.message}`; }
       renderView();
     }
-    const rkName = t => t.kind === "vix" ? "the VIX king alert" : t.kind === "kdist" ? `${t.sym} king ≥ $${t.dist}` : `${t.sym} ${rkK(t.k)}`;
+    const rkName = t => t.kind === "vix" ? "the VIX king alert" : t.kind === "wall" ? "cyan wall shorts" : t.kind === "kdist" ? `${t.sym} king ≥ $${t.dist}` : `${t.sym} ${rkK(t.k)}`;
     function rkStop(id) { const t = rkTr().find(x => x.id === id); rkSave(rkTr().filter(x => x.id !== id), t ? `Stopped ${rkName(t)}.` : ""); }
     function rkRearm(id) { rkSave(rkTr().map(x => x.id === id ? { ...x, done: false } : x), "Re-armed."); }
     function rkTkSheet(s, id) {  // per-ticker alert: its king at least $X from spot, one time or recurring
@@ -2886,7 +2910,7 @@
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: s, k, exp, a: { king: true, grow: 25, near: 1, shrink: 0 }, keep: false, cool: 15 };
       rkDrawSheet();
     }
-    function rkSet(f, v) { if (f === "keep" || f === "cool" || REAP.sheet.kind === "kdist" || REAP.sheet.kind === "vix") REAP.sheet[f] = v; else REAP.sheet.a[f] = v; rkDrawSheet(); }
+    function rkSet(f, v) { if (f === "keep" || f === "cool" || REAP.sheet.kind === "kdist" || REAP.sheet.kind === "vix" || REAP.sheet.kind === "wall") REAP.sheet[f] = v; else REAP.sheet.a[f] = v; rkDrawSheet(); }
     function rkDrawSheet() {
       let el = document.getElementById("rkSheet");
       const S = REAP.sheet;
@@ -2905,6 +2929,21 @@
           + `<div class="rk-opt"><span>Keep after today</span><span class="rk-tg ${S.keep ? "y" : ""}" onclick="rkSet('keep',${!S.keep})"></span></div>`
           + `<div class="rk-btns2"><button class="go" onclick="rkTrack()">${had ? "UPDATE" : "TURN ON"}</button>${had ? `<button onclick="const id=REAP.sheet.id;REAP.sheet=null;rkDrawSheet();rkStop(id)">✕ OFF</button>` : ""}</div>`
           + `<div class="rk-note">"Hold" waits for the new king to stay put that long, so a king that flips straight back doesn't alert. At most one alert per ${S.cool || 15} min. Phone alerts only.</div></div>`;
+        return;
+      }
+      if (S.kind === "wall") {
+        const had = !!S.id, wl = rkSyms().wl, z = rkWallNow(S.pct);
+        const chip = (f, v, l) => `<button class="${S[f] === v ? "on" : ""}" onclick="rkSet('${f}',${typeof v === "string" ? `'${v}'` : v})">${l}</button>`;
+        el.innerHTML = close + `<div class="rk-sh"><div class="rk-shh"><b class="rk-cy">🧱 CYAN WALL SHORTS</b><button onclick="REAP.sheet=null;rkDrawSheet()">✕</button></div>`
+          + `<div class="rk-l">Alerts when price comes up under a <b class="rk-cy">+γ (cyan) king</b> just above spot: the wall that tends to stall it. Fade ▼ setup.</div>`
+          + `<div class="rk-l rk-mu">Only when the king isn't shrinking (15m) and there's a target node $4+ below spot. Never SPX/VIX. Once per ticker until price leaves the zone.</div>`
+          + `<div class="rk-opt"><span>Tickers</span><span class="rk-chips">${chip("scope", "all", "ALL")}${chip("scope", "list", `MY LIST (${wl.length})`)}</span></div>`
+          + `<div class="rk-opt"><span>Spot within</span><span class="rk-chips">${[0.15, 0.25, 0.5, 1].map(v => chip("pct", v, `${v}%`)).join("")}</span></div>`
+          + `<div class="rk-opt"><span>Cool-down per ticker</span><span class="rk-chips">${[15, 30, 60].map(v => chip("cool", v, `${v}m`)).join("")}</span></div>`
+          + `<div class="rk-opt"><span>Keep after today</span><span class="rk-tg ${S.keep ? "y" : ""}" onclick="rkSet('keep',${!S.keep})"></span></div>`
+          + `<div class="rk-l">${z.length ? `In the zone now: ${z.map(x => `<b class="rk-w">${x}</b>`).join(" ")}` : `<span class="rk-mu">Nothing in the zone right now.</span>`}</div>`
+          + `<div class="rk-btns2"><button class="go" onclick="rkTrack()">${had ? "UPDATE" : "TURN ON"}</button>${had ? `<button onclick="const id=REAP.sheet.id;REAP.sheet=null;rkDrawSheet();rkStop(id)">✕ OFF</button>` : ""}</div>`
+          + `<div class="rk-note">The alert names the wall, how far under it spot is, and the target (the biggest node $4+ below). Out if price holds above the wall. Phone alerts only.</div></div>`;
         return;
       }
       if (S.kind === "kdist") {
@@ -2944,6 +2983,12 @@
         const S = REAP.sheet, t = { id: S.id || `v${Date.now().toString(36)}`, sym: "VIX", kind: "vix", side: S.side, hold: S.hold, cool: S.cool || 15, keep: S.keep, at: S.at || now, day: S.day };
         REAP.sheet = null; rkDrawSheet();
         return rkSave([...rkTr().filter(x => x.id !== t.id && x.kind !== "vix"), t], `VIX king alert on (${t.side === "both" ? "above and below spot" : t.side + " spot"}).`);
+      }
+      if (REAP.sheet.kind === "wall") {
+        const S = REAP.sheet, syms = S.scope === "list" ? rkSyms().wl : [];
+        const t = { id: S.id || `w${Date.now().toString(36)}`, sym: "WALL", kind: "wall", syms, pct: S.pct, cool: S.cool || 30, keep: S.keep, at: S.at || now, day: S.day };
+        REAP.sheet = null; rkDrawSheet();
+        return rkSave([...rkTr().filter(x => x.id !== t.id && x.kind !== "wall"), t], `Cyan wall short alerts on (${syms.length ? syms.length + " tickers on your list" : "all tickers"}, within ${t.pct}%).`);
       }
       if (REAP.sheet.kind === "kdist") {
         const S = REAP.sheet, t = { id: S.id || `k${Date.now().toString(36)}`, sym: S.sym, kind: "kdist", dist: S.dist, rep: S.rep, keep: S.keep, cool: S.cool || 15, done: false, at: S.at || now, day: S.day };
