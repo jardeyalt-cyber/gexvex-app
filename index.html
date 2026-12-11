@@ -1283,7 +1283,7 @@
     .rk-split { display: flex; } .rk-sl { flex: 1 1 50%; min-width: 0; } .rk-sr { flex: 1 1 50%; min-width: 0; border-left: 1px solid #1d283b; }
     .rk-cols.rk-t5c { grid-template-columns: 1fr 34px; color: #a78bfa; padding-left: 6px; } .rk-t5 { padding: 0 8px 0 6px; }
     .rk-t5r { height: 42px; border-bottom: 1px solid #111827; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 2px; } .rk-t5r.king { background: rgba(250,204,21,.06); }
-    .rk-t5h { display: grid; grid-template-columns: 14px 1fr 34px; align-items: center; font-size: 12px; } .rk-t5n { color: #64748b; font-size: 10px; } .rk-t5r .rk-gb, .rk-lr .rk-gb { height: 19px; } .rk-lh2 { grid-template-columns: 1fr 18px; } .rk-lh2 .rk-st { font-size: 12px; } .rk-lr .rk-oi { margin-left: 4px; } .rk-lh2 .rk-bell { font-size: 11px; }
+    .rk-t5h { display: grid; grid-template-columns: 14px 1fr 34px; align-items: center; font-size: 12px; } .rk-t5n { color: #64748b; font-size: 10px; } .rk-t5r .rk-gb, .rk-lr .rk-gb { height: 19px; } .rk-lh2 { grid-template-columns: 1fr 18px; } .rk-lh2 .rk-st { font-size: 12px; } .rk-lr .rk-oi { display: inline; margin-left: 5px; } .rk-lh2 .rk-st { white-space: nowrap; overflow: hidden; } .rk-sl .rk-cols { display: flex; gap: 8px; white-space: nowrap; overflow: hidden; } .rk-sl .rk-cols span:last-child { overflow: hidden; text-overflow: ellipsis; } .rk-lh2 .rk-bell { font-size: 11px; }
     .rk-t5e { color: #64748b; font-size: 11px; padding: 12px 0; }
     .rk-lr { display: flex; flex-direction: column; justify-content: center; gap: 2px; align-items: stretch; height: 42px; border-bottom: 1px solid #111827; font-size: 13px; cursor: pointer; }
     .rk-lr.king { background: rgba(250,204,21,.06); } .rk-st { font-weight: 700; color: #cbd5e1; } .rk-st i { color: #facc15; font-style: normal; }
@@ -1569,7 +1569,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.16";
+    const APP_VERSION = "v5.17";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
