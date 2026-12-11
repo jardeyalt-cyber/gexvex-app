@@ -1301,6 +1301,7 @@
     .rk-rep { margin: 6px 12px 8px; background: #0a0e13; border: 1px solid #854d0e; border-radius: 12px; padding: 10px 12px; } .rk-rep .rk-ch2 b { font-size: 13px; color: #facc15; }
     .rk-rr { display: grid; grid-template-columns: 14px 50px 72px 64px 1fr 60px 24px; gap: 4px; align-items: center; padding: 8px 0; border-bottom: 1px solid #111827; font-size: 12px; cursor: pointer; }
     .rk-rr small { display: block; font-size: 10px; color: #64748b; } .rk-rr small.rk-pull { color: #c084fc; font-weight: 700; }
+    .rk-cy { color: #22d3ee; }
     .rk-kd { font-size: 10px; color: #facc15; font-weight: 700; opacity: 1; } .rk-done { opacity: .6; }
     .rk-alt { display: block; width: 100%; margin-top: 10px; font: 700 12px "Roboto Mono", monospace; background: none; color: #c084fc; border: 1px dashed #6b21a8; border-radius: 8px; padding: 10px; }
     .rk-btns2 { display: flex; gap: 8px; margin-top: 12px; } .rk-btns2 .go { flex: 1; background: #facc15; color: #000; border-color: #facc15; padding: 13px; font-size: 14px; } .rk-btns2 .go:disabled { opacity: .4; }
@@ -1559,7 +1560,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.10";
+    const APP_VERSION = "v5.11";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2682,14 +2683,14 @@
     }
     function rkReport() {  // 🕙 the bot's 10:00 top-5 king node plays (reaper.top_plays)
       const R = liveData?.reaper?.report;
-      if (!R) return `<div class="rk-rep"><div class="rk-ch2"><b>🕙 TOP 5 KING PLAYS</b><span class="rk-mu">at 10:00 ET</span></div><div class="rk-mu rk-s">Purple (−GEX) kings $4+ from spot, KING PULL band first. Sent to your phone at 10:00.</div></div>`;
+      if (!R) return `<div class="rk-rep"><div class="rk-ch2"><b>🕙 TOP 5 KING PLAYS</b><span class="rk-mu">at 10:00 ET</span></div><div class="rk-mu rk-s">Kings (purple −γ or cyan +γ) $4+ from spot, KING PULL first. Sent to your phone at 10:00.</div></div>`;
       const rows = (R.plays || []).map((r, i) => `<div class="rk-rr" onclick="rkSheet('${r.sym}',${r.king},'${r.exp}')"><span class="rk-mu">${i + 1}</span><b class="rk-w">${r.sym}</b>`
-        + `<b class="${r.side === "LONG" ? "rk-up" : "rk-dn"}">${r.side === "LONG" ? "LONG ▲" : "SHORT ▼"}</b><span>👑<b class="rk-gd">${rkK(r.king)}</b></span>`
+        + `<b class="${r.side === "LONG" ? "rk-up" : "rk-dn"}">${r.side === "LONG" ? "LONG ▲" : "SHORT ▼"}</b><span>👑<b class="rk-gd">${rkK(r.king)}</b><small class="${r.sign === "+" ? "rk-cy" : "rk-pu"}">${r.sign === "+" ? "+γ cyan" : "−γ purple"}</small></span>`
         + `<span>$${r.usd.toFixed(2)}<small>${r.pct.toFixed(2)}%</small></span><span>${r.grow == null ? "" : rkPct(r.grow)}${r.pull ? `<small class="rk-pull">KING PULL</small>` : ""}</span>`
         + `<span class="rk-bell ${rkOn(r.sym, r.king) ? "t" : ""}">🔔</span></div>`).join("");
       return `<div class="rk-rep"><div class="rk-ch2"><b>🕙 TOP 5 KING PLAYS · ${esc(R.hm)}</b><span class="rk-mu">tap one to track its king</span></div>`
-        + (rows || `<div class="rk-mu rk-s">Nothing qualified at ${esc(R.hm)}: no purple king $4+ from spot within 2.5%.</div>`)
-        + `<div class="rk-mu rk-s">Side = toward the king. KING PULL = 0.25–1% away, the backtested band (a candidate rule, not live). Growth = king size vs the first read today.</div></div>`;
+        + (rows || `<div class="rk-mu rk-s">Nothing qualified at ${esc(R.hm)}: no king $4+ from spot within 2.5%.</div>`)
+        + `<div class="rk-mu rk-s">Side = toward the king. KING PULL = a purple king 0.25–1% away, the backtested band (a candidate rule, not live). Cyan kings tested more like walls. Growth = king size vs the first read today.</div></div>`;
     }
     function rkVixSheet() {
       if (!REAP.tracks) rkLoad();
