@@ -1294,6 +1294,7 @@
     .rk-opt { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #1d283b; font-size: 13px; gap: 8px; }
     .rk-chips { display: flex; gap: 4px; } .rk-chips button { font: 700 12px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 6px; padding: 6px 8px; } .rk-chips button.on { background: #facc15; color: #000; border-color: #facc15; }
     .rk-tg { flex: none; width: 40px; height: 22px; border-radius: 11px; background: #334155; position: relative; cursor: pointer; } .rk-tg::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #fff; top: 2px; left: 2px; } .rk-tg.y { background: #facc15; } .rk-tg.y::after { left: 20px; }
+    .rk-fired.mu { color: #64748b; border-color: #334155; }
     .rk-kd { font-size: 10px; color: #facc15; font-weight: 700; opacity: 1; } .rk-done { opacity: .6; }
     .rk-alt { display: block; width: 100%; margin-top: 10px; font: 700 12px "Roboto Mono", monospace; background: none; color: #c084fc; border: 1px dashed #6b21a8; border-radius: 8px; padding: 10px; }
     .rk-btns2 { display: flex; gap: 8px; margin-top: 12px; } .rk-btns2 .go { flex: 1; background: #facc15; color: #000; border-color: #facc15; padding: 13px; font-size: 14px; } .rk-btns2 .go:disabled { opacity: .4; }
@@ -1552,7 +1553,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.07";
+    const APP_VERSION = "v5.08";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2703,18 +2704,18 @@
       if (t.kind === "kdist") {
         const st = liveData?.reaper?.st?.[t.id] || {}, done = t.done || st.done;
         const now = st.seen ? `king <b class="rk-gd">${rkK(st.king)}</b> is $${Math.abs(st.dist).toFixed(2)} ${st.dist >= 0 ? "above" : "below"} spot · ${st.far ? `<b class="rk-up">≥ $${t.dist} now</b>` : `inside $${t.dist}`}` : `<span class="rk-mu">the bot checks it on its next cycle</span>`;
-        const fired = (st.fired || []).slice(-3).reverse().map(f => `<div class="rk-fired">⚡ ${esc(f.hm)} ${esc(f.txt)}</div>`).join("");
+        const fired = (st.fired || []).slice(-3).reverse().map(f => `<div class="rk-fired ${f.muted ? "mu" : ""}">${f.muted ? "🔕" : "⚡"} ${esc(f.hm)} ${esc(f.txt)}</div>`).join("");
         return `<div class="rk-card ${done ? "rk-done" : ""}"><div class="rk-ch2"><span><b class="rk-w">${t.sym}</b> <b class="rk-gd">👑 ≥ $${t.dist}</b>${t.keep ? ` <i class="rk-keep">KEEP</i>` : ""}</span><span class="rk-mu">${t.rep === "every" ? "↻ RECURRING" : "ONE TIME"}${done ? " · ✓ FIRED, OFF" : ""}</span></div>`
-          + `<div class="rk-l">${now}</div><div class="rk-mu rk-s">king distance alert · since ${esc(t.at || "")}</div>${fired}`
+          + `<div class="rk-l">${now}</div><div class="rk-mu rk-s">king distance alert · ${t.cool || 15}m cool-down · since ${esc(t.at || "")}</div>${fired}`
           + `<div class="rk-btns"><button onclick="rkTkSheet('${t.sym}','${t.id}')">EDIT</button>${done ? `<button onclick="rkRearm('${t.id}')">↻ RE-ARM</button>` : ""}<button class="x" onclick="rkStop('${t.id}')">✕ STOP</button></div></div>`;
       }
       const st = liveData?.reaper?.st?.[t.id] || {}, a = t.a || {};
       const al = [a.king && "becomes king", a.grow && `+${a.grow}%`, a.near && `within $${a.near}`, a.shrink && `shrinks ${a.shrink}%`].filter(Boolean).join(" · ");
       const where = st.seen ? `${st.dist >= 0 ? "$" + st.dist.toFixed(2) + " above" : "$" + Math.abs(st.dist).toFixed(2) + " below"} spot` : "waiting for the bot";
       const now = st.seen ? `${st.pct != null ? `${rkPct(st.pct)} since tracked · ` : ""}${rkM(st.g)} · ${st.king ? `<b class="rk-gd">is the king</b>` : `${Math.round((st.share || 0) * 100)}% of king (${rkK(st.kingk)})`}` : `<span class="rk-mu">${st.seen === false ? "this strike isn't in the scanner's window right now" : "the bot checks it on its next cycle"}</span>`;
-      const fired = (st.fired || []).slice(-3).reverse().map(f => `<div class="rk-fired">⚡ ${esc(f.hm)} ${esc(f.txt)}</div>`).join("");
+      const fired = (st.fired || []).slice(-3).reverse().map(f => `<div class="rk-fired ${f.muted ? "mu" : ""}">${f.muted ? "🔕" : "⚡"} ${esc(f.hm)} ${esc(f.txt)}</div>`).join("");
       return `<div class="rk-card"><div class="rk-ch2"><span><b class="rk-w">${t.sym}</b> <b class="rk-pu">${rkK(t.k)}</b>${t.keep ? ` <i class="rk-keep">KEEP</i>` : ""}</span><span class="rk-mu">${where}</span></div>`
-        + `<div class="rk-l">${now}</div><div class="rk-mu rk-s">alerts: ${al || "none"} · since ${esc(t.at || "")}</div>${fired}`
+        + `<div class="rk-l">${now}</div><div class="rk-mu rk-s">alerts: ${al || "none"} · ${t.cool || 15}m cool-down · since ${esc(t.at || "")}</div>${fired}`
         + `<div class="rk-btns"><button onclick="rkSheet('${t.sym}',${t.k},'${t.exp}')">EDIT</button><button onclick="REAP.open='${t.sym}';REAP.ex=Math.max(0,z40Exps(rkBlocks()['${t.sym}']).findIndex(e=>e.exp==='${t.exp}'));rkFil('grow')">OPEN LADDER</button><button class="x" onclick="rkStop('${t.id}')">✕ STOP</button></div></div>`;
     }
     function renderReaper() {
@@ -2760,15 +2761,15 @@
     function rkRearm(id) { rkSave(rkTr().map(x => x.id === id ? { ...x, done: false } : x), "Re-armed."); }
     function rkTkSheet(s, id) {  // per-ticker alert: its king at least $X from spot, one time or recurring
       const t = rkTr().find(x => id ? x.id === id : x.sym === s && x.kind === "kdist");
-      REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: s, kind: "kdist", dist: 4, rep: "once", keep: false };
+      REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: s, kind: "kdist", dist: 4, rep: "once", keep: false, cool: 15 };
       rkDrawSheet();
     }
     function rkSheet(s, k, exp) {
       const t = rkTr().find(x => x.sym === s && x.k === k);
-      REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: s, k, exp, a: { king: true, grow: 25, near: 1, shrink: 0 }, keep: false };
+      REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: s, k, exp, a: { king: true, grow: 25, near: 1, shrink: 0 }, keep: false, cool: 15 };
       rkDrawSheet();
     }
-    function rkSet(f, v) { if (f === "keep" || REAP.sheet.kind === "kdist") REAP.sheet[f] = v; else REAP.sheet.a[f] = v; rkDrawSheet(); }
+    function rkSet(f, v) { if (f === "keep" || f === "cool" || REAP.sheet.kind === "kdist") REAP.sheet[f] = v; else REAP.sheet.a[f] = v; rkDrawSheet(); }
     function rkDrawSheet() {
       let el = document.getElementById("rkSheet");
       const S = REAP.sheet;
@@ -2781,9 +2782,10 @@
           + `<div class="rk-l">${e ? `king <b class="rk-gd">${rkK(e.king)}</b> is $${Math.abs(d).toFixed(2)} ${d >= 0 ? "above" : "below"} spot ${fmt(e.spot)} (${rkDte(e)})` : "no scanner data for this ticker yet"}</div>`
           + `<div class="rk-opt"><span>Alert when the king is at least</span><span class="rk-chips">${[3, 4, 5, 6, 8].map(v => `<button class="${S.dist === v ? "on" : ""}" onclick="rkSet('dist',${v})">$${v}</button>`).join("")}</span></div>`
           + `<div class="rk-opt"><span>How often</span><span class="rk-chips"><button class="${S.rep !== "every" ? "on" : ""}" onclick="rkSet('rep','once')">ONE TIME</button><button class="${S.rep === "every" ? "on" : ""}" onclick="rkSet('rep','every')">↻ RECURRING</button></span></div>`
+          + `<div class="rk-opt"><span>Cool-down</span><span class="rk-chips">${[5, 15, 30, 60].map(v => `<button class="${(S.cool || 15) === v ? "on" : ""}" onclick="rkSet('cool',${v})">${v}m</button>`).join("")}</span></div>`
           + `<div class="rk-opt"><span>Keep after today</span><span class="rk-tg ${S.keep ? "y" : ""}" onclick="rkSet('keep',${!S.keep})"></span></div>`
           + `<div class="rk-btns2"><button class="go" onclick="rkTrack()">${had ? (S.done ? "UPDATE + RE-ARM" : "UPDATE") : "TURN ON"}</button>${had ? `<button onclick="const id=REAP.sheet.id;REAP.sheet=null;rkDrawSheet();rkStop(id)">✕ OFF</button>` : ""}</div>`
-          + `<div class="rk-note">${S.rep === "every" ? "Recurring: fires each time the king moves out past $" + S.dist + " again (after coming back inside), or a new king strike is that far · at most every 15 min." : "One time: fires once, then turns itself off (re-arm it from 🔔)."} Uses the nearest expiry (0DTE when listed). Phone alerts only.</div>`
+          + `<div class="rk-note">${S.rep === "every" ? "Recurring: fires each time the king moves out past $" + S.dist + " again (after coming back inside), or a new king strike is that far." : "One time: fires once, then turns itself off (re-arm it from 🔔)."} At most one alert per ${S.cool || 15} min. Uses the nearest expiry (0DTE when listed). Phone alerts only.</div>`
           + (e ? `<button class="rk-alt" onclick="rkSheet('${S.sym}',${e.king},'${e.exp}')">Track the king strike ${rkK(e.king)} itself ›</button>` : "") + `</div>`;
         return;
       }
@@ -2800,14 +2802,15 @@
         + `<div class="rk-opt"><span>Grows another</span>${ch("grow", [0, 10, 25, 50], v => `${v}%`)}</div>`
         + `<div class="rk-opt"><span>Price within</span>${ch("near", [0, 0.5, 1, 2], v => `$${v}`)}</div>`
         + `<div class="rk-opt"><span>Shrinks (dying)</span>${ch("shrink", [0, 30, 50], v => `${v}%`)}</div>`
+        + `<div class="rk-opt"><span>Cool-down</span><span class="rk-chips">${[5, 15, 30, 60].map(v => `<button class="${(S.cool || 15) === v ? "on" : ""}" onclick="rkSet('cool',${v})">${v}m</button>`).join("")}</span></div>`
         + `<div class="rk-opt"><span>Keep after today</span>${tg("keep", S.keep)}</div>`
         + `<div class="rk-btns2"><button class="go" ${any ? "" : "disabled"} onclick="rkTrack()">${had ? "UPDATE" : "TRACK NODE"}</button>${had ? `<button onclick="const id=REAP.sheet.id;REAP.sheet=null;rkDrawSheet();rkStop(id)">✕ STOP</button>` : ""}</div>`
-        + `<div class="rk-note">Phone alerts only. ${any ? "" : "Turn on at least one alert."}</div></div>`;
+        + `<div class="rk-note">Phone alerts only. At most one alert per ${S.cool || 15} min for this node; alerts that land together come as one. ${any ? "" : "Turn on at least one alert."}</div></div>`;
     }
     function rkTrack() {
       const now = new Date().toLocaleTimeString("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit" });
       if (REAP.sheet.kind === "kdist") {
-        const S = REAP.sheet, t = { id: S.id || `k${Date.now().toString(36)}`, sym: S.sym, kind: "kdist", dist: S.dist, rep: S.rep, keep: S.keep, done: false, at: S.at || now, day: S.day };
+        const S = REAP.sheet, t = { id: S.id || `k${Date.now().toString(36)}`, sym: S.sym, kind: "kdist", dist: S.dist, rep: S.rep, keep: S.keep, cool: S.cool || 15, done: false, at: S.at || now, day: S.day };
         REAP.sheet = null; rkDrawSheet();
         return rkSave([...rkTr().filter(x => x.id !== t.id), t], `${t.sym}: alert when the king is ≥ $${t.dist} from spot (${t.rep === "every" ? "recurring" : "one time"}).`);
       }
