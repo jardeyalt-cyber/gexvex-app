@@ -1252,6 +1252,12 @@
     .ns-tb .up { color: #4ade80; } .ns-tb .dn { color: #f87171; } .ns-tb td.ns-k { color: #facc15; font-weight: 700; } .ns-tb td.ns-k.mv, .ns-tb td.ns-km { background: #3f3511; color: #facc15; }
     .ns-tb td.ns-n.ng, .ns-tb td.ns-m.ng { background: #2e1065; color: #e9d5ff; } .ns-tb td.ns-n.pg, .ns-tb td.ns-m.pg { background: #083344; color: #a5f3fc; } .ns-tb td.ns-n.kg { background: #713f12; color: #fde047; font-weight: 800; }
     .ns-tb td.ns-ch { color: #94a3b8; text-align: left; font-size: 11px; } .ns-tb tr.kp td { background: #1c1606; }
+    .ns-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; scrollbar-width: none; } .ns-chips::-webkit-scrollbar { display: none; }
+    .ns-chips button { flex: none; font: 700 13px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 16px; padding: 7px 12px; }
+    .ns-chips button.on { background: #facc15; color: #000; border-color: #facc15; } .ns-cl { flex: none; align-self: center; font-size: 10px; color: #c084fc; padding: 0 2px 0 6px; }
+    .ns-tb tr.ns-day td { background: #0b2233; border-top: 2px solid #234f6e; border-bottom: 1px solid #234f6e; padding: 9px 8px; text-align: left; }
+    .ns-tb tr.ns-day td.ns-dl { color: #fff; font-weight: 800; font-size: 11px; line-height: 1.2; white-space: normal; } .ns-ds { position: sticky; left: 62px; color: #cbd5e1; font-size: 12px; }
+    .ns-more { padding: 18px; text-align: center; color: #64748b; font-size: 12px; }
     .ns-empty { padding: 30px 16px; color: #94a3b8; font-size: 13px; text-align: center; }
     #nsOverlay .pu { color: #c084fc; } #nsOverlay .cy { color: #22d3ee; } #nsOverlay .gd { color: #facc15; }
     .tk { margin: 8px 0 4px; padding: 10px; border: 1px solid #1d283b; border-radius: 8px; background: #05080d; }
@@ -1506,7 +1512,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.04";
+    const APP_VERSION = "v5.05";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2464,40 +2470,56 @@
       if (!r.ok) throw new Error(r.status === 404 ? "not there yet" : `HTTP ${r.status}`);
       return r.json();
     }
+    // v5.05: days stack newest first and older days load as you scroll down; tickers are chips, watchlist first.
+    const nsToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
     async function nsLoad(force) {
       if (!nsOn()) { NS.err = "Needs the live server: ⚙ Settings › LIVE SERVER."; return nsDraw(); }
+      if (NS.busy) return;
+      NS.busy = true;
       try {
-        if (!NS.days.length || force) { NS.days = ((await nsGet("/api/days")).days || []).slice().sort(); if (!NS.day) NS.day = NS.days[NS.days.length - 1] || ""; }
-        const d = NS.day, today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-        if (d && (!NS.data[d] || (d === today && Date.now() - (NS.at[d] || 0) > 60000))) {
-          NS.err = "loading"; nsDraw();
-          NS.data[d] = (await nsGet("/api/nodes", `&date=${d}`)).syms || {}; NS.at[d] = Date.now();
+        if (!NS.days.length || force) NS.days = ((await nsGet("/api/days")).days || []).slice().sort().reverse();  // newest first
+        NS.shown = Math.min(Math.max(NS.shown || 1, 1), NS.days.length);
+        for (const d of NS.days.slice(0, NS.shown)) {
+          if (!NS.data[d] || (d === nsToday() && Date.now() - (NS.at[d] || 0) > 60000)) {
+            if (!NS.data[d]) { NS.err = "loading"; nsDraw(); }
+            NS.data[d] = (await nsGet("/api/nodes", `&date=${d}`)).syms || {}; NS.at[d] = Date.now();
+          }
         }
         if (NS.view === "bt" && (!NS.bt || force)) NS.bt = await nsGet("/api/king_bt");
         NS.err = "";
       } catch (e) { NS.err = `Couldn't load: ${e.message}`; }
+      NS.busy = false;
       nsDraw();
+    }
+    function nsMore() {  // the next older day, when the bottom comes into view
+      if (NS.busy || NS.view !== "sheet" || (NS.shown || 1) >= NS.days.length) return;
+      NS.shown = (NS.shown || 1) + 1; nsLoad();
     }
     function nsOpen() { NS.open = true; document.body.classList.add("ns-lock"); nsDraw(); nsLoad(); clearInterval(NS.tick); NS.tick = setInterval(() => NS.open && nsLoad(), 60000); }
     function nsClose() { NS.open = false; clearInterval(NS.tick); document.body.classList.remove("ns-lock"); document.getElementById("nsOverlay")?.remove(); }
     function nsSet(k, v) {
-      if (k === "sym") { NS.sym = v; savePref("gexvex_ns_sym", v); }
-      if (k === "day") NS.day = v;
-      if (k === "step") { const i = NS.days.indexOf(NS.day) + v; if (i >= 0 && i < NS.days.length) NS.day = NS.days[i]; }
+      if (k === "sym") { NS.sym = v; savePref("gexvex_ns_sym", v); NS.top = true; }
       if (k === "view") NS.view = v;
       nsDraw(); nsLoad();
     }
+    function nsSyms() {  // the active watchlist first (in its order), then every other ticker A-Z
+      const have = new Set(); NS.days.slice(0, NS.shown || 1).forEach(d => Object.keys(NS.data[d] || {}).forEach(x => have.add(x)));
+      const wl = (lsCur()?.t || []).filter(x => have.has(x)), rest = [...have].filter(x => !wl.includes(x)).sort();
+      return { wl, rest };
+    }
     const nsM = g => g == null ? "" : Math.abs(g / 1e6) >= 100 ? Math.round(g / 1e6) : +(g / 1e6).toFixed(1);
     const nsK = v => v == null ? "" : String(+(+v).toFixed(2));
-    function nsSheet() {
-      const rows = (NS.data[NS.day] || {})[NS.sym] || [];
-      if (!rows.length) return `<div class="ns-empty">${NS.err === "loading" ? "Loading…" : NS.err || `No ${NS.sym} rows on ${NS.day}.`}</div>`;
-      const H = ["Time", "Spot", "Chg", "King", "Spot − King", "Side", "King move", ...[1, 2, 3, 4, 5].flatMap(i => [`Node ${i}`, "$M"]), "VEX king", ...[1, 2, 3].flatMap(i => [`VEX ${i}`, "$M"]), "All-exp king"];
-      let prevK = null, prevS = null, prevSet = null, prevA = null;
-      const body = rows.map(r => {
+    const NS_H = ["Time", "Spot", "Chg", "King", "Spot − King", "Side", "King move", ...[1, 2, 3, 4, 5].flatMap(i => [`Node ${i}`, "$M"]), "VEX king", ...[1, 2, 3].flatMap(i => [`VEX ${i}`, "$M"]), "All-exp king"];
+    function nsDayRows(d) {
+      const rows = (NS.data[d] || {})[NS.sym] || [];
+      const dn = new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" }).toUpperCase().replace(",", "").replace(" ", "<br>");
+      if (!rows.length) return `<tr class="ns-day"><td class="ns-dl">${dn}</td><td colspan="${NS_H.length - 1}"><span class="ns-ds">no ${NS.sym} rows this day</span></td></tr>`;
+      const f = rows[0], l = rows[rows.length - 1], moves = rows.filter((r, i) => i && r.king !== rows[i - 1].king).length;
+      const bar = `<tr class="ns-day"><td class="ns-dl">${dn}</td><td colspan="${NS_H.length - 1}"><span class="ns-ds">open <b>${(+f.spot).toFixed(2)}</b> · close <b>${(+l.spot).toFixed(2)}</b> <span class="${l.spot >= f.spot ? "up" : "dn"}">${l.spot >= f.spot ? "+" : ""}${(l.spot - f.spot).toFixed(2)}</span> · king <b class="gd">${nsK(f.king)}</b> › <b class="gd">${nsK(l.king)}</b> · ${moves} move${moves === 1 ? "" : "s"}</span></td></tr>`;
+      let prevK = null, prevS = null, prevA = null;
+      return bar + rows.map(r => {
         const sp = r.spot, k = r.king, n = r.nodes || [], v = r.vnodes || [];
         const chg = prevS != null && sp != null ? sp - prevS : null, moved = prevK != null && k !== prevK;
-        const set = new Set(n.map(x => x[0]));
         const ach = prevA != null && r.allk != null && r.allk !== prevA;
         const cells = [`<td class="ns-t">${r.mark}</td>`, `<td class="ns-s">${sp != null ? (+sp).toFixed(2) : ""}</td>`,
           `<td class="${chg > 0 ? "up" : chg < 0 ? "dn" : ""}">${chg != null ? (chg > 0 ? "+" : "") + chg.toFixed(2) : ""}</td>`,
@@ -2509,12 +2531,15 @@
         cells.push(`<td class="ns-k">${v[0] ? nsK(v[0][0]) : ""}</td>`);
         for (let i = 0; i < 3; i++) { const x = v[i]; cells.push(`<td class="ns-n ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsK(x[0]) : ""}</td><td class="ns-m ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsM(x[1]) : ""}</td>`); }
         cells.push(`<td class="ns-k${ach ? " mv" : ""}">${nsK(r.allk)}</td>`);
-        prevK = k; prevS = sp; prevSet = set; prevA = r.allk ?? prevA;
+        prevK = k; prevS = sp; prevA = r.allk ?? prevA;
         return `<tr>${cells.join("")}</tr>`;
       }).join("");
-      const f = rows[0], l = rows[rows.length - 1], moves = rows.filter((r, i) => i && r.king !== rows[i - 1].king).length;
-      const bar = `<div class="ns-bar">open <b>${(+f.spot).toFixed(2)}</b> · close <b>${(+l.spot).toFixed(2)}</b> <span class="${l.spot >= f.spot ? "up" : "dn"}">${l.spot >= f.spot ? "+" : ""}${(l.spot - f.spot).toFixed(2)}</span> · king <b class="gd">${nsK(f.king)}</b> at the open, <b class="gd">${nsK(l.king)}</b> at the close · ${moves} king move${moves === 1 ? "" : "s"}</div>`;
-      return bar + `<div class="ns-wrap"><table class="ns-tb"><thead><tr>${H.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+    }
+    function nsSheet() {
+      const ds = NS.days.slice(0, NS.shown || 1).filter(d => NS.data[d]);
+      if (!ds.length) return `<div class="ns-empty">${NS.err === "loading" || !NS.err ? "Loading…" : NS.err}</div>`;
+      const more = (NS.shown || 1) < NS.days.length ? `<div class="ns-more">${NS.busy ? "Loading the day before…" : "Scroll for the day before"}</div>` : `<div class="ns-more">That's every recorded day (${NS.days.length}).</div>`;
+      return `<div class="ns-wrap" onscroll="if(this.scrollTop+this.clientHeight>this.scrollHeight-400)nsMore()"><table class="ns-tb"><thead><tr>${NS_H.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${ds.map(nsDayRows).join("")}</tbody></table>${more}</div>`;
     }
     function nsBt() {
       const b = NS.bt;
@@ -2531,19 +2556,20 @@
       if (!NS.open) return;
       let el = document.getElementById("nsOverlay");
       if (!el) { el = document.createElement("div"); el.id = "nsOverlay"; document.body.appendChild(el); }
-      const syms = Object.keys(NS.data[NS.day] || {});
-      const lead = ["SPY", "QQQ", "IWM"], ord = [...lead.filter(x => syms.includes(x)), ...syms.filter(x => !lead.includes(x)).sort()];
-      if (ord.length && !ord.includes(NS.sym)) ord.unshift(NS.sym);
-      const i = NS.days.indexOf(NS.day), dn = d => d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "numeric", day: "numeric" }).toUpperCase() : "—";
-      const scroll = el.querySelector(".ns-wrap") ? [el.querySelector(".ns-wrap").scrollLeft, el.querySelector(".ns-wrap").scrollTop] : null;
+      const { wl, rest } = nsSyms();
+      const chip = x => `<button class="${x === NS.sym ? "on" : ""}" onclick="nsSet('sym','${x}')">${x}</button>`;
+      const w0 = el.querySelector(".ns-wrap"), scroll = w0 ? [w0.scrollLeft, w0.scrollTop] : null;
+      const cs0 = el.querySelector(".ns-chips")?.scrollLeft || 0;
       el.innerHTML = `<div class="ns-top"><button class="ns-x" onclick="nsClose()">✕</button><b>🧮 KING &amp; NODES</b>`
         + `<span class="ns-seg"><button class="${NS.view === "sheet" ? "on" : ""}" onclick="nsSet('view','sheet')">10 MIN</button><button class="${NS.view === "bt" ? "on" : ""}" onclick="nsSet('view','bt')">KING BT</button></span></div>`
-        + (NS.view === "sheet" ? `<div class="ns-ctl"><select onchange="nsSet('sym',this.value)">${(ord.length ? ord : [NS.sym]).map(x => `<option${x === NS.sym ? " selected" : ""}>${x}</option>`).join("")}</select>`
-          + `<button ${i <= 0 ? "disabled" : ""} onclick="nsSet('step',-1)">◀</button><select onchange="nsSet('day',this.value)">${[...NS.days].reverse().map(d => `<option value="${d}"${d === NS.day ? " selected" : ""}>${dn(d)}</option>`).join("") || `<option>—</option>`}</select><button ${i < 0 || i >= NS.days.length - 1 ? "disabled" : ""} onclick="nsSet('step',1)">▶</button></div>`
-          + `<div class="ns-leg"><span class="pu">purple = negative GEX</span> <span class="cy">cyan = positive GEX</span> <span class="gd">gold = king</span> · $M = node size in $ millions</div>` + nsSheet()
+        + (NS.view === "sheet" ? `<div class="ns-chips">${wl.length ? `<span class="ns-cl">📋 ${esc(lsCur()?.name || "LIST")}</span>${wl.map(chip).join("")}` : ""}${rest.length ? `<span class="ns-cl">ALL</span>${rest.map(chip).join("")}` : chip(NS.sym)}</div>`
+          + `<div class="ns-leg"><span class="pu">purple = negative GEX</span> <span class="cy">cyan = positive GEX</span> <span class="gd">gold = king</span> · $M = node size in $ millions · newest day on top, scroll down for older</div>` + nsSheet()
           : nsBt());
       const w = el.querySelector(".ns-wrap");
-      if (w && scroll && NS.view === "sheet") { w.scrollLeft = scroll[0]; w.scrollTop = scroll[1]; }
+      if (w && scroll && NS.view === "sheet") { w.scrollLeft = scroll[0]; w.scrollTop = NS.top ? 0 : scroll[1]; }
+      NS.top = false;
+      const cs = el.querySelector(".ns-chips");
+      if (cs) { cs.scrollLeft = cs0; if (!cs0) cs.querySelector("button.on")?.scrollIntoView({ inline: "center", block: "nearest" }); }
     }
     function renderScores() {
       fetchGhost();
