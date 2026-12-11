@@ -1260,7 +1260,10 @@
     .ns-more { padding: 18px; text-align: center; color: #64748b; font-size: 12px; }
     /* ☠ REAPER (v5.06) */
     .rk-fil { display: flex; gap: 6px; padding: 10px 12px 6px; } .rk-fil button { flex: none; font: 700 13px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 8px; padding: 9px 12px; }
-    .rk-fil button.on { background: #facc15; color: #000; border-color: #facc15; }
+    .rk-fil button.on { background: #facc15; color: #000; border-color: #facc15; } .rk-fil { overflow-x: auto; }
+    .rk-mvd { padding: 4px 12px; } .rk-mvs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px 12px; } .rk-mvs div { background: #0a0e13; border: 1px solid #1d283b; border-radius: 8px; padding: 6px; text-align: center; } .rk-mvs b { display: block; font-size: 18px; } .rk-mvs small { font-size: 9px; color: #64748b; }
+    .rk-mvr { display: grid; grid-template-columns: 50px 84px 22px 26px 28px 22px 1fr; gap: 3px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #111827; font-size: 12px; cursor: pointer; } .rk-mvr.on { background: #0d1320; } .rk-mvh { font-size: 10px; color: #64748b; cursor: default; padding: 8px 12px 4px; }
+    .rk-mvt { background: #05080c; border-bottom: 1px solid #1d283b; max-height: 320px; overflow-y: auto; padding: 2px 12px 6px; overscroll-behavior: contain; } .rk-mve { display: grid; grid-template-columns: 38px 36px 1fr; gap: 4px; padding: 6px 0; border-bottom: 1px solid #111827; font-size: 12px; } .rk-mve > span:first-child, .rk-mve small { color: #64748b; font-size: 10px; }
     .rk-msg { margin: 4px 12px; font-size: 12px; color: #fde68a; } .rk-note { padding: 10px 14px 18px; font-size: 11px; color: #64748b; }
     .rk-cap { font-size: 10px; color: #94a3b8; padding: 6px 12px 4px; letter-spacing: .5px; }
     .rk-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 12px 8px; scrollbar-width: none; } .rk-strip::-webkit-scrollbar { display: none; }
@@ -1566,7 +1569,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.15";
+    const APP_VERSION = "v5.16";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2778,8 +2781,9 @@
     function renderReaper() {
       if (!REAP.tracks) rkLoad();
       const b = rkBlocks();
-      const fil = `<div class="rk-fil"><button class="${REAP.f === "grow" ? "on" : ""}" onclick="rkFil('grow')">🔥 GROWING</button><button class="${REAP.f === "near" ? "on" : ""}" onclick="rkFil('near')">NEAR KING</button><button class="${REAP.f === "trk" ? "on" : ""}" onclick="rkFil('trk')">🔔 ${rkTr().length}</button></div>`;
+      const fil = `<div class="rk-fil"><button class="${REAP.f === "grow" ? "on" : ""}" onclick="rkFil('grow')">🔥 GROWING</button><button class="${REAP.f === "near" ? "on" : ""}" onclick="rkFil('near')">NEAR KING</button><button class="${REAP.f === "trk" ? "on" : ""}" onclick="rkFil('trk')">🔔 ${rkTr().length}</button><button class="${REAP.f === "moves" ? "on" : ""}" onclick="rkFil('moves')">📊 MOVES</button></div>`;
       const msg = REAP.msg ? `<div class="rk-msg">${esc(REAP.msg)}</div>` : "";
+      if (REAP.f === "moves") return fil + rkMoves();
       if (!Object.keys(b).length) return fil + msg + `<div class="empty-msg">Reaper reads the bot's 0DTE scanner (GHOST › 0DTE 40). Nothing from it yet.</div>`;
       if (REAP.f === "trk") return fil + msg + (rkTr().length ? rkTr().map(rkTrkCard).join("") : `<div class="empty-msg">Nothing tracked. Tap a ticker's 🔔 for a king-distance alert, or open a ticker and tap a strike to track that node.</div>`)
         + `<div class="rk-note">Alerts go to your phone (not Discord). Tracks end at the close unless set to KEEP.</div>`;
@@ -2792,6 +2796,56 @@
       return fil + msg + rkReport() + rkVixCard() + strip + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
         + (rest.length ? cols("ALL") + srt(rest).map(rkRow).join("") : "")
         + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king." : "Sorted by the king's growth since the first read today."} Bars = GHOST score (60% size, 40% growth rank) with the growth % under it; MOVE = places a strike climbed (▲) or dropped (▼) in size over that window. Nearest expiry per ticker (0DTE when listed). Tap a ticker for its strikes.</div>`;
+    }
+    // 📊 MOVES (v5.16): the bot's node-move log (king changes, GHOST top-5 climbs, alerts) from /api/node_moves
+    const MV = { day: "", sym: "", mode: "GEX", d: null, at: 0, busy: false, err: "" };
+    async function rkMvLoad(force) {
+      if (MV.busy || !srvUrl() || (!force && MV.d && Date.now() - MV.at < 60000)) return;
+      MV.busy = true;
+      try {
+        const q = `${MV.day ? `&date=${MV.day}` : ""}${MV.sym ? `&symbol=${encodeURIComponent(MV.sym)}` : ""}&mode=${MV.mode}`;
+        const r = await fetch(apiUrl("/api/node_moves", q));
+        if (!r.ok) throw new Error(`server said ${r.status}`);
+        MV.d = await r.json(); MV.err = ""; if (!MV.day) MV.day = MV.d.day;
+      } catch (e) { MV.err = `Couldn't load moves: ${e.message}`; }
+      MV.at = Date.now(); MV.busy = false;
+      if (activeTab === "reaper" && REAP.f === "moves") renderView();
+    }
+    function rkMvSet(k, v) { MV[k] = MV[k] === v && k === "sym" ? "" : v; if (k !== "sym") MV.sym = k === "mode" ? MV.sym : ""; rkMvLoad(true); renderView(); }
+    const rkMvExp = (x, day) => !x ? "" : x.slice(0, 10) === day ? "0D" : x.slice(5, 10);
+    function rkMvEv(e, day) {
+      const ex = `<small>${rkMvExp(e.exp, day)}</small>`, gr = e.growth != null ? ` ${rkPct(e.growth)}` : "";
+      let t;
+      if (e.kind === "KING") t = `<b class="rk-gd">👑 KING</b> ${rkK(e.k_from)} → <b>${rkK(e.k)}</b>${gr}`;
+      else if (e.kind === "ALERT") t = `<b>🔔</b> ${esc(e.detail || "")}`;
+      else if (e.rank == null) t = `<b class="rk-mu">OUT</b> ${rkK(e.k)} left the top 5 (was #${e.rank_from})`;
+      else if (e.rank_from == null) t = `<b class="rk-gd">NEW</b> <b>${rkK(e.k)}</b> in at #${e.rank} · ${e.score ?? "—"}${gr}`;
+      else t = `${e.rank < e.rank_from ? `<b class="rk-up">▲${e.rank_from - e.rank}</b>` : `<b class="rk-dn">▼${e.rank - e.rank_from}</b>`} <b>${rkK(e.k)}</b> #${e.rank_from}→#${e.rank} · ${e.score ?? "—"}${gr}`;
+      return `<div class="rk-mve"><span>${e.hm}</span>${e.kind === "ALERT" ? "<small></small>" : ex}<span>${t}</span></div>`;
+    }
+    function rkMoves() {
+      if (!srvUrl()) return `<div class="empty-msg">Set ⚙ LIVE SERVER to see the node-move log.</div>`;
+      rkMvLoad();
+      const d = MV.d;
+      if (!d) return `<div class="empty-msg">${esc(MV.err || "Loading node moves…")}</div>`;
+      const day = d.day, ds = (d.days || []).includes(day) ? d.days : [day, ...(d.days || [])];
+      const chips = `<div class="rk-dte rk-mvd">${ds.slice(0, 6).map(x => `<button class="${x === day ? "on" : ""}" onclick="rkMvSet('day','${x}')">${x === nsToday() ? "TODAY" : x.slice(5)}</button>`).join("")}</div>`;
+      const seg = `<span class="seg"><button class="${MV.mode === "GEX" ? "on" : ""}" onclick="rkMvSet('mode','GEX')">GEX</button><button class="${MV.mode === "VEX" ? "on" : ""}" onclick="rkMvSet('mode','VEX')">VEX</button></span>`;
+      const head = `<div class="rk-lh"><span>📊 NODE MOVES · tap a ticker</span>${seg}</div>`;
+      const err = MV.err ? `<div class="rk-msg">${esc(MV.err)}</div>` : "";
+      if (!(d.tickers || []).length) return chips + head + err + `<div class="empty-msg">No node moves logged for ${day}. The bot logs them during market hours: king changes, GHOST top-5 climbs, new entries and your Reaper alerts.</div>`;
+      const tot = k => d.tickers.reduce((a, t) => a + (t[k] || 0), 0);
+      const sum = `<div class="rk-mvs"><div><b>${tot("kings")}</b><small>KING CHANGES</small></div><div><b class="rk-up">${tot("climbs")}</b><small>CLIMBS</small></div><div><b class="rk-gd">${tot("new")}</b><small>NEW TOP 5</small></div><div><b>${tot("alerts")}</b><small>ALERTS</small></div></div>`;
+      const cols = `<div class="rk-mvr rk-mvh"><span>TICKER</span><span>KING</span><span>👑</span><span>▲</span><span>NEW</span><span>🔔</span><span>BEST CLIMB</span></div>`;
+      const rows = d.tickers.map(t => {
+        const b = t.best, open = MV.sym === t.sym;
+        const best = b ? `<b>${rkK(b.k)}</b> ${b.rank_from == null ? "NEW" : `#${b.rank_from}`}→#${b.rank}${b.growth != null ? ` ${rkPct(b.growth)}` : ""}` : "—";
+        const king = t.king0 != null && t.king != null && t.king0 !== t.king ? `${rkK(t.king0)}→<b>${rkK(t.king)}</b>` : `<b>${t.king != null ? rkK(t.king) : "—"}</b>`;
+        const tl = open ? `<div class="rk-mvt">${(d.events || []).length ? d.events.map(e => rkMvEv(e, day)).join("") : `<div class="rk-mve"><span></span><small></small><span>${MV.busy ? "Loading…" : "No moves yet."}</span></div>`}</div>` : "";
+        return `<div class="rk-mvr ${open ? "on" : ""}" onclick="rkMvSet('sym','${t.sym}')"><span class="rk-w">${t.sym}</span><span>${king}</span><span>${t.kings || "·"}</span><span class="rk-up">${t.climbs || "·"}</span><span class="rk-gd">${t.new || "·"}</span><span>${t.alerts || "·"}</span><span>${best}</span></div>${tl}`;
+      }).join("");
+      return chips + head + err + sum + cols + rows
+        + `<div class="rk-note">From the bot's log, ${MV.mode}, nearest 2 expiries. 👑 = king changes, ▲ = climbs inside the GHOST top 5, NEW = strikes entering it, 🔔 = Reaper alerts (muted ones too). Ranks use the GHOST score (60% size, 40% growth rank) over the same window the bars show.</div>`;
     }
     function rkAfter() {  // keep the ladder and strip where they were across data refreshes; center spot on a new ladder
       const l = document.getElementById("rkLad"), st = document.getElementById("rkStrip"), lk = `${REAP.open}|${REAP.ex}|${REAP.mode}`;
