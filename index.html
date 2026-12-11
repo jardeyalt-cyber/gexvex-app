@@ -1312,6 +1312,26 @@
     .rk-rr { display: grid; grid-template-columns: 14px 50px 72px 64px 1fr 60px 24px; gap: 4px; align-items: center; padding: 8px 0; border-bottom: 1px solid #111827; font-size: 12px; cursor: pointer; }
     .rk-rr small { display: block; font-size: 10px; color: #64748b; } .rk-rr small.rk-pull { color: #c084fc; font-weight: 700; }
     .rk-cy { color: #22d3ee; }
+
+    .rl-clk { display: flex; justify-content: space-between; margin: 8px 12px 0; padding: 8px 10px; border: 1px solid #9a3412; background: #1c0d05; border-radius: 10px; font-size: 12px; color: #cbd5e1; } .rl-clk b { color: #fb923c; }
+    .rl-tl { display: flex; gap: 2px; margin: 6px 12px 0; } .rl-tl i { flex: 1; height: 6px; border-radius: 2px; background: #1f2937; } .rl-tl i.a { background: #fb923c; } .rl-tl i.x { background: #7f1d1d; } .rl-tl i.xa { background: #ef4444; }
+    .rl-tll { display: flex; justify-content: space-between; margin: 2px 12px; font-size: 9px; color: #64748b; }
+    .rl-live { display: flex; justify-content: space-between; margin: 4px 12px 0; font-size: 11px; color: #94a3b8; } .rl-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #64748b; margin-right: 5px; } .rl-dot.on { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .rl-pb { height: 3px; background: #1f2937; border-radius: 2px; margin: 3px 12px 0; } .rl-pb i { display: block; height: 100%; background: #22c55e; border-radius: 2px; transition: width 1s linear; }
+    .rl-card { margin: 8px 12px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 10px 12px; } .rl-card.hot { border-color: #f87171; background: #140708; } .rl-card.up { border-color: #4ade80; background: #06140a; }
+    .rl-h { font-size: 11px; color: #94a3b8; letter-spacing: .3px; } .rl-big { font-size: 26px; font-weight: 800; margin: 2px 0; } .rl-s { font-size: 12px; color: #94a3b8; margin-top: 3px; } .rl-s b { color: #fff; }
+    .rl-tag { display: inline-block; font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 5px; margin-left: 4px; vertical-align: 2px; } .rl-tag.flow { background: #7f1d1d; color: #fecaca; } .rl-tag.mech { background: #1f2937; color: #94a3b8; } .rl-tag.cont { background: #1e3a8a; color: #bfdbfe; } .rl-tag.pin { background: #164e63; color: #a5f3fc; } .rl-tag.mix { background: #1f2937; color: #cbd5e1; }
+    .rl-v { display: inline-block; font-weight: 800; font-size: 11px; padding: 2px 7px; border-radius: 6px; } .rl-v.PLAY { background: #f87171; color: #000; } .rl-v.CONTEXT { background: #1f2937; color: #cbd5e1; } .rl-v.PIN { background: #164e63; color: #a5f3fc; } .rl-v.R1 { background: #431407; color: #fdba74; }
+    .rl-cap { padding: 8px 12px 2px; font-size: 10px; color: #64748b; display: flex; justify-content: space-between; }
+    .rl-map { display: grid; gap: 1px; padding: 0 12px; font-size: 10px; } .rl-map div { height: 22px; border-radius: 2px; } .rl-map .lb { color: #94a3b8; display: flex; align-items: center; height: 22px; } .rl-map .kg { box-shadow: inset 0 0 0 2px #facc15; } .rl-map .nw { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 10px; }
+    .rl-map .tm { height: 12px; color: #64748b; font-size: 9px; overflow: visible; white-space: nowrap; } .rl-map .sp { height: 10px; background: linear-gradient(transparent 4px, #fff 4px, #fff 6px, transparent 6px); } .rl-map .spl { height: 10px; font-size: 9px; color: #fff; line-height: 10px; font-weight: 700; }
+    .rl-ck { display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; font-size: 11px; padding: 4px 0; border-bottom: 1px solid #111827; align-items: center; } .rl-ck .ok { color: #4ade80; } .rl-ck .no { color: #f87171; }
+    .rl-tp { margin: 8px 0 6px; border-radius: 10px; background: #16a34a; color: #000; padding: 10px; font-weight: 800; font-size: 15px; } .rl-tp small { display: block; font-weight: 400; font-size: 11px; margin-top: 2px; } .rl-tp.red { background: #1f2937; color: #fca5a5; }
+    .rl-moc { margin-top: 6px; padding: 5px 8px; border-radius: 8px; border: 1px dashed #fb923c; font-size: 10px; color: #fdba74; } .rl-moc.hot { border-style: solid; border-color: #ef4444; color: #fecaca; background: #2a0a0a; }
+    .rl-btns { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; } .rl-btns button, .rl-pick button { font: 700 12px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 8px; padding: 8px 10px; } .rl-btns button.on, .rl-pick button.on { background: #facc15; color: #000; border-color: #facc15; }
+    .rl-pick { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; } .rl-pick input { width: 80px; font: 700 13px "Roboto Mono", monospace; background: #000; color: #fff; border: 1px solid #334155; border-radius: 8px; padding: 7px; }
+    .rl-st { display: grid; grid-template-columns: 1fr repeat(4, 44px); gap: 4px; font-size: 11px; padding: 3px 0; border-bottom: 1px solid #111827; } .rl-st span:not(:first-child) { text-align: right; }
+    .rk-fil button.rl-on { border-color: #fb923c; color: #fb923c; } .rk-fil button.rl-on.on { color: #000; background: #fb923c; }
     .rk-kd { font-size: 10px; color: #facc15; font-weight: 700; opacity: 1; } .rk-done { opacity: .6; }
     .rk-alt { display: block; width: 100%; margin-top: 10px; font: 700 12px "Roboto Mono", monospace; background: none; color: #c084fc; border: 1px dashed #6b21a8; border-radius: 8px; padding: 10px; }
     .rk-btns2 { display: flex; gap: 8px; margin-top: 12px; } .rk-btns2 .go { flex: 1; background: #facc15; color: #000; border-color: #facc15; padding: 13px; font-size: 14px; } .rk-btns2 .go:disabled { opacity: .4; }
@@ -1570,7 +1590,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.26";
+    const APP_VERSION = "v5.27";
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -2864,9 +2884,11 @@
       if (!REAP.tracks) rkLoad();
       const b = rkBlocks();
       const tri = rkTriCard();
-      const fil = tri + `<div class="rk-fil"><button class="${REAP.f === "grow" ? "on" : ""}" onclick="rkFil('grow')">🔥 GROWING</button><button class="${REAP.f === "near" ? "on" : ""}" onclick="rkFil('near')">NEAR KING</button><button class="${REAP.f === "trk" ? "on" : ""}" onclick="rkFil('trk')">🔔 ${rkTr().length}</button><button class="${REAP.f === "moves" ? "on" : ""}" onclick="rkFil('moves')">📊 MOVES</button></div>`;
+      const rlB = `<button class="rl-on ${REAP.f === "roll" ? "on" : ""}" onclick="rkFil('roll')">⇣ ROLL${rlLive() ? " ●" : ""}</button>`;
+      const fil = tri + `<div class="rk-fil">${rlInWin() ? rlB : ""}<button class="${REAP.f === "grow" ? "on" : ""}" onclick="rkFil('grow')">🔥 GROWING</button><button class="${REAP.f === "near" ? "on" : ""}" onclick="rkFil('near')">NEAR KING</button><button class="${REAP.f === "trk" ? "on" : ""}" onclick="rkFil('trk')">🔔 ${rkTr().length}</button><button class="${REAP.f === "moves" ? "on" : ""}" onclick="rkFil('moves')">📊 MOVES</button>${rlInWin() ? "" : rlB}</div>`;
       const msg = REAP.msg ? `<div class="rk-msg">${esc(REAP.msg)}</div>` : "";
       if (REAP.f === "moves") return fil + rkMoves();
+      if (REAP.f === "roll") return fil + msg + rkRoll();
       if (!Object.keys(b).length) return fil + msg + `<div class="empty-msg">Reaper reads the bot's 0DTE scanner (GHOST › 0DTE 40). Nothing from it yet.</div>`;
       if (REAP.f === "trk") return fil + msg + (rkTr().length ? rkTr().map(rkTrkCard).join("") : `<div class="empty-msg">Nothing tracked. Tap a ticker's 🔔 for a king-distance alert, or open a ticker and tap a strike to track that node.</div>`)
         + `<div class="rk-note">Alerts go to your phone (not Discord). Tracks end at the close unless set to KEEP.</div>`;
@@ -2880,6 +2902,157 @@
         + (rest.length ? cols("ALL") + srt(rest).map(rkRow).join("") : "")
         + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king. Cyan king = +γ: a wall above (fade) or floor below (bounce). Purple king = −γ: a magnet that pulls price to it, can overshoot. Check the GHOST bar (tap the ticker) that the king isn't shrinking." : "Sorted by the king's growth since the first read today."} Bars = GHOST score (60% size, 40% growth rank) with the growth % under it; MOVE = places a strike climbed (▲) or dropped (▼) in size over that window. Nearest expiry per ticker (0DTE when listed). Tap a ticker for its strikes.</div>`;
     }
+
+    // ⇣ ROLL MODE (v5.27): rolling ceiling / floor in the last hour, the roll map (1 column a minute) and the put roll coach.
+    // The bot (roll_mode.py) re-reads the 0DTE map every minute 2:30-4:00 PM ET and publishes liveData.roll.
+    const RL = { sym: pref("gexvex_rl_sym", "SPY"), put: (() => { try { return JSON.parse(localStorage.getItem("gexvex_roll_put") || "null"); } catch { return null; } })(), pick: false, pk: null, log: pref("gexvex_rl_log", "0") === "1" };
+    const rlHm = () => etNow().hm;
+    const rlLive = () => { const R = liveData?.roll; return !!R && R.date === nsToday() && Date.now() / 1000 - (R.ts || 0) < 150; };
+    const rlInWin = () => { const h = rlHm(); return h >= "14:30" && h < "16:00"; };
+    function rlSavePut(v) { RL.put = v; try { v ? localStorage.setItem("gexvex_roll_put", JSON.stringify(v)) : localStorage.removeItem("gexvex_roll_put"); } catch {} }
+    function rlOut(act, pnl) { try { const a = JSON.parse(localStorage.getItem("gexvex_roll_out") || "[]"); a.push({ d: nsToday(), sym: RL.put?.sym, act, pnl }); localStorage.setItem("gexvex_roll_out", JSON.stringify(a.slice(-300))); } catch {} }
+    function rlSym(x) { RL.sym = x; savePref("gexvex_rl_sym", x); renderView(); }
+    const rlCtx = c => c === "CONT" ? `<span class="rl-tag cont">−γ CONTINUATION</span>` : c === "PIN" ? `<span class="rl-tag pin">PIN RISK</span>` : c ? `<span class="rl-tag mix">MIXED</span>` : "";
+    const rlCause = c => c ? `<span class="rl-tag ${c === "FLOW" ? "flow" : "mech"}">${c}</span>` : "";
+    const rlVer = v => !v ? "" : `<span class="rl-v ${v === "1 ROLL" ? "R1" : v}">${v}</span>`;
+    function rlCell(v, mx) {
+      if (v == null) return "#05070a";
+      const a = Math.min(1, Math.abs(v) / (mx || 1)), l = 0.12 + 0.88 * Math.sqrt(a);
+      return v < 0 ? `rgba(168,85,247,${l.toFixed(2)})` : `rgba(34,211,238,${l.toFixed(2)})`;
+    }
+    function rlMap(c) {
+      const m = c.map;
+      if (!m || !m.k?.length || !m.t?.length) return `<div class="rl-cap"><span>ROLL MAP fills from 2:30 PM, one column a minute</span></div>`;
+      const n = m.t.length, mx = Math.max(...m.g.flat().map(x => Math.abs(x || 0))), last = n - 1, spot = m.s[last];
+      const tpl = `grid-template-columns: 40px repeat(${n}, minmax(0, 1fr)) 46px;`;
+      let h = `<div class="lb"></div>` + m.t.map((t, i) => `<div class="tm">${i % 10 === 0 ? t.replace(/^1[2-9]|^0/, x => String(+x > 12 ? +x - 12 : +x)) : ""}</div>`).join("") + `<div class="tm" style="text-align:center;color:#fff">NOW</div>`;
+      let spotDone = false;
+      m.k.forEach((k, r) => {
+        if (!spotDone && spot > k) {  // white line where spot sits
+          spotDone = true;
+          h += `<div class="spl">${rkK(spot)}</div>` + `<div class="sp"></div>`.repeat(n) + `<div class="sp"></div>`;
+        }
+        const row = m.g[r] || [];
+        h += `<div class="lb ${k === c.king ? "rk-gd" : ""}">${rkK(k)}</div>` + row.map((v, i) => `<div class="${m.kg[i] === k ? "kg" : ""}" style="background:${rlCell(v, mx)}"></div>`).join("")
+          + `<div class="nw ${m.kg[last] === k ? "kg" : ""}" style="background:${rlCell(row[last], mx)}">${row[last] == null ? "" : (row[last] < 0 ? "−" : "+") + rkM(row[last]).slice(1)}</div>`;
+      });
+      if (!spotDone) h += `<div class="spl">${rkK(spot)}</div>` + `<div class="sp"></div>`.repeat(n + 1);
+      return `<div class="rl-cap"><span>ROLL MAP · GEX ${esc(c.lab || "0DTE")} · 1 column a minute · ♛ boxed</span><span>${n}m</span></div><div class="rl-map" style="${tpl}">${h}</div>`
+        + `<div class="rl-s" style="padding:4px 12px">Down-right staircase = rolling ceiling · up-right = rolling floor · white line = spot</div>`;
+    }
+    function rlCeil(c) {
+      const st = c.state, up = c.dir === "up", word = st === "CEILING" ? "ROLLING CEILING" : st === "FLOOR" ? "ROLLING FLOOR" : st === "ROLL" ? (up ? "1 ROLL UP" : "1 ROLL DOWN") : "NO ROLL YET";
+      const kg = c.kg || 0;
+      if (st === "NONE") {
+        const cd = c.cand ? ` · <b class="rk-gd">${rkK(c.cand.k)}</b> taking over (${c.cand.n}/3 reads)` : "";
+        return `<div class="rl-card"><div class="rl-h">${c.sym} · ${esc(c.lab || "0DTE")} · ${word}</div><div class="rl-big ${kg < 0 ? "rk-pu" : "rk-cy"}">♛ ${rkK(c.king)} <small style="font-size:13px">${kg < 0 ? "−" : "+"}${rkM(kg).slice(1)}</small></div><div class="rl-s">Watching the king. A roll = new king 10%+ over the next node, $1+ away, held 3 reads, old king −25% from peak.${cd}</div></div>`;
+      }
+      const path = (c.path || []).map(x => rkK(x[1])).join(" → ");
+      const rs = c.rolls || [], mins = rs.length > 1 ? Math.round((rs[rs.length - 1].ts - rs[0].ts) / 60) : 0;
+      const shr = rs.map(r => r.shrunk != null ? `−${r.shrunk}%` : "").filter(Boolean).join(" / ");
+      const peers = Object.entries(c.peers || {}).filter(([p]) => p !== "SPX").map(([p, d]) => `${p} ${d === c.dir ? "✓" : "✗"}`).join(" ");
+      const nx = c.next;
+      const nl = nx ? `Next <b>${rkK(nx.k)}</b> · <b>$${nx.usd.toFixed(2)}</b> from ${rkK(c.spot)}${c.sigma ? ` · move left ≈ $${c.sigma.toFixed(2)}${nx.sig != null ? ` (${nx.sig}σ)` : ""}` : ""}${nx.grow != null ? ` · ${nx.grow >= 0 ? "+" : ""}${nx.grow}% 15m` : ""}` : `No next rung on the map`;
+      return `<div class="rl-card ${up ? "up" : "hot"}"><div class="rl-h">${c.sym} · ${esc(c.lab || "0DTE")} · <b class="${up ? "rk-up" : "rk-dn"}">${word}</b>${rlCause(c.cause)}${rlCtx(c.ctx)}</div>`
+        + `<div class="rl-big ${up ? "rk-up" : "rk-dn"}">${up ? "⇡" : "⇣"} ${path}</div>`
+        + `<div class="rl-s">${rs.length} roll${rs.length === 1 ? "" : "s"}${mins ? ` in ${mins} min` : ""}${shr ? ` · old king${rs.length > 1 ? "s" : ""} ${shr}` : ""}${peers ? ` · ${peers}` : ""}</div>`
+        + `<div class="rl-s">${nl}</div><div class="rl-s" style="margin-top:5px">${rlVer(c.verdict)} ${(c.why || []).map(esc).join(" · ")}</div></div>`;
+    }
+    function rlCoach(c) {
+      const P = RL.put && RL.put.sym === c.sym ? RL.put : null, q = {};
+      ((c.puts || {}).q || []).forEach(x => q[x[0]] = x);
+      if (!P) {
+        const ks = Object.keys(q).map(Number).filter(k => k >= c.spot - 6 && k <= c.spot + 3).sort((a, b) => b - a);
+        const pick = RL.pick ? `<div class="rl-pick">${ks.map(k => `<button class="${RL.pk === k ? "on" : ""}" onclick="RL.pk=${k};renderView()">${rkK(k)}P</button>`).join("")}</div>`
+          + (RL.pk != null ? `<div class="rl-pick"><span class="rl-s">paid</span><input id="rlPx" inputmode="decimal" value="${q[RL.pk]?.[2] ?? ""}"><button class="on" onclick="rlTrack()">TRACK</button><button onclick="RL.pick=false;RL.pk=null;renderView()">✕</button></div>` : "") : "";
+        return `<div class="rl-card"><div class="rl-h">PUT ROLL COACH · tracked here, no broker</div><div class="rl-btns"><button onclick="RL.pick=!RL.pick;renderView()">＋ TRACK MY ${c.sym} PUT</button></div>${ks.length ? pick : RL.pick ? `<div class="rl-s">No put quotes for ${c.sym} yet.</div>` : ""}</div>`;
+      }
+      const h = q[P.k], hm = rlHm();
+      if (!h || h[1] == null || h[2] == null) return `<div class="rl-card"><div class="rl-h">YOUR PUT · ${c.sym} ${rkK(P.k)}P @ ${P.px}</div><div class="rl-s">No live quote for this strike right now.</div><div class="rl-btns"><button onclick="rlSavePut(null);renderView()">✕ STOP TRACKING</button></div></div>`;
+      const mid = (h[1] + h[2]) / 2, pnl = (mid - P.px) / P.px * 100, green = h[1] > P.px;
+      const tk = c.next && c.dir === "dn" && c.next.k < P.k ? c.next.k : null, t = tk != null ? q[tk] : null;
+      const tmid = t && t[1] != null && t[2] != null ? (t[1] + t[2]) / 2 : null;
+      const credit = t && t[2] != null ? h[1] - t[2] : null;
+      const chk = [
+        [h[3] != null && h[3] <= -0.65, `held put deep: Δ ${h[3] ?? "—"} (past −0.65)`],
+        [c.dir === "dn" && (c.state === "CEILING" || c.state === "ROLL"), `map still rolling down${c.next?.grow != null ? `: ${rkK(c.next.k)} ${c.next.grow >= 0 ? "+" : ""}${c.next.grow}%` : ""}`],
+        [credit != null && credit >= P.px, credit != null ? `roll credit ${h[1].toFixed(2)} − ${t[2].toFixed(2)} = ${credit.toFixed(2)} ≥ cost ${P.px}` : "roll credit: no target quote"],
+        [tk != null && c.sigma != null && c.spot - tk <= c.sigma, tk != null ? `${rkK(tk)} is $${(c.spot - tk).toFixed(2)} away · move left ≈ $${c.sigma?.toFixed(2) ?? "—"}` : "no next rung below your strike"],
+        [tmid && (t[2] - t[1]) / tmid <= 0.05, tmid ? `${rkK(tk)}P spread ${t[1].toFixed(2)} / ${t[2].toFixed(2)} = ${Math.round((t[2] - t[1]) / tmid * 100)}% (max 5%)` : "target spread: no quote"],
+        [hm < "15:50" && (P.rolls || 0) < 1, `before 3:50 · rolls today ${P.rolls || 0} of 1`],
+        [c.ctx === "CONT", c.ctx === "CONT" ? "−γ regime, day moving down" : `regime: ${c.ctx === "PIN" ? "pin risk" : "mixed"}`],
+      ];
+      const ok = chk.filter(x => x[0]).length, all = ok === chk.length;
+      const tp = green ? `<div class="rl-tp">✓ TAKE PROFIT · the default<small>Sell ${rkK(P.k)}P ~${h[1].toFixed(2)} (${h[1].toFixed(2)} / ${h[2].toFixed(2)}) · ${h[1] - P.px >= 0 ? "+" : "−"}$${Math.abs(h[1] - P.px).toFixed(2)} a contract</small></div>`
+        : `<div class="rl-tp red">✗ Red: no roll · cut it or hold to your stop<small>bid ${h[1].toFixed(2)} vs paid ${P.px}</small></div>`;
+      const cost = t ? ((h[2] - h[1]) + (t[2] - t[1])) / 2 : null;
+      const roll = tk == null ? `<div class="rl-s">No roll target: the map has no next rung below ${rkK(P.k)}.</div>`
+        : `<div class="rl-h" style="margin-top:4px">ROLL TO ${rkK(tk)}P? · ${ok} / ${chk.length} · ${all ? `<b class="rk-up">✓ ALL PASS</b>` : `<b class="rk-dn">✗ not now</b>`}</div>`
+          + chk.map(x => `<div class="rl-ck"><span class="${x[0] ? "ok" : "no"}">${x[0] ? "✓" : "✗"}</span><span>${x[1]}</span><span></span></div>`).join("")
+          + (t ? `<div class="rl-s">Rolling costs ~$${cost.toFixed(2)} in spreads · ${rkK(tk)}P breaks even at <b>${rkK(+(tk - t[2]).toFixed(2))}</b> by 4:00</div>` : "");
+      const ex = hm >= "15:45" && Math.abs(c.spot - P.k) <= 0.5;
+      return `<div class="rl-card"><div class="rl-h">YOUR PUT · tracked here, no broker</div><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="rl-big rk-w">${c.sym} ${rkK(P.k)}P</span><span class="rl-big ${pnl >= 0 ? "rk-up" : "rk-dn"}">${pnl >= 0 ? "+" : ""}${Math.round(pnl)}%</span></div>`
+        + `<div class="rl-s">in ${esc(P.hm || "")} @ ${P.px} · now ${mid.toFixed(2)} · Δ ${h[3] ?? "—"} · spot ${rkK(c.spot)}${c.spot <= P.k ? ` · ITM` : ""}</div>${tp}${roll}`
+        + `<div class="rl-moc ${ex ? "hot" : ""}">${ex ? `⚠ EXERCISE RISK: spot within $0.50 of ${rkK(P.k)} after 3:45 · ${c.sym} options settle in shares` : "⚠ 3:50 MOC imbalance can flip it · a strike within $0.50 of spot after 3:45 = exercise risk"}</div>`
+        + `<div class="rl-btns"><button onclick="rlAct('tp')">✓ TOOK PROFIT</button><button onclick="rlAct('roll')"${tk == null || !t ? " disabled" : ""}>ROLLED${tk != null ? ` → ${rkK(tk)}P` : ""}</button><button onclick="rlAct('hold')">HOLDING</button><button onclick="rlAct('x')">✕</button></div></div>`;
+    }
+    function rlTrack() {
+      const px = parseFloat(document.getElementById("rlPx")?.value);
+      if (!(px > 0) || RL.pk == null) return;
+      rlSavePut({ sym: RL.sym, k: RL.pk, px: +px.toFixed(2), hm: rlHm(), d: nsToday(), rolls: 0 });
+      RL.pick = false; RL.pk = null; renderView();
+    }
+    function rlAct(a) {
+      const c = liveData?.roll?.cards?.[RL.sym], P = RL.put;
+      if (!P) return;
+      const q = {}; ((c?.puts || {}).q || []).forEach(x => q[x[0]] = x);
+      const bid = q[P.k]?.[1];
+      if (a === "tp") { rlOut("TP", bid != null ? +(bid - P.px).toFixed(2) : null); rlSavePut(null); }
+      else if (a === "hold") { rlOut("HOLD", null); REAP.msg = "Logged: holding. Watch the 3:50 MOC."; }
+      else if (a === "x") rlSavePut(null);
+      else if (a === "roll") {
+        const tk = c?.next?.k, t = q[tk];
+        if (tk == null || !t || t[2] == null) return;
+        rlOut("ROLL", bid != null ? +(bid - P.px).toFixed(2) : null);
+        rlSavePut({ ...P, k: tk, px: +t[2].toFixed(2), hm: rlHm(), rolls: (P.rolls || 0) + 1, from: P.k });
+      }
+      renderView();
+    }
+    function rlLog(R) {
+      const L = R?.log || {}, need = L.need || 20, s = L.sessions || 0;
+      let out = []; try { out = JSON.parse(localStorage.getItem("gexvex_roll_out") || "[]"); } catch {}
+      const cnt = a => out.filter(x => x.act === a).length;
+      const head = `<div class="rk-trib ${RL.log ? "on" : ""}" style="margin:8px 12px" onclick="RL.log=!RL.log;savePref('gexvex_rl_log',RL.log?'1':'0');renderView()"><b>📒 ROLL LOG</b><span class="rk-trid">${s} / ${need} sessions · ${L.n || 0} rolls</span><i>${RL.log ? "▾" : "▸"}</i></div>`;
+      if (!RL.log) return head;
+      const pc = v => v == null ? "—" : v + "%";
+      const tbl = L.all ? `<div class="rl-st rk-mu"><span></span><span>+10m</span><span>+30m</span><span>CLOSE</span><span>MOM</span></div>`
+        + [["all", "ALL"], ["flow", "FLOW"], ["mech", "MECH"], ["play", "PLAY"]].map(([k, n]) => L[k] ? `<div class="rl-st"><span>${n} <small class="rk-mu">${L[k].n}</small></span><span>${pc(L[k].h10)}</span><span>${pc(L[k].h30)}</span><span>${pc(L[k].hc)}</span><span>${pc(L[k].mom30)}</span></div>` : "").join("")
+        + `<div class="rl-s">% = next rung hit by then. MOM = price kept its prior 15-min direction for 30 min: the baseline a roll has to beat.</div>`
+        : `<div class="rl-s">Stats show after <b>${need}</b> power hours (${need - s} to go). Each roll logs: next rung hit at <b>+10m / +30m / close</b>, FLOW vs MECH, the regime, and price momentum alone as the baseline.</div>`;
+      return head + `<div class="rl-card">${tbl}<div class="rl-s" style="margin-top:6px">Your coach taps (this phone): ✓ TP <b>${cnt("TP")}</b> · ROLLED <b>${cnt("ROLL")}</b> · HELD <b>${cnt("HOLD")}</b></div></div>`;
+    }
+    function rkRoll() {
+      const R = liveData?.roll, hm = rlHm(), live = rlLive();
+      const m = (+hm.slice(0, 2)) * 60 + (+hm.slice(3)), seg = i => { const a = 900 + i * 10; return m >= a + 10 ? "a" : ""; };
+      const left = Math.max(0, 945 - m), h12 = hm.replace(/^(\d\d)/, x => String(+x > 12 ? +x - 12 : +x));
+      const clk = `<div class="rl-clk"><span>⏱ <b>${h12}</b> · alerts 3:00–3:45</span><span>${m < 900 ? `starts <b>3:00</b>` : left ? `<b>${left} min</b> of alerts left` : m < 950 ? `<b>MOC</b> at 3:50` : m < 960 ? `<b>MOC</b> · alerts off` : "closed"}</span></div>`
+        + `<div class="rl-tl">${[0, 1, 2, 3, 4].map(i => `<i class="${seg(i)}"></i>`).join("")}<i class="${m >= 950 ? "xa" : "x"}"></i></div><div class="rl-tll"><span>3:00</span><span>3:45 last alert</span><span>3:50 MOC</span><span>4:00</span></div>`;
+      if (!R || !R.cards) return clk + `<div class="empty-msg">Roll Mode wakes at 2:30 PM ET: the bot re-reads the 0DTE map every minute until 4:00.</div>` + rlLog(R);
+      const nx = Math.max(0, 60 - Math.round(Date.now() / 1000 - (R.ts || 0)));
+      const liveL = `<div class="rl-live"><span><span class="rl-dot ${live ? "on" : ""}"></span>${live ? "LIVE · updates every 1 min" : R.date === nsToday() ? (rlInWin() ? "waiting on the bot…" : "today's power hour (closed)") : `last session · ${esc(R.date || "")}`}</span><span>last ${esc(R.hm || "")}${live ? ` · next in <b class="rk-w" id="rlNext">${nx}s</b>` : ""}</span></div>${live ? `<div class="rl-pb"><i id="rlBar" style="width:${(60 - nx) / 60 * 100}%"></i></div>` : ""}`;
+      const syms = Object.keys(R.cards).sort((a, b) => (a === "SPY" ? -2 : a === "QQQ" ? -1 : 0) - (b === "SPY" ? -2 : b === "QQQ" ? -1 : 0));
+      if (!R.cards[RL.sym]) RL.sym = syms[0];
+      const chips = `<div class="rk-fil">${syms.map(x => { const c = R.cards[x]; return `<button class="${x === RL.sym ? "on" : ""}" onclick="rlSym('${x}')">${x}${c.dir ? (c.dir === "dn" ? " ⇣" : " ⇡") : ""}</button>`; }).join("")}</div>`;
+      const c = R.cards[RL.sym];
+      return clk + liveL + chips + (c ? rlCeil(c) + rlMap(c) + (c.puts ? rlCoach(c) : "") : "") + rlLog(R);
+    }
+    setInterval(() => {  // the 1-minute countdown on ⇣ ROLL MODE
+      if (activeTab !== "reaper" || REAP.f !== "roll") return;
+      const R = liveData?.roll, el = document.getElementById("rlNext"), bar = document.getElementById("rlBar");
+      if (!R || !el) return;
+      const nx = Math.max(0, 60 - Math.round(Date.now() / 1000 - (R.ts || 0)));
+      el.textContent = nx + "s"; if (bar) bar.style.width = ((60 - nx) / 60 * 100) + "%";
+    }, 1000);
     // 📊 MOVES (v5.16): the bot's node-move log (king changes, GHOST top-5 climbs, alerts) from /api/node_moves
     const MV = { day: "", sym: "", mode: "GEX", d: null, at: 0, busy: false, err: "" };
     async function rkMvLoad(force) {
