@@ -1602,7 +1602,7 @@
       };
       window.fetch = (u, o = {}) => {
         o = { ...o };
-        if (!o.signal) o.signal = timed(String(o.method || "GET").toUpperCase() === "GET" ? 12000 : 90000);
+        if (!o.signal) o.signal = timed(String(o.method || "GET").toUpperCase() === "GET" ? 45000 : 90000);  // 45 s: the live data is big and a jobsite signal is slow
         try {
           const base = srvUrl(), key = srvKey();
           if (typeof u === "string" && base && key && u.startsWith(base) && u.includes("key=")) {
@@ -1836,7 +1836,7 @@
     const LEVELS_STALE_SEC = 300;  // v5.28: 0DTE levels older than this in market hours are flagged even when the server is fresh
     // v5.28: NYSE holidays and 1 PM closes (same list as the bot's market_calendar.py), so a holiday isn't a red alarm
     const MKT_HOLIDAYS = new Set(["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31",
-      "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25"]);
+      "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]);
     const MKT_EARLY = new Set(["2026-11-27", "2026-12-24", "2027-11-26"]);
 
     function fmtAge(sec) {
