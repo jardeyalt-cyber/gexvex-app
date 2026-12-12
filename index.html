@@ -1332,6 +1332,7 @@
     .rk-rr { display: grid; grid-template-columns: 14px 50px 72px 64px 1fr 60px 24px; gap: 4px; align-items: center; padding: 8px 0; border-bottom: 1px solid #111827; font-size: 12px; cursor: pointer; }
     .rk-rr small { display: block; font-size: 10px; color: #64748b; } .rk-rr small.rk-pull { color: #c084fc; font-weight: 700; }
     .rk-cy { color: #22d3ee; }
+    .pp-box { margin: 6px 12px 10px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 4px 12px 10px; } .pp-r { padding: 8px 0; border-bottom: 1px solid #111827; font-size: 12px; } .pp-t { margin-bottom: 4px; } .pp-t b { color: #facc15; } .pp-g { display: grid; grid-template-columns: 64px 74px 70px 1fr; gap: 4px; font-size: 11px; padding: 1px 0; } .pp-v { font-size: 11px; margin-top: 3px; } .pp-n { font-size: 10px; margin-top: 8px; line-height: 1.4; }
 
     .rl-clk { display: flex; justify-content: space-between; margin: 8px 12px 0; padding: 8px 10px; border: 1px solid #9a3412; background: #1c0d05; border-radius: 10px; font-size: 12px; color: #cbd5e1; } .rl-clk b { color: #fb923c; }
     .rl-tl { display: flex; gap: 2px; margin: 6px 12px 0; } .rl-tl i { flex: 1; height: 6px; border-radius: 2px; background: #1f2937; } .rl-tl i.a { background: #fb923c; } .rl-tl i.x { background: #7f1d1d; } .rl-tl i.xa { background: #ef4444; }
@@ -1611,7 +1612,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.29";
+    const APP_VERSION = "v5.30";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -1780,7 +1781,7 @@
       ghostsub: { g25: "🎯 Swing magnet · all expiries", z40: "⚡ 0DTE magnet" },
       // v5.01: RIPSTER sub-views and SCORES panels
       ripster: { pre: "🌅 PRE", claude: "🤖 CLAUDE", earn: "📅 EARN", desk: "🖥️ DESK", news: "📰 NEWS", score: "☁️ SCORE", days: "📅 1·2·3 DAY", gaps: "↕️ GAPS", rot: "🔄 ROTATION" },
-      scores: { lab: "🧪 LAB button", sheet: "🧮 King & Nodes sheet button", review: "🌙 Nightly review", trades: "📌 My trades", discord: "🔔 Discord strip", board: "📊 Signal board · best / most / weakest + list", today: "🔔 Today's alerts (DISCORD / MARTIS filters)", claude: "🤖 Claude calls feed", foot: "How to read it (footnote)" },
+      scores: { lab: "🧪 LAB button", sheet: "🧮 King & Nodes sheet button", paper: "🧪 Paper rules (King & Nodes)", review: "🌙 Nightly review", trades: "📌 My trades", discord: "🔔 Discord strip", board: "📊 Signal board · best / most / weakest + list", today: "🔔 Today's alerts (DISCORD / MARTIS filters)", claude: "🤖 Claude calls feed", foot: "How to read it (footnote)" },
     };
     // v5.00: bottom tabs can be hidden in Settings (TERMINAL always stays). Only this phone's screen changes:
     // the bot keeps collecting, scoring and alerting on everything. Saved per phone as gexvex_tab_off_<tab>.
@@ -3315,6 +3316,25 @@
       rkSave([...rkTr().filter(x => x.id !== t.id), t], `Tracking ${t.sym} ${rkK(t.k)}. Alerts go to your phone.`);
     }
 
+    // 🧪 v5.30: paper-trade log of three candidate rules from the King & Nodes grid backtest (bot paper_rules.py)
+    let paperOpen = pref("gexvex_paper_open", "0") === "1";
+    function renderPaper() {
+      const P = liveData?.paper;
+      const head = `<div class="section-head" style="cursor:pointer" onclick="paperOpen=!paperOpen;savePref('gexvex_paper_open',paperOpen?'1':'0');renderView()">🧪 PAPER RULES · KING &amp; NODES<span class="sub">${P ? `${P.live_days} / ${P.need} live days` : "starts after the next close"} ${paperOpen ? "▾" : "▸"}</span></div>`;
+      if (!P) return head + (paperOpen ? `<div class="empty-msg">The bot scores these after each close (and back-fills the stored days). Nothing yet.</div>` : "");
+      const pc = v => v == null ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
+      const cl = v => v == null ? "rk-mu" : v > 0 ? "rk-up" : v < 0 ? "rk-dn" : "rk-mu";
+      const line = (r) => {
+        const L = r.live || {}, I = r.in_sample || {};
+        const verdict = (L.days || 0) < 10 ? `<span class="rk-mu">${L.days || 0} live day${L.days === 1 ? "" : "s"}</span>` : L.day_avg > 0 && L.days_up >= L.days * 0.6 ? `<b class="rk-up">HOLDING UP</b>` : `<b class="rk-dn">NOT HOLDING</b>`;
+        const strip = (r.recent || []).map(x => `<span class="${cl(x.avg)}" title="${x.day}">${x.avg == null ? "·" : x.avg > 0 ? "▲" : "▼"}</span>`).join(" ");
+        return `<div class="pp-r"><div class="pp-t"><b>${r.id}</b> ${esc(r.name)}</div>`
+          + `<div class="pp-g"><span>LIVE</span><span>${L.n || 0} trades</span><span class="${cl(L.day_avg)}">${pc(L.day_avg)}</span><span>${L.n ? `${L.win}% win · ${L.days_up}/${L.days} up` : "—"}</span></div>`
+          + `<div class="pp-g rk-mu"><span>FOUND ON</span><span>${I.n || 0} trades</span><span>${pc(I.day_avg)}</span><span>${I.n ? `${I.win}% win · ${I.days_up}/${I.days} up` : "—"}</span></div>`
+          + `<div class="pp-v">${verdict}${strip ? ` · last 5 days ${strip}` : ""}</div></div>`;
+      };
+      return head + (!paperOpen ? "" : `<div class="pp-box">${(P.rules || []).map(line).join("")}<div class="rk-mu pp-n">Paper only: the underlying's move in the trade's direction, no options, no costs. "Found on" = the 8 days (to ${esc(P.in_sample_end || "")}) the rules came from, where a random shuffle did as well: only LIVE days count. Verdict after 10 live days; a real answer needs ~${P.need}.${P.last ? ` Last scored ${esc(P.last)}.` : ""}</div></div>`);
+    }
     function renderScores() {
       fetchGhost();
       const rows = scoreRows();
@@ -3322,7 +3342,7 @@
       const on = k => secShown("scores", k);
       const nsBtn = !on("sheet") ? "" : `<button class="ns-open" onclick="nsOpen()">🧮 KING &amp; NODES SHEET · every ticker, every 10 min · KING BT <span>FULL SCREEN ›</span></button>`;
       const labBtn = !on("lab") ? "" : `<button class="ns-open" onclick="setTab('lab')">🧪 LAB · boards · draw · ask · test <span>OPEN ›</span></button>`;
-      const head = labBtn + nsBtn + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
+      const head = labBtn + nsBtn + (on("paper") ? renderPaper() : "") + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
       const feed = !on("claude") ? "" : `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
       if (!rows.length) return head + (!on("board") ? "" : `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>`) + feed;
       const cnt = l => rows.filter(r => r.label === l).length;
