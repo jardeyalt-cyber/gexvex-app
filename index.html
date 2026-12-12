@@ -1590,7 +1590,31 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.27";
+    const APP_VERSION = "v5.28";
+    // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
+    // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
+    // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
+    (() => {
+      const realFetch = window.fetch.bind(window);
+      const timed = ms => {
+        if (AbortSignal.timeout) return AbortSignal.timeout(ms);
+        const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal;
+      };
+      window.fetch = (u, o = {}) => {
+        o = { ...o };
+        if (!o.signal) o.signal = timed(String(o.method || "GET").toUpperCase() === "GET" ? 12000 : 90000);
+        try {
+          const base = srvUrl(), key = srvKey();
+          if (typeof u === "string" && base && key && u.startsWith(base) && u.includes("key=")) {
+            const url = new URL(u);
+            url.searchParams.delete("key");
+            u = url.toString();
+            o.headers = { ...(o.headers || {}), Authorization: `Bearer ${key}` };
+          }
+        } catch (e) { /* settings not loaded yet: send as is */ }
+        return realFetch(u, o);
+      };
+    })();
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
@@ -1809,6 +1833,11 @@
     // The bot writes server_ts (epoch seconds) into every Gist snapshot.
     // Treat data older than this as stale and replace the LIVE label.
     const STALE_AFTER_SEC = 120;
+    const LEVELS_STALE_SEC = 300;  // v5.28: 0DTE levels older than this in market hours are flagged even when the server is fresh
+    // v5.28: NYSE holidays and 1 PM closes (same list as the bot's market_calendar.py), so a holiday isn't a red alarm
+    const MKT_HOLIDAYS = new Set(["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31",
+      "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25"]);
+    const MKT_EARLY = new Set(["2026-11-27", "2026-12-24", "2027-11-26"]);
 
     function fmtAge(sec) {
       if (sec < 60) return `${sec}s`;
@@ -1834,7 +1863,10 @@
       let label, stale = false, banner = "";
 
       const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
-      const hm = et.getHours() * 60 + et.getMinutes(), mktOpen = et.getDay() > 0 && et.getDay() < 6 && hm >= 570 && hm < 975;
+      const etIso = `${et.getFullYear()}-${String(et.getMonth() + 1).padStart(2, "0")}-${String(et.getDate()).padStart(2, "0")}`;
+      const closeHm = MKT_EARLY.has(etIso) ? 795 : 975;  // 1:15 PM on early-close days, else 4:15 PM
+      const hm = et.getHours() * 60 + et.getMinutes(),
+        mktOpen = et.getDay() > 0 && et.getDay() < 6 && !MKT_HOLIDAYS.has(etIso) && hm >= 570 && hm < closeHm;
       const snap = liveData?.snapshot;
       if (snap?.label && !lastError) {
         label = `🌙 LAST SESSION · ${snap.label.split(" ")[0]} ${(snap.label.split(" · ")[1] || "").replace(/ ET$/, "")}`;  // v4.72: the bot restarted after the close and shows the close snapshot
@@ -1851,6 +1883,16 @@
             + (lastError ? `Fetch error: ${lastError}.` : "Bot may be stopped or market closed.");
         } else {
           label = `${lastError ? "ERR" : "LIVE"} ${liveData?.zero_dte?.updated_at || ""}`.trim();
+          // v5.28: the server can be fresh while the levels are not (a ticker's chain kept failing)
+          const lvTs = Number(liveData?.zero_dte?.ts), lvAge = lvTs > 0 ? Math.max(0, Math.floor(Date.now() / 1000 - lvTs)) : 0;
+          const part = Object.keys(liveData?.data_health?.partial_chains || {});
+          if (mktOpen && lvAge > LEVELS_STALE_SEC) {
+            stale = true;
+            label = `LEVELS ${fmtAge(lvAge).toUpperCase()} OLD`;
+            banner = `⚠ The 0DTE levels are ${fmtAge(lvAge)} old though the bot is running: treat walls, king and flip as out of date.`;
+          } else if (mktOpen && part.length) {
+            banner = `⚠ ${part.join(", ")}: the last chain came back missing a page, so those levels may be off until the next update.`;
+          }
         }
       } else if (liveData) {
         // Older snapshot without server_ts: age unknown, keep the bot's own stamp.
@@ -1863,7 +1905,7 @@
       stampEl.textContent = streamLive() ? `${label} • PUSH` : `${label}${serverOn() ? " • GIST" : ""} • ${countdown}s`;
       stampEl.classList.toggle("stale", stale);
       bannerEl.textContent = banner;
-      bannerEl.classList.toggle("show", stale);
+      bannerEl.classList.toggle("show", !!banner);
     }
 
     function getGistId() {
