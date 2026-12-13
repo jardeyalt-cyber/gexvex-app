@@ -1,0 +1,89 @@
+/* Real 5-minute bars (Jardey's studio_bars pull) and backfill results on them. No look-ahead: every value at bar b uses bars up to b,
+   the King from the map printed at 10:00 / 12:00 / 15:00, and ATR / prior-day levels from earlier days only. */
+"use strict";
+const TKS=['SPY','QQQ','IWM','NVDA','TSLA','AAPL','MSFT','SMH'];
+/* blocks and sides that run on real bars plus the backfill King rows; the rest need per-strike maps or IV */
+const REAL_OK=new Set(['king','king_dist','rk_kd','king_move','king_sign','gamma','negw','kq','trend',
+ 'c512','c3450','datr','dk_curl','dk_hold','dk_bnc','dk_rec','dk_hl','dk_fail','dtype','gap','orb','dv5','band','lh','snap','time','vwap','vol','pdhl']);
+const REAL_SIDE=new Set(['dv5','c512','dk','gap','lh','to','away','band','long','short']);
+const KING_USE=new Set(['king','king_dist','rk_kd','trend']);
+const RB={};
+function packToDays(J){
+  const days=[],nd=J.d.length;let p=0,cum=0,a5=null,a12,a34,a50,prev=null;const trs=[];
+  const mean={is:new Float64Array(80*2),oos:new Float64Array(80*2)};
+  for(let di=0;di<nd;di++){
+    const n=J.n[di];let N=0;for(let j=p;j<p+n;j++)N=Math.max(N,J.k[j]+1);
+    const o=new Float32Array(N),h=new Float32Array(N),l=new Float32Array(N),c=new Float32Array(N),v=new Float32Array(N),have=new Uint8Array(N);
+    for(let j=p;j<p+n;j++){cum+=J.c[j];const k=J.k[j],cc=cum;c[k]=cc/100;o[k]=(cc+J.o[j])/100;h[k]=(cc+J.h[j])/100;l[k]=(cc+J.l[j])/100;v[k]=J.v[j]*100;have[k]=1}
+    p+=n;
+    for(let k=0;k<N;k++)if(!have[k]){const x=k?c[k-1]:o[k+1]||c[k+1];o[k]=h[k]=l[k]=c[k]=x;v[k]=0}
+    const e5=new Float32Array(N),e12=new Float32Array(N),e34=new Float32Array(N),e50=new Float32Array(N);
+    if(a5==null){a5=a12=a34=a50=c[0]}
+    for(let k=0;k<N;k++){a5+=(c[k]-a5)*2/6;a12+=(c[k]-a12)*2/13;a34+=(c[k]-a34)*2/35;a50+=(c[k]-a50)*2/51;e5[k]=a5;e12[k]=a12;e34[k]=a34;e50[k]=a50}
+    let dh=-1e9,dl=1e9;for(let k=0;k<N;k++){dh=Math.max(dh,h[k]);dl=Math.min(dl,l[k])}
+    const ds=J.d[di],yr=+ds.slice(0,4);
+    if(prev){
+      const atr=trs.slice(-14).reduce((s,x)=>s+x,0)/Math.min(14,trs.length);
+      const t0=Date.UTC(+ds.slice(0,4),+ds.slice(5,7)-1,+ds.slice(8,10))/1000;
+      const D={nm:ds,date:ds,yr,di:days.length,N,t:Array.from({length:N},(_,k)=>t0+(570+5*k)*60),o,h,l,c,v,e5,e12,e34,e50,
+        pc:prev.c,atr,pdh:prev.h,pdl:prev.l,real:true,tk:J.t};
+      // the King at each print, from the backfill events
+      let last=null;D.snaps=[0,1,2].map(si=>{const x=J.sn[di][si],b=SNAPK[si];if(!x||b>=N)return null;
+        const spot=c[b],king=x[0]/100,s={si,spot,king,kingM:2*spot-king,ks:x[1],share:x[2]*0.5,gs:x[2],kq:x[3],gex:x[4],nodes:[[king,x[1]]],real:true,grow:{}};
+        s.kd=(king-spot)/spot*100;if(last){s.kmove=Math.abs(king-last.king)>1e-6;s.kflip=s.ks!==last.ks}last=s;return s});
+      realInd(D);days.push(D);
+      // average move to the close from each bar, by period, for the drift-removed line
+      const M=yr>=2026?mean.oos:mean.is;for(let k=0;k<N;k++){M[k*2]+=(c[N-1]/c[k]-1)*100;M[k*2+1]++}
+    }
+    const pcl=prev?prev.c:o[0];trs.push(Math.max(dh,pcl)-Math.min(dl,pcl));prev={c:c[N-1],h:dh,l:dl};
+  }
+  return {tk:J.t,days,mean,split:J.split,byDate:Object.fromEntries(days.map((D,i)=>[D.date,i]))};
+}
+function realInd(D){
+  const {N,c,h,l,v}=D,vw=new Float32Array(N),va=new Float32Array(N);let pv=0,vv=0,vs=0;
+  for(let i=0;i<N;i++){const tp=(h[i]+l[i]+c[i])/3;pv+=tp*v[i];vv+=v[i];vw[i]=vv?pv/vv:c[i];va[i]=i>=20?vs/20:0;vs+=v[i];if(i>=20)vs-=v[i-20]}
+  D.vw=vw;D.va=va;
+  // the newest print that exists at this bar (a missing print falls back to the one before)
+  D.snapAt=Array.from({length:N},(_,k)=>{for(let q=k>=66?2:k>=30?1:k>=6?0:-1;q>=0;q--)if(D.snaps[q])return q;return -1});
+  D.ORh=Math.max(h[0],h[1]);D.ORl=Math.min(l[0],l[1]);D.gapP=(D.o[0]/D.pc-1)*100;
+  const e=Math.min(11,N-1),mv=(c[e]-D.o[0])/D.atr;let hi=-1e9,lo=1e9;for(let i=0;i<=e;i++){hi=Math.max(hi,h[i]);lo=Math.min(lo,l[i])}
+  D.dtype=mv>0.3?'TU':mv<-0.3?'TD':(hi-lo)/D.atr<0.35?'CH':'MX';
+  // range band stand-in: ATR scaled to the time left, shrunk on +γ like the frozen model (no IV in the bars)
+  D.band=D.snaps.map((s,si)=>{if(!s)return null;const left=(NB-SNAPK[si])/NB,sd=D.atr*Math.sqrt(left)*(1-0.13*s.share)*0.9;return {b50:0.67*sd,b80:1.28*sd}});
+  D.em=D.atr*0.6;
+  return D;
+}
+async function loadBars(tk){
+  if(RB[tk])return RB[tk];
+  const r=await fetch('bars/'+tk+'.json');if(!r.ok)throw new Error('bars '+tk+' '+r.status);
+  return RB[tk]=packToDays(await r.json());
+}
+/* backfill on real bars: every alert counted once, return from the alert bar to the close */
+const BR_CACHE=new Map();
+function realMiss(cfg){
+  const on=cfg.blocks.filter(x=>x.on),miss=on.filter(x=>!REAL_OK.has(x.id)).map(x=>CATI[x.id].nm);
+  if(!REAL_SIDE.has(cfg.side))miss.unshift('side: '+(SIDES.find(s=>s[0]===cfg.side)||[0,cfg.side])[1]);return miss}
+function barResults(cfg,tk,reveal,opt){
+  opt=opt||{};const miss=realMiss(cfg);if(miss.length)return {miss};
+  const tks=tk==='ALL'?TKS:[tk];if(tks.some(t=>!RB[t]))return {loading:true};
+  const key=JSON.stringify([cfg,tk,!!reveal,!!opt.mirror]);if(BR_CACHE.has(key))return BR_CACHE.get(key);
+  const acc=()=>({n:0,hit:0,mv:0,lh:0,lm:0,dr:0,days:new Map()}),A={is:acc(),oos:acc()},alertDays={};
+  if(opt.mirror)swapKings(tks);
+  try{
+    for(const t of tks){const B=RB[t],ad=alertDays[t]=[];
+      for(const D of B.days){const R=runDay(D,cfg,REAL_OK);if(!R.fires.length)continue;ad.push(D.di);
+        const a=D.yr>=2026?A.oos:A.is,M=D.yr>=2026?B.mean.oos:B.mean.is,cl=D.c[D.N-1],dk=t+D.di;
+        for(const f of R.fires){const r=(cl/f.px-1)*100,dir=f.dir,m=M[f.b*2]/M[f.b*2+1];
+          a.n++;a.hit+=Math.sign(r)===dir?1:0;a.mv+=dir*r;a.lh+=r>0?1:0;a.lm+=r;a.dr+=dir*(r-m);
+          const x=a.days.get(dk)||[0,0];x[0]+=dir*(r-m);x[1]++;a.days.set(dk,x)}}}
+  }finally{if(opt.mirror)swapKings(tks)}
+  // t is on the drift-removed average, with day-clustered errors, so several alerts on one day count as one piece of evidence
+  const fin=a=>{if(!a.n)return {n:0};const m=a.dr/a.n;let v=0;for(const [s,k] of a.days.values())v+=(s-k*m)**2;
+    const se=Math.sqrt(v)/a.n;return {n:a.n,hit:a.hit/a.n*100,mv:a.mv/a.n,lhit:a.lh/a.n*100,lmv:a.lm/a.n,dr:a.dr/a.n,t:se?m/se:0,nd:a.days.size}};
+  const out={is:fin(A.is),oos:reveal?fin(A.oos):{locked:true,n:A.oos.n},alertDays,real:true};
+  if(!opt.mirror&&(cfg.blocks.some(x=>x.on&&KING_USE.has(x.id))||cfg.side==='to'||cfg.side==='away'))out.mirror=barResults(cfg,tk,false,{mirror:true}).is;
+  if(BR_CACHE.size>300)BR_CACHE.clear();BR_CACHE.set(key,out);return out;
+}
+/* fake-level check: the King moved to the same distance on the other side of price */
+function swapKings(tks){for(const t of tks)for(const D of RB[t].days)for(const s of D.snaps)if(s){const k=s.king;s.king=s.kingM;s.kingM=k;s.kd=-s.kd}}
+if(typeof module!=='undefined')module.exports={TKS,REAL_OK,REAL_SIDE,RB,packToDays,barResults,realMiss};

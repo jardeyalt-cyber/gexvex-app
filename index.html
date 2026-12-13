@@ -1253,6 +1253,10 @@
     .ns-open { display: block; width: calc(100% - 20px); margin: 10px; padding: 14px; text-align: left; font: 700 13px "Roboto Mono", monospace; color: #facc15; background: #0a0e13; border: 1px solid #7e22ce; border-radius: 10px; }
     .ns-open span { float: right; color: #c084fc; }
     body.ns-lock { overflow: hidden; }
+    /* 🧪 v5.31: ALERT STUDIO, a full-screen frame over the app (studio/index.html). Kept loaded after ← GEXVEX so your alert stays as you left it. */
+    #studioSheet { display: none; position: fixed; left: 0; right: 0; bottom: 0; top: 0; padding-top: env(safe-area-inset-top, 0px); z-index: 5200; background: #000; }
+    #studioSheet.open { display: block; } body.studio-lock { overflow: hidden; }
+    #studioSheet iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
     #nsOverlay { position: fixed; inset: 0; z-index: 5000; background: #000; display: flex; flex-direction: column; font-family: "Roboto Mono", monospace; padding-top: env(safe-area-inset-top); }
     .ns-top { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-bottom: 1px solid #1d283b; color: #facc15; font-size: 14px; }
     .ns-x { font-size: 18px; background: #0f172a; color: #e5e7eb; border: 1px solid #1d283b; border-radius: 8px; width: 40px; height: 36px; }
@@ -1576,6 +1580,7 @@
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="rpBtn" onclick="rpOpen()" aria-label="Replay a session" style="display:none">⏪</button><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <div id="settingsSheet"></div>
+  <div id="studioSheet"></div>
   <div id="rpTop"></div><div id="rpDock"></div><div id="rpSheet"></div>
 
   <div id="setupScreen" class="setup-box" style="display:none;">
@@ -1612,7 +1617,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.30";
+    const APP_VERSION = "v5.31";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -1781,7 +1786,7 @@
       ghostsub: { g25: "🎯 Swing magnet · all expiries", z40: "⚡ 0DTE magnet" },
       // v5.01: RIPSTER sub-views and SCORES panels
       ripster: { pre: "🌅 PRE", claude: "🤖 CLAUDE", earn: "📅 EARN", desk: "🖥️ DESK", news: "📰 NEWS", score: "☁️ SCORE", days: "📅 1·2·3 DAY", gaps: "↕️ GAPS", rot: "🔄 ROTATION" },
-      scores: { lab: "🧪 LAB button", sheet: "🧮 King & Nodes sheet button", paper: "🧪 Paper rules (King & Nodes)", review: "🌙 Nightly review", trades: "📌 My trades", discord: "🔔 Discord strip", board: "📊 Signal board · best / most / weakest + list", today: "🔔 Today's alerts (DISCORD / MARTIS filters)", claude: "🤖 Claude calls feed", foot: "How to read it (footnote)" },
+      scores: { lab: "🧪 LAB button", studio: "🧪 Alert Studio button", sheet: "🧮 King & Nodes sheet button", paper: "🧪 Paper rules (King & Nodes)", review: "🌙 Nightly review", trades: "📌 My trades", discord: "🔔 Discord strip", board: "📊 Signal board · best / most / weakest + list", today: "🔔 Today's alerts (DISCORD / MARTIS filters)", claude: "🤖 Claude calls feed", foot: "How to read it (footnote)" },
     };
     // v5.00: bottom tabs can be hidden in Settings (TERMINAL always stays). Only this phone's screen changes:
     // the bot keeps collecting, scoring and alerting on everything. Saved per phone as gexvex_tab_off_<tab>.
@@ -3342,7 +3347,8 @@
       const on = k => secShown("scores", k);
       const nsBtn = !on("sheet") ? "" : `<button class="ns-open" onclick="nsOpen()">🧮 KING &amp; NODES SHEET · every ticker, every 10 min · KING BT <span>FULL SCREEN ›</span></button>`;
       const labBtn = !on("lab") ? "" : `<button class="ns-open" onclick="setTab('lab')">🧪 LAB · boards · draw · ask · test <span>OPEN ›</span></button>`;
-      const head = labBtn + nsBtn + (on("paper") ? renderPaper() : "") + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
+      const stBtn = !on("studio") ? "" : `<button class="ns-open" onclick="openStudio()">🧪 ALERT STUDIO · build · replay · backtest an alert <span>FULL SCREEN ›</span></button>`;
+      const head = labBtn + stBtn + nsBtn + (on("paper") ? renderPaper() : "") + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
       const feed = !on("claude") ? "" : `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
       if (!rows.length) return head + (!on("board") ? "" : `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>`) + feed;
       const cnt = l => rows.filter(r => r.label === l).length;
@@ -9819,6 +9825,25 @@
     function openSettings() { pushRefresh(); ruLoad(); renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
     function openManual() { closeSettings(); activeTab = "manual"; ["0dte", "ghost", "ripster", "darvas", "scores", "lists"].forEach(t => document.getElementById(`tab-${t}`)?.classList.remove("active")); renderView(); window.scrollTo(0, 0); }
     function closeSettings() { document.getElementById("settingsSheet").classList.remove("open"); }
+    // 🧪 v5.31 ALERT STUDIO: build an alert from any block in the app, replay it on a real day, and see its 2024-25 backfill
+    // hit rate against just being long. It lives in studio/ and runs on the bars bundled there (no live data, no server needed).
+    // The frame is loaded once and kept, so closing and reopening keeps your alert. Back (Android) or ← GEXVEX closes it.
+    function openStudio() {
+      closeSettings();
+      const el = document.getElementById("studioSheet");
+      if (!el.firstChild) el.innerHTML = `<iframe src="studio/index.html" title="Alert Studio" allow="fullscreen"></iframe>`;
+      el.classList.add("open"); document.body.classList.add("studio-lock");
+      if (location.hash !== "#studio") try { history.pushState({ studio: 1 }, "", "#studio"); } catch (e) {}
+      try { el.firstChild.contentWindow.focus(); } catch (e) {}
+    }
+    function closeStudio(fromPop) {
+      const el = document.getElementById("studioSheet");
+      if (!el.classList.contains("open")) return;
+      el.classList.remove("open"); document.body.classList.remove("studio-lock");
+      if (!fromPop && location.hash === "#studio") history.back();
+    }
+    window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "studio-close") closeStudio(); });
+    window.addEventListener("popstate", () => { if (location.hash === "#studio") openStudio(); else closeStudio(true); });
     function settingsSaveGist() {
       const v = document.getElementById("setGist").value.trim();
       if (!v) return;
@@ -9892,6 +9917,7 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. Tap a notification to open the app on that tab. SCORES › DISCORD lists today's alerts.")}
+        ${row("🧪 ALERT STUDIO", `<div class="set-opts"><button onclick="openStudio()">🧪 OPEN ALERT STUDIO ›</button></div>`, "Build an alert from any block in the app, replay it on a real day and see its 2024-25 hit rate against just being long. Every option is one tap. Runs on the bars bundled with the app (Jan 2024 to Dec 11 2026), not on live data, and saves nothing.")}
         ${row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
         ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS", ripster: "RIPSTER VIEWS", scores: "SCORES PANELS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
