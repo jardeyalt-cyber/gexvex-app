@@ -483,6 +483,9 @@
       padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 16px 0; z-index: 31; }
     /* v5.48: fold the tab rail and the ALWAYS ON panel (desk only); a slim tab on the edge brings each back */
     #navFold, .dk-tab { display: none; }
+    /* 🔕 v5.49 no-alerts mode: every bell, alert card and the ALWAYS ON panel (its cards are alerts and plays) go away */
+    body.lean .rk-bell, body.lean .dg-bell, body.lean .dg-strip, body.lean .rk-vix, body.lean .rk-vixbtn, body.lean .rk-fil button.rk-trk, body.lean #paneHead-alerts, body.lean #alertsWrap { display: none !important; }
+    body.lean.desk #deskPanel, body.lean.desk #panShow { display: none !important; } body.lean.desk { padding-right: 0; } body.lean.desk #pageScroll { right: 0; } body.lean.desk #toTop { right: 22px; }
     body.desk #navFold { display: flex; } body.desk.nav-off nav { display: none; } body.desk.nav-off { padding-left: 0; }
     body.desk.pan-off #deskPanel { display: none; } body.desk.pan-off { padding-right: 0; } body.desk.pan-off #toTop { right: 22px; } body.desk.pan-off #pageScroll { right: 0; }
     body.desk.nav-off #navShow, body.desk.pan-off #panShow { display: flex; }
@@ -1681,7 +1684,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.48";
+    const APP_VERSION = "v5.49";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -1834,6 +1837,7 @@
     try { if (pref("gexvex_ghost_chart_first", "0") !== "1") { const o = JSON.parse(pref("gexvex_order_ghost", "[]")); const a = o.indexOf("chart"), b = o.indexOf("tonight"); if (a > b && b >= 0) { o.splice(a, 1); o.splice(b, 0, "chart"); savePref("gexvex_order_ghost", JSON.stringify(o)); } savePref("gexvex_ghost_chart_first", "1"); } } catch (e) {}
     try { if (pref("gexvex_term419", "0") !== "1") { savePref("gexvex_order_terminal", JSON.stringify(["map", "trend", "flow"])); savePref("gexvex_pane_map", "1"); savePref("gexvex_term419", "1"); } } catch (e) {}
     function secOrder(tab) {
+      if (tab === "terminal" && LEAN()) return ["map"];
       const known = SECTIONS[tab];
       let saved = [];
       try { saved = JSON.parse(pref(`gexvex_order_${tab}`, "[]")); } catch (e) {}
@@ -1855,7 +1859,16 @@
     // v5.00: bottom tabs can be hidden in Settings (TERMINAL always stays). Only this phone's screen changes:
     // the bot keeps collecting, scoring and alerting on everything. Saved per phone as gexvex_tab_off_<tab>.
     const TAB_NAMES = [["reaper", "REAPER"], ["phoenix", "PHOENIX"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"]];
-    const tabShown = t => !TAB_NAMES.some(([k]) => k === t) || pref(`gexvex_tab_off_${t}`, "0") !== "1";
+    // 🔕 v5.49 NO-ALERTS MODE (Settings kill switch): only HEATMAP (TERMINAL), GHOST, REAPER, RIPSTER baskets (ROTATION), MARTIS, PHOENIX, SCORES; no alert anywhere
+    const LEAN = () => pref("gexvex_lean", "0") === "1";
+    const LEAN_TABS = ["0dte", "reaper", "phoenix", "ghost", "ripster", "darvas", "scores", "lab", "lists"];
+    const tabShown = t => !(LEAN() && !LEAN_TABS.includes(t)) && (!TAB_NAMES.some(([k]) => k === t) || pref(`gexvex_tab_off_${t}`, "0") !== "1");
+    function setLean(on) {
+      savePref("gexvex_lean", on ? "1" : "0"); document.body.classList.toggle("lean", on); applyTabs();
+      if (on) { try { if (PUSH.on) pushOff(); } catch (e) {} if (!tabShown(activeTab)) activeTab = "0dte"; }
+      try { const vc = document.getElementById("viewContainer"); if (vc) delete vc.dataset.term; deskPanel(); } catch (e) {}
+      renderSettings(); setTab(activeTab);
+    }
     function applyTabs() { TAB_NAMES.forEach(([t]) => document.getElementById(`tab-${t}`)?.classList.toggle("tab-off", !tabShown(t))); }
     function setTabShown(t, on) {
       savePref(`gexvex_tab_off_${t}`, on ? "0" : "1");
@@ -2150,7 +2163,8 @@
     function setTab(tab) {
       if (tab === "claude" || tab === "earn") { ripSub = tab; savePref("gexvex_rip_sub", tab); tab = "ripster"; }  // a 🤖 / 📅 push opens its section  // v4.29: a 🤖 push opens the CLAUDE desk
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
-      if (!tabShown(tab)) tab = "0dte";  // a hidden tab (Settings › TABS), e.g. from a push or the saved start tab
+      if (!tabShown(tab)) tab = "0dte";  // a hidden tab (Settings › TABS, or 🔕 no-alerts mode), e.g. from a push or the saved start tab
+      if (tab === "ripster" && LEAN()) ripSub = "rot";  // 🔕 RIPSTER = baskets only
       if (tab === "weekly" || tab === "7dte") {  // v3.79: HEATMAP and SCANNERS are TERMINAL panes
         const k = "map"; if (tab === "weekly") { heatMode = "all"; savePref("gexvex_heat_mode", "all"); }
         paneOpen[k] = true; savePref(`gexvex_pane_${k}`, "1"); tab = "0dte";
@@ -2948,6 +2962,7 @@
         + `<div class="rk-l">${z.length ? `near a flip now: ${z.slice(0, 6).map(x => `<b class="rk-w">${x.s}</b> <span class="rk-fl">${rkK(x.f)}</span> <small class="${x.d >= 0 ? "rk-up" : "rk-dn"}">${x.d >= 0 ? "▲" : "▼"}${Math.abs(x.d).toFixed(2)}</small>`).join(" · ")}` : `<span class="rk-mu">no ticker within 0.5% of its γ flip</span>`}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
     function rkFlipSheet() {
+      if (LEAN()) return;  // 🔕 no-alerts mode
       if (!REAP.tracks) rkLoad();
       const t = rkFlipT();
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: "FLIP", kind: "flip", syms: [], side: "both", cool: 15, keep: true };
@@ -2964,6 +2979,7 @@
       return bar + (open ? `<div class="rk-tri">${trinityCompact(t).replace(/onclick="[^"]*"/, "").replace(/ [▾▸](<\/span><\/div>)/, "$1")}${trinityPanel(t)}</div>` : "");
     }
     function rkWallSheet() {
+      if (LEAN()) return;  // 🔕 no-alerts mode
       if (!REAP.tracks) rkLoad();
       const t = rkWall();
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: "WALL", kind: "wall", syms: [], pct: 0.25, cool: 30, keep: true };
@@ -2971,6 +2987,7 @@
       rkDrawSheet();
     }
     function rkVixSheet() {
+      if (LEAN()) return;  // 🔕 no-alerts mode
       if (!REAP.tracks) rkLoad();
       const t = rkVix();
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: "VIX", kind: "vix", side: "both", hold: 5, cool: 15, keep: true };
@@ -3079,7 +3096,7 @@
       const b = rkBlocks();
       const tri = rkTriCard();
       const rlB = `<button class="rl-on ${REAP.f === "roll" ? "on" : ""}" onclick="rkFil('roll')">⇣ ROLL${rlLive() ? " ●" : ""}</button>`;
-      const fil = tri + `<div class="rk-fil">${rlInWin() ? rlB : ""}<button class="${REAP.f === "grow" ? "on" : ""}" onclick="rkFil('grow')">🔥 GROWING</button><button class="${REAP.f === "near" ? "on" : ""}" onclick="rkFil('near')">NEAR KING</button><button class="${REAP.f === "trk" ? "on" : ""}" onclick="rkFil('trk')">🔔 ${rkTr().length}</button><button class="${REAP.f === "moves" ? "on" : ""}" onclick="rkFil('moves')">📊 MOVES</button>${rlInWin() ? "" : rlB}</div>`;
+      const fil = tri + `<div class="rk-fil">${rlInWin() ? rlB : ""}<button class="${REAP.f === "grow" ? "on" : ""}" onclick="rkFil('grow')">🔥 GROWING</button><button class="${REAP.f === "near" ? "on" : ""}" onclick="rkFil('near')">NEAR KING</button><button class="rk-trk ${REAP.f === "trk" ? "on" : ""}" onclick="rkFil('trk')">🔔 ${rkTr().length}</button><button class="${REAP.f === "moves" ? "on" : ""}" onclick="rkFil('moves')">📊 MOVES</button>${rlInWin() ? "" : rlB}</div>`;
       const msg = REAP.msg ? `<div class="rk-msg">${esc(REAP.msg)}</div>` : "";
       if (REAP.f === "moves") return fil + rkMoves();
       if (REAP.f === "roll") return fil + msg + rkRoll();
@@ -3323,12 +3340,14 @@
     const rkName = t => t.kind === "vix" ? "the VIX king alert" : t.kind === "wall" ? "cyan wall shorts" : t.kind === "flip" ? "gamma flip alerts" : t.kind === "kdist" ? `${t.sym} king ≥ $${t.dist}` : `${t.sym} ${rkK(t.k)}`;
     function rkStop(id) { const t = rkTr().find(x => x.id === id); rkSave(rkTr().filter(x => x.id !== id), t ? `Stopped ${rkName(t)}.` : ""); }
     function rkRearm(id) { rkSave(rkTr().map(x => x.id === id ? { ...x, done: false } : x), "Re-armed."); }
-    function rkTkSheet(s, id) {  // per-ticker alert: its king at least $X from spot, one time or recurring
+    function rkTkSheet(s, id) {
+      if (LEAN()) return;  // 🔕 no-alerts mode  // per-ticker alert: its king at least $X from spot, one time or recurring
       const t = rkTr().find(x => id ? x.id === id : x.sym === s && x.kind === "kdist");
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: s, kind: "kdist", dist: 4, rep: "once", keep: false, cool: 15 };
       rkDrawSheet();
     }
     function rkSheet(s, k, exp) {
+      if (LEAN()) return;  // 🔕 no-alerts mode
       const t = rkTr().find(x => x.sym === s && x.k === k);
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: s, k, exp, a: { king: true, grow: 25, near: 1, shrink: 0 }, keep: false, cool: 15 };
       rkDrawSheet();
@@ -3472,7 +3491,7 @@
       const on = k => secShown("scores", k);
       const nsBtn = !on("sheet") ? "" : `<button class="ns-open" onclick="nsOpen()">🧮 KING &amp; NODES SHEET · every ticker, every 10 min · KING BT <span>FULL SCREEN ›</span></button>`;
       const labBtn = !on("lab") ? "" : `<button class="ns-open" onclick="setTab('lab')">🧪 LAB · boards · draw · ask · test <span>OPEN ›</span></button>`;
-      const stBtn = !on("studio") ? "" : `<button class="ns-open" onclick="openStudio()">🧪 ALERT STUDIO · build · replay · backtest an alert <span>FULL SCREEN ›</span></button>`;
+      const stBtn = LEAN() || !on("studio") ? "" : `<button class="ns-open" onclick="openStudio()">🧪 ALERT STUDIO · build · replay · backtest an alert <span>FULL SCREEN ›</span></button>`;
       const head = labBtn + stBtn + nsBtn + (on("paper") ? renderPaper() : "") + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
       const feed = !on("claude") ? "" : `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
       if (!rows.length) return head + (!on("board") ? "" : `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>`) + feed;
@@ -3488,7 +3507,7 @@
       if (scoresFil === "DARVAS") scoresFil = "MARTIS";  // the tab was renamed (v3.74)
       const shown = rows.filter(r => scoresFil === "ALL" || (scoresFil === "DISCORD" ? live.has(r.name) : r.label === scoresFil || r.grp.toUpperCase() === scoresFil));
       const bell = r => live.has(r.name) ? `<b class="dg-bell ${provN.has(r.name) ? "pv" : ""}" title="${provN.has(r.name) ? "Provisional: alerts on Discord until 3 rows are KEEP" : "Alerts on Discord"}">🔔</b>` : "";
-      const dgStrip = !dg || !on("discord") ? "" : `<div class="dg-strip"><b>🔔 DISCORD</b><span>${dg.keep} KEEP row${dg.keep === 1 ? "" : "s"} live${dg.warmup ? ` + ${dg.provisional.length} provisional (warm-up until 3 are KEEP)` : ""}</span><span>${dg.sent} sent · ${dg.muted} muted today</span>${dg.push ? `<span>📲 ${dg.push.phones} phone${dg.push.phones === 1 ? "" : "s"} · ${dg.push.sent} pushed</span>` : ""}</div>`;
+      const dgStrip = LEAN() || !dg || !on("discord") ? "" : `<div class="dg-strip"><b>🔔 DISCORD</b><span>${dg.keep} KEEP row${dg.keep === 1 ? "" : "s"} live${dg.warmup ? ` + ${dg.provisional.length} provisional (warm-up until 3 are KEEP)` : ""}</span><span>${dg.sent} sent · ${dg.muted} muted today</span>${dg.push ? `<span>📲 ${dg.push.phones} phone${dg.push.phones === 1 ? "" : "s"} · ${dg.push.sent} pushed</span>` : ""}</div>`;
       const row = (r, i) => {
         const w = Math.min(Math.abs(r.lift), 25) / 25 * 50;
         const bar = `<span class="lift"><u></u><i style="${r.lift >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${r.lift >= 0 ? "#22c55e" : "#f87171"}"></i><em>${r.lift > 0 ? "+" : ""}${r.lift}</em><s>${r.hit}% vs ${r.base}%${r.note ? " · " + r.note : ""}</s></span>`;
@@ -3506,10 +3525,10 @@
       // today's MARTIS alerts (graded after the close into the rows above)
       const al = liveData?.darvas?.alerts || [];
       const dgFeed = dg?.feed || [];
-      const alFeed = scoresFil !== "DISCORD" || !on("today") ? "" : `<div class="section-head">🔔 TODAY'S ALERTS<span class="sub">${dgFeed.length} · sent to Discord and phones</span></div>`
+      const alFeed = LEAN() || scoresFil !== "DISCORD" || !on("today") ? "" : `<div class="section-head">🔔 TODAY'S ALERTS<span class="sub">${dgFeed.length} · sent to Discord and phones</span></div>`
         + ([...dgFeed].reverse().map(a => `<div class="al-row" onclick="setTab('${a.tab || "0dte"}')"><span class="hm">${a.hm}</span><span><b>${esc(a.title)}</b><small>${esc(a.body || "")}</small></span></div>`).join("")
           || `<div class="empty-msg">No alerts yet today. Every alert that passes the gate shows here, the same as on Discord and your phone.</div>`);
-      const mtFeed = scoresFil !== "MARTIS" || !on("today") ? "" : `<div class="section-head">🔔 TODAY'S MARTIS ALERTS<span class="sub">${al.length} · graded after the close</span></div>`
+      const mtFeed = LEAN() || scoresFil !== "MARTIS" || !on("today") ? "" : `<div class="section-head">🔔 TODAY'S MARTIS ALERTS<span class="sub">${al.length} · graded after the close</span></div>`
         + (al.map(a => `<div class="mt-al" onclick="setTab('darvas');setDv('sub','${/^Darvas/.test(a.what) ? "boxes" : "martis"}');setDv('tf','${a.tf}');setDv('sel','${a.sym}')"><b>${a.sym}</b><span class="hm">${a.hm}</span><span>${a.tf === "4h" ? "4H" : "Daily"} ${a.what} · <em>${a.state}</em>${a.verdict ? ` · ${a.verdict}` : a.node_class && a.node_class !== "none" ? ` · node ${a.node_class === "beyond" ? "past the edge" : a.node_class}` : ""}</span></div>`).join("")
           || `<div class="empty-msg">No MARTIS alerts yet today. Darvas breakouts, steps and node-backed edges, and pattern breaks and edges, show here as they fire.</div>`);
       const tri = liveData?.zero_dte?.trinity?.scorecard || {};
@@ -5541,7 +5560,7 @@
     function dkFold(w, off) { savePref(`gexvex_dk_${w}_off`, off ? "1" : "0"); dkFoldApply(); try { renderView(); } catch (e) {} }
     window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "focus") { const on = !!e.data.on; dkFold("nav", on); dkFold("pan", on); } });
     function deskApply() {
-      dkFoldApply();
+      dkFoldApply(); document.body.classList.toggle("lean", LEAN());
       const on = DESK_MQ.matches, was = DK.on();
       document.body.classList.toggle("desk", on);
       if (on !== was) { deskPanel(); try { renderView(); } catch (e) {} }
@@ -5633,9 +5652,9 @@
       box.classList.toggle("map-hidden", activeTab === "0dte" && !paneOpen.map);
       box.classList.toggle("tab-scan", activeTab === "7dte");
       if (activeTab === "0dte") {
-        const mapHtml = trinityCompact(liveData?.zero_dte?.trinity, true) + renderZeroDte(zeroView);
+        const mapHtml = (LEAN() ? "" : trinityCompact(liveData?.zero_dte?.trinity, true)) + renderZeroDte(zeroView);
         // v3.58: with VIX picked, VIX CRUSH leads the TERMINAL (above every pane).
-        const vixTop = `<div id="myTr">${renderMyTrades()}</div><div id="pmTop">${pmTop()}</div>` + sessionBanner() + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "") + renderTkCard();
+        const vixTop = LEAN() ? "" : `<div id="myTr">${renderMyTrades()}</div><div id="pmTop">${pmTop()}</div>` + sessionBanner() + (zeroView === "VIX" ? `<div id="vixTop">${renderVixCrush()}</div>` : "") + renderTkCard();
         if (!chartTicker) {
           box.innerHTML = vixTop + `<div id="zeroWrap">${mapBody(mapHtml)}</div>`;
           if (heatMode === "all") heatAfter(true);
@@ -8692,7 +8711,8 @@
       const vis = RIP_LIVE.filter(k => secShown("ripster", k));
       if (!vis.length) return `<div class="empty-msg">Every RIPSTER view is hidden. Tick one in ⚙ Settings › PANELS › RIPSTER VIEWS. The bot keeps collecting them.</div>`;
       if (!vis.includes(ripSub)) ripSub = vis[0];
-      const subs = `<div class="rsub">${RIP_SUBS.filter(([k]) => !RIP_LIVE.includes(k) || vis.includes(k)).map(([k, l]) => `<button class="${k === ripSub ? "on" : ""}${RIP_LIVE.includes(k) ? "" : " soon"}" onclick="setRip('sub','${k}')">${l}${RIP_LIVE.includes(k) ? "" : "<small>soon</small>"}</button>`).join("")}</div>`;
+      if (LEAN()) ripSub = "rot";
+      const subs = `<div class="rsub">${RIP_SUBS.filter(([k]) => !LEAN() || k === "rot").filter(([k]) => !RIP_LIVE.includes(k) || vis.includes(k)).map(([k, l]) => `<button class="${k === ripSub ? "on" : ""}${RIP_LIVE.includes(k) ? "" : " soon"}" onclick="setRip('sub','${k}')">${l}${RIP_LIVE.includes(k) ? "" : "<small>soon</small>"}</button>`).join("")}</div>`;
       return subs + (ripSub === "pre" ? renderRipPre() : ripSub === "claude" ? renderRipClaude() : ripSub === "earn" ? renderRipEarn() : ripSub === "desk" ? renderRipDesk() : ripSub === "news" ? renderRipNews() : ripSub === "days" ? renderRipDays() : ripSub === "score" ? renderRipScore() : ripSub === "rot" ? renderRipRot() : renderRipGaps());
     }
 
@@ -10033,6 +10053,9 @@
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
+        ${row("🔕 NO-ALERTS MODE", `<div class="set-opts"><button class="${LEAN() ? "on" : ""}" onclick="setLean(1)">🔕 ON</button><button class="${LEAN() ? "" : "on"}" onclick="setLean(0)">OFF</button></div>`,
+          LEAN() ? "On: only 🔥 HEATMAP (TERMINAL), 👻 GHOST, ☠ REAPER, 🔄 RIPSTER baskets, 📐 MARTIS, 🔥 PHOENIX and SCORES. Every alert, bell and the ALWAYS ON panel are gone, and phone notifications were turned off for this phone. OFF brings everything back (turn notifications on again below if you want them)."
+                 : "Kill switch: hides every alert section and keeps only HEATMAP, GHOST, REAPER, RIPSTER baskets, MARTIS, PHOENIX and SCORES. Also turns phone notifications off for this phone.")}
         ${row("COLOR MODE", `<div class="set-opts">${Object.keys(PALETTES).map(k => opt("palette", k, PALETTES[k].name, `<span class="swatch" style="background:${swatch(k)}"></span>`)).join("")}</div>`,
           "Heat colors on the 0DTE map, HEATMAP tab and SCANNERS. Left = negative, right = positive. The king stays yellow.")}
         ${row("📋 WATCHLISTS", `<div class="set-opts"><button onclick="closeSettings();setTab('lists')">✎ EDIT WATCHLISTS ›</button></div>`, "Your lists: the ticker pills, the bot's LIGHT tickers, the chart scanner and the 0DTE map.")}
@@ -10057,10 +10080,10 @@
         ${row(`LIVE SERVER (PUSH) ${connDot("srv")}`, `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
-        ${row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. Tap a notification to open the app on that tab. SCORES › DISCORD lists today's alerts.")}
+        ${LEAN() ? "" : row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. Tap a notification to open the app on that tab. SCORES › DISCORD lists today's alerts.")}
         ${row("🔥 PHOENIX", `<div class="set-opts"><button onclick="closeSettings&&closeSettings();setTab('phoenix')">🔥 OPEN PHOENIX ›</button></div>`, "The gamma map on the candles: King, ceiling and floor rails with the profile on the right edge, plus replay. Runs on the bot's stored 1-minute maps (Dec 2–11), not live yet. Hide or show the tab in TABS above.")}
-        ${row("🧪 ALERT STUDIO", `<div class="set-opts"><button onclick="openStudio()">🧪 OPEN ALERT STUDIO ›</button></div>`, "Build an alert from any block in the app, replay it on a real day and see its 2024-25 hit rate against just being long. Every option is one tap. Runs on the bars bundled with the app (Jan 2024 to Dec 11 2026), not on live data, and saves nothing.")}
-        ${row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
+        ${LEAN() ? "" : row("🧪 ALERT STUDIO", `<div class="set-opts"><button onclick="openStudio()">🧪 OPEN ALERT STUDIO ›</button></div>`, "Build an alert from any block in the app, replay it on a real day and see its 2024-25 hit rate against just being long. Every option is one tap. Runs on the bars bundled with the app (Jan 2024 to Dec 11 2026), not on live data, and saves nothing.")}
+        ${LEAN() ? "" : row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
         ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS", ripster: "RIPSTER VIEWS", scores: "SCORES PANELS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
           "Untick a panel to remove it from that tab. Removed panels aren't drawn on this phone, but the bot keeps collecting and scoring their data; tick to bring them back.")}
