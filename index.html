@@ -1533,6 +1533,15 @@
 
     /* 📦 DARVAS scanner (v3.72) */
     .dv-chart { margin: 4px 10px 6px; border: 1px solid #1e293b; border-radius: 6px; background: #000; }
+    .mt-lv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 0 10px 4px; }
+    .mt-lv div { background: #0f172a; border: 1px solid #1e293b; border-radius: 5px; padding: 5px 6px; min-width: 0; }
+    .mt-lv span { display: block; font-size: 9px; color: #64748b; letter-spacing: .4px; }
+    .mt-lv b { display: block; font-size: 12px; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mt-lv b small { font-size: 9px; color: #64748b; }
+    .mt-lv .t b { color: #86efac; } .mt-lv .f b { color: #fda4af; } .mt-lv .k b { color: #facc15; }
+    .mt-rd { margin: 2px 10px 8px; font-size: 11px; line-height: 1.45; color: #94a3b8; } .mt-rd b { color: #e2e8f0; }
+    .mt-gapb { display: inline-block; margin-left: 6px; font: 700 10px Roboto Mono, monospace; padding: 4px 8px; border-radius: 4px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; cursor: pointer; vertical-align: middle; }
+    .mt-gapb.on { border-color: #94a3b8; color: #e2e8f0; background: #1e293b; }
     .dv-chart svg { display: block; width: 100%; height: auto; }
     .dv-ch { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 10px 0; font-size: 10px; color: #94a3b8; }
     .dv-ch b { color: #fff; font-size: 12.5px; }
@@ -1693,7 +1702,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.57";
+    const APP_VERSION = "v5.58";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -8775,6 +8784,57 @@
     const DV_CLS = { "BREAKOUT": "go", "BREAKDOWN": "sh", "BREAKING OUT": "ar", "BREAKING DOWN": "ar", "REVERT ↓": "wt", "REVERT ↑": "wt",
       "BREAKOUT WATCH ↑": "y", "BREAKDOWN WATCH ↓": "y", "AT TOP": "sk", "AT BOTTOM": "sk", "FORMING": "sk", "INSIDE": "sk", "NO BOX": "sk" };
     const dvSetTf = v => setDv("tf", v);
+    let mtGapsOn = pref("gexvex_mt_gaps", "0") === "1";
+    window.mtGaps = () => { mtGapsOn = !mtGapsOn; savePref("gexvex_mt_gaps", mtGapsOn ? "1" : "0");
+      document.querySelectorAll(".mt-gapb").forEach(b => { b.classList.toggle("on", mtGapsOn); b.innerHTML = `◧ GAPS ${mtGapsOn ? "ON" : "OFF"}`; });
+      DVC.forEach(c => c.draw()); };
+    // unfilled gaps in the visible bars: [bar, lo, hi, dir], nearest to the last close first
+    function mtGapList(ch) {
+      const n = ch.t.length, out = [], last = ch.c[n - 1];
+      for (let i = 1; i < n; i++) {
+        if (ch.l[i] > ch.h[i - 1]) { let lo = ch.h[i - 1], hi = ch.l[i]; for (let j = i + 1; j < n; j++) hi = Math.min(hi, ch.l[j]);
+          if (hi - lo > last * 0.002) out.push([i, lo, hi, "up"]); }
+        else if (ch.h[i] < ch.l[i - 1]) { let lo = ch.h[i], hi = ch.l[i - 1]; for (let j = i + 1; j < n; j++) lo = Math.max(lo, ch.h[j]);
+          if (hi - lo > last * 0.002) out.push([i, lo, hi, "down"]); }
+      }
+      return out.sort((a, b) => Math.min(Math.abs(a[1] - last), Math.abs(a[2] - last)) - Math.min(Math.abs(b[1] - last), Math.abs(b[2] - last))).slice(0, 4);
+    }
+    const mtF = v => v == null ? "—" : (+v).toFixed(2);
+    const mtNeck = m => /head & shoulders|double/.test(m?.name || "");
+    // the level tiles + a plain read under the MARTIS chart
+    function mtTiles(m, spot) {
+      if (!m) return "";
+      const pct = v => spot ? ` <small>${v >= spot ? "+" : ""}${((v / spot - 1) * 100).toFixed(1)}%</small>` : "";
+      const nk = mtNeck(m), edge = d => nk ? "NECKLINE" : d === "up" ? "CEILING" : "FLOOR";
+      let T = [], rd = "";
+      if (m.trig != null) {
+        const up = m.dir === "up", act = !/FAILED|PLAYED|TARGET HIT/.test(m.state || "");
+        T = [["k", `${edge(m.dir)} BROKE`, mtF(m.trig)], [up ? "t" : "f", "MEASURED TARGET", mtF(m.target) + pct(m.target)], ["f", `FAILS ON A CLOSE ${up ? "<" : ">"}`, mtF(m.fail)]];
+        rd = m.state === "TARGET HIT" ? `Reached the measured target <b>${mtF(m.target)}</b>. The pattern has done its job.`
+          : m.state === "FAILED" ? `Broke the ${edge(m.dir).toLowerCase()}, then closed back inside: <b>the pattern failed</b>.`
+          : `<b>Closed ${up ? "over" : "under"} the ${edge(m.dir).toLowerCase()}</b> → pattern activated. Measured move = the pattern's height (<b>${mtF(m.h)}</b>) from the break → <b>${mtF(m.target)}</b>. A throwback to ${mtF(m.trig)} that holds is normal; a close back ${up ? "under" : "over"} it fails the pattern.`;
+        if (!act) T[2] = ["k", "STATE", m.state];
+      } else if (m.sides) {
+        const both = m.bias === "both", sd = both ? ["up", "down"] : [m.bias === "bull" ? "up" : "down"];
+        T = sd.map(d => [d === "up" ? "t" : "f", `${d === "up" ? "↑ OVER" : "↓ UNDER"} → TARGET`, `${mtF(m.sides[d][0])} → ${mtF(m.sides[d][1])}`]);
+        T.push(m.apex_pct != null ? ["k", "TO APEX", `${m.apex_pct}%${m.touches ? ` · ${m.touches} touches` : ""}`] : m.fail != null ? ["f", `VOID ${m.bias === "bear" ? ">" : "<"}`, mtF(m.fail)] : ["k", "TOUCHES", m.touches || "—"]);
+        const z = m.apex_pct != null && m.apex_pct >= 60 && m.apex_pct <= 80;
+        rd = (both ? `Undecided until a close outside: over <b>${mtF(m.sides.up[0])}</b> targets <b>${mtF(m.sides.up[1])}</b>, under <b>${mtF(m.sides.down[0])}</b> targets <b>${mtF(m.sides.down[1])}</b> (the pattern's height).`
+          : `Activates on a close ${sd[0] === "up" ? "over" : "under"} the ${edge(sd[0]).toLowerCase()} <b>${mtF(m.sides[sd[0]][0])}</b>, measured target <b>${mtF(m.sides[sd[0]][1])}</b>.`)
+          + (m.apex_pct != null ? ` ${m.apex_pct}% of the way to the apex${z ? ", inside the ¾ zone where the strongest breaks start" : m.apex_pct > 80 ? ": drifting into the apex weakens it" : ""}.` : "")
+          + (m.fail != null && !both ? ` Past <b>${mtF(m.fail)}</b> voids it.` : "");
+      }
+      return `<div class="mt-lv">${T.map(([c, k, v]) => `<div class="${c}"><span>${k}</span><b>${v}</b></div>`).join("")}</div>`
+        + `<div class="mt-rd">${rd}<button class="mt-gapb${mtGapsOn ? " on" : ""}" onclick="mtGaps()">◧ GAPS ${mtGapsOn ? "ON" : "OFF"}</button></div>`;
+    }
+    function dvTiles(ch, x) {
+      const B = ch?.boxes || [], cur = B[B.length - 1];
+      if (!cur) return "";
+      const h = cur[2] - cur[3], pj = ch.proj, nxt = pj ? (pj[4] === "up" ? pj[2] : pj[3]) : cur[2] + h;
+      return `<div class="mt-lv"><div class="t"><span>BREAKOUT OVER</span><b>${mtF(cur[2])}</b></div><div class="f"><span>STOP UNDER</span><b>${mtF(cur[3])}</b></div>`
+        + `<div class="k"><span>NEXT BOX ≈</span><b>${pj ? `${mtF(Math.min(pj[2], pj[3]))}–${mtF(Math.max(pj[2], pj[3]))}` : `${mtF(cur[2])}–${mtF(nxt)}`}</b></div></div>`
+        + `<div class="mt-rd">${cur[5] ? `A new box is <b>forming</b>: it confirms once price stops making new highs.` : `Box <b>${mtF(cur[3])}–${mtF(cur[2])}</b>.`} A close over <b>${mtF(cur[2])}</b> starts the next step (about <b>${mtF(nxt)}</b>); a close under <b>${mtF(cur[3])}</b> is the stop.<button class="mt-gapb${mtGapsOn ? " on" : ""}" onclick="mtGaps()">◧ GAPS ${mtGapsOn ? "ON" : "OFF"}</button></div>`;
+    }
     function setDv(k, v) {
       if (k === "tf") { dvTf = v; savePref("gexvex_dv_tf", v); }
       if (k === "sel") { dvSel = v; savePref("gexvex_dv_sel", v); }
@@ -8900,13 +8960,14 @@
       const nt = p.bb ? ["up", "down"].flatMap(d => p.bb[d]?.alive ? [[d, p.bb[d]]] : []) : [];
       const lo0 = Math.min(...ch.l), hi0 = Math.max(...ch.h), rg = hi0 - lo0;
       const ext = [...(p.mode === "boxes" ? (ch.boxes || []).flatMap(b => [b[2], b[3]]) : []), ...(pj ? [pj[2], pj[3], pj[6]] : []),
-        ...(m ? [...m.lines.flatMap(L => [L[1], L[3]]), m.target] : []), ...nt.map(([, t]) => t.ntgt)].filter(v => v != null && v > lo0 - rg && v < hi0 + rg);
+        ...(m ? [...m.lines.flatMap(L => [L[1], L[3]]), m.target, m.fail, ...(p.h >= 200 ? Object.values(m.sides || {}).map(v => v[1]) : [])] : []),
+        ...(p.mode === "boxes" && p.h >= 200 && ch.boxes?.length && !pj ? (b => [b[2] + (b[2] - b[3])])(ch.boxes[ch.boxes.length - 1]) : []), ...nt.map(([, t]) => t.ntgt)].filter(v => v != null && v > lo0 - rg && v < hi0 + rg);
       const lo = Math.min(lo0, ...ext), hi = Math.max(hi0, ...ext);
       const chart = LC.createChart(wrap, { width: el.clientWidth || 360, height: p.h,
         layout: { background: { color: "#0b0f19" }, textColor: "#94a3b8", fontFamily: "Roboto Mono, monospace", fontSize: 10 },
         grid: { vertLines: { color: "#131b2b" }, horzLines: { color: "#131b2b" } },
         rightPriceScale: { borderColor: "#1d283b", scaleMargins: { top: 0.06, bottom: 0.06 } },
-        timeScale: { borderColor: "#1d283b", timeVisible: p.tf !== "1d", secondsVisible: false, rightOffset: pj ? Math.max(3, pj[1] - n + 2) : 3, tickMarkFormatter: proTick(p.tf) },
+        timeScale: { borderColor: "#1d283b", timeVisible: p.tf !== "1d", secondsVisible: false, rightOffset: pj ? Math.max(3, pj[1] - n + 2) : p.h >= 200 ? 12 : 3, tickMarkFormatter: proTick(p.tf) },
         localization: { timeFormatter: proFmt(p.tf) },
         crosshair: { mode: LC.CrosshairMode.Normal },
         watermark: { visible: true, text: `${p.sym} · ${tfName(p.tf)}`, color: "rgba(148,163,184,.14)", fontSize: 20 },
@@ -8920,15 +8981,17 @@
         (t.nodes || []).forEach(([k]) => { if (k !== t.ntgt) pl(k, col + "88", "", { lineStyle: LS.Dotted, axisLabelVisible: false }); });
         if (t.ntgt != null) pl(t.ntgt, col, "🎯", { lineWidth: 2 }); });
       const lb = ch.boxes?.[ch.boxes.length - 1];
-      if (p.mode === "boxes" && lb && !pj) { const col = lb[5] ? "#64748b" : lb[4] === "up" ? "#22c55e" : lb[4] === "down" ? "#ef4444" : "#facc15"; pl(lb[2], col, "", { lineVisible: false }); pl(lb[3], col, "", { lineVisible: false }); }
+      if (p.mode === "boxes" && lb && !pj && p.h < 200) { const col = lb[5] ? "#64748b" : lb[4] === "up" ? "#22c55e" : lb[4] === "down" ? "#ef4444" : "#facc15"; pl(lb[2], col, "", { lineVisible: false }); pl(lb[3], col, "", { lineVisible: false }); }
       if (pj) { const col = (DV_VERD[pj[5]] || DV_VERD["NO NODES"])[0]; pl(pj[4] === "up" ? pj[2] : pj[3], col, pj[5], { lineVisible: false }); }
       const mcol = m ? (/rising wedge|head & shoulders|double top|descending/.test(m.name) && !/inverse/.test(m.name) ? "#f472b6" : /broadening|symmetrical/.test(m.name) ? "#facc15" : "#22d3ee") : "";
-      if (m) { m.lines.forEach(L => pl(L[3], mcol, "", { lineVisible: false })); if (m.target != null) pl(m.target, "#e2e8f0", "target", { lineVisible: false }); }
+      if (m?.target != null) pl(m.target, "#22c55e", "", { lineVisible: false });
       // v5.41: the boxes / pattern lines are a series primitive: the chart paints them in the same frame as the candles,
       // with its current size and scales, so they never sit off the candles after a resize, a rescale or a cache remount.
+      // v5.58: drawn Martis style: named lines, the pattern's height, the measured move from the break, the fail level.
       const prim = { req: null, attached(a) { this.req = a.requestUpdate; }, detached() { this.req = null; }, updateAllViews() {},
         paneViews() { return [{ zOrder: () => "top", renderer: () => ({ draw: t => t.useMediaCoordinateSpace(({ context, mediaSize }) => paint(context, mediaSize.width, mediaSize.height)) }) }]; } };
       const draw = () => { if (prim.req) prim.req(); };
+      const big = p.h >= 200;
       const paint = (x, W, H) => {
         const ts = chart.timeScale();
         if (!(W > 0 && H > 0)) return;
@@ -8936,26 +8999,87 @@
         // bar index -> x, linear from two whole bars (works between bars and past the last one, where the projection sits)
         const x0 = ts.logicalToCoordinate(0), x1 = ts.logicalToCoordinate(1);
         if (x0 == null || x1 == null) { x.restore(); return; }
-        const X = i => x0 + i * (x1 - x0), Y = v => series.priceToCoordinate(v);
-        const rect = (i0, i1, top, bot, col, fillA, lw, dash) => { const a = X(i0), b = X(i1), yt = Y(top), yb = Y(bot); if ([a, b, yt, yb].some(v => v == null)) return;
-          x.globalAlpha = fillA; x.fillStyle = col; x.fillRect(a, yt, b - a, yb - yt); x.globalAlpha = 1; x.strokeStyle = col; x.lineWidth = lw; x.setLineDash(dash || []); x.strokeRect(a, yt, b - a, yb - yt); x.setLineDash([]); };
+        const X = i => x0 + i * (x1 - x0), Y = v => series.priceToCoordinate(v), ok = (...v) => v.every(q => q != null && isFinite(q));
+        const ln = (a, b, c, d, col, w, dash) => { if (!ok(a, b, c, d)) return; x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash || []); x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); x.setLineDash([]); };
+        const tag = (txt, px, py, bg, fg, al) => { if (!big || !ok(px, py)) return; x.font = "bold 9px Roboto Mono, monospace"; const w = x.measureText(txt).width + 8;
+          let X0 = al === "r" ? px - w : al === "c" ? px - w / 2 : px; X0 = Math.max(1, Math.min(W - w - 1, X0)); const yy = Math.max(8, Math.min(H - 8, py));
+          x.fillStyle = bg; x.beginPath(); x.roundRect ? x.roundRect(X0, yy - 7, w, 14, 3) : x.rect(X0, yy - 7, w, 14); x.fill(); x.fillStyle = fg; x.textAlign = "left"; x.textBaseline = "middle"; x.fillText(txt, X0 + 4, yy + 0.5); };
+        const arrow = (px, ya, yb, col) => { if (!ok(px, ya, yb)) return; ln(px, ya, px, yb, col, 2); const d = yb < ya ? 1 : -1; x.fillStyle = col; x.beginPath(); x.moveTo(px, yb); x.lineTo(px - 5, yb + 8 * d); x.lineTo(px + 5, yb + 8 * d); x.fill(); };
+        const brkt = (px, ya, yb, col, lab) => { if (!big || !ok(px, ya, yb)) return; ln(px, ya, px, yb, col, 1.2); ln(px - 4, ya, px + 4, ya, col, 1.2); ln(px - 4, yb, px + 4, yb, col, 1.2);
+          x.font = "bold 9px Roboto Mono, monospace"; x.fillStyle = col; x.textAlign = "right"; x.textBaseline = "middle"; x.fillText(lab, px - 6, (ya + yb) / 2); };
+        const num = (cx, cy, col, k) => { if (!ok(cx, cy)) return; x.beginPath(); x.arc(cx, cy, big ? 7 : 3, 0, 2 * Math.PI); x.fillStyle = "#0b0f19"; x.fill(); x.strokeStyle = col; x.lineWidth = 1.4; x.stroke();
+          if (big) { x.fillStyle = col; x.font = "bold 8px Roboto Mono, monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(k), cx, cy + 0.5); } };
+        const hexA = (c, a) => c + Math.round(a * 255).toString(16).padStart(2, "0");
+        const G = "#22c55e", R = "#f43f5e", Yl = "#facc15";
+        if (mtGapsOn && big) mtGapList(ch).forEach(([i, lo, hi, d]) => { const a = X(i - 0.5), yt = Y(hi), yb = Y(lo); if (!ok(a, yt, yb)) return;
+          x.fillStyle = "rgba(148,163,184,.10)"; x.fillRect(a, yt, W - a, yb - yt); ln(a, yt, W, yt, "rgba(148,163,184,.5)", 0.8, [2, 3]); ln(a, yb, W, yb, "rgba(148,163,184,.5)", 0.8, [2, 3]);
+          tag(`GAP ${mtF(lo)}–${mtF(hi)}`, a + 3, (yt + yb) / 2, "rgba(30,41,59,.95)", "#cbd5e1"); });
         if (p.mode === "boxes") {
-          (ch.boxes || []).forEach((b, i) => { const [s0, e0, top, bot, out, forming, run] = b, last = i === ch.boxes.length - 1;
-            const col = forming ? "#64748b" : out === "up" ? "#22c55e" : out === "down" ? "#ef4444" : "#facc15";
-            x.globalAlpha = run ? 0.45 : 1; rect(s0 - 0.5, e0 - 0.5, top, bot, col, run ? 0.025 : last ? 0.12 : 0.07, run ? 0.6 : last ? 1.4 : 1, forming ? [4, 3] : null); x.globalAlpha = 1; });
-          if (pj) { const [x0, x1, phi, plo, dir, verd, mm] = pj, col = (DV_VERD[verd] || DV_VERD["NO NODES"])[0];
-            rect(x0 - 0.5, x1 - 0.5, phi, plo, col, 0.06, 1.2, [5, 3]);
-            const far = dir === "up" ? phi : plo, a = X(x0 - 0.5), b = X(x1 - 0.5), ym = Y(mm);
-            if (Math.abs(mm - far) > 1e-6 && a != null && ym != null) { x.strokeStyle = col; x.lineWidth = 0.8; x.setLineDash([1, 3]); x.beginPath(); x.moveTo(a, ym); x.lineTo(b, ym); x.stroke(); x.setLineDash([]); } }
+          const B = ch.boxes || [], L = B.length, cur = B[L - 1];
+          B.forEach((b, i) => { const [s0, e0, top, bot, out, forming, run] = b, a = X(s0 - 0.5), c = i === L - 1 ? X(n - 0.5) : X(e0 - 0.5), yt = Y(top), yb = Y(bot);
+            if (!ok(a, c, yt, yb)) return;
+            if (i < L - 4) { x.strokeStyle = "rgba(100,116,139,.35)"; x.lineWidth = 0.8; x.strokeRect(a, yt, c - a, yb - yt); return; }  // older boxes: a faint staircase
+            if (i === L - 1) {  // the box now: bright, with its top and stop carried to the right edge
+              x.fillStyle = hexA(forming ? Yl : out === "up" ? G : out === "down" ? R : Yl, 0.1); x.fillRect(a, yt, c - a, yb - yt);
+              x.strokeStyle = forming ? Yl : out === "up" ? G : out === "down" ? R : Yl; x.lineWidth = 1.6; x.setLineDash(forming ? [5, 3] : []); x.strokeRect(a, yt, c - a, yb - yt); x.setLineDash([]);
+              ln(c, yt, W, yt, Yl, 1, [2, 3]); ln(c, yb, W, yb, R, 1, [2, 3]);
+              tag(`TOP ${mtF(top)}`, W - 4, yt + 9, "#422006", "#fde68a", "r"); tag(`STOP ${mtF(bot)}`, W - 4, yb - 9, "#4c0519", "#fda4af", "r");
+              return; }
+            const col = out === "up" ? G : out === "down" ? R : "#64748b";
+            x.globalAlpha = run ? 0.5 : 1; x.fillStyle = hexA(col, 0.08); x.fillRect(a, yt, c - a, yb - yt); x.strokeStyle = col; x.lineWidth = 1.3; x.strokeRect(a, yt, c - a, yb - yt); x.globalAlpha = 1;
+            if (out) tag(out === "up" ? "▲" : "▼", c, out === "up" ? yt - 9 : yb + 9, col, "#0b0f19", "c"); });
+          if (cur && big) {  // the next step: the same height again, dashed, past the last candle
+            const [x0p, x1p, phi, plo, dir] = pj || [n, n + 10, cur[2] + (cur[2] - cur[3]), cur[2], "up"];
+            const a = X(Math.max(n, x0p) - 0.5) + 6, c = Math.min(W - 2, Math.max(a + 30, X(x1p - 0.5))), yt = Y(phi), yb = Y(plo), col = dir === "up" ? G : R;
+            if (ok(a, c, yt, yb)) { x.fillStyle = hexA(col, 0.06); x.fillRect(a, yt, c - a, yb - yt); x.strokeStyle = hexA(col, 0.7); x.lineWidth = 1; x.setLineDash([3, 3]); x.strokeRect(a, yt, c - a, yb - yt); x.setLineDash([]);
+              const far = dir === "up" ? phi : plo, near = dir === "up" ? plo : phi; arrow((a + c) / 2, Y(near), Y(far) + (dir === "up" ? 2 : -2), col);
+              tag(`NEXT ≈ ${mtF(far)}`, W - 4, Y(far) + (dir === "up" ? -10 : 10), dir === "up" ? "#14532d" : "#4c0519", dir === "up" ? "#86efac" : "#fda4af", "r"); }
+          } else if (pj) { const [px0, px1, phi, plo, , verd] = pj, col = (DV_VERD[verd] || DV_VERD["NO NODES"])[0], a = X(px0 - 0.5), c = X(px1 - 0.5), yt = Y(phi), yb = Y(plo);
+            if (ok(a, c, yt, yb)) { x.strokeStyle = col; x.lineWidth = 1; x.setLineDash([5, 3]); x.strokeRect(a, yt, c - a, yb - yt); x.setLineDash([]); } }
         } else if (m) {
-          if (m.brk != null) { const xb = X(m.brk); if (xb != null) { x.strokeStyle = "#94a3b8"; x.lineWidth = 0.6; x.setLineDash([2, 3]); x.beginPath(); x.moveTo(xb, 0); x.lineTo(xb, H); x.stroke(); x.setLineDash([]); } }
-          x.strokeStyle = mcol; x.lineWidth = 1.6;
-          m.lines.forEach(L => { const a = X(L[0]), b = X(L[2]), ya = Y(L[1]), yb = Y(L[3]); if ([a, b, ya, yb].some(v => v == null)) return; x.beginPath(); x.moveTo(a, ya); x.lineTo(b, yb); x.stroke(); });
-          if (m.target != null) { const a = X(Math.max(0, m.brk ?? n - 8)), yt = Y(m.target); if (a != null && yt != null) { x.strokeStyle = "#e2e8f0"; x.lineWidth = 1; x.setLineDash([5, 3]); x.beginPath(); x.moveTo(a, yt); x.lineTo(W, yt); x.stroke(); x.setLineDash([]); } }
-          x.font = "8px Roboto Mono, monospace"; x.textAlign = "center";
-          m.piv.forEach(([i, v], k) => { const cx = X(i), cy = Y(v); if (cx == null || cy == null) return;
-            x.beginPath(); x.arc(cx, cy, 3, 0, 2 * Math.PI); x.fillStyle = "#000"; x.fill(); x.strokeStyle = mcol; x.lineWidth = 1.3; x.stroke();
-            x.fillStyle = mcol; x.fillText(String(k + 1), cx, cy + (k % 2 ? 12 : -6)); });
+          const nk = mtNeck(m), L0 = m.lines[0], L1 = m.lines[1], s0 = L0[0], xe = L0[2];
+          const at = (L, i) => L[1] + (L[3] - L[1]) * (i - L[0]) / ((L[2] - L[0]) || 1);
+          const dead = /FAILED|VOID|PLAYED OUT/.test(m.state || ""), pc = dead ? "#64748b" : mcol;
+          const endSolid = m.brk != null ? m.brk : xe;
+          // pattern body
+          if (nk) {
+            const P = m.piv; if (P.length >= 3) { x.beginPath(); x.moveTo(X(P[0][0]), Y(at(L0, P[0][0]))); P.forEach(([i, v]) => x.lineTo(X(i), Y(v))); x.lineTo(X(P[P.length - 1][0]), Y(at(L0, P[P.length - 1][0]))); x.closePath();
+              x.fillStyle = hexA(pc, 0.1); x.fill(); x.strokeStyle = hexA(pc, 0.55); x.lineWidth = 1; x.beginPath(); P.forEach(([i, v], k) => k ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.stroke(); }
+          } else if (L1) {
+            const ex = m.apex != null && m.brk == null && m.apex < n + 40 ? m.apex : endSolid;
+            x.beginPath(); x.moveTo(X(s0), Y(at(L0, s0))); x.lineTo(X(ex), Y(at(L0, ex))); x.lineTo(X(ex), Y(at(L1, ex))); x.lineTo(X(s0), Y(at(L1, s0))); x.closePath(); x.fillStyle = hexA(pc, 0.07); x.fill();
+            if (m.apex != null && m.brk == null && m.apex_pct != null && m.apex < n + 40) {  // the ¾ zone: 60-80% of the way to the apex
+              const z0 = X(s0 + 0.6 * (m.apex - s0)), z1 = X(s0 + 0.8 * (m.apex - s0)); x.fillStyle = "rgba(250,204,21,.09)"; x.fillRect(z0, 0, z1 - z0, H); tag("¾ ZONE", (z0 + z1) / 2, 10, "rgba(250,204,21,.2)", Yl, "c"); }
+          }
+          // the lines: solid through the pattern, dashed after the break or on to the apex
+          m.lines.forEach((Lx, k) => { ln(X(Lx[0]), Y(Lx[1]), X(endSolid), Y(at(Lx, endSolid)), pc, big ? 2.2 : 1.6);
+            const to = m.brk != null ? Math.min(n + 2, m.brk + 4) : m.apex != null && m.apex < n + 40 ? m.apex : n + 2; ln(X(endSolid), Y(at(Lx, endSolid)), X(to), Y(at(Lx, to)), pc, 1, [4, 4]);
+            const top = !L1 ? (m.bias === "bull") : Lx[1] >= (k ? L0[1] : L1[1]);
+            tag(nk ? "NECKLINE" : top ? "CEILING" : "FLOOR", X(Lx[0]) + 2, Y(Lx[1]) + (top ? -12 : 12), hexA(pc, 0.2), pc); });
+          if (m.apex != null && m.brk == null && m.apex < n + 40 && L1) { const ax = X(m.apex), ay = Y(at(L0, m.apex)); if (ok(ax, ay)) { x.beginPath(); x.arc(ax, ay, 3, 0, 2 * Math.PI); x.fillStyle = pc; x.fill(); tag("APEX", ax, ay - 11, "rgba(15,23,42,.9)", pc, "c"); } }
+          // pivots: LS / HEAD / RS on a head & shoulders, numbered touch points on lines
+          const hsL = m.piv.length === 5 ? ["LS", "", "HEAD", "", "RS"] : m.piv.length === 3 ? (m.bias === "bear" ? ["TOP 1", "", "TOP 2"] : ["BOTTOM 1", "", "BOTTOM 2"]) : null;
+          if (nk && hsL) m.piv.forEach(([i, v, kd], k) => { if (hsL[k]) tag(hsL[k], X(i), Y(v) + (kd === "H" ? -13 : 13), "rgba(15,23,42,.9)", "#e2e8f0", "c"); });
+          else m.piv.forEach(([i, v], k) => num(X(i), Y(v), pc, k + 1));
+          // the pattern's height, drawn inside it
+          if (m.h > 0) { const hv = nk ? m.piv.reduce((a, q) => Math.abs(q[1] - at(L0, q[0])) > Math.abs(a[1] - at(L0, a[0])) ? q : a, m.piv[0]) : null;
+            const hp = nk ? hv[0] : s0, ya = nk ? Y(hv[1]) : Y(at(L0, s0)), yb = nk ? Y(at(L0, hp)) : L1 ? Y(at(L1, s0)) : null;
+            brkt(X(hp) - (nk ? 10 : 6), ya, yb, "#e2e8f0", "H"); }
+          const xr = X(n + 3);
+          if (m.trig != null && m.target != null) {  // activated: the measured move from the break, the fail line
+            const up = m.dir === "up", col = dead ? "#64748b" : up ? G : R, xb = X(m.brk ?? n - 1), yT = Y(m.target), yB = Y(m.trig);
+            if (ok(xb, yT, yB) && !dead) { x.fillStyle = hexA(col, 0.07); x.fillRect(xb, Math.min(yT, yB), W - xb, Math.abs(yB - yT)); }
+            ln(xb, yT, W, yT, col, 1.5, [6, 3]); tag(`TARGET ${mtF(m.target)}`, W - 4, yT + (up ? -11 : 11), dead ? "#1e293b" : up ? "#14532d" : "#4c0519", dead ? "#94a3b8" : up ? "#86efac" : "#fda4af", "r");
+            if (!dead) { arrow(xr, yB, yT + (up ? 2 : -2), col); tag(`H = ${mtF(m.h)}`, xr - 7, (yT + yB) / 2, "#0f172a", up ? "#86efac" : "#fda4af", "r"); }
+            if (m.brk != null) { const bb = up ? Y(ch.l[m.brk]) + 14 : Y(ch.h[m.brk]) - 14; tag("BREAK", xb, bb, up ? "#14532d" : "#4c0519", up ? "#86efac" : "#fda4af", "c"); }
+            if (m.fail != null && !dead) { ln(xb, Y(m.fail), W, Y(m.fail), R, 1, [2, 3]); tag(`FAIL ${up ? "<" : ">"} ${mtF(m.fail)}`, W - 4, Y(m.fail) + (up ? 11 : -11), "#4c0519", "#fda4af", "r"); }
+          } else if (m.sides && big && !dead) {  // forming: the break(s) it is waiting for
+            (m.bias === "both" ? ["up", "down"] : [m.bias === "bull" ? "up" : "down"]).forEach(d => { const [tr, tg] = m.sides[d], col = d === "up" ? G : R;
+              ln(xr, Y(tg), W, Y(tg), col, 1.3, [6, 3]); arrow(xr, Y(tr), Y(tg) + (d === "up" ? 2 : -2), col);
+              tag(`${d === "up" ? "▲" : "▼"} ${mtF(tg)}`, W - 4, Y(tg) + (d === "up" ? -10 : 10), d === "up" ? "#14532d" : "#4c0519", d === "up" ? "#86efac" : "#fda4af", "r"); });
+            if (m.fail != null && nk) { ln(X(s0), Y(m.fail), W, Y(m.fail), R, 1, [2, 3]); tag(`VOID ${m.bias === "bear" ? ">" : "<"} ${mtF(m.fail)}`, W - 4, Y(m.fail) + (m.bias === "bear" ? 10 : -10), "#4c0519", "#fda4af", "r"); }
+          }
+          if (dead) tag(m.state, 4, 10, "rgba(30,41,59,.95)", "#cbd5e1");
         }
         x.restore();
       };
@@ -9045,8 +9169,8 @@
       const verd = v => v ? `<span class="dv-pj ${(DV_VERD[v] || DV_VERD["NO NODES"])[1]}">${v}</span>` : "";
       const mtRef = m => dvArrow(m?.state) || ({ bull: 1, bear: -1 })[m?.bias] || 0;
       const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.pattern} · ${x.state}</span></div>${dvConfLine(sel.sym, mtRef(x))}`
-        + (sel[dvTf]?.bb?.src === "pattern" ? "" : `<div class="dv-pjl"><small>${x.why || ""}${x.target ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`)
-        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
+        + (sel[dvTf]?.bb?.src === "pattern" ? "" : `<div class="dv-pjl"><small>${x.why || ""}${x.target && !String(x.why || "").includes("target") ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`)
+        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym, 300)}</div>${mtTiles(ch.mt, sel.spot)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
         + (sel[dvTf]?.bb?.src === "pattern" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
       const other = tfOther(dvTf);
       const row = r => {
@@ -9083,7 +9207,7 @@
       const x = sel ? sel[dvTf] : null;
       const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>${dvConfLine(sel.sym, dvArrow(x.state))}`
         + (x.proj ? `<div class="dv-pjl">${dvProj(x.proj, true)}<small>${x.proj.why || ""}</small></div>` : "")
-        + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym)}</div>` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
+        + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym, 300)}</div>${dvTiles(ch, x)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
         + (x.bb?.src === "box" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
       const other = tfOther(dvTf);
       const row = r => {
