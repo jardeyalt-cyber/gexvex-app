@@ -26,7 +26,7 @@ const REF={dv5:'Research, SPY 2024-25: Darvas + King 688 alerts, 52.2% hit vs 54
  band:'Research: the range band has no direction edge. −γ days run 1.11-1.17× wider.'};
 const defP=id=>Object.fromEntries(CATI[id].ps.map(x=>[x.k,x.def]));
 const S={full:false,how:true,lay:'A',day:5,date:null,loading:'',loadErr:'',tk:'SPY',preset:'headline',cfg:null,sel:null,rp:false,cur:77,play:null,spd:1,reveal:false,
- fst:'all',ftf:'all',paint:false,q:'',open:{},ftab:'TERMINAL',fold:{},ov:{map:1,cl:1,band:1,dv:1,vw:0}};
+ fst:'all',ftf:'all',paint:false,q:'',open:{},ftab:'TERMINAL',fold:{},ov:{map:1,cl:1,band:1,dv:1,vw:0},tf:(()=>{try{return localStorage.getItem('gvStudioTf')||'5'}catch(_){return '5'}})()};
 function loadPreset(k){const P=PRESETS[k];S.preset=k;S.cfg={logic:'all',side:P.side,cool:30,cap:3,
   blocks:P.blocks.map(([id,pp])=>({id,on:true,p:Object.assign(defP(id),pp)}))};S.sel=S.cfg.blocks[0]?S.cfg.blocks[0].id:null}
 loadPreset('headline');
@@ -163,7 +163,7 @@ function readChips(){
    b>=11?`<span class="heat-tag">${DT[D.dtype]}</span>`:'',`<span class="heat-tag">GAP ${pc(D.gapP,2)}%</span>`].join('')}
 function ctool(compact){
   const ov=(k,l)=>`<label><input type="checkbox" data-ov="${k}"${S.ov[k]?' checked':''}>${l}</label>`;
-  return `<div class="ctool"><span class="chips">${readChips()}</span><span class="hsp"></span>${ov('map','map')}${ov('cl','clouds')}${ov('band','band')}${ov('dv','darvas')}${compact?'':ov('vw','vwap')}<button class="fullb${S.full?' on':''}" data-full="1" title="${S.full?'Exit full screen':'Chart full screen'}">${S.full?'✕ EXIT FULL':'⛶ FULL'}</button></div>`}
+  return `<div class="ctool"><span class="tfs" title="Chart timeframe">${TFS.map(([k,l])=>`<button class="tfb${S.tf===k?' on':''}" data-tf="${k}">${l}</button>`).join('')}</span><span class="chips">${readChips()}</span><span class="hsp"></span>${ov('map','map')}${ov('cl','clouds')}${ov('band','band')}${ov('dv','darvas')}${compact?'':ov('vw','vwap')}<button class="fullb${S.full?' on':''}" data-full="1" title="${S.full?'Exit full screen':'Chart full screen'}">${S.full?'✕ EXIT FULL':'⛶ FULL'}</button></div>`}
 function dayChips(){if(isReal())return dayNav();return `<div class="days" id="step3"><span class="stepn">③ PICK A DAY</span>${DAYS.map((D,i)=>{const r=(D.c[D.N-1]/D.o[0]-1)*100,n=RUN[i].fires.length;
   return `<button class="rp-dy${S.day===i?' on':''}" data-day="${i}"><b>${esc(D.nm)}</b> <span class="${r>=0?'g':'r'}">${pc(r,2)}%</span> · 🔔${n}</button>`}).join('')}</div>`}
 function dayNav(){
@@ -217,22 +217,53 @@ function initChart(){
   CH.b=[0,1,2,3].map(i=>L({lineType:1,color:i<2?'rgba(250,204,21,.45)':'rgba(250,204,21,.8)',lineStyle:1}));
   CH.k.attachPrimitive(DVP);  // Darvas boxes are painted by the chart in the same frame as the candles: no lag on resize, pan or zoom
 }
+/* timeframes, TradingView style: one tap each. Candles are built from the 5-min bars (the smallest the studio has),
+   anchored at 9:30 ET like TradingView's US session bars. Alerts, results and replay stay on the 5-min bars. */
+const TFS=[['5','5m',1,1],['15','15m',3,2],['30','30m',6,4],['60','1H',12,8],['240','4H',48,30],['D','D',1e9,180]];
+const TFI=Object.fromEntries(TFS.map(([k,l,n,d])=>[k,{l,n,d}]));
+const emaOf=(xs,p)=>{let a=null;return xs.map(x=>a=a==null?x:a+(x-a)*2/(p+1))};
+function tfView(D,end){
+  const tf=TFI[S.tf]||TFI['5'],n=Math.min(tf.n,1e6),T=D.t;
+  if(S.tf==='5'){const r=[...Array(end+1).keys()];return {n:1,tb:t=>t,k:r.map(i=>({time:T[i],open:D.o[i],high:D.h[i],low:D.l[i],close:D.c[i]})),
+    cl:{e5:r.map(i=>({time:T[i],value:D.e5[i]})),e12:r.map(i=>({time:T[i],value:D.e12[i]})),e34:r.map(i=>({time:T[i],value:D.e34[i]})),e50:r.map(i=>({time:T[i],value:D.e50[i]}))},
+    vw:r.map(i=>({time:T[i],value:D.vw[i]})),cur:r.length}}
+  // the days on screen: the current day and the ones before it (the 2026 lock still holds), plus a warm-up for the averages
+  let days=[D];
+  if(isReal()){const V=vDays(),i=V.indexOf(D);if(i>=0){const warm=Math.ceil(150/Math.max(1,Math.round(78/Math.min(n,78))));days=V.slice(Math.max(0,i-tf.d-warm+1),i+1)}}
+  const show=new Set(days.slice(-tf.d));
+  const bt=(X,k)=>{const b=n>=1e6?0:Math.floor(k/n);return X.t[b*n]||X.t[0]};
+  const K=[],VW=[],own=[];
+  for(const X of days){const last=X===D?end:X.N-1;let cur=null;
+    for(let k=0;k<=last;k++){const t=bt(X,k);
+      if(!cur||cur.time!==t){cur={time:t,open:X.o[k],high:X.h[k],low:X.l[k],close:X.c[k]};K.push(cur);own.push(X);VW.push({time:t,value:X.vw?X.vw[k]:null})}
+      else{cur.high=Math.max(cur.high,X.h[k]);cur.low=Math.min(cur.low,X.l[k]);cur.close=X.c[k];VW[VW.length-1].value=X.vw?X.vw[k]:null}}}
+  const C=K.map(x=>x.close),pick=(arr)=>K.map((x,i)=>show.has(own[i])?{time:x.time,value:arr[i]}:null).filter(Boolean);
+  const k=K.filter((x,i)=>show.has(own[i]));
+  return {n,tb:t=>{const k=Math.round((t-D.t[0])/300);return bt(D,Math.max(0,k))},k,
+    cl:{e5:pick(emaOf(C,5)),e12:pick(emaOf(C,12)),e34:pick(emaOf(C,34)),e50:pick(emaOf(C,50))},
+    vw:S.tf==='D'?[]:pick(VW.map(x=>x.value)).filter(x=>x.value!=null),cur:K.filter((x,i)=>own[i]===D).length}
+}
 function drawChart(fit){
-  if(!CH.c)return;const D=curD(),end=endOf(D),T=D.t,rng=[...Array(end+1).keys()];
-  CH.el.querySelector('.wm').innerHTML=isReal()?`<b>${ctk()} · ${esc(D.date)}</b><br>Your 5-min bars. ♛ is the King from the 10:00 / 12:00 / 15:00 backfill maps.${ctk()==='NVDA'&&D.date<'2024-06-10'?' Split-adjusted.':''}`
-    :`<b>SAMPLE DAY · ${esc(D.nm)}</b><br>Made-up 5-min candles shaped like this map read.${S.loading?' Loading your bars…':''}`;
-  CH.k.setData(rng.map(i=>({time:T[i],open:D.o[i],high:D.h[i],low:D.l[i],close:D.c[i]})));
-  const ln=(s,arr,on)=>s.setData(on?rng.map(i=>({time:T[i],value:arr[i]})):[]);
-  ln(CH.e5,D.e5,S.ov.cl);ln(CH.e12,D.e12,S.ov.cl);ln(CH.e34,D.e34,S.ov.cl);ln(CH.e50,D.e50,S.ov.cl);ln(CH.vw,D.vw,S.ov.vw);
-  const mapPts=(f)=>S.ov.map?rng.filter(i=>D.snapAt[i]>=0&&D.snaps[D.snapAt[i]]).map(i=>{const s=D.snaps[D.snapAt[i]],v=f(s,i);return v==null?{time:T[i]}:Object.assign({time:T[i]},typeof v==='object'?v:{value:v})}):[];
+  if(!CH.c)return;const D=curD(),end=endOf(D),T=D.t,rng=[...Array(end+1).keys()],V=tfView(D,end),tb=V.tb,day=S.tf==='D';CH.tb=tb;
+  const tl=TFI[S.tf]?TFI[S.tf].l:'5m';
+  CH.el.querySelector('.wm').innerHTML=isReal()?`<b>${ctk()} · ${tl} · ${esc(D.date)}</b><br>${S.tf==='5'?'Your 5-min bars.':`${tl} candles built from your 5-min bars.`} ${day?'Map lines show on 5m to 4H.':'♛ is the King from the 10:00 / 12:00 / 15:00 backfill maps.'}${ctk()==='NVDA'&&D.date<'2024-06-10'?' Split-adjusted.':''}`
+    :`<b>SAMPLE DAY · ${esc(D.nm)} · ${tl}</b><br>Made-up 5-min candles shaped like this map read.${S.loading?' Loading your bars…':''}`;
+  CH.k.setData(V.k);
+  CH.e5.setData(S.ov.cl?V.cl.e5:[]);CH.e12.setData(S.ov.cl?V.cl.e12:[]);CH.e34.setData(S.ov.cl?V.cl.e34:[]);CH.e50.setData(S.ov.cl?V.cl.e50:[]);CH.vw.setData(S.ov.vw?V.vw:[]);
+  // map lines and the band: the current day only, one point per candle, from the map in force at that candle's last 5-min bar
+  const idx=[];if(!day){let lt=null;for(const i of rng){const t=tb(T[i]);if(t===lt)idx[idx.length-1]=i;else{idx.push(i);lt=t}}}
+  const mapPts=(f)=>S.ov.map?idx.filter(i=>D.snapAt[i]>=0&&D.snaps[D.snapAt[i]]).map(i=>{const s=D.snaps[D.snapAt[i]],v=f(s,i),time=tb(T[i]);return v==null?{time}:Object.assign({time},typeof v==='object'?v:{value:v})}):[];
   CH.king.setData(mapPts(s=>({value:s.king,color:s.ks>0?'#facc15':'#a855f7'})));
   CH.nd.forEach((se,r)=>se.setData(mapPts(s=>{const n=s.nodes[r+1];if(!n)return null;const a=Math.min(1,0.3+Math.abs(n[1]));return {value:n[0],color:n[1]>0?`rgba(234,179,8,${a})`:`rgba(168,85,247,${a})`}})));
   CH.vex.setData(mapPts(s=>s.vk));CH.flip.setData(mapPts(s=>s.flip));CH.cw.setData(mapPts(s=>s.cw));CH.pw.setData(mapPts(s=>s.pw));CH.gh.setData(mapPts(s=>s.ghost));
-  const bd=(k,sg)=>S.ov.band?rng.filter(i=>D.snapAt[i]>=0&&D.band[D.snapAt[i]]).map(i=>{const si=D.snapAt[i];return {time:T[i],value:D.snaps[si].spot+sg*D.band[si][k]}}):[];
+  const bd=(k,sg)=>S.ov.band?idx.filter(i=>D.snapAt[i]>=0&&D.band[D.snapAt[i]]).map(i=>{const si=D.snapAt[i];return {time:tb(T[i]),value:D.snaps[si].spot+sg*D.band[si][k]}}):[];
   CH.b[0].setData(bd('b50',1));CH.b[1].setData(bd('b50',-1));CH.b[2].setData(bd('b80',1));CH.b[3].setData(bd('b80',-1));
+  // 🔔 alerts fire on 5-min bars; on a bigger timeframe each one sits on the candle that holds its bar
   const fs=RUNC.fires.filter(f=>f.b<=end);
-  CH.k.setMarkers(fs.map(f=>({time:T[f.b],position:f.dir>0?'belowBar':'aboveBar',color:f.dir>0?'#4ade80':'#f87171',shape:f.dir>0?'arrowUp':'arrowDown',text:'🔔 '+hmOf(f.b)})));
-  if(fit||!S.rp){CH.c.timeScale().setVisibleLogicalRange({from:-1,to:Math.max(D.N,78)+3})}
+  CH.k.setMarkers(fs.map(f=>({time:tb(T[f.b]),position:f.dir>0?'belowBar':'aboveBar',color:f.dir>0?'#4ade80':'#f87171',shape:f.dir>0?'arrowUp':'arrowDown',text:'🔔 '+hmOf(f.b)})));
+  const nk=V.k.length;
+  if(S.tf==='5'){if(fit||!S.rp)CH.c.timeScale().setVisibleLogicalRange({from:-1,to:Math.max(D.N,78)+3})}
+  else if(fit||!S.rp){const bpd=Math.ceil(D.N/Math.min(V.n,D.N));CH.c.timeScale().setVisibleLogicalRange({from:-1,to:nk+Math.max(0,bpd-V.cur)+3})}
   drawOv();
 }
 /* Darvas boxes as a chart primitive (lightweight-charts 4.1+): the chart calls draw() whenever it repaints,
@@ -240,8 +271,8 @@ function drawChart(fit){
 const DVP={attached(p){this.req=p.requestUpdate},detached(){this.req=null},updateAllViews(){},
   paneViews(){return DVP.views},views:[{zOrder:()=>'top',renderer:()=>({draw(t){t.useMediaCoordinateSpace(({context:g})=>paintDarvas(g))}})}]};
 function paintDarvas(g){
-  if(!S.ov.dv||!CH.c)return;const D=curD(),end=endOf(D),dvb=S.cfg.blocks.find(x=>x.id==='dv5'),dv=darvas(D,dvb?dvb.p.n:3),ts=CH.c.timeScale();
-  for(const bx of dv.boxes){if(bx.cf>end)continue;const e=Math.min(bx.e,end),x0=ts.timeToCoordinate(D.t[bx.s]),x1=ts.timeToCoordinate(D.t[e]);
+  if(!S.ov.dv||!CH.c||S.tf==='D')return;const tb=CH.tb||(t=>t);const D=curD(),end=endOf(D),dvb=S.cfg.blocks.find(x=>x.id==='dv5'),dv=darvas(D,dvb?dvb.p.n:3),ts=CH.c.timeScale();
+  for(const bx of dv.boxes){if(bx.cf>end)continue;const e=Math.min(bx.e,end),x0=ts.timeToCoordinate(tb(D.t[bx.s])),x1=ts.timeToCoordinate(tb(D.t[e]));
     const y0=CH.k.priceToCoordinate(bx.top),y1=CH.k.priceToCoordinate(bx.bot);if(x0==null||x1==null||y0==null||y1==null)continue;
     const live=bx.e>end||!bx.dir,col=live?'148,163,184':bx.dir>0?'74,222,128':'248,113,113';
     g.fillStyle=`rgba(${col},.08)`;g.strokeStyle=`rgba(${col},.8)`;g.lineWidth=1;g.fillRect(x0,y0,x1-x0+4,y1-y0);g.strokeRect(x0,y0,x1-x0+4,y1-y0)}
@@ -288,6 +319,7 @@ function custom(){S.preset='custom'}
 document.addEventListener('click',e=>{
   let t=e.target.closest('button,[data-open],[data-sel],[data-fold],[data-go],tr[data-tog]');if(!t)return;if(t.classList.contains('fold'))t=t.closest('[data-fold]');const d=t.dataset;
   if(d.full){setFull(!S.full);return}
+  if(d.tf){S.tf=d.tf;try{localStorage.setItem('gvStudioTf',d.tf)}catch(_){}document.querySelectorAll('.tfb').forEach(x=>x.classList.toggle('on',x.dataset.tf===d.tf));drawChart(1);return}
   if(d.how!=null){S.how=d.how==='1';render();return}
   if(d.step){const n=+d.step;if(n===3&&!S.rp){S.rp=true;stopPlay();S.cur=12;render(1)}const el=document.getElementById('step'+n);if(el){el.scrollIntoView({block:'start',behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return}
   if(d.lay){S.lay=d.lay;try{history.replaceState(null,'','#layout-'+d.lay.toLowerCase())}catch(_){}render(1);window.scrollTo(0,0);return}
