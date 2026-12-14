@@ -1279,7 +1279,8 @@
     .ns-tb .up { color: #4ade80; } .ns-tb .dn { color: #f87171; } .ns-tb td.ns-k { color: #facc15; font-weight: 700; } .ns-tb td.ns-k.mv, .ns-tb td.ns-km { background: #3f3511; color: #facc15; }
     .ns-tb td.ns-n.ng, .ns-tb td.ns-m.ng { background: #2e1065; color: #e9d5ff; } .ns-tb td.ns-n.pg, .ns-tb td.ns-m.pg { background: #083344; color: #a5f3fc; } .ns-tb td.ns-n.kg { background: #713f12; color: #fde047; font-weight: 800; }
     .ns-tb td.ns-tap { cursor: pointer; } .ns-tb td.ns-tap:active { outline: 1px solid #facc15; outline-offset: -1px; }
-    #nsCard { position: fixed; inset: 0; z-index: 9600; } #nsCard .rk-sh { max-width: 640px; margin: 0 auto; }
+    #nsCard { position: fixed; inset: 0; z-index: 9600; } .ns-cp .ns-seg { margin-left: 0; } .ns-cp { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 11px; }
+    .ns-cp .ns-seg button.on:first-child { background: #22c55e; color: #000; border-color: #22c55e; } .ns-cp .ns-seg button.on:last-child { background: #ef4444; color: #fff; border-color: #ef4444; } #nsCard .rk-sh { max-width: 640px; margin: 0 auto; }
     .ns-tb td.ns-ch { color: #94a3b8; text-align: left; font-size: 11px; } .ns-tb tr.kp td { background: #1c1606; }
     .ns-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; scrollbar-width: none; } .ns-chips::-webkit-scrollbar { display: none; }
     .ns-chips button { flex: none; font: 700 13px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 16px; padding: 7px 12px; }
@@ -2703,25 +2704,30 @@
     // v5.40: tap a node (or the king) for the app's standard read aimed at that strike, live now: confluence /6, dealer
     // gamma, flow, IV and the next 3 expiries' contracts (ripQ + ripCard, the same card as every play). Node above spot =
     // LONG toward it, below = SHORT. Stop = the nearest big node (25%+ of the king) on the other side of spot, live map.
-    function nsNode(k, mark, day, gex) {
+    // v5.40: ▲ CALLS / ▼ PUTS toggle. The side that points at the node plays toward it; the other side fades it: the node
+    // is the stop (a wall) and the target comes from the usual target picker.
+    function nsNode(k, mark, day, gex, force) {
       const sym = NS.sym, b = z40Exps(liveData?.zero40?.blocks?.[sym])[0], spot = trkSpot(sym) ?? b?.spot ?? null;
-      const side = spot == null || Math.abs(k - spot) < 0.01 ? "" : k > spot ? "LONG" : "SHORT", sg = side === "LONG" ? 1 : side === "SHORT" ? -1 : 0;
-      let stop;
-      if (sg && b?.k?.length) {
+      const nat = spot == null || Math.abs(k - spot) < 0.01 ? "" : k > spot ? "LONG" : "SHORT";
+      const side = force || nat || "LONG", sg = side === "LONG" ? 1 : -1, fade = !!nat && side !== nat;
+      let stop = fade ? k : undefined;
+      if (!fade && b?.k?.length && spot != null) {
         const kg = Math.max(1, ...(b.g || []).map(x => Math.abs(x || 0)));
         const opp = b.k.map((x, i) => [x, Math.abs(b.g?.[i] || 0)]).filter(([x, g]) => (x - spot) * sg < 0 && g >= 0.25 * kg).sort((a, c) => Math.abs(a[0] - spot) - Math.abs(c[0] - spot))[0];
         if (opp) stop = opp[0];
       }
-      const q = sg ? ripQ(sym, side, { entry: spot, tgt: k, fixT: true, stop, own: ["🧮 node tapped (not a trigger)", false] }) : null;
+      const q = spot == null ? null : ripQ(sym, side, fade ? { entry: spot, stop, own: ["🧮 node tapped (not a trigger)", false] } : { entry: spot, tgt: k, fixT: true, stop, own: ["🧮 node tapped (not a trigger)", false] });
       const dn = `${+day.slice(5, 7)}/${+day.slice(8, 10)} ${mark}`;
       const card = ripCard({ keep: true, q, sym, side, st: "WAIT", on: true, click: "", big: spot != null ? fmt(spot) : "—", bigLab: "spot now",
         name: `🧮 node ${nsK(k)}${gex != null ? ` · ${gex < 0 ? "−" : "+"}$${Math.abs(nsM(gex))}M` : ""} at ${dn}`,
-        sub: `${sym} ${side ? `${side === "LONG" ? "▲" : "▼"} toward ${nsK(k)}` : `at ${nsK(k)}`} · read is live now${stop != null ? ` · stop ${nsK(stop)}` : ""}` });
+        sub: `${sym} ${side === "LONG" ? "▲ calls" : "▼ puts"} · ${fade ? `fade ${nsK(k)} (node is the wall)` : `toward ${nsK(k)}`} · read is live now${stop != null ? ` · stop ${nsK(stop)}` : ""}` });
+      const tg = (sd, l) => `<button class="${side === sd ? "on" : ""}" onclick="nsNode(${k},'${mark}','${day}',${gex ?? "null"},'${sd}')">${l}</button>`;
       let el = document.getElementById("nsCard");
       if (!el) { el = document.createElement("div"); el.id = "nsCard"; document.body.appendChild(el); }
       el.innerHTML = `<div class="rk-dim" onclick="document.getElementById('nsCard').remove()"></div><div class="rk-sh"><div class="rk-shh"><b class="rk-gd">🧮 ${sym} · NODE ${nsK(k)}</b><button onclick="document.getElementById('nsCard').remove()">✕</button></div>`
         + `<div class="rk-l rk-mu">Tapped on the ${dn} row. The read below is live now${spot != null ? `, spot ${fmt(spot)}` : ""}.</div>`
-        + (side ? card : `<div class="rk-l">Spot is at this strike, so there's no direction to read.</div>`) + `</div>`;
+        + `<div class="ns-cp"><span class="ns-seg">${tg("LONG", "▲ CALLS")}${tg("SHORT", "▼ PUTS")}</span><span class="rk-mu">${!nat ? "spot is at this strike" : fade ? `fading ${nsK(k)}: it's the stop` : `toward ${nsK(k)}`}</span></div>`
+        + (q ? card : `<div class="rk-l">No live spot for ${sym} right now.</div>`) + `</div>`;
     }
     function nsSheet() {
       const ds = NS.days.slice(0, NS.shown || 1).filter(d => NS.data[d]);
