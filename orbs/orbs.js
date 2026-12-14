@@ -361,9 +361,19 @@ async function draw(resetView) {
 }
 
 const seg = (opts, cur, set) => `<span class="seg">${opts.map(([v, l]) => `<button class="${String(v) === String(cur) ? "on" : ""}" onclick="${set}(${JSON.stringify(v).replace(/"/g, "'")})">${l}</button>`).join("")}</span>`;
+const FOLD = { get: k => { try { return localStorage.getItem("ph_fold_" + k) !== "0"; } catch (e) { return true; } },   // folded unless opened
+  set: (k, v) => { try { localStorage.setItem("ph_fold_" + k, v ? "1" : "0"); } catch (e) {} } };
+const VLAB = { combo: "═▤ RAILS + PROFILE", rails: "═ RAILS", heat: "▦ HEAT", change: "± CHANGE", profile: "▤ PROFILE", orbs: "◉ ORBS" };
+window.togFold = k => { FOLD.set(k, !FOLD.get(k)); if (k === "ctl") { rows(); legend(); } else res(); PANES.forEach(p => p.ch.timeScale().applyOptions({})); };
 function rows() {
   const days = IDX[S.tri ? "SPY" : S.sym] || [];
-  $("rows").innerHTML = `
+  if (FOLD.get("ctl")) {   // one line: what's picked; tap to open the controls
+    const bits = [VLAB[S.view], S.tri ? "🔱 TRINITY" : S.sym, (S.day || "").slice(5).replace("-", "/"), `${S.nodes} nodes`, S.exp === "0" ? "0DTE" : "ALL exp", S.greek === "g" ? "GEX" : "VEX", `${S.tf}m`];
+    $("rows").innerHTML = `<button class="fold" onclick="togFold('ctl')"><b>⚙ CONTROLS ▸</b><span>${bits.join(" · ")}</span></button>`;
+    return;
+  }
+  $("rows").innerHTML = `<button class="fold" onclick="togFold('ctl')"><b>⚙ CONTROLS ▾</b><span>tap to fold</span></button>`
+  + `<div class="row leg2">${$("leg").innerHTML}</div>` + `
   <div class="row"><span class="lab">VIEW</span>${seg([["combo", "═▤ RAILS + PROFILE"], ["rails", "═ RAILS"], ["heat", "▦ HEAT"], ["change", "± CHANGE"], ["profile", "▤ PROFILE"], ["orbs", "◉ ORBS"]], S.view, "setView")}
     ${S.view === "rails" || S.view === "profile" || S.view === "combo" ? `<span class="lab">Δ LAYER</span>${seg([[1, "Δ ON"], [0, "OFF"]], S.delta ? 1 : 0, "setDelta")}` : ""}</div>
   <div class="row"><span class="lab">MAP</span>${seg([["SPY", "SPY"], ["QQQ", "QQQ"], ["SPX", "SPX"], ["IWM", "IWM"], ["TRI", "🔱 TRINITY"]], S.tri ? "TRI" : S.sym, "setSym")}</div>
@@ -394,9 +404,11 @@ function legend() {
     combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`),
     orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span>` }[S.view];
   $("leg").innerHTML = L + `<span>⚡ pop</span>`;
+  const l2 = document.querySelector(".leg2"); if (l2) l2.innerHTML = $("leg").innerHTML;
 }
 function res() {
-  $("res").innerHTML = `<b>⚡ POP TEST</b> (a node grows 2× in 15 min and holds 10%+ of the map, 0.15–1.5% from price; does price go to it in 60 min?) · 8 days, 51–60 tickers, 299 pops:
+  if (FOLD.get("res")) { $("res").innerHTML = `<button class="fold" onclick="togFold('res')"><b>⚡ POP TEST ▸</b><span>reached the node 21.7% vs 25.8% for a fake level · not a magnet so far</span></button>`; return; }
+  $("res").innerHTML = `<button class="fold" onclick="togFold('res')"><b>⚡ POP TEST ▾</b><span>tap to fold</span></button>(a node grows 2× in 15 min and holds 10%+ of the map, 0.15–1.5% from price; does price go to it in 60 min?) · 8 days, 51–60 tickers, 299 pops:
   price reached the node <b>21.7%</b> vs <b>25.8%</b> for a fake level the same distance away · moved toward it <b>47.5%</b>, avg <b class="dn">−0.073%</b> vs just long 51.5%, +0.018%.
   Index pops (SPY QQQ SPX IWM, 66): reached <b>7.6%</b> vs 21.2% fake, toward it 33.3% (day t −4.2, 8 days only). <span class="y">So far a pop is not a magnet; on the indices it has marked the turn. Too few days to trade.</span>`;
 }
@@ -418,7 +430,13 @@ window.n0 = () => S.cur;
 window.step = m => seek(S.cur + m);
 window.seek = i => { if (!PANES[0]?.d) return; const n = PANES[0].d.T.length; S.cur = Math.max(0, Math.min(n - 1, i)); if (S.cur >= n - 1) S.play = false; draw(); };
 setInterval(() => { if (S.rp && S.play) seek(S.cur + S.speed); }, 1000);
-if (/[?&]tab=1/.test(location.search)) $("back").style.display = "none";  // inside the PHOENIX tab the app's nav takes you back
+if (/[?&]tab=1/.test(location.search)) {   // inside the PHOENIX tab the app's nav takes you back; ⛶ FOCUS folds the app's tab rail and ALWAYS ON panel
+  $("back").style.display = "none";
+  const fb = $("focus"), on = () => { try { return localStorage.getItem("gexvex_dk_nav_off") === "1" && localStorage.getItem("gexvex_dk_pan_off") === "1"; } catch (e) { return false; } };
+  const lab = () => { fb.textContent = on() ? "✕ EXIT FOCUS" : "⛶ FOCUS"; fb.classList.toggle("on", on()); };
+  fb.style.display = ""; lab();
+  fb.onclick = () => { try { parent.postMessage({ gexvex: "focus", on: !on() }, location.origin); } catch (e) {} setTimeout(lab, 50); };
+}
 $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" }, location.origin); } catch (e) {} if (parent === window) history.back(); };
 
 (async () => {
