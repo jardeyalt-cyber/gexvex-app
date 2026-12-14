@@ -1716,7 +1716,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.64";
+    const APP_VERSION = "v5.65";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -8817,12 +8817,12 @@
       PHN.set(sym, e); return e.p;
     }
     window.mtSetPf = (k, v) => { if (k === "x") { mtPf = v; savePref("gexvex_mt_pf", v); } else { mtPfG = v; savePref("gexvex_mt_pfg", v); }
-      document.querySelectorAll(".mt-pf").forEach(el => el.outerHTML = mtPfBar());
+      document.querySelectorAll(".mt-pfw").forEach(el => el.outerHTML = mtPfBar());
       DVC.forEach((c, key) => { if (c.wrap.isConnected) { const p = DVP.get(key); if (p?.h >= 200 && mtPf !== "off") phNow(p.sym).then(() => c.draw()); else c.draw(); } }); };
     function mtPfBar() {
       const b = (k, v, lab) => `<button class="${(k === "x" ? mtPf : mtPfG) === v ? "on" : ""}" onclick="mtSetPf('${k}','${v}')">${lab}</button>`;
-      return `<div class="mt-pf"><span>▤ PROFILE</span>${b("x", "0", "0DTE")}${b("x", "A", "ALL")}${b("x", "off", "OFF")}<i></i>${b("g", "g", "GEX")}${b("g", "v", "VEX")}</div>`
-        + `<div class="mt-pf"><span>↕ HEIGHT</span>${["S", "M", "L"].map(v => `<button class="${mtHt === v ? "on" : ""}" onclick="mtSetH('${v}')">${v}</button>`).join("")}<i></i><button onclick="mtFit()">⟲ FIT</button></div>`;
+      return `<div class="mt-pfw"><div class="mt-pf"><span>▤ PROFILE</span>${b("x", "0", "0DTE")}${b("x", "A", "ALL")}${b("x", "off", "OFF")}<i></i>${b("g", "g", "GEX")}${b("g", "v", "VEX")}</div>`
+        + `<div class="mt-pf"><span>↕ HEIGHT</span>${["S", "M", "L"].map(v => `<button class="${mtHt === v ? "on" : ""}" onclick="mtSetH('${v}')">${v}</button>`).join("")}<i></i><button onclick="mtFit()">⟲ FIT</button></div></div>`;
     }
     setInterval(() => { if (mtPf === "off" || document.hidden) return;
       DVC.forEach((c, key) => { const p = DVP.get(key); if (c.wrap.isConnected && p?.h >= 200) phNow(p.sym).then(() => c.draw()); }); }, 60e3);
