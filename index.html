@@ -747,7 +747,7 @@
     #rpDock { display: none; position: fixed; left: 6px; right: 6px; bottom: calc(var(--navh) + 8px + env(safe-area-inset-bottom, 0px)); z-index: 55; background: #0f0a1e; border: 1.5px solid #a855f7; border-radius: 12px; padding: 7px 9px 5px; font-size: 11px; color: #e9d5ff; }
     body.rp #rpDock { display: block; } body.rp.rp-min #rpDock .trk, body.rp.rp-min #rpDock .hrs { display: none; }
     body.rp { padding-bottom: calc(var(--navh) + 120px + env(safe-area-inset-bottom, 0px)); }
-    #rpDock .row { display: flex; align-items: center; gap: 5px; }
+    #rpDock .row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; row-gap: 5px; }
     #rpDock .t { font-size: 17px; font-weight: 900; color: #fff; min-width: 54px; }
     #rpDock .bt { background: #1e1036; border: 1px solid #6b21a8; border-radius: 7px; padding: 5px 7px; font-weight: 900; color: #fff; font-size: 11px; }
     #rpDock .bt.on { background: #a855f7; color: #000; }
@@ -1668,7 +1668,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.42";
+    const APP_VERSION = "v5.43";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -9680,7 +9680,7 @@
         + `<button class="bt" onclick="rpSeek(${lo})">⏮</button><button class="bt" onclick="rpSeek(RP.ts-300)">−5m</button>`
         + `<button class="bt on" onclick="RP.playing=!RP.playing;rpDock()">${RP.playing ? "⏸" : "▶"}</button><button class="bt" onclick="rpSeek(RP.ts+300)">+5m</button>`
         + `<button class="bt${RP.peek ? " on" : ""}" onclick="RP.peek=!RP.peek;renderView();rpDock()" title="what happened next">👁</button>`
-        + `<span class="sp">${[1, 10, 60].map(x => `<button class="${RP.speed === x ? "on" : ""}" onclick="RP.speed=${x};rpDock()">${x}×</button>`).join("")}</span></div>`
+        + `<span class="sp">${[1, 10, 60, 300, 900, 1800].map(x => `<button class="${RP.speed === x ? "on" : ""}" onclick="RP.speed=${x};rpDock()" title="${x < 60 ? x + " sec" : x / 60 + " min"} of market time a second">${x}×</button>`).join("")}</span></div>`
         + `<div class="trk" onclick="rpTrack(event, this)"><div class="ln"></div><div class="done" style="width:${pct(RP.ts)}%"></div>${evs}<div class="kn" style="left:${pct(RP.ts)}%"></div></div>`
         + `<div class="hrs">${hrs.join("")}</div><div class="msg">${RP.msg ? esc(RP.msg) : RP.peek ? "👁 on: play rows show what happened next (first touch of target or stop, by price)" : ""}</div>`;
     }
