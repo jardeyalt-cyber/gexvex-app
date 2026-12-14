@@ -2,7 +2,7 @@
    research script): k strikes, t seconds from t0, s spot x100, g0/gA/v0/vA per minute per strike in $0.1M
    (g0 = nearest expiry, gA = all stored expiries). */
 "use strict";
-const S = { delta: true, view: "rails", sym: "SPY", tri: false, day: null, nodes: 5, exp: "0", greek: "g", clamp: 0.1, tf: 3, pops: true,
+const S = { delta: false, view: "combo", sym: "SPY", tri: false, day: null, nodes: 5, exp: "0", greek: "g", clamp: 0.1, tf: 3, pops: true,
             rp: false, cur: null, play: false, speed: 5 };
 const EST = 5 * 3600;            // December: ET = UTC-5, so the time axis reads ET
 const POP = { x: 2, w: 15, share: 0.10, lo: 0.15, hi: 1.5 };  // the rule tested in the research
@@ -69,7 +69,7 @@ function makePane(sym) {
   const ch = LightweightCharts.createChart(el.querySelector(".ch"), {
     autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono", fontSize: 11 },
     grid: { vertLines: { color: "#0b1220" }, horzLines: { color: "#0b1220" } },
-    rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: 4 },
+    rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: S.view === "profile" || S.view === "combo" ? 45 : 4 },
     crosshair: { mode: 0 }, handleScroll: true, handleScale: true });
   const se = ch.addCandlestickSeries({ upColor: "#22c55e", downColor: "#ef4444", wickUpColor: "#22c55e", wickDownColor: "#ef4444", borderVisible: false, priceLineColor: "#facc15" });
   const P = { sym, el, ch, se, d: null, bars: [], key: "" };
@@ -97,7 +97,7 @@ function paint(P, c, m) {
   const band = j => { const k = d.k[j], lo = j > 0 ? (d.k[j - 1] + k) / 2 : k - (d.k[1] - d.k[0]) / 2, hi = j < d.k.length - 1 ? (k + d.k[j + 1]) / 2 : k + (k - d.k[j - 1]) / 2;
     const y1 = Y(hi), y2 = Y(lo); return y1 == null || y2 == null ? null : [Math.min(y1, y2), Math.abs(y2 - y1)]; };
   const V = S.view;
-  if (S.delta && (V === "rails" || V === "profile")) deltaHeat(P, c, M, from, to, barW, band, 0.5);
+  if (S.delta && (V === "rails" || V === "profile" || V === "combo")) deltaHeat(P, c, M, from, to, barW, band, 0.5);
   if (V === "heat" || V === "change") {
     let dMax = 0;
     if (V === "change") for (let i = 15; i < M.length; i++) for (let j = 0; j < d.k.length; j++) dMax = Math.max(dMax, Math.abs(Math.abs(M[i][j]) - Math.abs(M[i - 15][j])));
@@ -119,12 +119,17 @@ function paint(P, c, m) {
   } else if (V === "rails") {
     rails(P, c, m, from, to, barW, { delta: S.delta });
     if (S.delta) building(P, c, M, from, to, m);
-  } else if (V === "profile") {
+  } else if (V === "profile" || V === "combo") {
     const i = P.bars[P.bars.length - 1].last, row = M[i], ago = M[Math.max(0, i - 15)];
     let mx = 0; for (const v of row) mx = Math.max(mx, Math.abs(v), 0);
     for (const v of ago) mx = Math.max(mx, Math.abs(v));
-    const W = m.width * 0.32, x0 = m.width - 4;
-    const top = row.map((v, j) => ({ j, v })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, S.nodes).map(n => n.j);
+    const combo = V === "combo", x0 = m.width - 4;
+    if (combo) rails(P, c, m, from, to, barW, { delta: S.delta });
+    // in the combo, bars stay in the empty space right of the last candle so they never cover price
+    const xl = ts.timeToCoordinate(P.bars[P.bars.length - 1].time);
+    const W = combo && xl != null ? Math.max(30, Math.min(m.width * 0.32, x0 - xl - 12)) : m.width * 0.32;
+    const top = row.map((v, j) => ({ j, v })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, combo ? Math.min(3, S.nodes) : S.nodes).map(n => n.j);
+    const labels = [];
     for (let j = 0; j < d.k.length; j++) {
       const bd = band(j); if (!bd || bd[0] > m.height || bd[0] + bd[1] < 0) continue;
       const h = Math.max(2, bd[1] - 2), y = bd[0] + 1;
@@ -143,11 +148,14 @@ function paint(P, c, m) {
         c.font = "700 11px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "middle";
         const dv = (Math.abs(row[j]) - Math.abs(ago[j])) * Math.sign(row[j] || 1);
         const txt = S.delta ? `${fmtK(d.k[j])} ${fmtM(row[j])}  ${Math.abs(row[j]) >= Math.abs(ago[j]) ? "+" : "−"}$${(Math.abs(Math.abs(row[j]) - Math.abs(ago[j])) / 10).toFixed(0)}M 15m` : `${fmtK(d.k[j])} ${fmtM(row[j])}${gr ? (gr >= 1 ? " ▲" : " ▼") + gr.toFixed(1) + "×" : ""}`;
+        const col = S.delta ? (Math.abs(row[j]) >= Math.abs(ago[j]) ? "#4ade80" : "#f87171") : "#fff";
+        if (combo) { labels.push([x0 - Math.max(wNow, wAgo) - 6, y + h / 2, txt, col]); continue; }
         const tw = c.measureText(txt).width; c.fillStyle = "rgba(0,0,0,.75)"; c.fillRect(x0 - Math.max(wNow, wAgo) - 10 - tw, y + h / 2 - 8, tw + 6, 16);
-        c.fillStyle = S.delta ? (Math.abs(row[j]) >= Math.abs(ago[j]) ? "#4ade80" : "#f87171") : "#fff"; c.fillText(txt, x0 - Math.max(wNow, wAgo) - 7, y + h / 2);
+        c.fillStyle = col; c.fillText(txt, x0 - Math.max(wNow, wAgo) - 7, y + h / 2);
       }
     }
-    rails(P, c, m, from, to, barW, { kingOnly: true });
+    if (combo) { c.font = "700 10.5px Roboto Mono, monospace"; for (const [x, y, t, col] of labels) if (xl == null || x - c.measureText(t).width - 10 > xl) place(P, c, m, x, y, t, col === "#fff" ? "#e2e8f0" : col, "rgba(5,7,10,.95)", "r"); }
+    else rails(P, c, m, from, to, barW, { kingOnly: true });
   } else {
     const rMax = Math.min(16, Math.max(5, barW * 1.6));
     for (let b = from; b <= to; b++) {
@@ -192,7 +200,7 @@ function deltaHeat(P, c, M, from, to, barW, band, k) {
 // doesn't overlap a box already drawn this frame.
 function place(P, c, m, x, y, txt, col, bg, anchor) {
   const w = c.measureText(txt).width + 8, h = 16, B = P.boxes || (P.boxes = []);
-  let x0 = anchor === "c" ? x - w / 2 : x + 3; x0 = Math.max(2, Math.min(m.width - w - 60, x0));
+  let x0 = anchor === "c" ? x - w / 2 : anchor === "r" ? x - w : x + 3; x0 = Math.max(2, Math.min(m.width - w - (anchor === "r" ? 2 : 60), x0));
   const hit = yy => B.some(b => x0 < b.x + b.w + 2 && x0 + w + 2 > b.x && yy - 8 < b.y + b.h + 2 && yy + 8 + 2 > b.y);
   const clampY = yy => Math.max(10, Math.min(m.height - 10, yy));
   let yy = clampY(y);
@@ -339,8 +347,8 @@ const seg = (opts, cur, set) => `<span class="seg">${opts.map(([v, l]) => `<butt
 function rows() {
   const days = IDX[S.tri ? "SPY" : S.sym] || [];
   $("rows").innerHTML = `
-  <div class="row"><span class="lab">VIEW</span>${seg([["rails", "═ RAILS"], ["heat", "▦ HEAT"], ["change", "± CHANGE"], ["profile", "▤ PROFILE"], ["orbs", "◉ ORBS"]], S.view, "setView")}
-    ${S.view === "rails" || S.view === "profile" ? `<span class="lab">Δ LAYER</span>${seg([[1, "Δ ON"], [0, "OFF"]], S.delta ? 1 : 0, "setDelta")}` : ""}</div>
+  <div class="row"><span class="lab">VIEW</span>${seg([["combo", "═▤ RAILS + PROFILE"], ["rails", "═ RAILS"], ["heat", "▦ HEAT"], ["change", "± CHANGE"], ["profile", "▤ PROFILE"], ["orbs", "◉ ORBS"]], S.view, "setView")}
+    ${S.view === "rails" || S.view === "profile" || S.view === "combo" ? `<span class="lab">Δ LAYER</span>${seg([[1, "Δ ON"], [0, "OFF"]], S.delta ? 1 : 0, "setDelta")}` : ""}</div>
   <div class="row"><span class="lab">MAP</span>${seg([["SPY", "SPY"], ["QQQ", "QQQ"], ["SPX", "SPX"], ["IWM", "IWM"], ["TRI", "🔱 TRINITY"]], S.tri ? "TRI" : S.sym, "setSym")}</div>
   <div class="row"><span class="lab">DAY</span>${seg(days.map(x => [x, x.slice(5).replace("-", "/")]), S.day, "setDay")}</div>
   <div class="row"><span class="lab">NODES</span>${seg([[3, "3"], [5, "5"], [10, "10"]], S.nodes, "setNodes")}
@@ -366,6 +374,7 @@ function legend() {
     heat: `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">━ KING</span><span>darker = bigger</span>`,
     change: `<span style="color:#4ade80">■ grew in 15m</span><span style="color:#f87171">■ shrank</span>`,
     profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ now</span><span class="n">−γ now</span><span>┈ 15 min ago</span>`,
+    combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ now</span><span class="n">−γ now</span><span>┈ 15 min ago</span>`),
     orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span>` }[S.view];
   $("leg").innerHTML = L + `<span>⚡ pop</span>`;
 }
@@ -378,7 +387,7 @@ function res() {
 window.setSym = v => { S.tri = v === "TRI"; if (!S.tri) S.sym = v; rows(); draw(true); };
 window.setDay = v => { S.day = v; S.cur = null; S.play = false; rows(); draw(true); };
 window.setDelta = v => { S.delta = !!v; rows(); draw(); legend(); };
-window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: v === "profile" ? 45 : 4 })); rows(); draw(); legend(); };
+window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: v === "profile" || v === "combo" ? 45 : 4 })); rows(); draw(); legend(); };
 window.setNodes = v => { S.nodes = v; rows(); draw(); };
 window.setExp = v => { S.exp = v; rows(); draw(); };
 window.setGreek = v => { S.greek = v; rows(); draw(); };
