@@ -1553,6 +1553,14 @@
     .dv-chart svg { display: block; width: 100%; height: auto; }
     .dv-ch { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 10px 0; font-size: 10px; color: #94a3b8; }
     .dv-ch b { color: #fff; font-size: 12.5px; }
+    /* v5.78: MARTIS watch list strip: ALL or one of your lists, then that list's tickers */
+    .mt-wl { display: flex; gap: 6px; overflow-x: auto; padding: 6px 8px 2px; scrollbar-width: none; }
+    .mt-wl::-webkit-scrollbar { display: none; }
+    .mt-wl button { flex: 0 0 auto; min-width: 0; margin: 0; width: auto; background: #0e1524; border: 1px solid #1f2a3d; color: #cbd5e1; border-radius: 8px; padding: 7px 11px; font: 700 12px "Roboto Mono", monospace; }
+    .mt-wl button.ls { color: #f59e0b; border-color: #78350f; }
+    .mt-wl button.on { background: var(--yellow, #facc15); color: #000; border-color: var(--yellow, #facc15); }
+    .mt-wl button.no { opacity: .45; }
+    .mt-wl i { flex: 0 0 1px; background: #334155; margin: 4px 2px; }
     .mt-card { display: flex; align-items: stretch; gap: 6px; margin: 6px 8px 4px; padding: 6px; border: 1px solid #1f2a3d; border-radius: 10px; background: #0e1524; }
     .mt-card > button { flex: 0 0 34px; border: 1px solid #334155; border-radius: 8px; background: #131b2b; color: #facc15; font-size: 14px; }
     .mc-m { flex: 1; min-width: 0; } .mc-h { display: flex; align-items: baseline; gap: 8px; } .mc-h b { font-size: 16px; color: #fff; } .mc-h em { font-style: normal; font-size: 13px; color: #cbd5e1; }
@@ -1716,7 +1724,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.77";
+    const APP_VERSION = "v5.78";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -9194,6 +9202,23 @@
       "AT TOP", "AT BOTTOM", "FORMING", "TARGET HIT", "FAILED", "PLAYED OUT", "VOID", "NO PATTERN"];
     const MT_CLS = { "BREAK ↓": "sh", "BREAK ↑": "go", "BACKTEST": "ar", "NECKLINE WATCH ↓": "y", "NECKLINE WATCH ↑": "y", "REVERT ↓": "wt", "REVERT ↑": "wt",
       "BREAKOUT WATCH ↑": "y", "BREAKDOWN WATCH ↓": "y", "TARGET HIT": "go", "FAILED": "fl" };
+    // v5.78: MARTIS watch list: ◀ ▶ and the ticker strip walk ALL patterns, or one of your watch lists (every ticker in it,
+    // pattern or not). One tap per list; the pick is saved (gexvex_mt_wl).
+    let mtWl = pref("gexvex_mt_wl", "ALL");
+    function setMtWl(v) { mtWl = v; savePref("gexvex_mt_wl", v); renderView(); }
+    function mtWlRows(rows, all) {
+      const L = mtWl !== "ALL" && lsGet().find(x => x.name === mtWl);
+      if (!L) return rows;
+      const by = Object.fromEntries(all.map(r => [r.sym, r]));
+      return L.t.map(t => by[t === "SPX" ? "SPY" : t]).filter((r, i, a) => r && a.indexOf(r) === i);
+    }
+    function mtWlBar(nav, sel, hasPat) {
+      const lists = lsGet();
+      const head = [`<button class="ls ${mtWl === "ALL" ? "on" : ""}" onclick="setMtWl('ALL')">ALL</button>`]
+        .concat(lists.map(l => `<button class="ls ${mtWl === l.name ? "on" : ""}" onclick="setMtWl(${JSON.stringify(l.name).replace(/"/g, "'")})">${l.name}</button>`));
+      const chips = mtWl === "ALL" ? [] : nav.map(r => `<button class="${r === sel ? "on" : ""} ${hasPat(r) ? "" : "no"}" onclick="setDv('sel','${r.sym}')">${r.sym}</button>`);
+      return `<div class="mt-wl">${head.join("")}${chips.length ? "<i></i>" + chips.join("") : ""}</div>`;
+    }
     const dvSubBar = () => `<div class="rsub" style="grid-template-columns:1fr 1fr">${[["boxes", "📦 DARVAS"], ["martis", "📐 PATTERNS"]].map(([k, l]) => `<button class="${dvSub === k ? "on" : ""}" onclick="setDv('sub','${k}')">${l}</button>`).join("")}</div>`;
     function martisSvg(ch) {
       const m = ch.mt, n = ch.t.length, W = 360, H = 200, pad = 6, R = 40, step = (W - R) / n;
@@ -9280,15 +9305,17 @@
       const none = all.length - rows.length;
       const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
       const old = D.date && D.date !== todayEt ? `<div class="rp-old">Last session (${D.date.slice(5)}).</div>` : "";
-      const sel = rows.find(r => r.sym === dvSel) || rows[0];
+      const nav = mtWlRows(rows, all);
+      const sel = nav.find(r => r.sym === dvSel) || nav[0];
       const ch = sel && dvData?.tickers?.[sel.sym]?.[dvTf];
       const x = sel ? sel[dvTf].mt : null;
+      const wlb = mtWlBar(nav, sel, r => !["NO PATTERN", "VOID"].includes(r[dvTf].mt.state));
       const verd = v => v ? `<span class="dv-pj ${(DV_VERD[v] || DV_VERD["NO NODES"])[1]}">${v}</span>` : "";
       const mtRef = m => dvArrow(m?.state) || ({ bull: 1, bear: -1 })[m?.bias] || 0;
-      const chart = sel ? mtCard(rows, sel, `${tfLab} · ${x.pattern} · <b>${x.state}</b>`, mtRef(x))
+      const chart = wlb + (!sel ? `<div class="empty-msg" style="padding:10px">No ${tfLab} charts for ${mtWl} yet.</div>` : "") + (sel ? mtCard(nav, sel, `${tfLab} · ${x.pattern} · <b>${x.state}</b>`, mtRef(x))
         + (sel[dvTf]?.bb?.src === "pattern" ? "" : `<div class="dv-pjl"><small>${x.why || ""}${x.target && !String(x.why || "").includes("target") ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`)
-        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym, mtHpx())}</div>${mtPfBar()}${mtTiles(ch.mt, sel.spot)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
-        + (sel[dvTf]?.bb?.src === "pattern" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
+        + (ch?.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym, mtHpx())}</div>${mtPfBar()}${ch.mt ? mtTiles(ch.mt, sel.spot) : ""}` : `<div class="empty-msg" style="padding:10px">${dvData?.tickers && !dvData.tickers[sel.sym] ? `No ${tfLab} chart for ${sel.sym} yet.` : "Chart loading…"}</div>`)
+        + (sel[dvTf]?.bb?.src === "pattern" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "");
       const other = tfOther(dvTf);
       const row = r => {
         const a = r[dvTf].mt, o = r[other]?.mt;
@@ -9319,13 +9346,15 @@
       const loading = D.loaded < D.universe ? `<div class="g-sub"><span>loading bars: ${D.loaded} of ${D.universe} tickers</span></div>` : "";
       const todayEt = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
       const old = D.date && D.date !== todayEt ? `<div class="rp-old">Last session (${D.date.slice(5)}).</div>` : "";
-      const sel = rows.find(r => r.sym === dvSel) || rows[0];
+      const nav = mtWlRows(rows, rows);
+      const sel = nav.find(r => r.sym === dvSel) || nav[0];
       const ch = sel && dvData?.tickers?.[sel.sym]?.[dvTf];
       const x = sel ? sel[dvTf] : null;
-      const chart = sel ? mtCard(rows, sel, `${tfLab} · <b>${x.state}</b>${x.top ? ` · box ${x.bot}–${x.top}` : ""}`, dvArrow(x.state))
+      const wlb = mtWlBar(nav, sel, r => !!r[dvTf]?.top);
+      const chart = wlb + (!sel ? `<div class="empty-msg" style="padding:10px">No ${tfLab} boxes for ${mtWl} yet.</div>` : "") + (sel ? mtCard(nav, sel, `${tfLab} · <b>${x.state}</b>${x.top ? ` · box ${x.bot}–${x.top}` : ""}`, dvArrow(x.state))
         + (x.proj ? `<div class="dv-pjl">${dvProj(x.proj, true)}<small>${x.proj.why || ""}</small></div>` : "")
         + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym, mtHpx())}</div>${mtPfBar()}${dvTiles(ch, x)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
-        + (x.bb?.src === "box" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
+        + (x.bb?.src === "box" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "");
       const other = tfOther(dvTf);
       const row = r => {
         const a = r[dvTf], o = r[other], pos = a.pos != null ? Math.max(0, Math.min(1, a.pos)) : null;
