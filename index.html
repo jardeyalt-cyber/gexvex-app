@@ -1545,6 +1545,10 @@
     .mt-lv .t b { color: #86efac; } .mt-lv .f b { color: #fda4af; } .mt-lv .k b { color: #facc15; }
     .mt-rd { margin: 2px 10px 8px; font-size: 11px; line-height: 1.45; color: #94a3b8; } .mt-rd b { color: #e2e8f0; }
     .mt-gapb { display: inline-block; margin-left: 6px; font: 700 10px Roboto Mono, monospace; padding: 4px 8px; border-radius: 4px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; cursor: pointer; vertical-align: middle; }
+    .mt-pf { display: flex; align-items: center; gap: 4px; margin: -2px 10px 6px; flex-wrap: wrap; }
+    .mt-pf span { font-size: 10px; font-weight: 800; color: #94a3b8; margin-right: 2px; letter-spacing: .4px; } .mt-pf i { width: 8px; }
+    .mt-pf button { font: 700 11px Roboto Mono, monospace; padding: 6px 10px; border-radius: 5px; border: 1px solid #334155; background: #0f172a; color: #94a3b8; cursor: pointer; }
+    .mt-pf button.on { background: #facc15; color: #000; border-color: #facc15; }
     .mt-gapb.on { border-color: #94a3b8; color: #e2e8f0; background: #1e293b; }
     .dv-chart svg { display: block; width: 100%; height: auto; }
     .dv-ch { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 10px 0; font-size: 10px; color: #94a3b8; }
@@ -1706,7 +1710,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.60";
+    const APP_VERSION = "v5.61";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -8790,6 +8794,28 @@
       "BREAKOUT WATCH ↑": "y", "BREAKDOWN WATCH ↓": "y", "AT TOP": "sk", "AT BOTTOM": "sk", "FORMING": "sk", "INSIDE": "sk", "NO BOX": "sk" };
     const dvSetTf = v => setDv("tf", v);
     let mtGapsOn = pref("gexvex_mt_gaps", "0") === "1";
+    // v5.61: PHOENIX side profile on the MARTIS charts: today's GEX / VEX by strike (0DTE or all expiries) from the server's
+    // live map (/api/phoenix?now=1: the latest minute and 15 min before), drawn like REAPER's bars at the right edge.
+    let mtPf = pref("gexvex_mt_pf", "0"), mtPfG = pref("gexvex_mt_pfg", "g");
+    const PHN = new Map();  // sym -> {at, d}
+    function phNow(sym, force) {
+      const c = PHN.get(sym);
+      if (!srvUrl() || !srvKey() || mtPf === "off") return Promise.resolve(null);
+      if (c && !force && Date.now() - c.at < 55e3) return c.p || Promise.resolve(c.d);
+      const e = { at: Date.now(), d: c?.d || null };
+      e.p = fetch(apiUrl("/api/phoenix", `&sym=${encodeURIComponent(sym)}&now=1`), { cache: "no-store" }).then(r => r.ok ? r.json() : null)
+        .then(d => { e.d = d; e.p = null; return d; }).catch(() => { e.p = null; return e.d; });
+      PHN.set(sym, e); return e.p;
+    }
+    window.mtSetPf = (k, v) => { if (k === "x") { mtPf = v; savePref("gexvex_mt_pf", v); } else { mtPfG = v; savePref("gexvex_mt_pfg", v); }
+      document.querySelectorAll(".mt-pf").forEach(el => el.outerHTML = mtPfBar());
+      DVC.forEach((c, key) => { if (c.wrap.isConnected) { const p = DVP.get(key); if (p?.h >= 200 && mtPf !== "off") phNow(p.sym).then(() => c.draw()); else c.draw(); } }); };
+    function mtPfBar() {
+      const b = (k, v, lab) => `<button class="${(k === "x" ? mtPf : mtPfG) === v ? "on" : ""}" onclick="mtSetPf('${k}','${v}')">${lab}</button>`;
+      return `<div class="mt-pf"><span>▤ PROFILE</span>${b("x", "0", "0DTE")}${b("x", "A", "ALL")}${b("x", "off", "OFF")}<i></i>${b("g", "g", "GEX")}${b("g", "v", "VEX")}</div>`;
+    }
+    setInterval(() => { if (mtPf === "off" || document.hidden) return;
+      DVC.forEach((c, key) => { const p = DVP.get(key); if (c.wrap.isConnected && p?.h >= 200) phNow(p.sym).then(() => c.draw()); }); }, 60e3);
     window.mtGaps = () => { mtGapsOn = !mtGapsOn; savePref("gexvex_mt_gaps", mtGapsOn ? "1" : "0");
       document.querySelectorAll(".mt-gapb").forEach(b => { b.classList.toggle("on", mtGapsOn); b.innerHTML = `◧ GAPS ${mtGapsOn ? "ON" : "OFF"}`; });
       DVC.forEach(c => c.draw()); };
@@ -8972,7 +8998,7 @@
         layout: { background: { color: "#0b0f19" }, textColor: "#94a3b8", fontFamily: "Roboto Mono, monospace", fontSize: 10 },
         grid: { vertLines: { color: "#131b2b" }, horzLines: { color: "#131b2b" } },
         rightPriceScale: { borderColor: "#1d283b", scaleMargins: { top: 0.06, bottom: 0.06 } },
-        timeScale: { borderColor: "#1d283b", timeVisible: p.tf !== "1d", secondsVisible: false, rightOffset: pj ? Math.max(3, pj[1] - n + 2) : p.h >= 200 ? 12 : 3, tickMarkFormatter: proTick(p.tf) },
+        timeScale: { borderColor: "#1d283b", timeVisible: p.tf !== "1d", secondsVisible: false, rightOffset: pj ? Math.max(p.h >= 200 && mtPf !== "off" ? 18 : 3, pj[1] - n + 2) : p.h >= 200 ? (mtPf !== "off" ? 20 : 12) : 3, tickMarkFormatter: proTick(p.tf) },
         localization: { timeFormatter: proFmt(p.tf) },
         crosshair: { mode: LC.CrosshairMode.Normal },
         watermark: { visible: true, text: `${p.sym} · ${tfName(p.tf)}`, color: "rgba(148,163,184,.14)", fontSize: 20 },
@@ -9016,6 +9042,39 @@
           if (big) { x.fillStyle = col; x.font = "bold 8px Roboto Mono, monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(k), cx, cy + 0.5); } };
         const hexA = (c, a) => c + Math.round(a * 255).toString(16).padStart(2, "0");
         const G = "#22c55e", R = "#f43f5e", Yl = "#facc15";
+        // the side profile: REAPER bars at the right edge (dark track, slate → cyan +γ / purple −γ, white tick = 15 min ago)
+        let pfW = 0;
+        const pd = big && mtPf !== "off" ? PHN.get(p.sym)?.d : null;
+        if (pd?.k?.length) {
+          const f = (mtPfG === "v" ? "v" : "g") + (mtPf === "A" ? "A" : "0"), now = pd[f] || [], ago = pd[f + "_ago"] || [];
+          let mx = 0, kMax = 0; for (let j = 0; j < now.length; j++) { mx = Math.max(mx, Math.abs(now[j]), Math.abs(ago[j] || 0)); kMax = Math.max(kMax, Math.abs(now[j])); }
+          const ks = pd.k, dk = ks.length > 1 ? Math.min(...ks.slice(1).map((k, j) => k - ks[j]).filter(v => v > 0)) : 1;
+          pfW = Math.round(Math.min(W * 0.16, 70));
+          if (mx > 0) {
+            const x0 = W - 2, big5 = now.map((v, j) => [Math.abs(v), j]).sort((a, b) => b[0] - a[0]).slice(0, 4).map(q => q[1]), used = [], lab = new Set();
+            big5.forEach(j => { const yc = Y(ks[j]); if (yc != null && !used.some(u => Math.abs(u - yc) < 14)) { used.push(yc); lab.add(j); } });
+            for (let j = 0; j < ks.length; j++) {
+              const yc = Y(ks[j]), y2 = Y(ks[j] + dk); if (!ok(yc, y2) || yc < -10 || yc > H + 10) continue;
+              const h = Math.max(1.5, Math.min(12, Math.abs(yc - y2) - 1)), y = yc - h / 2;
+              const wN = pfW * Math.abs(now[j]) / mx, wA = pfW * Math.abs(ago[j] || 0) / mx;
+              if (wN < 0.5 && wA < 0.5) continue;
+              x.fillStyle = "rgba(15,23,42,.85)"; x.fillRect(x0 - pfW, y, pfW, h);
+              if (wN > 0.5) { const gr = x.createLinearGradient(x0, 0, x0 - wN, 0); gr.addColorStop(0, "#3b528b"); gr.addColorStop(1, now[j] < 0 ? "#a855f7" : "#22d3ee"); x.fillStyle = gr; x.fillRect(x0 - wN, y, wN, h); }
+              if (wA > 0.5) { x.fillStyle = "rgba(229,231,235,.8)"; x.fillRect(x0 - wA - 1, y, 2, h); }
+              if (Math.abs(now[j]) === kMax) { x.strokeStyle = Yl; x.lineWidth = 1.4; x.strokeRect(x0 - pfW + 0.7, y + 0.7, pfW - 1.4, Math.max(1, h - 1.4)); }
+              if (lab.has(j)) {
+                const a = Math.abs(ago[j] || 0), b = Math.abs(now[j]), chg = a ? (b / a - 1) * 100 : null;
+                const t = `${Math.abs(now[j]) === kMax ? "♛ " : ""}${ks[j] % 1 ? ks[j].toFixed(1) : ks[j]}${chg == null ? " NEW" : Math.abs(chg) >= 15 ? ` ${chg > 0 ? "+" : "−"}${Math.min(999, Math.round(Math.abs(chg)))}%` : ""}`;
+                x.font = "800 9px Roboto Mono, monospace"; const tw = x.measureText(t).width, tx = x0 - pfW - 3;
+                x.fillStyle = "rgba(5,7,10,.85)"; x.fillRect(tx - tw - 3, yc - 6.5, tw + 5, 13);
+                x.fillStyle = chg == null || chg > 15 ? "#4ade80" : chg < -15 ? "#f87171" : "#e2e8f0"; x.textAlign = "right"; x.textBaseline = "middle"; x.fillText(t, tx, yc + 0.5);
+              }
+            }
+            x.font = "700 8px Roboto Mono, monospace"; x.fillStyle = "#64748b"; x.textAlign = "right"; x.textBaseline = "top";
+            x.fillText(`${mtPfG === "v" ? "VEX" : "GEX"} ${mtPf === "A" ? "ALL" : "0DTE"}`, x0, 2);
+          }
+        }
+        const RX = W - (pfW ? pfW + 6 : 0);
         if (mtGapsOn && big) mtGapList(ch).forEach(([i, lo, hi, d]) => { const a = X(i - 0.5), yt = Y(hi), yb = Y(lo); if (!ok(a, yt, yb)) return;
           x.fillStyle = "rgba(148,163,184,.10)"; x.fillRect(a, yt, W - a, yb - yt); ln(a, yt, W, yt, "rgba(148,163,184,.5)", 0.8, [2, 3]); ln(a, yb, W, yb, "rgba(148,163,184,.5)", 0.8, [2, 3]);
           tag(`GAP ${mtF(lo)}–${mtF(hi)}`, a + 3, (yt + yb) / 2, "rgba(30,41,59,.95)", "#cbd5e1"); });
@@ -9028,7 +9087,7 @@
               x.fillStyle = hexA(forming ? Yl : out === "up" ? G : out === "down" ? R : Yl, 0.1); x.fillRect(a, yt, c - a, yb - yt);
               x.strokeStyle = forming ? Yl : out === "up" ? G : out === "down" ? R : Yl; x.lineWidth = 1.6; x.setLineDash(forming ? [5, 3] : []); x.strokeRect(a, yt, c - a, yb - yt); x.setLineDash([]);
               ln(c, yt, W, yt, Yl, 1, [2, 3]); ln(c, yb, W, yb, R, 1, [2, 3]);
-              tag(`TOP ${mtF(top)}`, W - 4, yt + 9, "#422006", "#fde68a", "r"); tag(`STOP ${mtF(bot)}`, W - 4, yb - 9, "#4c0519", "#fda4af", "r");
+              tag(`TOP ${mtF(top)}`, RX - 4, yt + 9, "#422006", "#fde68a", "r"); tag(`STOP ${mtF(bot)}`, RX - 4, yb - 9, "#4c0519", "#fda4af", "r");
               return; }
             const col = out === "up" ? G : out === "down" ? R : "#64748b";
             x.globalAlpha = run ? 0.5 : 1; x.fillStyle = hexA(col, 0.08); x.fillRect(a, yt, c - a, yb - yt); x.strokeStyle = col; x.lineWidth = 1.3; x.strokeRect(a, yt, c - a, yb - yt); x.globalAlpha = 1;
@@ -9038,7 +9097,7 @@
             const a = X(Math.max(n, x0p) - 0.5) + 6, c = Math.min(W - 2, Math.max(a + 30, X(x1p - 0.5))), yt = Y(phi), yb = Y(plo), col = dir === "up" ? G : R;
             if (ok(a, c, yt, yb)) { x.fillStyle = hexA(col, 0.06); x.fillRect(a, yt, c - a, yb - yt); x.strokeStyle = hexA(col, 0.7); x.lineWidth = 1; x.setLineDash([3, 3]); x.strokeRect(a, yt, c - a, yb - yt); x.setLineDash([]);
               const far = dir === "up" ? phi : plo, near = dir === "up" ? plo : phi; arrow((a + c) / 2, Y(near), Y(far) + (dir === "up" ? 2 : -2), col);
-              tag(`NEXT ≈ ${mtF(far)}`, W - 4, Y(far) + (dir === "up" ? -10 : 10), dir === "up" ? "#14532d" : "#4c0519", dir === "up" ? "#86efac" : "#fda4af", "r"); }
+              tag(`NEXT ≈ ${mtF(far)}`, RX - 4, Y(far) + (dir === "up" ? -10 : 10), dir === "up" ? "#14532d" : "#4c0519", dir === "up" ? "#86efac" : "#fda4af", "r"); }
           } else if (pj) { const [px0, px1, phi, plo, , verd] = pj, col = (DV_VERD[verd] || DV_VERD["NO NODES"])[0], a = X(px0 - 0.5), c = X(px1 - 0.5), yt = Y(phi), yb = Y(plo);
             if (ok(a, c, yt, yb)) { x.strokeStyle = col; x.lineWidth = 1; x.setLineDash([5, 3]); x.strokeRect(a, yt, c - a, yb - yt); x.setLineDash([]); } }
         } else if (m) {
@@ -9074,15 +9133,15 @@
           if (m.trig != null && m.target != null) {  // activated: the measured move from the break, the fail line
             const up = m.dir === "up", col = dead ? "#64748b" : up ? G : R, xb = X(m.brk ?? n - 1), yT = Y(m.target), yB = Y(m.trig);
             if (ok(xb, yT, yB) && !dead) { x.fillStyle = hexA(col, 0.07); x.fillRect(xb, Math.min(yT, yB), W - xb, Math.abs(yB - yT)); }
-            ln(xb, yT, W, yT, col, 1.5, [6, 3]); tag(`TARGET ${mtF(m.target)}`, W - 4, yT + (up ? -11 : 11), dead ? "#1e293b" : up ? "#14532d" : "#4c0519", dead ? "#94a3b8" : up ? "#86efac" : "#fda4af", "r");
+            ln(xb, yT, W, yT, col, 1.5, [6, 3]); tag(`TARGET ${mtF(m.target)}`, RX - 4, yT + (up ? -11 : 11), dead ? "#1e293b" : up ? "#14532d" : "#4c0519", dead ? "#94a3b8" : up ? "#86efac" : "#fda4af", "r");
             if (!dead) { arrow(xr, yB, yT + (up ? 2 : -2), col); tag(`H = ${mtF(m.h)}`, xr - 7, (yT + yB) / 2, "#0f172a", up ? "#86efac" : "#fda4af", "r"); }
             if (m.brk != null) { const bb = up ? Y(ch.l[m.brk]) + 14 : Y(ch.h[m.brk]) - 14; tag("BREAK", xb, bb, up ? "#14532d" : "#4c0519", up ? "#86efac" : "#fda4af", "c"); }
-            if (m.fail != null && !dead) { ln(xb, Y(m.fail), W, Y(m.fail), R, 1, [2, 3]); tag(`FAIL ${up ? "<" : ">"} ${mtF(m.fail)}`, W - 4, Y(m.fail) + (up ? 11 : -11), "#4c0519", "#fda4af", "r"); }
+            if (m.fail != null && !dead) { ln(xb, Y(m.fail), W, Y(m.fail), R, 1, [2, 3]); tag(`FAIL ${up ? "<" : ">"} ${mtF(m.fail)}`, RX - 4, Y(m.fail) + (up ? 11 : -11), "#4c0519", "#fda4af", "r"); }
           } else if (m.sides && big && !dead) {  // forming: the break(s) it is waiting for
             (m.bias === "both" ? ["up", "down"] : [m.bias === "bull" ? "up" : "down"]).forEach(d => { const [tr, tg] = m.sides[d], col = d === "up" ? G : R;
               ln(xr, Y(tg), W, Y(tg), col, 1.3, [6, 3]); arrow(xr, Y(tr), Y(tg) + (d === "up" ? 2 : -2), col);
-              tag(`${d === "up" ? "▲" : "▼"} ${mtF(tg)}`, W - 4, Y(tg) + (d === "up" ? -10 : 10), d === "up" ? "#14532d" : "#4c0519", d === "up" ? "#86efac" : "#fda4af", "r"); });
-            if (m.fail != null && nk) { ln(X(s0), Y(m.fail), W, Y(m.fail), R, 1, [2, 3]); tag(`VOID ${m.bias === "bear" ? ">" : "<"} ${mtF(m.fail)}`, W - 4, Y(m.fail) + (m.bias === "bear" ? 10 : -10), "#4c0519", "#fda4af", "r"); }
+              tag(`${d === "up" ? "▲" : "▼"} ${mtF(tg)}`, RX - 4, Y(tg) + (d === "up" ? -10 : 10), d === "up" ? "#14532d" : "#4c0519", d === "up" ? "#86efac" : "#fda4af", "r"); });
+            if (m.fail != null && nk) { ln(X(s0), Y(m.fail), W, Y(m.fail), R, 1, [2, 3]); tag(`VOID ${m.bias === "bear" ? ">" : "<"} ${mtF(m.fail)}`, RX - 4, Y(m.fail) + (m.bias === "bear" ? 10 : -10), "#4c0519", "#fda4af", "r"); }
           }
           if (dead) tag(m.state, 4, 10, "rgba(30,41,59,.95)", "#cbd5e1");
         }
@@ -9091,6 +9150,7 @@
       series.attachPrimitive(prim);
       chart.timeScale().fitContent();
       DVC.set(key, { chart, series, wrap, draw, sig });
+      if (big && mtPf !== "off") phNow(p.sym).then(draw);
       if (DVC.size > 16) { const [k0, v0] = DVC.entries().next().value; if (!v0.wrap.isConnected) { try { v0.chart.remove(); } catch (e) {} DVC.delete(k0); } }
     }
     new MutationObserver(() => { if (document.querySelector(".dv-lwc[data-k]:not([data-m])")) requestAnimationFrame(dvMountAll); })
@@ -9175,7 +9235,7 @@
       const mtRef = m => dvArrow(m?.state) || ({ bull: 1, bear: -1 })[m?.bias] || 0;
       const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.pattern} · ${x.state}</span></div>${dvConfLine(sel.sym, mtRef(x))}`
         + (sel[dvTf]?.bb?.src === "pattern" ? "" : `<div class="dv-pjl"><small>${x.why || ""}${x.target && !String(x.why || "").includes("target") ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`)
-        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym, 300)}</div>${mtTiles(ch.mt, sel.spot)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
+        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym, 300)}</div>${mtPfBar()}${mtTiles(ch.mt, sel.spot)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
         + (sel[dvTf]?.bb?.src === "pattern" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
       const other = tfOther(dvTf);
       const row = r => {
@@ -9212,7 +9272,7 @@
       const x = sel ? sel[dvTf] : null;
       const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>${dvConfLine(sel.sym, dvArrow(x.state))}`
         + (x.proj ? `<div class="dv-pjl">${dvProj(x.proj, true)}<small>${x.proj.why || ""}</small></div>` : "")
-        + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym, 300)}</div>${dvTiles(ch, x)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
+        + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym, 300)}</div>${mtPfBar()}${dvTiles(ch, x)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
         + (x.bb?.src === "box" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
       const other = tfOther(dvTf);
       const row = r => {
