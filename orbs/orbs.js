@@ -523,7 +523,11 @@ async function draw(resetView) {
     if (!small) P.se.setData(P.bars);
     else { if (nb === prevN + 1) P.se.update(P.bars[nb - 2]); P.se.update(P.bars[nb - 1]); }
     P.sent = nb; P.lastT = nb ? P.bars[nb - 1].time : null;
-    if (key !== P.key || resetView) { P.key = key; if (!S.rp) P.ch.timeScale().fitContent(); else P.ch.timeScale().scrollToRealTime(); }
+    if (key !== P.key || resetView) {
+      P.key = key;
+      P.ch.priceScale("right").applyOptions({ autoScale: true });   // v5.77: a drag on one day no longer leaves the next day's candles off-screen
+      if (!S.rp) P.ch.timeScale().fitContent(); else P.ch.timeScale().scrollToRealTime();
+    }
     ladder(P); P.prim.req && P.prim.req();
   }
   dock();
@@ -578,7 +582,7 @@ function rows() {
   + `<div class="row leg2">${$("leg").innerHTML}</div>` + `
   <div class="row"><span class="lab">VIEW</span>${seg([["combo", "═▤ RAILS + PROFILE"], ["rails", "═ RAILS"], ["heat", "▦ HEAT"], ["change", "± CHANGE"], ["profile", "▤ PROFILE"], ["orbs", "◉ ORBS"]], S.view, "setView")}
     ${S.view === "rails" || S.view === "profile" || S.view === "combo" ? `<span class="lab">Δ LAYER</span>${seg([[1, "Δ ON"], [0, "OFF"]], S.delta ? 1 : 0, "setDelta")}` : ""}</div>
-  <div class="row"><span class="lab">DAY</span>${seg(days.map(x => [x, LIVE && x === LIVE.date ? "🔴 LIVE" : x.slice(5).replace("-", "/")]), S.day, "setDay")}</div>
+  <div class="row"><span class="lab">DAY</span><span class="dayseg">${seg(days.slice().reverse().map(x => [x, LIVE && x === LIVE.date ? "🔴 LIVE" : x.slice(5).replace("-", "/")]), S.day, "setDay")}</span></div>
   <div class="row"><span class="lab">NODES</span>${seg([[3, "3"], [5, "5"], [10, "10"]], S.nodes, "setNodes")}
     <span class="lab">EXPIRY</span>${seg([["0", "0DTE"], ["A", "ALL"]], S.exp, "setExp")}
     <span class="lab">MAP OF</span>${seg([["g", "GEX"], ["v", "VEX"]], S.greek, "setGreek")}</div>
