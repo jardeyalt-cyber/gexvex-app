@@ -1693,7 +1693,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.56";
+    const APP_VERSION = "v5.57";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -1798,7 +1798,7 @@
       const tier = t => TICKERS.includes(t) ? "f" : cov.includes(t) ? "l" : "n";
       const card = (x, i) => {
         const ed = lsEdit === x.name;
-        const chips = x.t.map(t => `<i class="${tier(t) === "f" ? "f" : tier(t) === "n" ? "n" : ""}">${t}</i>`).join("") || `<span class="lsx">empty: tap EDIT and search to add</span>`;
+        const chips = x.t.map(t => `<i class="${tier(t) === "f" ? "f" : tier(t) === "n" ? "n" : ""}">${t}</i>`).join("") || `<span class="lsx">empty · EDIT to add</span>`;
         const q = lsQ.trim().toUpperCase();
         const sugg = ed && q ? [...cov.filter(t => t.startsWith(q) && !x.t.includes(t)).slice(0, 6), ...(cov.includes(q) || x.t.includes(q) || !/^[A-Z.]{1,6}$/.test(q) ? [] : [q])] : [];
         const editor = ed ? `<div class="ls-ed">
@@ -2927,7 +2927,7 @@
       const t = rkVix(), n = rkVixNow(), st = t ? liveData?.reaper?.st?.[t.id] || {} : {};
       const read = n ? `king <b class="rk-gd">${rkK(n.k)}</b> ${n.side} spot ${fmt(n.spot)} · ${n.side === "above" ? "<b class='rk-dn'>VIX up · SPY down risk</b>" : "<b class='rk-up'>VIX crush side · SPY up</b>"}` : `<span class="rk-mu">no VIX heatmap data yet</span>`;
       const last = (st.fired || []).slice(-1)[0];
-      return `<div class="rk-vix ${t ? "on" : ""}" onclick="rkVixSheet()"><div class="rk-ch2"><b>📉 VIX KING ALERT</b><span class="${t ? "rk-gd" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "above" ? "above only" : "below only"}` : "OFF · tap to set"}</span></div><div class="rk-l">${read}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
+      return `<div class="rk-vix ${t ? "on" : ""}" onclick="rkVixSheet()"><div class="rk-ch2"><b>📉 VIX KING ALERT</b><span class="${t ? "rk-gd" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "above" ? "above only" : "below only"}` : "OFF"}</span></div><div class="rk-l">${read}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
     function rkReport() {  // 🕙 v5.24: one-line bar; tap to open the bot's 10:00 top-5 king node plays
       const R = liveData?.reaper?.report, open = REAP.rep, p0 = R?.plays?.[0];
@@ -2941,7 +2941,7 @@
         + `<b class="${r.side === "LONG" ? "rk-up" : "rk-dn"}">${r.side === "LONG" ? "LONG ▲" : "SHORT ▼"}</b><span>👑<b class="rk-gd">${rkK(r.king)}</b><small class="${r.sign === "+" ? "rk-cy" : "rk-pu"}">${r.sign === "+" ? "+γ cyan" : "−γ purple"}</small></span>`
         + `<span>$${r.usd.toFixed(2)}<small>${r.pct.toFixed(2)}%</small></span><span>${r.grow == null ? "" : rkPct(r.grow)}${r.pull ? `<small class="rk-pull">KING PULL</small>` : ""}</span>`
         + `<span class="rk-bell ${rkOn(r.sym, r.king) ? "t" : ""}">🔔</span></div>`).join("");
-      return `<div class="rk-rep"><div class="rk-mu rk-s">Tap one to track its king.</div>`
+      return `<div class="rk-rep">`
         + (rows || `<div class="rk-mu rk-s">Nothing qualified at ${esc(R.hm)}: no king $4+ from spot within 2.5%.</div>`)
         + `<div class="rk-mu rk-s">Side = toward the king. KING PULL = a purple king 0.25–1% away, the backtested band (a candidate rule, not live). Cyan kings tested more like walls. Growth = king size vs the first read today.</div></div>`;
     }
@@ -2958,7 +2958,7 @@
     function rkWallCard() {
       const t = rkWall(), st = t ? liveData?.reaper?.st?.[t.id] || {} : {}, pct = t?.pct || 0.25;
       const z = st.zone || rkWallNow(pct), last = (st.fired || []).slice(-1)[0];
-      return `<div class="rk-vix rk-wall ${t ? "on" : ""}" onclick="rkWallSheet()"><div class="rk-ch2"><b>🧱 CYAN WALL SHORTS</b><span class="${t ? "rk-cy" : "rk-mu"}">${t ? `🔔 ON · within ${pct}% · ${t.syms?.length ? "my list" : "all tickers"}` : "OFF · tap to set"}</span></div>`
+      return `<div class="rk-vix rk-wall ${t ? "on" : ""}" onclick="rkWallSheet()"><div class="rk-ch2"><b>🧱 CYAN WALL SHORTS</b><span class="${t ? "rk-cy" : "rk-mu"}">${t ? `🔔 ON · within ${pct}% · ${t.syms?.length ? "my list" : "all tickers"}` : "OFF"}</span></div>`
         + `<div class="rk-l">${z.length ? `under a <b class="rk-cy">+γ wall</b> now: ${z.map(x => `<b class="rk-w">${x}</b>`).join(" ")}` : `<span class="rk-mu">nothing under a cyan wall within ${pct}% right now</span>`}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
     // ⚡ v5.22: gamma flip cross alert (reaper kind "flip") + the Trinity card on top of REAPER
@@ -2970,7 +2970,7 @@
     }
     function rkFlipCard() {
       const t = rkFlipT(), st = t ? liveData?.reaper?.st?.[t.id] || {} : {}, z = rkFlipNow(), last = (st.fired || []).slice(-1)[0];
-      return `<div class="rk-vix rk-flipc ${t ? "on" : ""}" onclick="rkFlipSheet()"><div class="rk-ch2"><b>⚡ GAMMA FLIP ALERT</b><span class="${t ? "rk-fl" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "up" ? "up crosses" : "down crosses"} · ${t.syms?.length ? "my list" : "all"}` : "OFF · tap to set"}</span></div>`
+      return `<div class="rk-vix rk-flipc ${t ? "on" : ""}" onclick="rkFlipSheet()"><div class="rk-ch2"><b>⚡ GAMMA FLIP ALERT</b><span class="${t ? "rk-fl" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "up" ? "up crosses" : "down crosses"} · ${t.syms?.length ? "my list" : "all"}` : "OFF"}</span></div>`
         + `<div class="rk-l">${z.length ? `near a flip now: ${z.slice(0, 6).map(x => `<b class="rk-w">${x.s}</b> <span class="rk-fl">${rkK(x.f)}</span> <small class="${x.d >= 0 ? "rk-up" : "rk-dn"}">${x.d >= 0 ? "▲" : "▼"}${Math.abs(x.d).toFixed(2)}</small>`).join(" · ")}` : `<span class="rk-mu">no ticker within 0.5% of its γ flip</span>`}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
     function rkFlipSheet() {
@@ -3048,7 +3048,7 @@
       const top5 = Object.values(G.m).sort((a, c) => (a.rank || 99) - (c.rank || 99)).slice(0, 5).map((r, n) =>
         `<div class="rk-t5r ${r.k === e.king ? "king" : ""}" onclick="rkSheet('${s}',${r.k},'${e.exp}')"><div class="rk-t5h"><b class="rk-t5n">${n + 1}</b><span class="rk-st">${r.k === e.king ? "<i>★</i>" : ""}${rkK(r.k)}${rkOn(s, r.k) ? ` <span class="rk-bell t">🔔</span>` : ""}</span><span class="rk-mv">${rkMv(r)}</span></div>${rkGbar(r, G.tf)}</div>`).join("");
       return `<div class="rk-ladw" onclick="event.stopPropagation()"><div class="rk-dte">${bar}</div>`
-        + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · ${main != null ? `<b class="rk-fl">γ flip ${rkK(main)}</b>` : nFlips ? "γ flips marked" : "no γ flip"} · tap to track</span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
+        + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · ${main != null ? `<b class="rk-fl">γ flip ${rkK(main)}</b>` : nFlips ? "γ flips marked" : "no γ flip"}</span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
         + rkAwards(s, e, G)
         + `<div class="rk-split"><div class="rk-sl"><div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${(arr[e.k.indexOf(e.king)] || 0) < 0 ? "−" : "+"}${rkM(kg)}</span></div>`
         + `<div class="rk-lad" id="rkLad">${rows}${spotDone ? "" : rkSpotMk(e)}</div></div>`
@@ -3139,7 +3139,7 @@
       if (REAP.f === "moves") return fil + rkMoves();
       if (REAP.f === "roll") return fil + msg + rkRoll();
       if (!Object.keys(b).length) return fil + msg + `<div class="empty-msg">Reaper reads the bot's 0DTE scanner (GHOST › 0DTE 40). Nothing from it yet.</div>`;
-      if (REAP.f === "trk") return fil + msg + (rkTr().length ? rkTr().map(rkTrkCard).join("") : `<div class="empty-msg">Nothing tracked. Tap a ticker's 🔔 for a king-distance alert, or open a ticker and tap a strike to track that node.</div>`)
+      if (REAP.f === "trk") return fil + msg + (rkTr().length ? rkTr().map(rkTrkCard).join("") : `<div class="empty-msg">Nothing tracked. Use a ticker's 🔔 for a king-distance alert, or open a ticker and pick a strike to track that node.</div>`)
         + `<div class="rk-note">Alerts go to your phone (not Discord). Tracks end at the close unless set to KEEP.</div>`;
       const rs = rkRisers();
       const strip = rs.length ? `<div class="rk-cap">🔥 WOULD-BE KINGS · fastest growing, all tickers</div><div class="rk-strip" id="rkStrip">${rs.map(r => `<div class="rk-rise" onclick="rkSheet('${r.s}',${r.k},'${r.exp}')"><div><b class="rk-w">${r.s}</b><span class="rk-bell ${rkOn(r.s, r.k) ? "t" : ""}">🔔</span></div><b class="rk-pu rk-big">${rkK(r.k)}</b> ${rkPct(r.p)}<small>${Math.round(r.sh * 100)}% of king · $${Math.abs(r.d).toFixed(1)} ${r.d >= 0 ? "↑" : "↓"}</small></div>`).join("")}</div>` : "";
@@ -3149,7 +3149,7 @@
       const cols = l => `<div class="rk-cols rk-tkc"><span>${l}</span><span>KING</span><span>${REAP.f === "near" ? "KING vs SPOT · READ" : "KING · GHOST SCORE · GROWTH"}</span><span></span></div>`;
       return fil + msg + rkReport() + rkVixCard() + rkWallCard() + rkFlipCard() + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
         + (rest.length ? cols("ALL") + srt(rest).map(rkRow).join("") : "")
-        + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king. Cyan king = +γ: a wall above (fade) or floor below (bounce). Purple king = −γ: a magnet that pulls price to it, can overshoot. Check the GHOST bar (tap the ticker) that the king isn't shrinking." : "Sorted by the king's growth since the first read today."} Bars = GHOST score (60% size, 40% growth rank) with the growth % under it; MOVE = places a strike climbed (▲) or dropped (▼) in size over that window. Nearest expiry per ticker (0DTE when listed). Tap a ticker for its strikes.</div>`;
+        + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king. Cyan king = +γ: a wall above (fade) or floor below (bounce). Purple king = −γ: a magnet that pulls price to it, can overshoot. Check the GHOST bar that the king isn't shrinking." : "Sorted by the king's growth since the first read today."} Bars = GHOST score (60% size, 40% growth rank) with the growth % under it; MOVE = places a strike climbed (▲) or dropped (▼) in size over that window. Nearest expiry per ticker (0DTE when listed).</div>`;
     }
 
     // ⇣ ROLL MODE (v5.27): rolling ceiling / floor in the last hour, the roll map (1 column a minute) and the put roll coach.
@@ -3336,7 +3336,7 @@
       const day = d.day, ds = (d.days || []).includes(day) ? d.days : [day, ...(d.days || [])];
       const chips = `<div class="rk-dte rk-mvd">${ds.slice(0, 6).map(x => `<button class="${x === day ? "on" : ""}" onclick="rkMvSet('day','${x}')">${x === nsToday() ? "TODAY" : x.slice(5)}</button>`).join("")}</div>`;
       const seg = `<span class="seg"><button class="${MV.mode === "GEX" ? "on" : ""}" onclick="rkMvSet('mode','GEX')">GEX</button><button class="${MV.mode === "VEX" ? "on" : ""}" onclick="rkMvSet('mode','VEX')">VEX</button></span>`;
-      const head = `<div class="rk-lh"><span>📊 NODE MOVES · tap a ticker</span>${seg}</div>`;
+      const head = `<div class="rk-lh"><span>📊 NODE MOVES</span>${seg}</div>`;
       const err = MV.err ? `<div class="rk-msg">${esc(MV.err)}</div>` : "";
       if (!(d.tickers || []).length) return chips + head + err + `<div class="empty-msg">No node moves logged for ${day}. The bot logs them during market hours: king changes, GHOST top-5 climbs, new entries and your Reaper alerts.</div>`;
       const tot = k => d.tickers.reduce((a, t) => a + (t[k] || 0), 0);
@@ -3557,7 +3557,7 @@
         const si = SCT.rows.push(r) - 1, op = SCT.open.has(scKey(r)), wi = scWhereI(r);
         return `<div class="zd-feed sc-card${op ? " op" : ""}" onclick="scTog(${si})"><div style="flex:1;min-width:0"><div class="t"><span class="zd-pt ${lc}">${r.label}</span><span class="rk">${i + 1}</span> ${bell(r)}${esc(r.name)}</div>
           ${d ? `<div class="s sc-d">${d}</div>` : ""}${(() => { const i = scWhereI(r), w = SC_WHERE[i]; return w ? (w[2] ? `<div class="s sc-w" onclick="event.stopPropagation();scGo(${i})">📍 <u>${w[1]}</u> →</div>` : `<div class="s sc-w off">📍 ${w[1]}</div>`) : ""; })()}<div class="s">hit <b>${r.hit}%</b> vs ${r.base}% baseline · n ${r.n.toLocaleString()} · ${r.grp}${r.note ? ` · ${esc(r.note)}` : ""}</div>
-          <div class="s sct-tg">${op ? "▾ hide trades" : "▸ tap for the trades"}</div>${op ? `<div class="sct" onclick="event.stopPropagation()">${scTrades(r, wi, si)}</div>` : ""}</div>
+          <div class="s sct-tg">${op ? "▾ hide trades" : "▸ trades"}</div>${op ? `<div class="sct" onclick="event.stopPropagation()">${scTrades(r, wi, si)}</div>` : ""}</div>
           <div class="g" style="color:${r.lift >= 3 ? "#4ade80" : r.lift <= 0 ? "#f87171" : "#facc15"}">${r.lift > 0 ? "+" : ""}${r.lift}<small style="display:block;font-size:11px;color:#94a3b8">pts</small></div></div>`;
       };
       // today's MARTIS alerts (graded after the close into the rows above)
@@ -4947,7 +4947,7 @@
     const MAN_SECTIONS = [
       { id: "layout", title: "Getting around", img: "layout", cap: "Terminal with every pane folded",
         steps: ["<b>Ticker pills</b>: pick a ticker. Chart, flow and map all follow it. TRINITY shows SPY, SPX and QQQ maps side by side.",
-                "<b>Pane header</b>: tap to fold or open a pane.",
+                "<b>Pane header</b>: folds or opens a pane.",
                 "<b>▲ ▼</b>: move a pane up or down. Your layout is saved on this phone.",
                 "<b>Clock</b>: LIVE and seconds since the last update. It turns to STALE if the feed stops."],
         tip: ["Set it up once", "Put the pane you check most on top and fold the rest. Folded panes cost nothing."] },
@@ -4959,7 +4959,7 @@
                 "<b>Ghost ♔</b>: the all-expiry magnet and how far it is from spot.",
                 "<b>Net flow</b>: today's and this week's net options premium.",
                 "<b>Top OTM contracts</b>: the 3 biggest out-of-the-money contracts by today's premium, with ask %."],
-        tip: ["Use it", "Scan the cards before the open. The best setups are where the map read, the growing nodes and the net flow all point the same way. Tap a card to load that ticker everywhere."] },
+        tip: ["Use it", "Scan the cards before the open. The best setups are where the map read, the growing nodes and the net flow all point the same way. A card loads that ticker everywhere."] },
       { id: "chart", title: "Chart", sub: "price against the levels", img: "chart", cap: "SPY 5m candles with the map's levels",
         steps: ["<b>1m / 5m / 15m</b>: candle size. Candles are built from the prices this phone has seen today.",
                 "<b>Legend</b>: spot, king, flip, walls, magnet and expected move, with the live regime.",
@@ -5035,17 +5035,17 @@
     const MAN_GHOST = [
       ["🌙 TONIGHT · γ at close", [
         "For buying a 1-7 DTE call or put near the close. Each ticker's net GEX across all expiries: −γ (dealers short gamma) means moves tend to run, which is what a long option needs; +γ means moves get damped. Your study: −γ at the close came before more 1.5%+ days, and ghost buys in +γ lost about 13% a trade.",
-        "MOVE OK = −γ and nothing in the way (buying calls or puts can work; it is not a bullish call). WATCH = −γ but a dampener ◆ (a strike within 1% where GEX and VEX both grew 10%+ since yesterday; next-day range ran 25-35% smaller). SKIP = +γ. MOVE score = how short-gamma the ticker is (100 = all negative). Tap a row to open that ticker's GHOST chart.",
+        "MOVE OK = −γ and nothing in the way (buying calls or puts can work; it is not a bullish call). WATCH = −γ but a dampener ◆ (a strike within 1% where GEX and VEX both grew 10%+ since yesterday; next-day range ran 25-35% smaller). SKIP = +γ. MOVE score = how short-gamma the ticker is (100 = all negative). A row opens that ticker's GHOST chart.",
         "It doesn't pick calls or puts: the direction comes from the GHOST chart. Every close is logged and graded next session (did it move 1.5%+, gap to the next open). Nov 30-Dec 2 was the shakedown week and isn't scored."]],
       ["Award card grades", [
         "Each award card is one event from the 2-year backfill: №1 = NO1, GREATEST GAINER = BULLET, HOT DEBUT = DEBUT_TOP10. The tag under it is that event's record on the list you're viewing: green ✓ = price reached the strike at least 5 points more often than ordinary strikes the same distance away; grey 'no edge' = about a coin flip, so the card is dimmed.",
         "Contract ideas in the node notes only show on −γ nights. On +γ nights they read 'none tonight' (the contract is still named, greyed)."]],
       ["GHOST 25 · ALL EXPIRY", [
-        "Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far from spot. Tap a column to open that list.",
+        "Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far from spot. A column opens that list.",
         "Node notes are written from the numbers every 15 min: HOURS = today, DAYS = last 5 sessions, WEEKS = last 4 weeks, built on the WEEK chart once it is ready.",
         "Scorecard: the backfill is 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026. It shows the % of events where price touches the strike within 2 weeks vs ordinary strikes the same distance away; lift is in points and only counts if it shows in both periods (* = fewer than 30 cases in 2026). LIVE grades every logged event after 10 sessions and is the real test."]],
       ["0DTE 40 · top cards and movers", [
-        "Movers: top 5 per group (INDEX 0DTE, MY LIST, STOCKS) on the chosen timeframe and measure, up to 2 strikes per ticker. Order: NEW debuts, then the biggest climbs ▲, then re-entries RE (back in the top 25 after dropping out since the open). Tap a row, or a ticker in the bar, to open its chart; tap a column name to switch the ticker bar between TOP BY OI and MY LIST.",
+        "Movers: top 5 per group (INDEX 0DTE, MY LIST, STOCKS) on the chosen timeframe and measure, up to 2 strikes per ticker. Order: NEW debuts, then the biggest climbs ▲, then re-entries RE (back in the top 25 after dropping out since the open). A row, or a ticker in the bar, opens its chart; a column name switches the ticker bar between TOP BY OI and MY LIST.",
         "Movers controls: 5m / 15m / 1h / TODAY set the window (shared with the chart below). GEX / VEX pick the list; BOTH merges them (a blue G or V marks which one the row came from).",
         "Movers rows: line 1 = ticker, strike (purple = far from spot), tag and rank №. Line 2 = C/P (strike above or below spot), the strike's GEX (or VEX) in $, distance from spot in %, ◆ = also in that ticker's GEX and VEX top 10, ×N = building on N expiries, and a small line of its rank from the open → 1h → 15m → 5m → now (green = climbing, red = slipping, pink = new).",
         "Movers cards: №1 MOVER = the strongest debut or climb on the whole list, GREATEST GAINER = biggest GEX growth on a node at least 5% of its ticker's king, HOT DEBUT = the highest-scoring NEW strike. The yellow box lists the ◆ nodes nearest spot first, and the top mover.",
@@ -5056,7 +5056,7 @@
         "# rank · MOVE rank change (NEW = just entered) · dot: hollow = same side of the flip as spot, filled = past the flip (moves speed up there) · +/− = sign of the strike's GEX: green + = wall, purple − = accelerant · ×N = GEX up 5%+ in 15m on N expiries at once.",
         "Ghost score bar 0–100 = 60% node size + 40% growth; under it the GEX growth for the window and OI change vs yesterday. A white tick = its best rank earlier today.",
         "R:R = distance to the node ÷ distance to the biggest node on the other side of spot (green at 3+). 10m = rank 10 minutes ago. RAMP = time the strike's volume first hit 3× normal with GEX +5% in 15m (— = no ramp yet; the white tick on the bar marks its best rank today). Last column = open interest.",
-        "Tap a row for its ramp timeline (needs the server link on this phone)."]],
+        "A row opens its ramp timeline (needs the server link on this phone)."]],
       ["0DTE 40 · building on multiple expiries", [
         "At the bottom of the page. A strike is listed when its GEX grows 5%+ in 15 min on 2+ expiries and is at least 10% of that expiry's king.",
         "Ladder = spot (white), king (♛) and each building strike. Heat cells = 15m growth per expiry (0D/1D/2D/3D). GEX · KING = size and share of the king. SINCE = when it started building, then minutes building or ⚡ ramp time.",
@@ -5152,7 +5152,7 @@
           + `<span class="rg">${i.regTxt}</span><span class="kg">★ ${i.king ? fk(i.king.k) : "—"}</span></div>`
           + (o ? `<div class="sx-det">${structLegend()}${structRow(i.sym, true)}</div>` : "");
       };
-      return `<div class="st-wrap" style="padding:0"><div class="st-ctl" style="padding:4px 10px"><span class="lg" style="font-size:9px;color:var(--muted)">Tap a row for its levels, map read and growing nodes</span><span style="margin-left:auto">${tfSwitch()}</span></div>`
+      return `<div class="st-wrap" style="padding:0"><div class="st-ctl" style="padding:4px 10px"><span class="lg" style="font-size:9px;color:var(--muted)"></span><span style="margin-left:auto">${tfSwitch()}</span></div>`
         + vixChip() + aws
         + `<div class="sx-hdr"><span>#</span><span>γ</span><span>TICKER</span><span>PIN SCORE · FLIP · TO KING</span><span>REGIME</span><span>KING</span></div>`
         + (sel ? info.map((i, n) => [i, n]).sort((a, b) => (b[0].sym === sel) - (a[0].sym === sel)).map(([i, n]) => row(i, n)).join("")
@@ -5426,7 +5426,7 @@
       return cc + `<div class="tr-head"><span class="m">10m clouds · ${esc(t.updated_at || "")}</span><span class="m">GO hit ${pct(sc.hit, sc.n)} vs random ${pct(sc.b_hit, sc.n)}${sc.avg_r != null ? ` · avg ${sc.avg_r > 0 ? "+" : ""}${sc.avg_r}R` : ""} · n ${sc.n || 0}</span></div>`
         + vline + shown.map(s => trCard(t.cards[s], s === open)).join("") + waitRow
         + `<div class="tr-info" onclick="trendInfoOpen=!trendInfoOpen;renderView()">ⓘ How GO · WAIT · NO TRADE work ${trendInfoOpen ? "▲" : "▼"}</div>`
-        + `<div class="tr-foot" style="${trendInfoOpen ? "" : "display:none"}">GO = 5/12 and 34/50 agree, the 1h isn't against, and the next big GEX node fits in the ATR room left (R:R ≥ 1). VIX against = half size. WAIT = inside the 34/50 cloud or clouds disagree. NO TRADE = the node is past the room left. Tap a card for its cloud chart. Every GO is logged and graded at the close vs the same trade at a random time: outcome, R (1R = entry to stop), MFE/MAE, time to exit, 15/30/60 min and hold-to-close. WAIT and NO TRADE cards are graded too, as the trade the 5/12 alone would take, so each filter shows on SCORES whether it skips losers or winners. Repeats (same ticker, side and reason within 30 min) count once.</div>`;
+        + `<div class="tr-foot" style="${trendInfoOpen ? "" : "display:none"}">GO = 5/12 and 34/50 agree, the 1h isn't against, and the next big GEX node fits in the ATR room left (R:R ≥ 1). VIX against = half size. WAIT = inside the 34/50 cloud or clouds disagree. NO TRADE = the node is past the room left. Every GO is logged and graded at the close vs the same trade at a random time: outcome, R (1R = entry to stop), MFE/MAE, time to exit, 15/30/60 min and hold-to-close. WAIT and NO TRADE cards are graded too, as the trade the 5/12 alone would take, so each filter shows on SCORES whether it skips losers or winners. Repeats (same ticker, side and reason within 30 min) count once.</div>`;
     }
     function renderChartShell(sym) {
       const L = chartLevels(sym);
@@ -5576,7 +5576,7 @@
       const n = (r.aligned || []).length, ag = (r.against || []).length;
       const det = cfOpen.has(sym) ? CF_SRC.map(([k, l]) => { const v = r.votes?.[k]; return v ? `<div><b>${l} ${cfArrow(v.dir)}</b> ${esc(v.why || "")}</div>` : ""; }).join("") : "";
       const closeLbl = liveData?.snapshot ? ` · <span style="color:#fbbf24">🌙 CLOSE</span>` : "";
-      return `<div id="tkCard"><div class="tk-lab">🧭 ${esc(sym)} READ · heatmap ticker${closeLbl}</div>` + ripCard({ keep: true, q, sym, side: sd, st: r.dir && (r.label === "STACKED" || r.label === "BUILDING") ? "GO" : "WAIT", name: `${r.dir ? `${n}/${r.have} tabs agree` : "tabs split"} · 🧭 ${r.label.toLowerCase()}`, sub: `${r.dir ? `${n}/${r.have} tabs agree${ag ? ` · ${ag} against` : ""}` : `${r.have} tabs split`}${z.king ? ` · king ${z.king}` : ""} · tap for each tab`,
+      return `<div id="tkCard"><div class="tk-lab">🧭 ${esc(sym)} READ · heatmap ticker${closeLbl}</div>` + ripCard({ keep: true, q, sym, side: sd, st: r.dir && (r.label === "STACKED" || r.label === "BUILDING") ? "GO" : "WAIT", name: `${r.dir ? `${n}/${r.have} tabs agree` : "tabs split"} · 🧭 ${r.label.toLowerCase()}`, sub: `${r.dir ? `${n}/${r.have} tabs agree${ag ? ` · ${ag} against` : ""}` : `${r.have} tabs split`}${z.king ? ` · king ${z.king}` : ""}`,
         big: z.spot != null ? fmt(z.spot) : "—", bigLab: "spot", on: cfOpen.has(sym), click: `cfToggle('${sym}')`, det }) + `</div>`;
     }
 
@@ -5658,7 +5658,7 @@
       for (const k of c) { try { body += f[k](); } catch (e) { body += `<div class="dk-c"><span class="rk-mu">${k}: couldn't draw</span></div>`; } }
       const pick = DK.edit ? `<div class="dk-pick">${DK_ALL.map(([k, n]) => `<button class="${c.includes(k) ? "on" : ""}" onclick="deskToggle('${k}')">${n}</button>`).join("")}</div>` : "";
       const top = el.scrollTop;
-      el.innerHTML = `<div class="dk-hd"><b>ALWAYS ON</b><span><button onclick="DK.edit=!DK.edit;deskPanel()">${DK.edit ? "✓ DONE" : "⚙ CARDS"}</button><button class="dk-x" onclick="dkFold('pan',1)" aria-label="Hide ALWAYS ON">›</button></span></div>${pick}${body || `<div class="dk-c"><span class="rk-mu">No cards on. Tap ⚙ CARDS.</span></div>`}`;
+      el.innerHTML = `<div class="dk-hd"><b>ALWAYS ON</b><span><button onclick="DK.edit=!DK.edit;deskPanel()">${DK.edit ? "✓ DONE" : "⚙ CARDS"}</button><button class="dk-x" onclick="dkFold('pan',1)" aria-label="Hide ALWAYS ON">›</button></span></div>${pick}${body || `<div class="dk-c"><span class="rk-mu">No cards on. Pick some in ⚙ CARDS.</span></div>`}`;
       el.scrollTop = top;
     }
     (DESK_MQ.addEventListener ? DESK_MQ.addEventListener("change", deskApply) : DESK_MQ.addListener(deskApply));
@@ -5851,7 +5851,7 @@
         heatCenter = wkLastKey !== wkKey; heatSpot = spotIdx;
         wkLastKey = wkKey;
         const thead = `<thead><tr><th>Strike</th>${exps.map(e => `<th class="mx-eh">${tag(e)}<span>${wdOf(e)}</span>${String(e).slice(5, 10)}</th>`).join("")}</tr>
-                <tr class="mx-king"><th>KING<small>tap ↓</small></th>${exps.map((_, c) => {
+                <tr class="mx-king"><th>KING</th>${exps.map((_, c) => {
                   const bi = colKing[c];
                   if (bi < 0) return "<th>—</th>";
                   const v = val(bi, c);
@@ -5885,7 +5885,7 @@
               </tbody>
             </table>
           </div><div class="mx-fade"></div></div>
-          <div class="rp-dfoot">Follows the TERMINAL ticker. Colors scale per expiry column; ★ = each expiry's +γ king, ☆ = −γ king. Tap a KING or the biggest node to jump to its row.</div>`;
+          <div class="rp-dfoot">Follows the TERMINAL ticker. Colors scale per expiry column; ★ = each expiry's +γ king, ☆ = −γ king.</div>`;
     }
     function heatAfter(fresh) {
       const mb = document.getElementById("wkBox"); if (!mb) return;
@@ -5932,7 +5932,7 @@
       const feed = (c.feed || []).slice(-8).reverse().map(f => `<div class="cf-feed"><span>${f.hm}</span><b>${f.sym}</b> ${f.label} ${f.side === "LONG" ? "▲" : "▼"} <small>${(f.aligned || []).join(" · ")}${(f.against || []).length ? ` · vs ${f.against.join(", ")}` : ""}</small></div>`).join("");
       const st = c.stats || {}, sl = k => st[k]?.n ? `${k} ${st[k].hit}% vs ${st[k].b_hit ?? "—"}% random (n ${st[k].n})` : "";
       const score = ["STACKED", "BUILDING"].map(sl).filter(Boolean).join(" · ") || "Scorecard fills after the close: each STACKED / BUILDING read (9:45–15:30) is graded at its gamma target vs the same trade at a random time (restarted with the gamma rule, v3.94).";
-      return `<div class="cf-key">▲▼ each tab's vote · <span class="al">green</span> with the stack · <span class="ag">red</span> against · bold = strong · tap a ticker for why<br>γ×2 = a strong gamma node within ~1 ATR that pays 2:1 the way the tabs lean (counts double). STACKED = γ + 3 tabs, none against · BUILDING = γ + 2 tabs · no γ = LEANING at most</div>${body}`
+      return `<div class="cf-key">▲▼ each tab's vote · <span class="al">green</span> with the stack · <span class="ag">red</span> against · bold = strong<br>γ×2 = a strong gamma node within ~1 ATR that pays 2:1 the way the tabs lean (counts double). STACKED = γ + 3 tabs, none against · BUILDING = γ + 2 tabs · no γ = LEANING at most</div>${body}`
         + (feed ? `<div class="cf-sub">TODAY'S STACKS</div>${feed}` : "")
         + `<div class="cf-note">${score}${c.updated_at ? ` · ${c.updated_at}` : ""}</div>`;
     }
@@ -6248,7 +6248,7 @@
       return head + `<div class="g-sub lean-hide"><span class="g-chip nt">${n("GO")} GO</span><span class="g-chip nt">${n("WATCH")} WAIT</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
         ${shown.map(row).join("")}
         ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
-        <div class="g-foot lean-hide">GO = −γ + R:R 2+, no ◆ in the way, IV not RICH. Green long · red short. C = confluence. Contract = the best-paying liquid call/put 10–45 days out (at the money or halfway to the target), at mid; "pays" = its value at the target after a 7-day hold at the same IV. IV CHEAP/FAIR/RICH = IV rank vs its year, IV vs real moves, event priced in, skew and that payoff. Tap a row for its chart and the IV checks.${scLine ? `<br>${scLine}` : ""}</div>`;
+        <div class="g-foot lean-hide">GO = −γ + R:R 2+, no ◆ in the way, IV not RICH. Green long · red short. C = confluence. Contract = the best-paying liquid call/put 10–45 days out (at the money or halfway to the target), at mid; "pays" = its value at the target after a 7-day hold at the same IV. IV CHEAP/FAIR/RICH = IV rank vs its year, IV vs real moves, event priced in, skew and that payoff.${scLine ? `<br>${scLine}` : ""}</div>`;
     }
     // MORE (v3.81; NOTES cut v3.87, MOVERS cut v3.88): chart run and the scorecard behind one chip row, one open at a time.
     let ghostMore = pref("gexvex_ghost_more", "");
@@ -6851,11 +6851,11 @@
           + `<div class="s">${l2}</div></div><div class="g ${pl.up ? "rt-g" : "rt-r"}">${pl.v}<small>${pl.lab === "CONTRACT" ? "CONTRACT" : "PTS"}</small></div>`
           + (on ? `<div style="grid-column:1/-1">${trkLive(r)}</div>` : live ? trkChecks(r) : "") + `</div>`;
       };
-      const hd = `<div class="trk-hd" style="cursor:pointer" onclick="trkFoldSet(${!trkFold})"><b>📌 MY TRADES ${trkFold ? "▸" : "▾"}</b><span>${nOpen} open · ${trkFold ? "tap to open" : "tap to fold"}</span></div>`;
+      const hd = `<div class="trk-hd" style="cursor:pointer" onclick="trkFoldSet(${!trkFold})"><b>📌 MY TRADES ${trkFold ? "▸" : "▾"}</b><span>${nOpen} open</span></div>`;
       if (trkFold) return `<div class="trk-box">${hd}<div class="trk-mini">${rows.map(r => { const pl = trkPl(r), live = TRK_LIVE.includes(r.st);
         return `<span class="${live ? "" : "d"}" onclick="trkFoldSet(false,'${r.id}')"><b class="${trkSg(r.side) > 0 ? "c" : "p"}">${r.sym} ${trkSg(r.side) > 0 ? "▲" : "▼"}</b> <i class="${pl.up ? "rt-g" : "rt-r"}">${pl.v}</i></span>`; }).join("")}</div></div>`;
       return `<div class="trk-box">${hd}`
-        + `<div class="trk-sub">tap one to open it · 0DTE trades close at 4:00 and clear at 4:15 · swings stay until done or expiry</div>`
+        + `<div class="trk-sub">0DTE trades close at 4:00 and clear at 4:15 · swings stay until done or expiry</div>`
         + rows.map(card).join("")
         + `<label class="trk-be" onclick="event.stopPropagation()"><input type="checkbox" ${be ? "checked" : ""} onchange="trkBe(this.checked)"> After ½ hits, move the stop to breakeven</label></div>`;
     }
@@ -7293,7 +7293,7 @@
       if (c) { bar.style.display = ""; const n = labCl().length;
         bar.innerHTML = `<b style="color:#c084fc">🤖 Claude's ${({ hline: "level", line: "line", box: "box", arrow: "arrow", text: "text" })[c.k] || c.k}${c.t ? ` · ${esc(c.t)}` : ""}</b>`
           + `<button onclick="labKeep()" title="Make it yours">⤵ KEEP</button>${n > 1 ? `<button onclick="labKeep(true)">⤵ ALL ${n}</button>` : ""}<button onclick="labSelAct('off')">✕</button>`; return; }
-      if (!s) { bar.style.display = LAB.tool === "sel" && (!proOn() || LAB.pm === "draw") ? "" : "none"; bar.innerHTML = `<small>☝ tap a drawing to pick it</small>`; return; }
+      if (!s) { bar.style.display = LAB.tool === "sel" && (!proOn() || LAB.pm === "draw") ? "" : "none"; bar.innerHTML = `<small>☝ pick a drawing</small>`; return; }
       const nm = { pen: "✏️ pen", line: "╱ line", hline: "─ level", chan: "⫽ channel", box: "▭ box", arrow: "➚ arrow", text: "T text" }[s.k] || s.k;
       bar.style.display = "";
       bar.innerHTML = `<b style="color:${s.c}">${nm}</b><button onclick="labSelAct('label')">✎</button><button onclick="labSelAct('w',-1)">−</button><span>${s.w || 3}</span><button onclick="labSelAct('w',1)">＋</button>`
@@ -7394,7 +7394,7 @@
             <div><b>${esc(b.name)}</b><small>v${b.versions}${b.asks ? ` · 🤖 ${b.asks}` : ""}${b.spec ? " · 📄 spec" : ""}${b.bg ? ` · 📈 ${esc(b.bg)}` : ""} · ${b.updated ? hmAgo(b.updated) : ""}</small></div>
             <span class="lab-st ${b.status}">${b.status === "READY" ? "✅ READY" : b.status === "BUILT" ? "🏁 BUILT" : "DRAFT"}</span>
             <button class="lab-x" onclick="event.stopPropagation();labDel('${b.id}','${esc(b.name).replace(/'/g, "")}')">🗑</button></div>`).join("")
-          || `<div class="empty-msg">No boards yet. Tap ＋ NEW BOARD, draw your idea, then ✅ READY when it should be built, or 🤖 ASK to work it out with Claude first.</div>`)
+          || `<div class="empty-msg">No boards yet. ＋ NEW BOARD, draw your idea, then ✅ READY when it should be built, or 🤖 ASK to work it out with Claude first.</div>`)
           + `<div class="lab-help">✍️ DRAW: sketch on a blank page or a real chart with its GHOST nodes. Every 💾 SAVE is a version you can go back to.<br>✅ READY: hands the board to the coding Claude. In a coding session say <b>build LAB board "name"</b>: it reads the picture, your notes and the spec itself.<br>🤖 ASK: Claude reads the board, answers, asks what it needs, keeps the SPEC and can draw its version (dashed).<br>🧪 TEST: try MARTIS pattern rules on every ticker's history before anything goes live.</div>`;
       } else if (!LAB.b && !LAB.name) {
         body = `<div class="empty-msg">Open a board in 📋 BOARDS or make a new one.</div><button class="lab-new" onclick="labNew()">＋ NEW BOARD</button>`;
@@ -7421,7 +7421,7 @@
           : `<div class="lab-cl">${esc(t.reply)}${(t.questions || []).length ? `<ul>${t.questions.map(q => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}</div>`).join("");
         body = `<div class="lab-cvw ro${proOn() ? " lab-pro pan" : ""}">${proOn() ? `<div id="labPc"></div>` : ""}<canvas id="labCv" data-ro="1"></canvas></div>
           ${LAB.b?.spec ? `<div class="lab-spec"><div class="h" onclick="LAB.specOpen=!LAB.specOpen;labGo()">📄 SPEC (what gets built) ${LAB.specOpen ? "▾" : "▸"}</div>${LAB.specOpen ? `<div class="b">${esc(LAB.b.spec)}</div>` : ""}</div>` : ""}
-          <div class="lab-th">${th || `<div class="lab-help">Ask anything about the board, or just tap 🤖 ASK and Claude reads it. It answers, asks what it needs to pin the rules down, and writes the SPEC. Its own drawing shows dashed on ✍️ DRAW.</div>`}</div>
+          <div class="lab-th">${th || `<div class="lab-help">Ask anything about the board, or use 🤖 ASK and Claude reads it. It answers, asks what it needs to pin the rules down, and writes the SPEC. Its own drawing shows dashed on ✍️ DRAW.</div>`}</div>
           <div class="lab-ask"><textarea id="labQ" rows="2" placeholder="e.g. the yellow line is the trigger, target the next γ node">${esc(LAB.ask)}</textarea><button onclick="labAsk()" ${LAB.busy ? "disabled" : ""}>🤖 ASK</button></div>`;
       } else {
         const T = LAB.test || (LAB.test = labDefTest()), R = LAB.res;
@@ -7995,7 +7995,7 @@
         + (ripLanes(b[k] || [], r => ripdRow(k, r, 0)) || `<div class="empty-msg" style="padding:8px 10px">${k === "day1" ? "No 1+ ATR movers yet (checked from 9:40)." : k === "day2" ? `No day 1 names on ${(D.d1 || "").slice(5)}.` : "No day 3 setups today."}</div>`);
       return head + old + aw + sec("day1") + sec("day2") + sec("day3")
         + ripMore("dscore", "SCORECARD", ["day1", "day2", "day3"].map(k => `<div class="g-foot"><b>${RIPD_HEAD[k][0]}</b></div>${foot(k)}`).join(""))
-        + ripMore("drules", "RULES", `<div class="g-foot">Day 1 = close-to-close move of 1.5+ ATR on 1.5×+ the 20-day volume (price $10+, 2M+ shares a day). Day 1 live = the 0DTE 40 names already 1+ ATR from yesterday's close. Clouds = 10m 5/12 and 34/50. Every board name is entered at 9:45 as the baseline; a trade opens at the first actionable state; both graded +1 ATR target / −0.5 ATR stop. Tap a row for its detail.</div>`);
+        + ripMore("drules", "RULES", `<div class="g-foot">Day 1 = close-to-close move of 1.5+ ATR on 1.5×+ the 20-day volume (price $10+, 2M+ shares a day). Day 1 live = the 0DTE 40 names already 1+ ATR from yesterday's close. Clouds = 10m 5/12 and 34/50. Every board name is entered at 9:45 as the baseline; a trade opens at the first actionable state; both graded +1 ATR target / −0.5 ATR stop.</div>`);
     }
 
     // ---------- ☁️ RIPSTER COMMAND CENTER (TERMINAL, v3.71): what the RIPSTER tab is tracking, in one glance ----------
@@ -8316,7 +8316,7 @@
             on: dkOpen.has(k), click: `setRip('dkOpen','${k}')`, big: G.g, bigLab: "so far",
             sub: `${esc(f.txt)}${f.magnet ? ` · magnet ${ripPx(f.magnet.px)} (${esc(f.magnet.kind)})` : ""}${f.news ? ` ${nwChip(f.news)}` : ""}`,
             det: dkTracker(fx, D.stats || {}), keep: true });  // the feed is the log of alerts that fired: all stay, score badge shows
-        }).join("") || `<div class="empty-msg">No GO signals yet today${dkTf !== "ALL" ? ` in ${dkTfName(dkTf)}` : ""}. Each new GO lands here; tap one for its trade tracker.</div>`;
+        }).join("") || `<div class="empty-msg">No GO signals yet today${dkTf !== "ALL" ? ` in ${dkTfName(dkTf)}` : ""}. Each new GO lands here.</div>`;
       } else {
         const cfFirst = xs => dkSide === "NEWS" ? [...xs].sort((a, b) => (b.conf?.pass ? 1 : 0) - (a.conf?.pass ? 1 : 0) || (b.conf ? cfPts(b.conf) : 0) - (a.conf ? cfPts(a.conf) : 0)) : xs;
         const sc = xs => xs.map(r => ({ ...r, q: dkQ(r) })).sort(qSort);
@@ -8411,7 +8411,7 @@
         + ripMore("nwmore", `+${trades.length - cap} more trade${trades.length - cap > 1 ? "s" : ""}`, trades.length > cap ? ripLanes(trades.slice(cap), card) : "")
         + ripMore("nwwait", `WAIT · ${waitF.length}: ${waitF.map(r => r.sym).join(" · ")}`, waitF.length ? ripLanes(waitF, card) : "");
       return head + old + st + fil + ((trades.length || waitF.length ? body : "") || `<div class="empty-msg">${rows.length ? "Nothing in this filter." : "No catalysts on liquid names yet. Earnings, guidance, up/downgrades, offerings, deals and FDA news show up here."}</div>`) + ripMore("nwscore", "SCORECARD", tab)
-        + ripMore("nwrules", "RULES", `<div class="g-foot">Only names with liquid options: ≥100k contracts open and ≥$1B open interest. News = Massive's feed since yesterday's 3:30 PM (Zacks earnings headlines, press releases, Motley Fool), the headline's own ticker only; recaps, law-firm alerts and "is it a buy" pieces dropped. No Benzinga on our plan, so analyst calls and guidance can be missed or late. Levels: yesterday's high/low/close, premarket high/low (bars are 15 min delayed), the 1h 34/50 cloud, round numbers, call/put wall and γ flip. Gold levels = the plan's trigger and target. Claude must use these levels; if it names any other price the rule plan stands. Tap a card for headlines and the full read. At the bell up to 8 of these names join the 🖥️ DESK (📰 NEWS filter there), and every desk setup is marked with or against the plan. ⭐ CONFLUENCE = 5 of 6 points with the setup and nothing against; ⭐⭐ = 6 of 6. Points: news plan 1, desk GO 1, gamma node 2, today's call vs put premium 1, 1h 34/50 cloud 1. The gamma node only counts when a strong node sits within about 1 ATR on the trade's side and pays at least 2:1 against the stop, with more gamma ahead than behind; more gamma behind counts against. Added names only reach Discord with ⭐.</div>`);
+        + ripMore("nwrules", "RULES", `<div class="g-foot">Only names with liquid options: ≥100k contracts open and ≥$1B open interest. News = Massive's feed since yesterday's 3:30 PM (Zacks earnings headlines, press releases, Motley Fool), the headline's own ticker only; recaps, law-firm alerts and "is it a buy" pieces dropped. No Benzinga on our plan, so analyst calls and guidance can be missed or late. Levels: yesterday's high/low/close, premarket high/low (bars are 15 min delayed), the 1h 34/50 cloud, round numbers, call/put wall and γ flip. Gold levels = the plan's trigger and target. Claude must use these levels; if it names any other price the rule plan stands. At the bell up to 8 of these names join the 🖥️ DESK (📰 NEWS filter there), and every desk setup is marked with or against the plan. ⭐ CONFLUENCE = 5 of 6 points with the setup and nothing against; ⭐⭐ = 6 of 6. Points: news plan 1, desk GO 1, gamma node 2, today's call vs put premium 1, 1h 34/50 cloud 1. The gamma node only counts when a strong node sits within about 1 ATR on the trade's side and pays at least 2:1 against the stop, with more gamma ahead than behind; more gamma behind counts against. Added names only reach Discord with ⭐.</div>`);
     }
     // ---------- 🤖 CLAUDE DESK (v4.29): the bot's briefs (brief.py). The bot ranks the plays like the TOP 10 and keeps the
     // ones that pass every gate (GO, GOOD+, IV not rich, node target, liquid, strategy not CUT); Claude picks up to 3 and
@@ -8447,8 +8447,8 @@
       const ok = !!(srvUrl() && srvKey());
       return `<div class="cl-card cl-setup"><b>💬 Ask Claude from the Claude app</b>`
         + (ok ? `<button class="cl-ask" onclick="cdCopy()">📋 Copy my connector address</button>` : `<div class="cl-msg rd">Connect the app to your server first (Settings → server link).</div>`)
-        + `<ol><li>Tap the purple button above.</li><li>On a computer or phone browser, open <b>claude.ai</b> → your picture/name → <b>Settings</b> → <b>Connectors</b>.</li>`
-        + `<li>Tap <b>Add custom connector</b>. Name: <b>GexVex</b>. URL: paste. Leave everything else empty. Tap <b>Add</b>.</li>`
+        + `<ol><li>Press the purple button above.</li><li>On a computer or phone browser, open <b>claude.ai</b> → your picture/name → <b>Settings</b> → <b>Connectors</b>.</li>`
+        + `<li>Press <b>Add custom connector</b>. Name: <b>GexVex</b>. URL: paste. Leave everything else empty. Press <b>Add</b>.</li>`
         + `<li>In any Claude chat (app or web), open the <b>+</b> / tools menu and make sure <b>GexVex</b> is switched on.</li>`
         + `<li>Ask: <i>"What should I trade right now?"</i> or <i>"Is NVDA still good?"</i> Voice works too.</li></ol>`
         + `<small>Do this once. The address has your private key in it: don't share it or paste it anywhere else.</small></div>`;
@@ -8565,7 +8565,7 @@
       fetchPremarket();
       if (!pmToday()) return `<div class="pm-bar" onclick="setTab('ripster');setRip('sub','pre')"><span class="tag">🌅 PREMARKET</span><span>${pmErr ? esc(pmErr) : "waiting for the first premarket read (from 7:30)…"}</span></div>`;
       const sym = zeroView === "TRINITY" || zeroView === "SPX" ? "SPY" : zeroView, r = pmData.rows?.[sym] || pmData.rows?.SPY, dt = pmData.day;
-      const bar = `<div class="pm-bar" onclick="setTab('ripster');setRip('sub','pre')"><span class="tag">🌅 PREMARKET</span><span>updated ${rp12(pmData.updated)} <small>· prices ${pmData.delayed_min || 15} min delayed · maps show last session until 9:30 · tap for the feed</small></span></div>`;
+      const bar = `<div class="pm-bar" onclick="setTab('ripster');setRip('sub','pre')"><span class="tag">🌅 PREMARKET</span><span>updated ${rp12(pmData.updated)} <small>· prices ${pmData.delayed_min || 15} min delayed · maps show last session until 9:30</small></span></div>`;
       if (!r) return bar;
       const s2 = r === pmData.rows?.[sym] ? sym : "SPY";
       return bar + `<div class="pm-card"><div class="row"><span><b>${s2}</b> <small>as of ${rp12(r.as_of)}</small></span><span class="big">${r.px} ${pmChg(r.chg)}</span></div>`
@@ -8665,7 +8665,7 @@
           + rtChecks(b, D, false) + rtNodes(b, 3) + `</div>`;
       };
       return fils + (rows.length ? rows.map(card).join("") : `<div class="empty-msg">No baskets in this filter.</div>`)
-        + `<div class="g-foot">Big number = "vs SPY" = the basket's ${D.rules?.rs_days || 20}-session return minus SPY's, in % points; the line is its last 10 sessions. Heat = which way that is moving over ${D.rules?.mom_days || 5} sessions. A name counts only if its options are liquid (top ${D.rules?.liq2 || 400} by open interest); baskets need ${D.rules?.min_liquid || 3}. Tap a basket for its names.</div>`;
+        + `<div class="g-foot">Big number = "vs SPY" = the basket's ${D.rules?.rs_days || 20}-session return minus SPY's, in % points; the line is its last 10 sessions. Heat = which way that is moving over ${D.rules?.mom_days || 5} sessions. A name counts only if its options are liquid (top ${D.rules?.liq2 || 400} by open interest); baskets need ${D.rules?.min_liquid || 3}.</div>`;
     }
     function rtCycle(D, B) {
       const tog = `<div class="g-fil">${[["bars", "BARS"], ["quad", "QUADRANT"]].map(([k, l]) => `<button class="${RT.rtCyc === k ? "on" : ""}" onclick="setRip('rtCyc','${k}')">${l}</button>`).join("")}</div>`;
@@ -8702,7 +8702,7 @@
         return `<g onclick="setRip('rtSel','${b.key}')" style="cursor:pointer"><polyline points="${t.map(p => `${X(p[0])},${Y(p[1])}`).join(" ")}" fill="none" stroke="${c}" stroke-width="1.5" opacity=".8"/>`
           + `<circle cx="${X(e[0])}" cy="${Y(e[1])}" r="4.5" fill="${c}"/>` + rtLab(b, +X(e[0]), +Y(e[1])) + `</g>`; }).join("");
       return `<div class="rt-q"><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${bg}<line x1="${W / 2}" y1="0" x2="${W / 2}" y2="${H}" stroke="#334155"/><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" stroke="#334155"/>${ln}</svg></div>`
-        + `<div class="g-foot">Across = ${D.rules?.rs_days || 20}-session strength vs SPY · up = getting stronger (${D.rules?.mom_days || 5}-session change) · line = the last ${(B[0]?.trail?.length || 6) - 1} sessions, dot = now; the scale is stretched near the middle so the crowd spreads out, and names that would overlap are left off (tap the dot). Baskets cycle Improving → Leading → Weakening → Lagging. Tap one for its names.</div>`;
+        + `<div class="g-foot">Across = ${D.rules?.rs_days || 20}-session strength vs SPY · up = getting stronger (${D.rules?.mom_days || 5}-session change) · line = the last ${(B[0]?.trail?.length || 6) - 1} sessions, dot = now; the scale is stretched near the middle so the crowd spreads out, and names that would overlap are left off. Baskets cycle Improving → Leading → Weakening → Lagging.</div>`;
     }
     function rtRead(t) {
       const r = t.read, c = r?.contract;
@@ -9123,7 +9123,7 @@
           <div class="s">${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}% ${h.pct >= 0 ? "above" : "below"} spot · ${z40Money(h.val)} · №${h.r.rank} · <i>${h.mv === "NEW" ? "NEW in top 25" : h.mv === "RE" ? "back in" : `▲${h.mv} places`}</i>${h.both ? " · ◆ GEX + VEX" : ""}</div></div>
           <div class="g">${h.r.g != null ? gPct(Math.round(h.r.g)) : "№" + h.r.rank}${h.trail ? z40Spark(h.trail, h.mv === "NEW") : ""}</div>${whyLine(h.q)}</div>`).join("") || `<div class="empty-msg">No climbers on your list yet for ${z40Tf}.</div>`}`;
     }
-    // 🌐 MARKET SCANNER (SCANNERS tab): the 0DTE 40 top-by-OI hot movers. Tap a row to open it on GHOST › 0DTE MAGNET.
+    // 🌐 MARKET SCANNER (SCANNERS tab): the 0DTE 40 top-by-OI hot movers.
     function z40Go(sym) { z40On = true; bldOn = false; dampOn = false; savePref("gexvex_ghost_sub", "Z40"); z40Ticker = sym; savePref("gexvex_z40_ticker", sym); setTab("ghost"); }
     function renderMarketScanner() {
       // Stocks only (12-03): index ETFs and anything on your lists are left out; one full-width list, up to 40 rows.
@@ -9159,7 +9159,7 @@
         + (cards.length ? `<div class="g-aw${cards.length === 3 ? "" : cards.length === 2 ? " two" : " solo"}">${cards.join("")}</div>` : "")
         + (byT.length ? `<div class="sc2-hdr"><span>#</span><span>TICKER</span><span>GHOST SCORE · STRIKE · FROM SPOT · SIZE</span><span>MOVE</span><span>TRAIL</span></div>` : "")
         + (byT.slice(0, 25).map(row).join("") || `<div class="empty-msg">No climbers yet for ${z40Tf}.${z40Tf !== "TODAY" ? ` <button class="fb-btn" onclick="setZ40('tf','TODAY')">View TODAY movers →</button>` : ""}</div>`)
-        + `<div class="g-foot">${syms.length} stocks from today's top by open interest, minus index ETFs and your lists. One row per stock: its fastest-climbing strike (C = call side, P = put side); tap for all its strikes. MOVE = places climbed in the ${z40Tf} window; ◆ = on both the GEX and VEX top 10; purple ticker = far strike. Tap a row to open it on GHOST › 0DTE MAGNET.</div>`;
+        + `<div class="g-foot">${syms.length} stocks from today's top by open interest, minus index ETFs and your lists. One row per stock: its fastest-climbing strike (C = call side, P = put side). MOVE = places climbed in the ${z40Tf} window; ◆ = on both the GEX and VEX top 10; purple ticker = far strike.</div>`;
     }
     // HOT MOVERS (0DTE 40), built like GHOST 25's: top 5 per group, up to 2 nodes per ticker, award cards,
     // C/P side + size + distance + rank trail on each row, RE re-entries, purple far strikes, ◆ = on both the GEX and VEX top 10.
@@ -9631,7 +9631,7 @@
         + `<div class="dp-hdr"><span>#</span><span>γ</span><span>NODE</span><span>BUILD STRENGTH · DISTANCE</span><span>TONIGHT</span></div>`
         + (rows || `<div class="empty-msg">No dampeners near price on ${esc(lsCur().name)} right now: room to move.</div>`)
         + (clean.length ? `<div class="dp-ex"><div class="t">NO SHOCK ABSORBER NEAR PRICE</div>${clean.join(" · ")}</div>` : "")
-        + `<div class="dp-ex"><div class="t">HOW TO USE IT</div><b>SKIP</b> (dampener + positive gamma): don't buy calls or puts tonight. <b>WATCH</b> (dampener + negative gamma): only if price breaks clear of the node, smaller size. Tap a row to open its GHOST chart.</div>`
+        + `<div class="dp-ex"><div class="t">HOW TO USE IT</div><b>SKIP</b> (dampener + positive gamma): don't buy calls or puts tonight. <b>WATCH</b> (dampener + negative gamma): only if price breaks clear of the node, smaller size.</div>`
         + `<div class="g-foot">Scorer: next-day max move from the close · dampener nights ${sc.n ? `${sc.move}% (n ${sc.n})` : "—"} vs clean nights ${sc.clean_n ? `${sc.clean_move}% (n ${sc.clean_n})` : "—"} · clean from Dec 3</div>`;
     }
     function renderGhostMain() {
@@ -9697,7 +9697,7 @@
       if (!RP.days) { el.innerHTML = head + `<div class="empty-msg">Loading the saved days…</div>`; return; }
       const card = c => {
         if (c.ready === false) return `<div class="rp-dy${RP.pick === c.date ? " on" : ""}" onclick="rpPick('${c.date}')"><b>${rpDayLbl(c.date)}</b>`
-          + `<span style="color:#94a3b8">indexing… (tap to open now)</span><span></span><span class="m">${c.snaps} saves · ${rp12(c.first_hm)}–${rp12(c.last_hm)}</span></div>`;
+          + `<span style="color:#94a3b8">indexing…</span><span></span><span class="m">${c.snaps} saves · ${rp12(c.first_hm)}–${rp12(c.last_hm)}</span></div>`;
         const sp = c.spy, chg = sp?.chg, dt = c.day_type || "";
         const dtc = dt === "TREND UP" ? "TU" : dt === "TREND DOWN" ? "TD" : dt === "MIXED" ? "MX" : "";
         const desk = c.desk ? `desk ${c.desk.hit}/${c.desk.n} to target · ${c.desk.r > 0 ? "+" : ""}${c.desk.r}R` : `${c.events} moments`;
@@ -9713,7 +9713,7 @@
         else if (!ix) html += `<div class="empty-msg">Loading the day… (a few seconds the first time)</div>`;
         else {
           const open = ix.times.find(t => rpHM(t) >= "09:30") || ix.times[0];
-          html += `<button class="rp-go" onclick="rpStart('${RP.pick}', ${open})">▶ START AT ${rp12(rpHM(open))} · or tap a moment</button>`
+          html += `<button class="rp-go" onclick="rpStart('${RP.pick}', ${open})">▶ START AT ${rp12(rpHM(open))}</button>`
             + (ix.events.length ? ix.events.map(e => `<div class="rp-ju" onclick="rpStart('${RP.pick}', null, '${e.hm}', '${e.tab || ""}')"><i>${rp12(e.hm)}</i>${rpIcon(e)} ${esc(e.text.replace(/^(🟢|🔴|🟠|⚪) /, ""))}</div>`).join("")
                : `<div class="empty-msg">No alerts or briefs saved that day.</div>`);
         }
@@ -10101,8 +10101,8 @@
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
         ${row("🔕 NO-ALERTS MODE", `<div class="set-opts"><button class="${LEAN() ? "on" : ""}" onclick="setLean(1)">🔕 ON</button><button class="${LEAN() ? "" : "on"}" onclick="setLean(0)">OFF</button></div>`,
-          LEAN() ? "On: only 🔥 HEATMAP (TERMINAL), 👻 GHOST, ☠ REAPER, 🔄 RIPSTER baskets, 📐 MARTIS, 🔥 PHOENIX and SCORES, with no buy/sell calls, no Alert Studio and no automatic alerts: the bot keeps scoring its setups quietly but sends none of them. Only what you turn on reaches your phone: 🔔 bells, 🎯 MY ALERTS, 📌 trades you take. Tap any level, node or play to set one. OFF brings everything back."
-                 : "Kill switch: stops every buy/sell call and automatic alert, keeps HEATMAP, GHOST, REAPER, RIPSTER baskets, MARTIS, PHOENIX and SCORES. You can still set your own alerts with one tap.")}
+          LEAN() ? "On: only 🔥 HEATMAP (TERMINAL), 👻 GHOST, ☠ REAPER, 🔄 RIPSTER baskets, 📐 MARTIS, 🔥 PHOENIX and SCORES, with no buy/sell calls, no Alert Studio and no automatic alerts: the bot keeps scoring its setups quietly but sends none of them. Only what you turn on reaches your phone: 🔔 bells, 🎯 MY ALERTS, 📌 trades you take. Any level, node or play can set one. OFF brings everything back."
+                 : "Kill switch: stops every buy/sell call and automatic alert, keeps HEATMAP, GHOST, REAPER, RIPSTER baskets, MARTIS, PHOENIX and SCORES. You can still set your own alerts with one button.")}
         ${row("COLOR MODE", `<div class="set-opts">${Object.keys(PALETTES).map(k => opt("palette", k, PALETTES[k].name, `<span class="swatch" style="background:${swatch(k)}"></span>`)).join("")}</div>`,
           "Heat colors on the 0DTE map, HEATMAP tab and SCANNERS. Left = negative, right = positive. The king stays yellow.")}
         ${row("📋 WATCHLISTS", `<div class="set-opts"><button onclick="closeSettings();setTab('lists')">✎ EDIT WATCHLISTS ›</button></div>`, "Your lists: the ticker pills, the bot's LIGHT tickers, the chart scanner and the 0DTE map.")}
@@ -10112,7 +10112,7 @@
             ${[["snap", "🧲 Magnet: snap to the candle's open / high / low / close (chart boards)"], ["ext", "→ Extend lines and channels to the right edge"],
                ["tags", "Price tags at the end of lines and channels (chart boards)"], ["mid", "⫽ Channel midline"], ["fill", "⫽ Channel shading"],
                ["fs", "⛶ Open ✍️ DRAW in full screen"]].map(([k, l]) => `<label><input type="checkbox" ${LABS[k] ? "checked" : ""} onchange="labSet('${k}',this.checked?1:0)">${l}</label>`).join("")}</div>`,
-          "Line thickness and starting colour for new lines; how lines, channels and the magnet behave. ⫽ CHANNEL: drag the first line, then drag (or tap) to set the width.")}
+          "Line thickness and starting colour for new lines; how lines, channels and the magnet behave. ⫽ CHANNEL: drag the first line, then drag to set the width.")}
         ${row("USER MANUAL", `<div class="set-opts"><button onclick="openManual()">📖 OPEN THE TERMINAL MANUAL</button></div>`)}
         ${row("TEXT SIZE", `<div class="set-opts">${[["0.9", "S"], ["1", "M"], ["1.1", "L"], ["1.2", "XL"]].map(([v, l]) => opt("scale", v, l)).join("")}</div>`, "Scales everything under the ticker pills.")}
         ${row("NODE % BADGES", `<div class="set-opts">${opt2("10m")}${opt2("1h")}</div><div class="set-opts" style="margin-top:6px;">${["1", "3", "5", "10"].map(v => opt("badgeMin", v, `${v}%+`)).join("")}</div>`,
@@ -10127,9 +10127,9 @@
         ${row(`LIVE SERVER (PUSH) ${connDot("srv")}`, `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
-        ${row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. Tap a notification to open the app on that tab. SCORES › DISCORD lists today's alerts.")}
+        ${row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. A notification opens the app on that tab. SCORES › DISCORD lists today's alerts.")}
         ${row("🔥 PHOENIX", `<div class="set-opts"><button onclick="closeSettings&&closeSettings();setTab('phoenix')">🔨 OPEN THE FORGE ›</button></div>`, "The gamma map on the candles: King, ceiling and floor rails with the profile on the right edge, plus replay. Runs on the bot's stored 1-minute maps (Dec 2–11), not live yet. Hide or show the tab in TABS above.")}
-        ${LEAN() ? "" : row("🧪 ALERT STUDIO", `<div class="set-opts"><button onclick="openStudio()">🧪 OPEN ALERT STUDIO ›</button></div>`, "Build an alert from any block in the app, replay it on a real day and see its 2024-25 hit rate against just being long. Every option is one tap. Runs on the bars bundled with the app (Jan 2024 to Dec 11 2026), not on live data, and saves nothing.")}
+        ${LEAN() ? "" : row("🧪 ALERT STUDIO", `<div class="set-opts"><button onclick="openStudio()">🧪 OPEN ALERT STUDIO ›</button></div>`, "Build an alert from any block in the app, replay it on a real day and see its 2024-25 hit rate against just being long. Every option is one button. Runs on the bars bundled with the app (Jan 2024 to Dec 11 2026), not on live data, and saves nothing.")}
         ${row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
         ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS", ripster: "RIPSTER VIEWS", scores: "SCORES PANELS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
@@ -10195,7 +10195,7 @@
         if (sub && sub.options?.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).join() !== want.join()) { await sub.unsubscribe(); sub = null; }
         sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
         const r = await pushApi("/api/push/sub", { sub: sub.toJSON(), cats: LEAN() ? LEAN_CATS : pushCats(), name: /Android/.test(navigator.userAgent) ? "Android" : "phone" });
-        PUSH.on = true; PUSH.cats = r.cats; PUSH.msg = "On. Tap SEND TEST to check.";
+        PUSH.on = true; PUSH.cats = r.cats; PUSH.msg = "On. SEND TEST checks it.";
       });
     }
     function pushOff() {
@@ -10356,7 +10356,7 @@
       fetch("index.html", { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
         const v = /const APP_VERSION = "([^"]+)"/.exec(t)?.[1], b = document.getElementById("updBar");
         if (!v || v === APP_VERSION || !b) return;
-        b.textContent = `⬆ NEW VERSION ${v} · TAP TO UPDATE (this is ${APP_VERSION})`; b.classList.add("on");
+        b.textContent = `⬆ NEW VERSION ${v} · UPDATE NOW (this is ${APP_VERSION})`; b.classList.add("on");
       }).catch(() => {});
     }
     async function appUpdate() {

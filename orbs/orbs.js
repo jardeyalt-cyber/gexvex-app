@@ -357,7 +357,7 @@ function ladder(P) {
     .map(([l, k, c]) => `<button class="bl ${c}" onclick="phAlert('${P.sym}',${k},'${l.slice(2).toLowerCase()}')">🔔 ${l} ${fmtK(k)}</button>`).join("");
   P.el.querySelector(".lad").innerHTML = (bells ? `<div class="bells">${bells}</div>` : "") + ns.map(n => {
     const pv = Math.abs(prev[n.j]) || 0, gr = pv ? Math.abs(n.v) / pv : null;
-    return `<div class="nd ${n.v > 0 ? "p" : "n"} ${n.king ? "k" : ""}" onclick="phAlert('${P.sym}',${n.k},'${n.king ? "king" : "node"}')" title="tap: alert when price crosses ${fmtK(n.k)}"><b>🔔 ${n.king ? "♛ " : ""}${fmtK(n.k)}</b> ${fmtM(n.v)} <i>${Math.round(Math.abs(n.v) / tot * 100)}%</i>`
+    return `<div class="nd ${n.v > 0 ? "p" : "n"} ${n.king ? "k" : ""}" onclick="phAlert('${P.sym}',${n.k},'${n.king ? "king" : "node"}')" title="alert when price crosses ${fmtK(n.k)}"><b>🔔 ${n.king ? "♛ " : ""}${fmtK(n.k)}</b> ${fmtM(n.v)} <i>${Math.round(Math.abs(n.v) / tot * 100)}%</i>`
       + `${gr ? ` <span class="${gr >= 1 ? "up" : "dn"}">${gr >= 1 ? "▲" : "▼"}${gr.toFixed(1)}× 15m</span>` : ""}${popSet.has(n.j) ? ` <span class="pop">⚡</span>` : ""}</div>`;
   }).join("") || `<span class="mu">no nodes</span>`;
 }
@@ -410,10 +410,10 @@ function rows() {
   const days = daysOf(S.tri ? "SPY" : S.sym);
   if (FOLD.get("ctl")) {   // one line: what's picked; tap to open the controls
     const bits = [VLAB[S.view], S.tri ? "🔱 TRINITY" : S.sym, LIVE && S.day === LIVE.date ? "🔴 LIVE" : (S.day || "").slice(5).replace("-", "/"), `${S.nodes} nodes`, S.exp === "0" ? "0DTE" : "ALL exp", S.greek === "g" ? "GEX" : "VEX", `${S.tf}m`];
-    $("rows").innerHTML = `<button class="fold" onclick="togFold('ctl')"><b>⚙ CONTROLS ▸</b><span>${bits.join(" · ")}</span></button>`;
+    $("rows").innerHTML = `<button class="fold" onclick="togFold('ctl')"><b>⚙ CONTROLS</b><span>${bits.join(" · ")}</span><i class="fb">SHOW ▾</i></button>`;
     return;
   }
-  $("rows").innerHTML = `<button class="fold" onclick="togFold('ctl')"><b>⚙ CONTROLS ▾</b><span>tap to fold</span></button>`
+  $("rows").innerHTML = `<button class="fold open" onclick="togFold('ctl')"><b>⚙ CONTROLS</b><span></span><i class="fb">HIDE ▴</i></button>`
   + `<div class="row leg2">${$("leg").innerHTML}</div>` + `
   <div class="row"><span class="lab">VIEW</span>${seg([["combo", "═▤ RAILS + PROFILE"], ["rails", "═ RAILS"], ["heat", "▦ HEAT"], ["change", "± CHANGE"], ["profile", "▤ PROFILE"], ["orbs", "◉ ORBS"]], S.view, "setView")}
     ${S.view === "rails" || S.view === "profile" || S.view === "combo" ? `<span class="lab">Δ LAYER</span>${seg([[1, "Δ ON"], [0, "OFF"]], S.delta ? 1 : 0, "setDelta")}` : ""}</div>
@@ -448,8 +448,8 @@ function legend() {
   const l2 = document.querySelector(".leg2"); if (l2) l2.innerHTML = $("leg").innerHTML;
 }
 function res() {
-  if (FOLD.get("res")) { $("res").innerHTML = `<button class="fold" onclick="togFold('res')"><b>⚡ POP TEST ▸</b><span>reached the node 21.7% vs 25.8% for a fake level · not a magnet so far</span></button>`; return; }
-  $("res").innerHTML = `<button class="fold" onclick="togFold('res')"><b>⚡ POP TEST ▾</b><span>tap to fold</span></button>(a node grows 2× in 15 min and holds 10%+ of the map, 0.15–1.5% from price; does price go to it in 60 min?) · 8 days, 51–60 tickers, 299 pops:
+  if (FOLD.get("res")) { $("res").innerHTML = `<button class="fold" onclick="togFold('res')"><b>⚡ POP TEST</b><span>reached the node 21.7% vs 25.8% for a fake level · not a magnet so far</span><i class="fb">SHOW ▾</i></button>`; return; }
+  $("res").innerHTML = `<button class="fold open" onclick="togFold('res')"><b>⚡ POP TEST</b><span></span><i class="fb">HIDE ▴</i></button>(a node grows 2× in 15 min and holds 10%+ of the map, 0.15–1.5% from price; does price go to it in 60 min?) · 8 days, 51–60 tickers, 299 pops:
   price reached the node <b>21.7%</b> vs <b>25.8%</b> for a fake level the same distance away · moved toward it <b>47.5%</b>, avg <b class="dn">−0.073%</b> vs just long 51.5%, +0.018%.
   Index pops (SPY QQQ SPX IWM, 66): reached <b>7.6%</b> vs 21.2% fake, toward it 33.3% (day t −4.2, 8 days only). <span class="y">So far a pop is not a magnet; on the indices it has marked the turn. Too few days to trade.</span>`;
 }

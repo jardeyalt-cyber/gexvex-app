@@ -19,7 +19,7 @@ const tfOv=(D,tk)=>tfOn()&&RB[tk||ctk()]?tfOver(RB[tk||ctk()],D,S.tf):null;
 const okSet=()=>isReal()?REAL_OK:null;
 const canRun=id=>isReal()?REAL_OK.has(id):!!CATI[id].paint;
 const LAYS=[['A','1 · TERMINAL PANES','desktop · library | chart | builder'],['B','2 · iPAD TABS','one column · bottom nav']];
-const STEPS=[['PICK BLOCKS','Tap + on any block in the library to add it to your alert.'],['BUILD THE ALERT','Every option is one tap. ON/OFF or SOLO a block to compare.'],['REPLAY A DAY','Step through real days, or jump to the next day with an alert.'],['READ THE RESULT','🔔 marks show each alert. Below: hit rate vs just being long.']];
+const STEPS=[['PICK BLOCKS','Add any block from the library with + to your alert.'],['BUILD THE ALERT','ON/OFF or SOLO a block to compare.'],['REPLAY A DAY','Step through real days, or jump to the next day with an alert.'],['READ THE RESULT','🔔 marks show each alert. Below: hit rate vs just being long.']];
 const DT={TU:'TREND UP',TD:'TREND DOWN',CH:'CHOP',MX:'MIXED'};
 const TABI=Object.fromEntries(TABS.map(([n,p])=>[n,p]));
 const svg=p=>'<svg viewBox="0 0 24 24">'+p+'</svg>';
@@ -79,7 +79,7 @@ function ruleCard(){
   const txt=on.length?on.map(b=>esc(CATI[b.id].nm)).join(j):'';
   const E=EVR,nd=RUNC.fires.length,nf=isReal()?null:RUN.reduce((t,r)=>t+r.fires.length,0);
   const live=E.loading?'loading bars…':E.miss?(isReal()?'backfill needs per-strike maps':'backfill needs the bar files'):E.is.n?`${yrLab()}: <b>${E.is.hit.toFixed(1)}%</b> hit, ${pc(E.is.mv,3)}% vs long ${E.is.lhit.toFixed(1)}%, ${pc(E.is.lmv,3)}% (${E.is.n})`:`${yrLab()}: no alerts`;
-  const head=on.length?`🔔 When ${txt}<br>→ alert on <b>${esc(side)}</b>`:'🔕 No blocks are on, so nothing alerts.<br>Tap + on a block in the library to start.';
+  const head=on.length?`🔔 When ${txt}<br>→ alert on <b>${esc(side)}</b>`:'🔕 No blocks are on, so nothing alerts.<br>Add one with + in the library to start.';
   return `<div class="rule"><div class="tx">${head}<small>Cool-down ${S.cfg.cool} min · max ${S.cfg.cap} a day · ${PRESETS[S.preset]?esc(PRESETS[S.preset].nm):'custom'}</small><span class="live">LIVE CHECK · this day 🔔${nd}${nf==null?'':` · 6 sample days 🔔${nf}`} · ${live}</span></div><button data-act="clear" title="Clear blocks">✕</button></div>`}
 function topCtl(){
   const seg=(k,vals,cur,w)=>`<span class="seg${w?' wrap':''}">${vals.map(([v,l])=>`<button class="${String(cur)===String(v)?'on':''}" data-cfg="${k}" data-v="${v}">${esc(l)}</button>`).join('')}</span>`;
@@ -142,17 +142,17 @@ function addsTable(){
   const res=cfg=>isReal()?barResults(cfg,S.tk,false,{tf:S.tf,from:spanFrom()}):evResults(cfg,S.tk,false);
   const cell=E=>E.loading?'<td class="m" colspan="2">loading</td>':E.miss?`<td class="m" colspan="2">${isReal()?'needs maps':'needs bar files'}</td>`:E.is.n?`<td class="${E.is.hit>=E.is.lhit?'g':'r'}">${E.is.hit.toFixed(1)}%</td><td class="${E.is.mv>=E.is.lmv?'g':'r'}">${pc(E.is.mv,3)}%</td>`:'<td class="m" colspan="2">no alerts</td>';
   const cnt=n=>n==null?'<td class="m">—</td>':`<td>${n}</td>`;
-  let h=`<div class="rs-h" style="margin-top:6px"><span>WHAT EACH BLOCK ADDS · <b>${S.tk}</b></span><span>tap a row to turn that block off</span></div>
+  let h=`<div class="rs-h" style="margin-top:6px"><span>WHAT EACH BLOCK ADDS · <b>${S.tk}</b></span><span></span></div>
    <table class="rtab adds"><tr><th>ALERT</th><th>${isReal()?'🔔 ALERTS':'🔔 6 DAYS'}</th><th>HIT</th><th>AVG</th></tr><tr class="base"><td>As built</td>${cnt(fireCount(S.cfg))}${cell(EVR)}</tr>`;
   for(const b of on){const cfg=Object.assign({},S.cfg,{blocks:S.cfg.blocks.map(x=>Object.assign({},x,{on:x.on&&x.id!==b.id}))});
     h+=`<tr data-tog="${b.id}"><td>without ${esc(CATI[b.id].nm)}${S.cfg.side===b.id?' <small>(it still sets the alert side)</small>':''}</td>${cnt(fireCount(cfg))}${cell(res(cfg))}</tr>`}
   const off=S.cfg.blocks.filter(b=>!b.on);
-  for(const b of off)h+=`<tr data-tog="${b.id}" class="offrow"><td>${esc(CATI[b.id].nm)} is off · tap to turn on</td><td></td><td></td><td></td></tr>`;
+  for(const b of off)h+=`<tr data-tog="${b.id}" class="offrow"><td>${esc(CATI[b.id].nm)} is off</td><td></td><td></td><td></td></tr>`;
   return h+`</table><div class="rs-line">${isReal()?'ALERTS, HIT and AVG are '+yrLab()+' on the real bars, raw direction. Compare with LONG HIT and LONG AVG above. "Needs maps" means a block left in the alert needs per-strike maps.':'HIT and AVG are 2024-25, raw direction, against just long in the line above. "Needs bar files" means a block left in the alert can\'t run on the backfill yet.'}</div>`}
 function keyPane(){
   return `<div class="key">${Object.entries(STS).map(([k,v])=>`<div class="r">${stB(k)}<span>${esc(v[2])}</span></div>`).join('')}
    ${isReal()?`<div class="r"><span class="pt">◉ RUNS</span><span>Runs on your real 5-minute bars and the King rows from the backfill.</span></div>
-   <div class="r"><span class="pt off">REAL</span><span>Backtest on ${S.span==='12m'?'the last 12 months before the lock (2025)':'2024 to 2025'}. 2026 stays locked until you tap SHOW 2026. NVDA before Jun 10 2024 is split-adjusted.</span></div>`
+   <div class="r"><span class="pt off">REAL</span><span>Backtest on ${S.span==='12m'?'the last 12 months before the lock (2025)':'2024 to 2025'}. 2026 stays locked until SHOW 2026. NVDA before Jun 10 2024 is split-adjusted.</span></div>`
    :`<div class="r"><span class="pt">◉ PAINTS</span><span>Drawn on the sample chart.</span></div>
    <div class="r"><span class="pt off">SAMPLE</span><span>${S.loadErr?'Your bars didn\'t load here, so these are made-up days shaped like each map read.':'Made-up days while your bars load.'}</span></div>`}
    <div class="cnt">${Object.keys(STS).map(k=>`${stB(k)} <b>${CAT.filter(b=>b.st===k).length}</b>`).join(' ')} · <b>${CAT.filter(b=>canRun(b.id)).length}</b> ${isReal()?'run':'paint'} · ${CAT.length} blocks</div></div>`}
@@ -187,7 +187,7 @@ const chartSlot=()=>`<div class="cslot" style="flex:1;display:flex;min-height:0"
 
 /* ---------------- layouts ---------------- */
 function layA(){return `<div id="L-A">
- <section><div class="section-head" id="step1"><span>① PICK BLOCKS · tap +</span><span class="sub">${CAT.length} blocks · 8 tabs</span></div>${filters({tf:1})}
+ <section><div class="section-head" id="step1"><span>① PICK BLOCKS</span><span class="sub">${CAT.length} blocks · 8 tabs</span></div>${filters({tf:1})}
   <div class="scroll">${TABS.map(([t])=>libTab(t,true)).join('')}</div></section>
  <section class="chartcol" style="min-width:0">${ctool()}${chartSlot()}${dock()}${dayChips()}</section>
  <section class="right">${pane('alert','② BUILD THE ALERT',ruleCard()+builder(),'step2')}${pane('res','④ READ THE RESULT',results(),'step4')}${pane('key','🔑 STATUS KEY',keyPane())}</section></div>`}
@@ -196,7 +196,7 @@ function layB(){
   const chips=S.cfg.blocks.map((b,i)=>(i?`<span class="logic">${S.cfg.logic==='all'?'AND':'OR'}</span>`:'')+`<button class="chipb${S.sel===b.id?' sel':''}${b.on?'':' off'}" data-sel="${b.id}">${STS[CATI[b.id].st][0]} ${esc(CATI[b.id].nm)}</button>`).join('');
   const cnt=t=>CAT.filter(b=>b.tab===t&&inCfg(b.id)).length;
   return `<div id="L-B"><div class="top chartcol">${ctool(1)}${chartSlot()}${dock()}${dayChips()}</div>
-  <div class="scroll"><div class="pane-head" id="step2"><b>② BUILD THE ALERT</b><span>every option is one tap</span></div>${ruleCard()}${builder()}${pane('bres','④ READ THE RESULT',results(),'step4')}
+  <div class="scroll"><div class="pane-head" id="step2"><b>② BUILD THE ALERT</b><span></span></div>${ruleCard()}${builder()}${pane('bres','④ READ THE RESULT',results(),'step4')}
    <div class="section-head" id="step1" style="margin-top:6px"><span>① PICK BLOCKS · ${svg(TABI[S.ftab])}${S.ftab}</span><span class="sub">${CAT.filter(b=>b.tab===S.ftab).length}</span></div>${filters()}${libTab(S.ftab,false)}
    ${pane('bkey','🔑 STATUS KEY',keyPane())}</div>
   <nav>${TABS.map(([t,p])=>`<button class="${S.ftab===t?'active':''}" data-ftab="${t}">${svg(p)}${t}${cnt(t)?`<em>${cnt(t)}</em>`:''}</button>`).join('')}</nav></div>`}
