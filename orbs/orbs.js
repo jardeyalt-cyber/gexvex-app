@@ -2,7 +2,7 @@
    research script): k strikes, t seconds from t0, s spot x100, g0/gA/v0/vA per minute per strike in $0.1M
    (g0 = nearest expiry, gA = all stored expiries). */
 "use strict";
-const S = { delta: false, view: "combo", sym: "SPY", tri: false, day: null, nodes: 5, exp: "0", greek: "g", clamp: 0.1, tf: 3, pops: true,
+const S = { steady: (() => { try { return localStorage.getItem("ph_steady") !== "0"; } catch (e) { return true; } })(), delta: false, view: "combo", sym: "SPY", tri: false, day: null, nodes: 5, exp: "0", greek: "g", clamp: 0.1, tf: 3, pops: true,
             rp: false, cur: null, play: false, speed: 5 };
 const EST = 5 * 3600;            // December: ET = UTC-5, so the time axis reads ET
 const POP = { x: 2, w: 15, share: 0.10, lo: 0.15, hi: 1.5 };  // the rule tested in the research
@@ -314,29 +314,36 @@ function building(P, c, M, from, to, m) {
 // RAILS: per candle, the King, the ceiling (biggest node above price) and the floor (biggest below), held for
 // 3 candles before a change counts, so a one-snapshot flicker doesn't draw a roll. Shaded range between them,
 // and a flag at every King move and roll.
+// v5.68 STEADY (default on): a new King / ceiling / floor must be 20% bigger than the current one to take over, and
+// price must clear a strike by 0.25% before it switches between ceiling and floor; then it still has to hold 3 candles.
+// Replayed on 64 ticker-days (Dec 2-11) this cuts the changes by about 60% (King 7.5 → 3.3, ceiling 8.8 → 3.8,
+// floor 7.1 → 2.9 a day). STEADY off = the plain biggest strike each candle, held 3 candles.
+const ST = { lead: 1.2, buf: 0.0025 };
 function railsOf(P) {
-  const d = P.d, M = mat(d), raw = P.bars.map(bar => {
-    const row = M[bar.last], px = d.P[bar.last]; let K = -1, C = -1, F = -1, mx = 0;
+  const d = P.d, M = mat(d), out = [], hold = {}, cur = { K: -1, C: -1, F: -1 };
+  for (let b = 0; b < P.bars.length; b++) {
+    const bar = P.bars[b], row = M[bar.last], px = d.P[bar.last]; let mx = 0;
     for (const v of row) mx = Math.max(mx, Math.abs(v));
-    for (let j = 0; j < row.length; j++) {
-      const a = Math.abs(row[j]); if (!a || a < Math.max(0.1, S.clamp) * mx) continue;   // tiny far strikes never become a rail
-      if (K < 0 || a > Math.abs(row[K])) K = j;
-      if (d.k[j] > px && (C < 0 || a > Math.abs(row[C]))) C = j;
-      if (d.k[j] < px && (F < 0 || a > Math.abs(row[F]))) F = j;
-    }
-    return { K, C, F };
-  });
-  const out = [], hold = {};
-  for (let b = 0; b < raw.length; b++) {
-    const prev = out[b - 1], cur = {};
+    const big = j => j >= 0 && Math.abs(row[j]) && Math.abs(row[j]) >= Math.max(0.1, S.clamp) * mx;   // tiny far strikes never become a rail
+    const side = { K: () => true,
+      C: j => S.steady && j === cur.F ? false : d.k[j] > px || (S.steady && j === cur.C && d.k[j] > px * (1 - ST.buf)),   // one strike, one side
+      F: j => S.steady && j === cur.C ? false : d.k[j] < px || (S.steady && j === cur.F && d.k[j] < px * (1 + ST.buf)) };
+    const pick = {};
     for (const f of ["K", "C", "F"]) {
-      const v = raw[b][f];
-      if (!prev) { cur[f] = v; continue; }
-      if (v === prev[f]) { cur[f] = v; hold[f] = null; continue; }
-      hold[f] = hold[f] && hold[f].v === v ? { v, n: hold[f].n + 1 } : { v, n: 1 };
-      cur[f] = hold[f].n >= 3 ? v : prev[f];
+      let w = -1; for (let j = 0; j < row.length; j++) if (big(j) && side[f](j) && (w < 0 || Math.abs(row[j]) > Math.abs(row[w]))) w = j;
+      // steady: the current one stays while it is still valid and the challenger is not 20% bigger
+      if (S.steady && w >= 0 && cur[f] >= 0 && w !== cur[f] && big(cur[f]) && side[f](cur[f]) && Math.abs(row[w]) < ST.lead * Math.abs(row[cur[f]])) w = cur[f];
+      pick[f] = w;
     }
-    out.push(cur);
+    const nx = {};
+    for (const f of ["K", "C", "F"]) {
+      const v = pick[f];
+      if (b === 0 || cur[f] < 0) { nx[f] = v; hold[f] = null; continue; }
+      if (v === cur[f]) { nx[f] = v; hold[f] = null; continue; }
+      hold[f] = hold[f] && hold[f].v === v ? { v, n: hold[f].n + 1 } : { v, n: 1 };
+      nx[f] = hold[f].n >= 3 ? v : cur[f];
+    }
+    Object.assign(cur, nx); out.push({ ...nx });
   }
   return out;
 }
@@ -487,7 +494,7 @@ function rows() {
   wl();
   const days = daysOf(S.tri ? "SPY" : S.sym);
   if (FOLD.get("ctl")) {   // one line: what's picked; tap to open the controls
-    const bits = [VLAB[S.view], S.tri ? "🔱 TRINITY" : S.sym, LIVE && S.day === LIVE.date ? "🔴 LIVE" : (S.day || "").slice(5).replace("-", "/"), `${S.nodes} nodes`, S.exp === "0" ? "0DTE" : "ALL exp", S.greek === "g" ? "GEX" : "VEX", `${S.tf}m`];
+    const bits = [VLAB[S.view], S.tri ? "🔱 TRINITY" : S.sym, LIVE && S.day === LIVE.date ? "🔴 LIVE" : (S.day || "").slice(5).replace("-", "/"), `${S.nodes} nodes`, S.exp === "0" ? "0DTE" : "ALL exp", S.greek === "g" ? "GEX" : "VEX", `${S.tf}m`, S.steady ? "steady" : "raw"];
     $("rows").innerHTML = `<button class="fold" onclick="togFold('ctl')"><b>⚙ CONTROLS</b><span>${bits.join(" · ")}</span><i class="fb">SHOW ▾</i></button>`;
     return;
   }
@@ -501,7 +508,8 @@ function rows() {
     <span class="lab">MAP OF</span>${seg([["g", "GEX"], ["v", "VEX"]], S.greek, "setGreek")}</div>
   <div class="row"><span class="lab">CLAMP</span>${seg([[0, "OFF"], [0.1, "10%"], [0.25, "25%"]], S.clamp, "setClamp")}
     <span class="lab">CANDLE</span>${seg([[1, "1m"], [3, "3m"], [5, "5m"], [15, "15m"]], S.tf, "setTf")}
-    <span class="lab">POPS</span>${seg([[1, "⚡ ON"], [0, "OFF"]], S.pops ? 1 : 0, "setPops")}</div>`;
+    <span class="lab">POPS</span>${seg([[1, "⚡ ON"], [0, "OFF"]], S.pops ? 1 : 0, "setPops")}
+    <span class="lab">STEADY</span>${seg([[1, "ON"], [0, "OFF"]], S.steady ? 1 : 0, "setSteady")}</div>`;
 }
 function dock() {
   const d = PANES[0]?.d; if (!d) return;
@@ -547,6 +555,7 @@ window.addEventListener("message", e => {
   if (pickSym(sym, true)) S.hl = k != null ? { sym, k: +k } : null;
 });
 window.setDay = v => { S.day = v; S.cur = null; S.play = false; rows(); draw(true); };
+window.setSteady = v => { S.steady = !!v; try { localStorage.setItem("ph_steady", v ? "1" : "0"); } catch (e) {} rows(); draw(); };
 window.setDelta = v => { S.delta = !!v; rows(); draw(); legend(); };
 window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: v === "profile" || v === "combo" ? 16 : 4 })); rows(); draw(); legend(); };
 window.setNodes = v => { S.nodes = v; rows(); draw(); };
