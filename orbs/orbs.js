@@ -97,6 +97,12 @@ function paint(P, c, m) {
   const band = j => { const k = d.k[j], lo = j > 0 ? (d.k[j - 1] + k) / 2 : k - (d.k[1] - d.k[0]) / 2, hi = j < d.k.length - 1 ? (k + d.k[j + 1]) / 2 : k + (k - d.k[j - 1]) / 2;
     const y1 = Y(hi), y2 = Y(lo); return y1 == null || y2 == null ? null : [Math.min(y1, y2), Math.abs(y2 - y1)]; };
   const V = S.view;
+  if (S.hl && S.hl.sym === P.sym) {   // v5.55 FORGE: the strike tapped in REAPER
+    const y = Y(S.hl.k);
+    if (y != null) { c.save(); c.setLineDash([6, 4]); c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, y); c.lineTo(m.width, y); c.stroke();
+      c.setLineDash([]); c.font = "700 11px 'Roboto Mono', monospace"; const t = `◆ ${fmtK(S.hl.k)}`, w = c.measureText(t).width + 10;
+      c.fillStyle = "#0f172a"; c.fillRect(4, y - 9, w, 18); c.strokeStyle = "#fff"; c.strokeRect(4.5, y - 8.5, w - 1, 17); c.fillStyle = "#fff"; c.fillText(t, 9, y + 4); c.restore(); }
+  }
   if (S.delta && (V === "rails" || V === "profile" || V === "combo")) deltaHeat(P, c, M, from, to, barW, band, 0.5);
   if (V === "heat" || V === "change") {
     let dMax = 0;
@@ -390,7 +396,7 @@ function rows() {
   + `<div class="row leg2">${$("leg").innerHTML}</div>` + `
   <div class="row"><span class="lab">VIEW</span>${seg([["combo", "═▤ RAILS + PROFILE"], ["rails", "═ RAILS"], ["heat", "▦ HEAT"], ["change", "± CHANGE"], ["profile", "▤ PROFILE"], ["orbs", "◉ ORBS"]], S.view, "setView")}
     ${S.view === "rails" || S.view === "profile" || S.view === "combo" ? `<span class="lab">Δ LAYER</span>${seg([[1, "Δ ON"], [0, "OFF"]], S.delta ? 1 : 0, "setDelta")}` : ""}</div>
-  <div class="row"><span class="lab">MAP</span>${seg([["SPY", "SPY"], ["QQQ", "QQQ"], ["SPX", "SPX"], ["IWM", "IWM"], ["TRI", "🔱 TRINITY"]], S.tri ? "TRI" : S.sym, "setSym")}</div>
+  <div class="row"><span class="lab">MAP</span>${seg([["SPY", "SPY"], ["QQQ", "QQQ"], ["SPX", "SPX"], ["IWM", "IWM"]].concat(["SPY", "QQQ", "SPX", "IWM"].includes(S.sym) ? [] : [[S.sym, S.sym]]).concat([["TRI", "🔱 TRINITY"]]), S.tri ? "TRI" : S.sym, "setSym")}</div>
   <div class="row"><span class="lab">DAY</span>${seg(days.map(x => [x, x.slice(5).replace("-", "/")]), S.day, "setDay")}</div>
   <div class="row"><span class="lab">NODES</span>${seg([[3, "3"], [5, "5"], [10, "10"]], S.nodes, "setNodes")}
     <span class="lab">EXPIRY</span>${seg([["0", "0DTE"], ["A", "ALL"]], S.exp, "setExp")}
@@ -403,7 +409,7 @@ function dock() {
   const d = PANES[0]?.d; if (!d) return;
   const n = d.T.length;
   $("dock").innerHTML = !S.rp
-    ? `<button class="bt" onclick="setRp(1)">⏪ REPLAY THIS DAY</button><span class="t" style="font-size:12px;color:#c4b5fd">whole day shown · replay hides what came next</span>`
+    ? `<button class="bt" onclick="setRp(1)">⏪ REPLAY THIS DAY</button><span class="t t2" style="font-size:12px;color:#c4b5fd">whole day shown · replay hides what came next</span>`
     : `<span class="t">${hm(d.T[S.cur])}</span><button class="bt" onclick="step(-n0())">⏮</button><button class="bt" onclick="step(-15)">−15m</button>`
       + `<button class="bt on" onclick="togPlay()">${S.play ? "⏸" : "▶"}</button><button class="bt" onclick="step(15)">+15m</button>`
       + seg([[1, "1×"], [5, "5×"], [15, "15×"], [60, "60×"]], S.speed, "setSpeed")
@@ -427,7 +433,21 @@ function res() {
   Index pops (SPY QQQ SPX IWM, 66): reached <b>7.6%</b> vs 21.2% fake, toward it 33.3% (day t −4.2, 8 days only). <span class="y">So far a pop is not a magnet; on the indices it has marked the turn. Too few days to trade.</span>`;
 }
 // one-tap setters
-window.setSym = v => { S.tri = v === "TRI"; if (!S.tri) S.sym = v; rows(); draw(true); };
+// v5.55: any ticker with a stored map; in THE FORGE the app is told so REAPER follows, and REAPER taps come back here
+function pickSym(v, quiet) {
+  if (v !== "TRI" && !IDX[v]) { flash(`No stored map for ${v} yet (Dec 2-11 data). Live maps come with the live feed.`); return false; }
+  S.tri = v === "TRI"; if (!S.tri) S.sym = v;
+  const days = IDX[S.tri ? "SPY" : S.sym] || []; if (!days.includes(S.day)) { S.day = days[days.length - 1]; S.cur = null; }
+  if (!quiet && !S.tri && window.parent !== window) window.parent.postMessage({ gexvex: "ph-sym", sym: S.sym }, location.origin);
+  rows(); draw(true); return true;
+}
+window.setSym = v => { S.hl = null; pickSym(v); };
+window.addEventListener("message", e => {
+  if (e.origin !== location.origin || e.data?.gexvex !== "sym" || !IDX) return;
+  const { sym, k } = e.data;
+  if (sym === S.sym && !S.tri) { S.hl = k != null ? { sym, k: +k } : S.hl; draw(); return; }
+  if (pickSym(sym, true)) S.hl = k != null ? { sym, k: +k } : null;
+});
 window.setDay = v => { S.day = v; S.cur = null; S.play = false; rows(); draw(true); };
 window.setDelta = v => { S.delta = !!v; rows(); draw(); legend(); };
 window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: v === "profile" || v === "combo" ? 16 : 4 })); rows(); draw(); legend(); };
@@ -444,6 +464,7 @@ window.n0 = () => S.cur;
 window.step = m => seek(S.cur + m);
 window.seek = i => { if (!PANES[0]?.d) return; const n = PANES[0].d.T.length; S.cur = Math.max(0, Math.min(n - 1, i)); if (S.cur >= n - 1) S.play = false; draw(); };
 setInterval(() => { if (S.rp && S.play) seek(S.cur + S.speed); }, 1000);
+if (/[?&]forge=1/.test(location.search)) document.body.classList.add("forge");
 if (/[?&]tab=1/.test(location.search)) {   // inside the PHOENIX tab the app's nav takes you back; ⛶ FOCUS folds the app's tab rail and ALWAYS ON panel
   $("back").style.display = "none";
   const fb = $("focus"), on = () => { try { return localStorage.getItem("gexvex_dk_nav_off") === "1" && localStorage.getItem("gexvex_dk_pan_off") === "1"; } catch (e) { return false; } };
