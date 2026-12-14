@@ -1527,6 +1527,32 @@
     .dv-pos i { position: absolute; top: -2px; width: 3px; height: 10px; border-radius: 1px; background: #facc15; }
     .dv-row .rp-st { white-space: normal; line-height: 1.2; }
     .g-foot { font-size: 12px; color: #cbd5e1; padding: 4px 10px 10px; line-height: 1.5; }
+    /* v5.42: Trinity readable, sized like REAPER / RIPSTER */
+    .tr-hdr, .tr-row { grid-template-columns: 64px 104px 1fr 88px 84px; gap: 8px; padding: 0 12px; }
+    .tr-hdr { font-size: 10.5px; height: 22px; } .tr-hdr span { overflow: hidden; text-overflow: ellipsis; }
+    .tr-row { font-size: 12px; height: auto; min-height: 50px; padding-top: 6px; padding-bottom: 6px; white-space: normal; }
+    .tr-row b { font-size: 14px; } .tr-row b .tr-sp { font-size: 11px; }
+    .tr-env { font-size: 10.5px; padding: 3px 3px; border-radius: 4px; white-space: normal; line-height: 1.15; }
+    .tr-lv { font-size: 12px; line-height: 1.35; } .tr-lv > span { white-space: normal; } .tr-lv i { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tr-bs { font-size: 11px; padding: 4px 0; border-radius: 4px; }
+    .tr-ch { font-size: 10.5px; white-space: nowrap; }
+    @media (max-width: 520px) { .tr-hdr, .tr-row { grid-template-columns: 52px 78px 1fr 66px 64px; gap: 5px; padding: 0 10px; } .tr-row { padding-top: 6px; padding-bottom: 6px; } .tre-h, .tre { grid-template-columns: 42px 48px 1fr 70px 70px; padding-left: 10px; padding-right: 10px; } }
+    .tr-tl-h { font-size: 11px; font-weight: 800; color: #64748b; padding: 8px 12px 0; }
+    .tr-tl { gap: 5px; padding: 6px 12px; } .tr-tl span { font-size: 11px; padding: 5px 0; border-radius: 5px; } .tr-tl span b { font-size: 13px; }
+    .tr-th { margin: 8px 12px; padding: 9px 11px; font-size: 12.5px; border-radius: 8px; }
+    .tr-th .t { font-size: 11px; margin-bottom: 4px; } .tr-th div b { width: 104px; font-size: 11.5px; } .tr-th .big { font-size: 16px; }
+    .tr-wl { margin: 6px 12px; padding: 6px 10px; font-size: 12px; line-height: 1.45; }
+    .tri-tab .g-sub, .rk-tri .g-sub { font-size: 11.5px; padding: 7px 12px; gap: 8px; } .tri-tab .g-sub .g-chip, .rk-tri .g-sub .g-chip { font-size: 11px; }
+    .tri-tab .g-aw, .rk-tri .g-aw { gap: 6px; padding: 8px 12px; } .tri-tab .g-aw > div, .rk-tri .g-aw > div { padding: 6px 8px; border-radius: 7px; }
+    .tri-tab .g-aw .t, .rk-tri .g-aw .t { font-size: 10.5px; } .tri-tab .g-aw .v, .rk-tri .g-aw .v { font-size: 16px; } .tri-tab .g-aw .d, .rk-tri .g-aw .d { font-size: 11px; white-space: normal; }
+    .tre-h, .tre { grid-template-columns: 48px 56px 1fr 92px 82px; gap: 6px; padding: 7px 12px; font-size: 12.5px; }
+    .tre-h { font-size: 10.5px; padding: 4px 12px; } .tre .g-chip { font-size: 11px; }
+    .tre-l i { font-size: 11px; } .tre-m { font-size: 11.5px; } .tre-r { font-size: 11.5px; padding: 4px 4px; }
+    .trs-g { font-size: 12.5px; padding: 6px 12px; } .trs-sw { font-size: 11px; padding: 10px 12px 4px; }
+    .trs-d { font-size: 11px; padding: 9px 12px 3px; }
+    .trs-r { grid-template-columns: 1fr 42px 56px 60px 56px; gap: 6px; padding: 5px 12px; font-size: 12.5px; } .trs-r.trs-hd { font-size: 10.5px; }
+    .trh-lead { margin: 8px 12px; padding: 10px 12px; } .trh-lead .t { font-size: 11px; } .trh-lead .v { font-size: 18px; } .trh-lead .d { font-size: 11.5px; line-height: 1.4; }
+    .tri-tab .tri-head { font-size: 12px; padding: 7px 6px; } .tri-tab .tri-head b { font-size: 13.5px; } .tri-tab .tri-head .muted { font-size: 11px; }
     /* v4.52: swing board contract line + IV chip */
     .zd-feed .tb-ct { grid-column: 1 / -1; margin-top: 8px; padding: 8px 10px; border: 1px solid #1e3a5f; border-radius: 9px; background: #0b1424; font-size: 15px; }
     .tb-ct b { font-weight: 800; } .tb-ct b.c { color: #4ade80; } .tb-ct b.p { color: #f87171; } .tb-ct > span { font-weight: 800; color: #f8fafc; }
@@ -1642,7 +1668,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.41";
+    const APP_VERSION = "v5.42";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -3530,7 +3556,7 @@
         const sp = e.spot ?? trkSpot(s), cv = s === "SPX" ? (v => triToSpy(t)(v) ?? v) : (v => v);  // v4.99: the SPX map in SPY dollars
         const was2 = [has(e.floor_was) && e.floor_was !== e.floor ? `floor was ${n(cv(e.floor_was))}` : "", has(e.ceiling_was) && e.ceiling_was !== e.ceiling ? `ceil was ${n(cv(e.ceiling_was))}` : ""].filter(Boolean).join(" · ");
         return `<div class="tr-row ${i === 0 ? "one" : ""}"><b>${s}${has(sp) ? `<small class="tr-sp">${s === "SPX" ? "in SPY $" : n(sp)}</small>` : ""}</b><span class="tr-env ${envCls(e.env)}">${e.env}</span>
-          <span class="tr-lv"><span>floor ${n(cv(e.floor))}${mv(e.floor, e.floor_was)} · ceil ${n(cv(e.ceiling))}${mv(e.ceiling, e.ceiling_was)}</span><i>king ${n(cv(e.king))}${was2 ? " · " + was2 : ""}</i></span>
+          <span class="tr-lv"><span>floor ${n(cv(e.floor))}${mv(e.floor, e.floor_was)}</span><span>ceil ${n(cv(e.ceiling))}${mv(e.ceiling, e.ceiling_was)}</span><i>king ${n(cv(e.king))}${was2 ? " · " + was2 : ""}</i></span>
           <span class="tr-ch">${ch}</span><span class="tr-bs ${b === "bull" ? "bu" : b === "bear" ? "be" : "ne"}">${b === "bull" ? "LONG ▲" : b === "bear" ? "SHORT ▼" : "NO LEAN"}</span></div>`;
       };
       const up = t.bias === "bull", g = t.grade, agree = t.agree || 0, mp = t.maps || {};
@@ -3552,9 +3578,9 @@
         <div class="g-aw"><div class="gold"><div class="t">GRADE</div><div class="v">${g ? `${g} ${up ? "▲" : "▼"} ${agree}/3` : "— no trade"}</div><div class="d">${["SPX", "SPY", "QQQ"].map(s => `${s} ${(mp[s] || "—").replace("neutral", "flat")}`).join(" · ")}</div></div>
           <div class="hot"><div class="t">SPX SITS</div><div class="v">${spxE.env || "—"}</div><div class="d">${n(spxE.floor)} ↔ ${n(spxE.ceiling)}${has(spxE.floor_chg) ? ` · floor${pc(spxE.floor_chg)} 1h` : ""}</div></div>
           <div class="deb"><div class="t">CHANGED</div><div class="v">${prev ? `${prev.grade || "—"} → ${g || "—"}` : "—"}</div><div class="d">${tlA.length ? `since ${tlA[tlA.length - 1].t}` : "first read today"}</div></div></div>
-        <div class="tr-hdr"><span>MAP</span><span>WHERE PRICE IS</span><span>FLOOR · CEILING · KING</span><span>vs 1h</span><span>READ</span></div>
+        <div class="tr-hdr"><span>MAP</span><span>PRICE SITS</span><span>FLOOR · CEIL · KING</span><span>vs 1h</span><span>READ</span></div>
         ${["SPX", "SPY", "QQQ"].map(row).join("")}
-        ${tl ? `<div style="font-size:9px;font-weight:700;color:#64748b;padding:6px 10px 0">GRADE TODAY (RESHUFFLE)</div><div class="tr-tl">${tl}</div>` : ""}
+        ${tl ? `<div class="tr-tl-h">GRADE TODAY (RESHUFFLE)</div><div class="tr-tl">${tl}</div>` : ""}
         ${thesis}<div class="g-foot">${scl}</div>`;
     }
     function trinityTag(t) {
@@ -5514,7 +5540,7 @@
       if (!t || !t.env) return `<div class="dk-c" onclick="setTab('trinity')"><h4>🔱 TRINITY</h4><span class="rk-mu">no read yet</span></div>`;
       const up = t.bias === "bull", th = t.thesis || {}, mp = t.maps || {}, go = t.grade && th.action && th.action !== "NONE";
       const dots = ["SPX", "SPY", "QQQ"].map(x => `<span class="${mp[x] === "bull" ? "rk-up" : mp[x] === "bear" ? "rk-dn" : "rk-mu"}">${x}${mp[x] === "bull" ? "▲" : mp[x] === "bear" ? "▼" : "·"}</span>`).join(" ");
-      return `<div class="dk-c" onclick="setTab('trinity')"><h4>🔱 TRINITY<span>${esc(t.env || "")}</span></h4><div class="dk-big ${go ? (up ? "rk-up" : "rk-dn") : "rk-mu"}">${go ? `${t.grade} ${up ? "▲" : "▼"} ${t.agree}/3` : "NO TRADE"}</div><div>${dots}</div></div>`;
+      return `<div class="dk-c" onclick="setTab('trinity')"><h4>🔱 TRINITY<span>${esc(t.env?.SPX?.env ? `SPX ${t.env.SPX.env.toLowerCase()}` : "")}</span></h4><div class="dk-big ${go ? (up ? "rk-up" : "rk-dn") : "rk-mu"}">${go ? `${t.grade} ${up ? "▲" : "▼"} ${t.agree}/3` : "NO TRADE"}</div><div>${dots}</div></div>`;
     }
     function dkRoll() {
       const R = liveData?.roll, c = R?.cards?.SPY || (R?.cards && Object.values(R.cards)[0]);
