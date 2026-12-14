@@ -1,7 +1,7 @@
 import json, glob, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 G, OUT = sys.argv[1], sys.argv[2]
-SYMS = ["SPY", "QQQ", "SPX", "IWM"]
+SYMS = sorted(s for s in os.listdir(G) if os.path.isdir(f"{G}/{s}") and s not in ("SPXW",))   # v5.55: every ticker the backups hold
 idx = {}
 for sym in SYMS:
     for f in sorted(glob.glob(f"{G}/{sym}/*.json")):
