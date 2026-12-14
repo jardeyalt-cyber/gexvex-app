@@ -21,8 +21,16 @@ const api = (p, q = "") => `${SRV.u}${p}?key=${encodeURIComponent(SRV.k)}${q}`;
 let LIVE = null;   // {date, syms: Set}
 async function liveIdx() {
   if (!SRV) return;
+  const was = LIVE;
   try { const j = await fetch(api("/api/phoenix/index"), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
-    if (j && j.date && j.syms?.length) LIVE = { date: j.date, syms: new Set(j.syms) }; } catch (e) {}
+    if (j && j.date && j.syms?.length) LIVE = { date: j.date, syms: new Set(j.syms) };
+    else if (!LIVE) { clearTimeout(liveIdx.t); liveIdx.t = setTimeout(liveIdx, j?.building ? 5000 : 20000); }   // v5.73: server still building (e.g. just restarted): ask again soon
+  } catch (e) { if (!LIVE) { clearTimeout(liveIdx.t); liveIdx.t = setTimeout(liveIdx, 20000); } }
+  // v5.73: live data arrived after PHOENIX opened on a stored day: jump to today unless a day was picked by hand
+  if (LIVE && (!was || was.date !== LIVE.date) && IDX && S.day && !S.dayPicked && S.day !== LIVE.date && (LIVE.syms.has(S.tri ? "SPY" : S.sym))) {
+    S.day = LIVE.date; S.cur = null; S.play = false; S.rp = false;
+    try { rows(); wl(); draw(true); } catch (e) {}
+  } else if (LIVE && !was) { try { wl(); } catch (e) {} }
 }
 const isLive = (sym, day) => !!(LIVE && day === LIVE.date && LIVE.syms.has(sym));
 const daysOf = sym => { const d = (IDX[sym] || []).slice(); if (LIVE && LIVE.syms.has(sym) && !d.includes(LIVE.date)) d.push(LIVE.date); return d; };
@@ -619,7 +627,7 @@ window.addEventListener("message", e => {
   if (sym === S.sym && !S.tri) { S.hl = k != null ? { sym, k: +k } : S.hl; draw(); return; }
   if (pickSym(sym, true)) S.hl = k != null ? { sym, k: +k } : null;
 });
-window.setDay = v => { S.day = v; S.cur = null; S.play = false; rows(); draw(true); };
+window.setDay = v => { S.dayPicked = true; S.day = v; S.cur = null; S.play = false; rows(); draw(true); };
 window.setSteady = v => { S.steady = !!v; try { localStorage.setItem("ph_steady", v ? "1" : "0"); } catch (e) {} rows(); draw(); };
 window.setDelta = v => { S.delta = !!v; rows(); draw(); legend(); };
 window.setView = v => { S.view = v; try { localStorage.setItem("ph_view", v); } catch (e) {} PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: ["profile", "combo", "orbs"].includes(v) ? 16 : 4 })); rows(); draw(); legend(); };
