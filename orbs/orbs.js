@@ -142,8 +142,12 @@ async function draw(resetView) {
     const upto = S.rp ? Math.min(S.cur, P.d.T.length - 1) : P.d.T.length - 1;
     P.bars = candles(P.d, upto);
     const key = `${S.day}|${S.tf}`;
-    if (key !== P.key || !S.rp) P.se.setData(P.bars);
-    else { const last = P.bars[P.bars.length - 1]; try { P.se.update(last); } catch (e) { P.se.setData(P.bars); } }
+    // feed the chart: a full reload unless replay moved forward by at most one candle (then update in place)
+    const nb = P.bars.length, prevN = P.sent || 0, prevT = P.lastT;
+    const small = S.rp && key === P.key && prevN && (nb === prevN || nb === prevN + 1) && P.bars[prevN - 1] && P.bars[prevN - 1].time === prevT;
+    if (!small) P.se.setData(P.bars);
+    else { if (nb === prevN + 1) P.se.update(P.bars[nb - 2]); P.se.update(P.bars[nb - 1]); }
+    P.sent = nb; P.lastT = nb ? P.bars[nb - 1].time : null;
     if (key !== P.key || resetView) { P.key = key; if (!S.rp) P.ch.timeScale().fitContent(); else P.ch.timeScale().scrollToRealTime(); }
     ladder(P); P.prim.req && P.prim.req();
   }
