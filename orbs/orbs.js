@@ -566,9 +566,12 @@ function wl() {
 function rows() {
   wl();
   const days = daysOf(S.tri ? "SPY" : S.sym);
-  if (FOLD.get("ctl")) {   // one line: what's picked; tap to open the controls
-    const bits = [VLAB[S.view], S.tri ? "🔱 TRINITY" : S.sym, LIVE && S.day === LIVE.date ? "🔴 LIVE" : (S.day || "").slice(5).replace("-", "/"), `${S.nodes} nodes`, S.exp === "0" ? "0DTE" : "ALL exp", S.greek === "g" ? "GEX" : "VEX", `${S.tf}m`, S.steady ? "steady" : "raw"];
-    $("rows").innerHTML = `<button class="fold" onclick="togFold('ctl')"><b>⚙ CONTROLS</b><span>${bits.join(" · ")}</span><i class="fb">SHOW ▾</i></button>`;
+  if (FOLD.get("ctl")) {   // v5.75: folded = one clean row of the switches used most, one tap each
+    $("rows").innerHTML = `<div class="qbar"><button class="qgear" onclick="togFold('ctl')" title="all controls">⚙</button>`
+      + `<span class="ql">EXP</span>${seg([["0", "0DTE"], ["A", "ALL"]], S.exp, "setExp")}`
+      + `<span class="ql">MAP</span>${seg([["g", "GEX"], ["v", "VEX"]], S.greek, "setGreek")}`
+      + `<span class="ql qx">CANDLE</span><span class="qx">${seg([[1, "1m"], [3, "3m"], [5, "5m"], [15, "15m"]], S.tf, "setTf")}</span>`
+      + `<span class="qsp"></span><button class="qmore" onclick="togFold('ctl')">MORE ▾</button></div>`;
     return;
   }
   $("rows").innerHTML = `<button class="fold open" onclick="togFold('ctl')"><b>⚙ CONTROLS</b><span></span><i class="fb">HIDE ▴</i></button>`
