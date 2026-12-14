@@ -326,12 +326,26 @@ function ladder(P) {
   const popSet = new Set(popsOf(d).filter(p => p.i <= i && p.i > i - 30).map(p => p.j));
   const ns = nodesAt(d, i).sort((a, b) => b.k - a.k);
   P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b><span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>`;
-  P.el.querySelector(".lad").innerHTML = ns.map(n => {
+  // v5.52: one tap = an alert. The bell row holds the King and the ceiling / floor rails at this moment; every node card is a bell too.
+  const rl = P.bars.length ? railsOf(P)[P.bars.length - 1] : {}, at = j => j != null && j >= 0 ? d.k[j] : null;
+  const bells = [["♛ KING", at(rl.K), "k"], ["▲ CEILING", at(rl.C), "c"], ["▼ FLOOR", at(rl.F), "f"]].filter(b => b[1] != null)
+    .map(([l, k, c]) => `<button class="bl ${c}" onclick="phAlert('${P.sym}',${k},'${l.slice(2).toLowerCase()}')">🔔 ${l} ${fmtK(k)}</button>`).join("");
+  P.el.querySelector(".lad").innerHTML = (bells ? `<div class="bells">${bells}</div>` : "") + ns.map(n => {
     const pv = Math.abs(prev[n.j]) || 0, gr = pv ? Math.abs(n.v) / pv : null;
-    return `<div class="nd ${n.v > 0 ? "p" : "n"} ${n.king ? "k" : ""}"><b>${n.king ? "♛ " : ""}${fmtK(n.k)}</b> ${fmtM(n.v)} <i>${Math.round(Math.abs(n.v) / tot * 100)}%</i>`
+    return `<div class="nd ${n.v > 0 ? "p" : "n"} ${n.king ? "k" : ""}" onclick="phAlert('${P.sym}',${n.k},'${n.king ? "king" : "node"}')" title="tap: alert when price crosses ${fmtK(n.k)}"><b>🔔 ${n.king ? "♛ " : ""}${fmtK(n.k)}</b> ${fmtM(n.v)} <i>${Math.round(Math.abs(n.v) / tot * 100)}%</i>`
       + `${gr ? ` <span class="${gr >= 1 ? "up" : "dn"}">${gr >= 1 ? "▲" : "▼"}${gr.toFixed(1)}× 15m</span>` : ""}${popSet.has(n.j) ? ` <span class="pop">⚡</span>` : ""}</div>`;
   }).join("") || `<span class="mu">no nodes</span>`;
 }
+// v5.52: one-tap alert: "price crosses this level", saved as one of your 🎯 MY ALERTS rules by the app (phone only, never Discord)
+window.phAlert = (sym, px, what) => {
+  if (window.parent === window) { flash("Open PHOENIX from the app's tab to set alerts."); return; }
+  window.parent.postMessage({ gexvex: "alert", sym, px, what }, location.origin);
+};
+function flash(t) {
+  let el = $("flash"); if (!el) { el = document.createElement("div"); el.id = "flash"; document.body.appendChild(el); }
+  el.textContent = t; el.className = "on"; clearTimeout(flash.t); flash.t = setTimeout(() => el.className = "", 3200);
+}
+window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "alert-ok") flash(e.data.msg); });
 async function draw(resetView) {
   const syms = S.tri ? ["SPX", "SPY", "QQQ"] : [S.sym];
   if (PANES.map(p => p.sym).join() !== syms.join()) {
