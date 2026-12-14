@@ -61,7 +61,7 @@ async function loadBars(tk){
 /* ---------- timeframes: the 5-min bars rolled up into 15m, 30m, 1H, 4H or D candles, one series per ticker ----------
    Candles are anchored at 9:30 ET like TradingView's US session bars. The averages and Darvas run on the whole series,
    so a box or a cloud can carry from one day into the next. */
-const TFN={'15':3,'30':6,'60':12,'240':48,'D':1e6};
+const TFN={'10':2,'15':3,'30':6,'60':12,'240':48,'D':1e6};
 function tfSeries(B,tf){
   B.tfs=B.tfs||{};if(B.tfs[tf])return B.tfs[tf];
   const n=TFN[tf],o=[],h=[],l=[],c=[],v=[],day=[],f5=[],l5=[],kd=[],dst=[],ds=[];

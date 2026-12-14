@@ -201,7 +201,7 @@ function runDay(D,cfg,okSet,T){
   const on=cfg.blocks.filter(x=>x.on),wired=on.filter(x=>okSet?okSet.has(x.id):CATI[x.id].paint),fires=[],truth=new Int8Array(D.N);
   let last=-999,n=0;
   for(let b=0;b<D.N;b++){const dir=sideAt(D,b,cfg,ctx);let ok;
-    if(!wired.length)ok=cfg.side==='long'||cfg.side==='short'?b===6:dir!==0;
+    if(!wired.length)ok=false;  // no blocks on: nothing alerts (the side only sets the direction)
     else{const rs=wired.map(x=>cond(D,x,b,dir,ctx));ok=cfg.logic==='all'?rs.every(Boolean):rs.some(Boolean)}
     truth[b]=ok&&dir!==0?1:0;
     if(truth[b]&&!(b&&truth[b-1])&&b-last>=cfg.cool/5&&n<cfg.cap){fires.push({b,dir,px:D.c[b]});last=b;n++}}
@@ -223,7 +223,7 @@ function evResults(cfg,tk,reveal){
     const rs=on.map(x=>{const p=x.p;switch(x.id){case 'king':return Math.abs(ds)<=p.d&&(p.m==='any'||(p.m==='to'?sd===dir:-sd===dir));
       case 'king_dist':case 'rk_kd':return Math.abs(ds)>=p.d;case 'gamma':return p.s==='any'||(p.s==='pos'?E.gs[i]>0:E.gs[i]<0);
       case 'negw':return E.gs[i]<0;case 'kq':return E.kq[i]>=p.lo&&E.kq[i]<=p.hi;case 'snap':return p.t==='all'||E.t[i]===+p.t}});
-    if(rs.length&&!(cfg.logic==='all'?rs.every(Boolean):rs.some(Boolean)))continue;
+    if(!rs.length||!(cfg.logic==='all'?rs.every(Boolean):rs.some(Boolean)))continue;  // no blocks on: nothing alerts
     const key=E.d[i]*8+E.k[i];if(cfg.cap<3){cnt[key]=(cnt[key]||0)+1;if(cnt[key]>cfg.cap)continue}
     const a=yrOf(i)>=2026?A.oos:A.is,r=E.ret[i],m=mean[E.d[i]*3+E.t[i]];
     a.n++;a.hit+=sgn(r)===dir?1:0;a.mv+=dir*r;a.lh+=r>0?1:0;a.lm+=r;a.dr+=dir*(r-m[0]/m[1]);
