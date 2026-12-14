@@ -1279,7 +1279,13 @@
     .ns-tb .up { color: #4ade80; } .ns-tb .dn { color: #f87171; } .ns-tb td.ns-k { color: #facc15; font-weight: 700; } .ns-tb td.ns-k.mv, .ns-tb td.ns-km { background: #3f3511; color: #facc15; }
     .ns-tb td.ns-n.ng, .ns-tb td.ns-m.ng { background: #2e1065; color: #e9d5ff; } .ns-tb td.ns-n.pg, .ns-tb td.ns-m.pg { background: #083344; color: #a5f3fc; } .ns-tb td.ns-n.kg { background: #713f12; color: #fde047; font-weight: 800; }
     .ns-tb td.ns-tap { cursor: pointer; } .ns-tb td.ns-tap:active { outline: 1px solid #facc15; outline-offset: -1px; }
-    #nsCard { position: fixed; inset: 0; z-index: 9600; } .ns-cp .ns-seg { margin-left: 0; } .ns-cp { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 11px; }
+    #nsCard { position: fixed; inset: 0; z-index: 9600; }
+    .nbw { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; } .nb { border: 1px solid #334155; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: 700; color: #cbd5e1; white-space: nowrap; }
+    .nb small { font-weight: 400; color: #94a3b8; font-size: 10px; } .nb.y { color: #4ade80; border-color: #166534; } .nb.n { color: #f87171; border-color: #7f1d1d; }
+    .nb.tg { color: #c084fc; border-color: #6b21a8; } .nb.st { color: #f87171; border-color: #7f1d1d; } .nb.lv { background: #111827; } .nb.lv.GOOD, .nb.lv.HIGH, .nb.lv.MAX { color: #4ade80; border-color: #166534; } .nb.lv.FAIR { color: #facc15; border-color: #a16207; } .nb.lv.LOW { color: #f87171; border-color: #7f1d1d; }
+    .ncw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 6px 0; } .nsc { border: 1px solid #1d283b; border-radius: 6px; padding: 4px 6px; font-size: 12px; background: #0a0e13; line-height: 1.35; min-width: 0; white-space: nowrap; overflow: hidden; }
+    .nsc span, .nsc i { display: block; }
+    .nsc.best { border-color: #facc15; } .nsc small { display: block; color: #94a3b8; font-size: 10px; } .nsc b.c { color: #4ade80; } .nsc b.p { color: #f87171; } .nsc i { font-style: normal; color: #94a3b8; font-size: 10px; } .ns-cp .ns-seg { margin-left: 0; } .ns-cp { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 11px; }
     .ns-cp .ns-seg button.on:first-child { background: #22c55e; color: #000; border-color: #22c55e; } .ns-cp .ns-seg button.on:last-child { background: #ef4444; color: #fff; border-color: #ef4444; } #nsCard .rk-sh { max-width: 640px; margin: 0 auto; }
     .ns-tb td.ns-ch { color: #94a3b8; text-align: left; font-size: 11px; } .ns-tb tr.kp td { background: #1c1606; }
     .ns-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; scrollbar-width: none; } .ns-chips::-webkit-scrollbar { display: none; }
@@ -2718,9 +2724,7 @@
       }
       const q = spot == null ? null : ripQ(sym, side, fade ? { entry: spot, stop, own: ["🧮 node tapped (not a trigger)", false] } : { entry: spot, tgt: k, fixT: true, stop, own: ["🧮 node tapped (not a trigger)", false] });
       const dn = `${+day.slice(5, 7)}/${+day.slice(8, 10)} ${mark}`;
-      const card = ripCard({ keep: true, q, sym, side, st: "WAIT", on: true, click: "", big: spot != null ? fmt(spot) : "—", bigLab: "spot now",
-        name: `🧮 node ${nsK(k)}${gex != null ? ` · ${gex < 0 ? "−" : "+"}$${Math.abs(nsM(gex))}M` : ""} at ${dn}`,
-        sub: `${sym} ${side === "LONG" ? "▲ calls" : "▼ puts"} · ${fade ? `fade ${nsK(k)} (node is the wall)` : `toward ${nsK(k)}`} · read is live now${stop != null ? ` · stop ${nsK(stop)}` : ""}` });
+      const card = q ? nsBadges(q, sym, k, fade, `🧮 node ${nsK(k)}`) : "";
       const tg = (sd, l) => `<button class="${side === sd ? "on" : ""}" onclick="nsNode(${k},'${mark}','${day}',${gex ?? "null"},'${sd}')">${l}</button>`;
       let el = document.getElementById("nsCard");
       if (!el) { el = document.createElement("div"); el.id = "nsCard"; document.body.appendChild(el); }
@@ -2728,6 +2732,27 @@
         + `<div class="rk-l rk-mu">Tapped on the ${dn} row. The read below is live now${spot != null ? `, spot ${fmt(spot)}` : ""}.</div>`
         + `<div class="ns-cp"><span class="ns-seg">${tg("LONG", "▲ CALLS")}${tg("SHORT", "▼ PUTS")}</span><span class="rk-mu">${!nat ? "spot is at this strike" : fade ? `fading ${nsK(k)}: it's the stop` : `toward ${nsK(k)}`}</span></div>`
         + (q ? card : `<div class="rk-l">No live spot for ${sym} right now.</div>`) + `</div>`;
+    }
+    // v5.40: the node card's read as badges (no meter, no price chart): score, R:R, target, stop, IV, gamma, confluence,
+    // flow, then one row of contract chips for the next 3 expiries and the slim 📌 I TOOK IT line.
+    function nsBadges(q, sym, k, fade, name) {
+      const net = qNet(q), L = LVL[net], B = (t, c = "") => `<span class="nb ${c}">${t}</span>`, T = q.T, E = q.E;
+      const SH = [[/^Dealers short gamma/, "−γ RUNS"], [/^Dealers long gamma/, "+γ STALLS"], [/^Dealer gamma/, "γ NO READ"],
+        [/^Confluence agrees \((.*)\)/, "CONFL ✓ $1"], [/^Confluence points the other way \((.*)\)/, "CONFL ✗ $1"], [/^Confluence (.*), no lean/, "CONFL $1"], [/^Confluence/, "CONFL ?"],
+        [/^Options flow agrees/, "FLOW ✓"], [/^Options flow is the other way/, "FLOW ✗"], [/^Options flow/, "FLOW –"]];
+      const short = t => { for (const [re, l] of SH) { const m = re.exec(t); if (m) return l.replace("$1", (m[1] || "").toUpperCase()); } return null; };
+      const rr = (q.why || []).map(w => /pays ([\d.]+) to 1/.exec(w[0])).find(Boolean);
+      const out = [B(`${net}/6 ${L}`, `lv ${L}`)];
+      if (T) out.push(B(`🎯 ${ripPx(T.px)} <small>${E != null ? `${T.px - E >= 0 ? "+" : "−"}${Math.abs(T.px - E).toFixed(2)}` : ""}${T.x != null ? ` · ${T.x}×ATR` : ""}</small>`, "tg"));
+      if (q.S != null) out.push(B(`STOP ${ripPx(q.S)}`, "st"));
+      if (rr) out.push(B(`R:R ${rr[1]}`, +rr[1] >= 2 ? "y" : "n"));
+      if (T && E != null && Math.abs(T.px - E) < (T.min || MIN_MOVE_USD)) out.push(B(`⚠ UNDER $${(T.min || MIN_MOVE_USD).toFixed(0)}`, "n"));
+      if (q.iv?.v) out.push(B(`IV ${q.iv.v}`, q.iv.v === "CHEAP" ? "y" : q.iv.v === "RICH" ? "n" : ""));
+      (q.why || []).forEach(w => { const t = short(w[0]); if (t) out.push(B(t, w[1] ? "y" : w[3] ? "n" : "")); });
+      const A = (liveData?.zero40?.blocks?.[isSpx(sym) ? "SPY" : sym]?.atm || []).slice(0, 3), lg = q.sg > 0, bi = q.iv?.best, pays = q.iv?.pays || [];
+      const cts = A.map((x, i) => { const px = lg ? x.c : x.p, iv = lg ? x.civ : x.piv;
+        return `<div class="nsc${i === bi ? " best" : ""}"><small>${+x.e.slice(5, 7)}/${+x.e.slice(8, 10)}${i === bi ? " ★" : ""}</small><span><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b> $${(+px).toFixed(2)}</span><i>${iv ? `IV ${Math.round(iv * 100)}%` : ""}${pays[i] != null ? ` · ${pays[i]}×` : ""}</i></div>`; }).join("");
+      return `<div class="nbw">${out.join("")}</div>${cts ? `<div class="ncw">${cts}</div>` : ""}${trkCandQ(q, name)}`;
     }
     function nsSheet() {
       const ds = NS.days.slice(0, NS.shown || 1).filter(d => NS.data[d]);
