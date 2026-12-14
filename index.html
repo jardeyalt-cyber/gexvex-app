@@ -1716,7 +1716,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.65";
+    const APP_VERSION = "v5.66";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -7356,6 +7356,14 @@
       else s.p = d.orig.map(q => labShift(q, s.k === "hline" ? 0 : x - d.x, y - d.y));  // the whole drawing moves
       labRepaint();
     }
+    // v5.66: ← / → change the PHOENIX ticker while it's on screen (FORGE or the full-screen PHOENIX), even when the
+    // keyboard focus is on the app rather than inside the chart frame
+    document.addEventListener("keydown", e => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" || e.altKey || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return;
+      const f = [...document.querySelectorAll("iframe")].find(x => /orbs\/index\.html/.test(x.getAttribute("src") || "") && x.offsetParent);
+      if (!f) return;
+      e.preventDefault(); f.contentWindow.postMessage({ gexvex: "wlstep", d: e.key === "ArrowRight" ? 1 : -1 }, location.origin);
+    });
     document.addEventListener("keydown", e => {
       if (LAB.sel == null || !document.getElementById("labCv") || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || "")) return;
       if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); labSelAct("del"); } else if (e.key === "Escape") labSelDone();
