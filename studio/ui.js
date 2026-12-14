@@ -25,7 +25,7 @@ const REF={dv5:'Research, SPY 2024-25: Darvas + King 688 alerts, 52.2% hit vs 54
  rainbow:'Research: rainbow road had 61 cases, too few to call.',beach:'Research: beach ball 44-48% hit, no edge.',
  band:'Research: the range band has no direction edge. −γ days run 1.11-1.17× wider.'};
 const defP=id=>Object.fromEntries(CATI[id].ps.map(x=>[x.k,x.def]));
-const S={how:true,lay:'A',day:5,date:null,loading:'',loadErr:'',tk:'SPY',preset:'headline',cfg:null,sel:null,rp:false,cur:77,play:null,spd:1,reveal:false,
+const S={full:false,how:true,lay:'A',day:5,date:null,loading:'',loadErr:'',tk:'SPY',preset:'headline',cfg:null,sel:null,rp:false,cur:77,play:null,spd:1,reveal:false,
  fst:'all',ftf:'all',paint:false,q:'',open:{},ftab:'TERMINAL',fold:{},ov:{map:1,cl:1,band:1,dv:1,vw:0}};
 function loadPreset(k){const P=PRESETS[k];S.preset=k;S.cfg={logic:'all',side:P.side,cool:30,cap:3,
   blocks:P.blocks.map(([id,pp])=>({id,on:true,p:Object.assign(defP(id),pp)}))};S.sel=S.cfg.blocks[0]?S.cfg.blocks[0].id:null}
@@ -163,7 +163,7 @@ function readChips(){
    b>=11?`<span class="heat-tag">${DT[D.dtype]}</span>`:'',`<span class="heat-tag">GAP ${pc(D.gapP,2)}%</span>`].join('')}
 function ctool(compact){
   const ov=(k,l)=>`<label><input type="checkbox" data-ov="${k}"${S.ov[k]?' checked':''}>${l}</label>`;
-  return `<div class="ctool"><span class="chips">${readChips()}</span><span class="hsp"></span>${ov('map','map')}${ov('cl','clouds')}${ov('band','band')}${ov('dv','darvas')}${compact?'':ov('vw','vwap')}</div>`}
+  return `<div class="ctool"><span class="chips">${readChips()}</span><span class="hsp"></span>${ov('map','map')}${ov('cl','clouds')}${ov('band','band')}${ov('dv','darvas')}${compact?'':ov('vw','vwap')}<button class="fullb${S.full?' on':''}" data-full="1" title="${S.full?'Exit full screen':'Chart full screen'}">${S.full?'✕ EXIT FULL':'⛶ FULL'}</button></div>`}
 function dayChips(){if(isReal())return dayNav();return `<div class="days" id="step3"><span class="stepn">③ PICK A DAY</span>${DAYS.map((D,i)=>{const r=(D.c[D.N-1]/D.o[0]-1)*100,n=RUN[i].fires.length;
   return `<button class="rp-dy${S.day===i?' on':''}" data-day="${i}"><b>${esc(D.nm)}</b> <span class="${r>=0?'g':'r'}">${pc(r,2)}%</span> · 🔔${n}</button>`}).join('')}</div>`}
 function dayNav(){
@@ -184,13 +184,13 @@ const chartSlot=()=>`<div class="cslot" style="flex:1;display:flex;min-height:0"
 function layA(){return `<div id="L-A">
  <section><div class="section-head" id="step1"><span>① PICK BLOCKS · tap +</span><span class="sub">${CAT.length} blocks · 8 tabs</span></div>${filters({tf:1})}
   <div class="scroll">${TABS.map(([t])=>libTab(t,true)).join('')}</div></section>
- <section style="min-width:0">${ctool()}${chartSlot()}${dock()}${dayChips()}</section>
+ <section class="chartcol" style="min-width:0">${ctool()}${chartSlot()}${dock()}${dayChips()}</section>
  <section class="right">${pane('alert','② BUILD THE ALERT',ruleCard()+builder(),'step2')}${pane('res','④ READ THE RESULT',results(),'step4')}${pane('key','🔑 STATUS KEY',keyPane())}</section></div>`}
 function layB(){
   const sel=S.cfg.blocks.find(b=>b.id===S.sel);
   const chips=S.cfg.blocks.map((b,i)=>(i?`<span class="logic">${S.cfg.logic==='all'?'AND':'OR'}</span>`:'')+`<button class="chipb${S.sel===b.id?' sel':''}${b.on?'':' off'}" data-sel="${b.id}">${STS[CATI[b.id].st][0]} ${esc(CATI[b.id].nm)}</button>`).join('');
   const cnt=t=>CAT.filter(b=>b.tab===t&&inCfg(b.id)).length;
-  return `<div id="L-B"><div class="top">${ctool(1)}${chartSlot()}${dock()}${dayChips()}</div>
+  return `<div id="L-B"><div class="top chartcol">${ctool(1)}${chartSlot()}${dock()}${dayChips()}</div>
   <div class="scroll"><div class="pane-head" id="step2"><b>② BUILD THE ALERT</b><span>every option is one tap</span></div>${ruleCard()}${builder()}${pane('bres','④ READ THE RESULT',results(),'step4')}
    <div class="section-head" id="step1" style="margin-top:6px"><span>① PICK BLOCKS · ${svg(TABI[S.ftab])}${S.ftab}</span><span class="sub">${CAT.filter(b=>b.tab===S.ftab).length}</span></div>${filters()}${libTab(S.ftab,false)}
    ${pane('bkey','🔑 STATUS KEY',keyPane())}</div>
@@ -199,7 +199,7 @@ function layB(){
 const CH={};
 function initChart(){
   const el=document.createElement('div');el.className='chart';el.id='chartEl';
-  el.innerHTML='<div class="wm"></div><canvas id="ovc" style="position:absolute;inset:0;z-index:2;pointer-events:none"></canvas><div class="attrib">charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a></div>';
+  el.innerHTML='<div class="wm"></div><div class="attrib">charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a></div>';
   CH.el=el;
   if(!window.LightweightCharts){el.querySelector('.wm').innerHTML='<b>Chart library didn\'t load.</b>';return}
   const c=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{type:'solid',color:'#000000'},textColor:'#94a3b8',fontFamily:'Roboto Mono',fontSize:10,attributionLogo:false},
@@ -215,8 +215,7 @@ function initChart(){
   CH.vex=L({lineType:1,color:'#22d3ee',lineStyle:2,lineWidth:2});CH.flip=L({lineType:1,color:'#ffffff',lineStyle:1});
   CH.cw=L({lineType:1,color:'#4ade80',lineStyle:2});CH.pw=L({lineType:1,color:'#fb7185',lineStyle:2});CH.gh=L({lineType:1,color:'#c4b5fd',lineStyle:3,lineWidth:2});
   CH.b=[0,1,2,3].map(i=>L({lineType:1,color:i<2?'rgba(250,204,21,.45)':'rgba(250,204,21,.8)',lineStyle:1}));
-  c.timeScale().subscribeVisibleLogicalRangeChange(()=>drawOv());
-  new ResizeObserver(()=>drawOv()).observe(el);
+  CH.k.attachPrimitive(DVP);  // Darvas boxes are painted by the chart in the same frame as the candles: no lag on resize, pan or zoom
 }
 function drawChart(fit){
   if(!CH.c)return;const D=curD(),end=endOf(D),T=D.t,rng=[...Array(end+1).keys()];
@@ -236,16 +235,28 @@ function drawChart(fit){
   if(fit||!S.rp){CH.c.timeScale().setVisibleLogicalRange({from:-1,to:Math.max(D.N,78)+3})}
   drawOv();
 }
-function drawOv(){
-  const cv=CH.el&&CH.el.querySelector('#ovc');if(!cv||!CH.c)return;const r=CH.el.getBoundingClientRect(),dpr=devicePixelRatio||1;
-  cv.width=r.width*dpr;cv.height=r.height*dpr;cv.style.width=r.width+'px';cv.style.height=r.height+'px';
-  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,r.width,r.height);
-  if(!S.ov.dv)return;const D=curD(),end=endOf(D),dvb=S.cfg.blocks.find(x=>x.id==='dv5'),dv=darvas(D,dvb?dvb.p.n:3),ts=CH.c.timeScale();
+/* Darvas boxes as a chart primitive (lightweight-charts 4.1+): the chart calls draw() whenever it repaints,
+   with its own up-to-date size and scales, so the boxes never trail the candles. */
+const DVP={attached(p){this.req=p.requestUpdate},detached(){this.req=null},updateAllViews(){},
+  paneViews(){return DVP.views},views:[{zOrder:()=>'top',renderer:()=>({draw(t){t.useMediaCoordinateSpace(({context:g})=>paintDarvas(g))}})}]};
+function paintDarvas(g){
+  if(!S.ov.dv||!CH.c)return;const D=curD(),end=endOf(D),dvb=S.cfg.blocks.find(x=>x.id==='dv5'),dv=darvas(D,dvb?dvb.p.n:3),ts=CH.c.timeScale();
   for(const bx of dv.boxes){if(bx.cf>end)continue;const e=Math.min(bx.e,end),x0=ts.timeToCoordinate(D.t[bx.s]),x1=ts.timeToCoordinate(D.t[e]);
     const y0=CH.k.priceToCoordinate(bx.top),y1=CH.k.priceToCoordinate(bx.bot);if(x0==null||x1==null||y0==null||y1==null)continue;
     const live=bx.e>end||!bx.dir,col=live?'148,163,184':bx.dir>0?'74,222,128':'248,113,113';
     g.fillStyle=`rgba(${col},.08)`;g.strokeStyle=`rgba(${col},.8)`;g.lineWidth=1;g.fillRect(x0,y0,x1-x0+4,y1-y0);g.strokeRect(x0,y0,x1-x0+4,y1-y0)}
 }
+function drawOv(){if(DVP.req)DVP.req()}
+/* ⛶ FULL: the chart column (toolbar, chart, replay dock, day picker) fills the screen. Where the browser allows it
+   (desktop, iPad) the page also goes true full screen; on iPhone the studio frame already covers the app. */
+function setFull(on){
+  S.full=on;document.body.classList.toggle('cfull',on);
+  const de=document.documentElement,fs=document.fullscreenElement||document.webkitFullscreenElement;
+  try{if(on&&!fs){const rq=de.requestFullscreen||de.webkitRequestFullscreen;if(rq){const r=rq.call(de);if(r&&r.catch)r.catch(()=>{})}}
+      else if(!on&&fs){const ex=document.exitFullscreen||document.webkitExitFullscreen;if(ex){const r=ex.call(document);if(r&&r.catch)r.catch(()=>{})}}}catch(_){}
+  const b=$('.fullb');if(b){b.classList.toggle('on',on);b.textContent=on?'✕ EXIT FULL':'⛶ FULL';b.title=on?'Exit full screen':'Chart full screen'}
+}
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(!(document.fullscreenElement||document.webkitFullscreenElement)&&S.full)setFull(false)}));
 /* ---------------- render ---------------- */
 function render(fit){
   runAll();
@@ -276,6 +287,7 @@ function custom(){S.preset='custom'}
 /* ---------------- events ---------------- */
 document.addEventListener('click',e=>{
   let t=e.target.closest('button,[data-open],[data-sel],[data-fold],[data-go],tr[data-tog]');if(!t)return;if(t.classList.contains('fold'))t=t.closest('[data-fold]');const d=t.dataset;
+  if(d.full){setFull(!S.full);return}
   if(d.how!=null){S.how=d.how==='1';render();return}
   if(d.step){const n=+d.step;if(n===3&&!S.rp){S.rp=true;stopPlay();S.cur=12;render(1)}const el=document.getElementById('step'+n);if(el){el.scrollIntoView({block:'start',behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return}
   if(d.lay){S.lay=d.lay;try{history.replaceState(null,'','#layout-'+d.lay.toLowerCase())}catch(_){}render(1);window.scrollTo(0,0);return}
@@ -317,9 +329,9 @@ document.addEventListener('change',e=>{const t=e.target;
 });
 $('#rpbtn').onclick=()=>{S.rp=!S.rp;stopPlay();if(S.rp)S.cur=12;render(1)};
 /* ← GEXVEX: inside the app the studio is a full-screen frame, so ask the app to close it; opened on its own, go to the app */
-function goBack(){stopPlay();if(window.parent!==window){try{window.parent.postMessage({gexvex:'studio-close'},location.origin);return}catch(_){}}location.href='../'}
+function goBack(){stopPlay();if(S.full)setFull(false);if(window.parent!==window){try{window.parent.postMessage({gexvex:'studio-close'},location.origin);return}catch(_){}}location.href='../'}
 $('#backbtn').onclick=goBack;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.tagName!=='INPUT'){goBack();return}if(!S.rp||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')setCur(S.cur+1);else if(e.key==='ArrowLeft')setCur(S.cur-1)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.tagName!=='INPUT'){if(S.full){setFull(false);return}goBack();return}if(!S.rp||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')setCur(S.cur+1);else if(e.key==='ArrowLeft')setCur(S.cur-1)});
 const fromHash=()=>{const m=/^#(?:layout|mockup)-([ab])$/.exec(location.hash);return m?m[1].toUpperCase():null};
 S.lay=fromHash()||(innerWidth<1100?'B':'A');
 addEventListener('hashchange',()=>{const l=fromHash();if(l&&l!==S.lay){S.lay=l;render(1)}});
