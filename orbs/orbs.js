@@ -62,15 +62,66 @@ function popsOf(d) {
   }
   return (d.pops[key] = out);
 }
-// candles from the 1-minute map prices, S.tf minutes each, up to minute `upto`
-function candles(d, upto) {
-  const out = []; let bar = null;
-  for (let i = 0; i <= upto && i < d.T.length; i++) {
-    const t = d.T[i] - (d.T[i] % (S.tf * 60)), p = d.P[i];
-    if (!bar || bar.time !== t) { bar = { time: t, open: p, high: p, low: p, close: p, last: i }; out.push(bar); }
-    else { bar.high = Math.max(bar.high, p); bar.low = Math.min(bar.low, p); bar.close = p; bar.last = i; }
+// v5.72 fast candles. Each minute is, best first: Massive's real 1-minute bar (15 min delayed on this plan, so it
+// covers everything older than ~15 min), else the map's price plus the 5-second option-quote ticks in that minute.
+// Ticks past the last map minute extend the chart to now. Ticks are only used live, never in replay.
+const RB = {};   // sym+day -> {at, m: {chart minute: {o,h,l,c}}}
+const chartT = ts => ts - etOff(ts);
+async function fastBars(P) {
+  if (!SRV || !P?.sym) return;
+  const key = P.sym + S.day, hit = RB[key], today = LIVE && S.day === LIVE.date;
+  if (hit && (!today || Date.now() - hit.at < 60000)) return;
+  RB[key] = { at: Date.now(), m: hit ? hit.m : {} };
+  try {
+    const j = await fetch(api("/api/phoenix/bars", `&sym=${encodeURIComponent(P.sym)}&date=${S.day}`), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+    if (!j || !j.bars) return;
+    const m = {};
+    for (const b of j.bars) { const t = chartT(b.t); m[t - (t % 60)] = { o: b.o, h: b.h, l: b.l, c: b.c }; }
+    RB[key] = { at: Date.now(), m };
+  } catch (e) {}
+}
+function candles(d, upto, P) {
+  const rb = P && RB[P.sym + S.day]?.m, live = P && !S.rp && isLive(P.sym, S.day) && P.tkKey === P.sym + S.day;
+  const tk = live ? P.tk || [] : [], out = []; let bar = null, ti = 0;
+  const add = (t0, o, h, l, c, last) => {
+    const t = t0 - (t0 % (S.tf * 60));
+    if (!bar || bar.time !== t) { bar = { time: t, open: o, high: h, low: l, close: c, last }; out.push(bar); }
+    else { bar.high = Math.max(bar.high, h); bar.low = Math.min(bar.low, l); bar.close = c; bar.last = last; }
+  };
+  const n = Math.min(upto, d.T.length - 1);
+  for (let i = 0; i <= n; i++) {
+    const t = d.T[i] - (d.T[i] % 60), r = rb && rb[t];
+    while (ti < tk.length && tk[ti].t < t) ti++;
+    if (r) { add(t, r.o, r.h, r.l, r.c, i); while (ti < tk.length && tk[ti].t < t + 60) ti++; continue; }
+    let o = d.P[i], h = o, l = o, c = o;
+    while (ti < tk.length && tk[ti].t < t + 60) { const p = tk[ti++].p; h = Math.max(h, p); l = Math.min(l, p); c = p; }
+    add(t, o, h, l, c, i);
   }
+  for (; ti < tk.length; ti++) { const x = tk[ti], t = x.t - (x.t % 60); if (n >= 0 && t <= d.T[n]) continue; add(t, x.p, x.p, x.p, x.p, n); }
   return out;
+}
+// every 5 s on a live day: one option-quote price per open pane, then only the last candle is touched
+async function fastTick() {
+  if (!SRV || S.rp || document.hidden) return;
+  const panes = PANES.filter(P => P.d && isLive(P.sym, S.day));
+  await Promise.all(panes.map(async P => {
+    const key = P.sym + S.day; if (P.tkKey !== key) { P.tkKey = key; P.tk = []; }
+    const ref = P.tk.length ? P.tk[P.tk.length - 1].p : P.d.P[P.d.P.length - 1];
+    try {
+      const j = await fetch(api("/api/phoenix/tick", `&sym=${encodeURIComponent(P.sym)}&exp=${P.d.exp0 || ""}&ref=${ref || ""}`), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+      if (!j || !j.px || !j.t) return;
+      const t = chartT(j.t); if (P.tk.length && P.tk[P.tk.length - 1].t >= t) return;
+      P.tk.push({ t, p: j.px }); const cut = t - 20 * 60; while (P.tk.length && P.tk[0].t < cut) P.tk.shift();
+      const nb = candles(P.d, P.d.T.length - 1, P);
+      if (S.rp || !nb.length) return;
+      if (nb.length === P.bars.length && nb[nb.length - 1].time === P.bars[P.bars.length - 1]?.time) P.se.update(nb[nb.length - 1]);
+      else if (nb.length === P.bars.length + 1) P.se.update(nb[nb.length - 1]);
+      else P.se.setData(nb);
+      P.bars = nb; P.sent = nb.length; P.lastT = nb[nb.length - 1].time;
+      const px = P.el.querySelector(".ph .px"); if (px) px.textContent = j.px.toFixed(2);
+      P.prim.req && P.prim.req();
+    } catch (e) {}
+  }));
 }
 // the nodes to draw on one candle: top N by size, small ones clamped away
 function nodesAt(d, i) {
@@ -448,7 +499,7 @@ async function draw(resetView) {
     syms.forEach(makePane); resetView = true;
   }
   const tok = (draw.tok = (draw.tok || 0) + 1), panes = PANES.slice();
-  await Promise.all(panes.map(async P => { try { P.d = await load(P.sym, S.day); } catch (e) { if (!P.d || P.d.date !== S.day) P.d = null; } }));
+  await Promise.all(panes.map(async P => { try { P.d = await load(P.sym, S.day); } catch (e) { if (!P.d || P.d.date !== S.day) P.d = null; } await fastBars(P); }));
   if (tok !== draw.tok || panes[0] !== PANES[0]) return;   // a newer tap already redrew
   if (!PANES[0].d) { flash(`No map for ${PANES[0].sym} on ${S.day} yet.`); return; }
   const n = PANES[0].d.T.length;
@@ -456,7 +507,7 @@ async function draw(resetView) {
   for (const P of PANES) {
     if (!P.d) continue;
     const upto = S.rp ? Math.min(S.cur, P.d.T.length - 1) : P.d.T.length - 1;
-    P.bars = candles(P.d, upto);
+    P.bars = candles(P.d, upto, P);
     const key = `${S.day}|${S.tf}`;
     // feed the chart: a full reload unless replay moved forward by at most one candle (then update in place)
     const nb = P.bars.length, prevN = P.sent || 0, prevT = P.lastT;
@@ -604,5 +655,6 @@ $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" },
     for (const P of PANES) delete DATA[P.sym + S.day];
     draw().catch(() => {}); }, 30000);
   setInterval(() => { liveIdx(); }, 120000);
+  setInterval(() => { fastTick(); }, 5000);   // v5.72: live edge every 5 s from option quotes
   rows(); res(); legend(); await draw(true);
 })();
