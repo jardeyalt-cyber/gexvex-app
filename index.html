@@ -1035,7 +1035,7 @@
     .tk-ct > div { background: #111c2e; border: 1px solid #1e293b; border-radius: 8px; padding: 5px 4px; text-align: center; font-size: 10px; color: #94a3b8; }
     .tk-ct small { display: block; font-size: 9.5px; } .tk-ct b { display: block; font-size: 13px; } .tk-ct b.c { color: #4ade80; } .tk-ct b.p { color: #f87171; }
     .tk-ct span { display: block; font-size: 14px; font-weight: 800; color: #e2e8f0; } .tk-ct i { display: block; font-style: normal; font-size: 9px; color: #64748b; }
-    .tk-ct > div.best { border-color: #facc15; }
+    .tk-ct > div.best { border-color: #facc15; box-shadow: inset 0 0 0 1px #facc15; } .tk-ct > div, .nsc { cursor: pointer; }
     .cl-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #94a3b8; margin: 4px 0 8px; } .cl-bar span { flex: 1; }
     .cl-ask { background: #7c3aed; color: #fff; border: 0; border-radius: 8px; padding: 6px 10px; font: 800 11.5px system-ui, sans-serif; }
     .cl-ask:disabled { background: #334155; color: #94a3b8; } .cl-bar small { font-size: 10.5px; }
@@ -1716,7 +1716,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.75";
+    const APP_VERSION = "v5.76";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2844,7 +2844,7 @@
       (q.why || []).forEach(w => { const t = short(w[0]); if (t) out.push(B(t, w[1] ? "y" : w[3] ? "n" : "")); });
       const A = (liveData?.zero40?.blocks?.[isSpx(sym) ? "SPY" : sym]?.atm || []).slice(0, 3), lg = q.sg > 0, bi = q.iv?.best, pays = q.iv?.pays || [];
       const cts = A.map((x, i) => { const px = lg ? x.c : x.p, iv = lg ? x.civ : x.piv;
-        return `<div class="nsc${i === bi ? " best" : ""}"><small>${+x.e.slice(5, 7)}/${+x.e.slice(8, 10)}${i === bi ? " ★" : ""}</small><span><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b> $${(+px).toFixed(2)}</span><i>${iv ? `IV ${Math.round(iv * 100)}%` : ""}${pays[i] != null ? ` · ${pays[i]}×` : ""}</i></div>`; }).join("");
+        return `<div class="nsc${i === trkPickI(q) ? " best" : ""}" onclick="event.stopPropagation();trkPick('${trkKeyQ(q)}',${i})"><small>${+x.e.slice(5, 7)}/${+x.e.slice(8, 10)}${i === bi ? " ★" : ""}</small><span><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b> $${(+px).toFixed(2)}</span><i>${iv ? `IV ${Math.round(iv * 100)}%` : ""}${pays[i] != null ? ` · ${pays[i]}×` : ""}</i></div>`; }).join("");
       return `<div class="nbw">${out.join("")}</div>${cts ? `<div class="ncw">${cts}</div>` : ""}${trkCandQ(q, name)}`;
     }
     function nsSheet() {
@@ -6694,9 +6694,9 @@
       const A = (liveData?.zero40?.blocks?.[isSpx(q.sym) ? "SPY" : q.sym]?.atm || []).slice(0, 3);
       if (!q.sg || !A.length) return "";
       const lg = q.sg > 0, d = e => `${+e.slice(5, 7)}/${+e.slice(8, 10)}`;
-      const pays = q.iv?.pays || [], bi = q.iv?.best;
+      const pays = q.iv?.pays || [], bi = q.iv?.best, sel = trkPickI(q), key = trkKeyQ(q);
       return `<div class="tk-ct">${A.map((x, i) => { const px = lg ? x.c : x.p, iv = lg ? x.civ : x.piv;
-        return `<div class="${i === bi ? "best" : ""}"><small>${d(x.e)}${i === bi ? " ★ best" : ""}</small><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b><span>$${(+px).toFixed(2)}</span>${pays[i] != null ? `<i>pays ${pays[i]}×</i>` : ""}${iv ? `<i>IV ${Math.round(iv * 100)}%</i>` : ""}</div>`; }).join("")}</div>`
+        return `<div class="${i === sel ? "best" : ""}" onclick="event.stopPropagation();trkPick('${key}',${i})"><small>${d(x.e)}${i === bi ? " ★ best" : ""}</small><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b><span>$${(+px).toFixed(2)}</span>${pays[i] != null ? `<i>pays ${pays[i]}×</i>` : ""}${iv ? `<i>IV ${Math.round(iv * 100)}%</i>` : ""}</div>`; }).join("")}</div>`
         + pIvBox(q);
     }
     function pIvBox(q) {
@@ -6762,7 +6762,11 @@
     }
     // ---------- v4.47: 📌 MY TRADES. "I TOOK IT · TRACK THIS TRADE" saves the play (API /api/trades); the bot (trades.py)
     // watches it every cycle and pushes ½ / target / stop / 3:30 / 4:20. Nothing goes to a broker.
-    const TRK = { pend: {}, off: new Set(), cand: {}, err: {}, open: new Set(), busy: false };
+    const TRK = { pend: {}, off: new Set(), cand: {}, err: {}, open: new Set(), busy: false, pick: {} };
+    // v5.76: tap a contract tile to pick it for 📌 I TOOK IT (default: the ★ best one)
+    const trkKeyQ = q => `${isSpx(q.sym) ? "SPY" : q.sym}|${q.sg > 0 ? "LONG" : "SHORT"}`;
+    const trkPickI = q => { const p = TRK.pick[trkKeyQ(q)]; return p != null ? p : (q.iv?.best ?? 0); };
+    window.trkPick = (key, i) => { TRK.pick[key] = i; renderView(); };
     const TRK_LIVE = ["OPEN", "HALF"];
     const trkSg = s => s === "LONG" ? 1 : -1;
     function trkRows() {
@@ -6781,7 +6785,7 @@
     function trkCandQ(q, name) {
       if (!q?.sg || !q.T || q.E == null) return "";
       const sym = isSpx(q.sym) ? "SPY" : q.sym, side = q.sg > 0 ? "LONG" : "SHORT";
-      const A = (liveData?.zero40?.blocks?.[sym]?.atm || []).slice(0, 3), x = A[q.iv?.best ?? 0];
+      const A = (liveData?.zero40?.blocks?.[sym]?.atm || []).slice(0, 3), x = A[trkPickI(q)] || A[0];
       return trkCand({ sym, side, src: trkSrc(), name, in: trkSpot(sym) ?? q.E, lvl: q.E, tgt: q.T.px, half: q.T.half, stop: q.S,
         ct: x ? { e: x.e, k: x.k, t: q.sg > 0 ? "C" : "P", px: q.sg > 0 ? x.c : x.p } : null });
     }
