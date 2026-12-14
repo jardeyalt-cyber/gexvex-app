@@ -7,7 +7,10 @@ const DAYS=SCEN.map((s,i)=>indicators(buildDay(s,i)));
 let MODE='sample';
 const isReal=()=>MODE==='real';
 const ctk=()=>S.tk!=='ALL'&&(RB[S.tk]||!isReal())?S.tk:'SPY'; // the chart shows SPY for ALL, and while a ticker loads
-const vDays=()=>{const B=RB[ctk()];return B?B.days.filter(D=>D.yr<2026||S.reveal):[]};
+/* BACKTEST 12M (calendar 2025, the default) or 2Y (2024-25). 2026 stays the locked hold-out either way. */
+const spanFrom=()=>S.span==='12m'?'2025-01-01':'0000';
+const yrLab=()=>S.span==='12m'?'2025':'2024-25';
+const vDays=()=>{const B=RB[ctk()],f=spanFrom();return B?B.days.filter(D=>(D.yr<2026||S.reveal)&&D.date>=f):[]};
 function curD(){if(!isReal())return DAYS[S.day];const B=RB[ctk()];const i=B&&B.byDate[S.date];return i!=null?B.days[i]:vDays().slice(-1)[0]}
 const endOf=D=>S.rp?Math.min(S.cur,D.N-1):D.N-1;
 /* the chosen timeframe's view of a day of the chart ticker (null on 5m and on the sample days) */
@@ -28,8 +31,8 @@ const REF={dv5:'Research, SPY 2024-25: Darvas + King 688 alerts, 52.2% hit vs 54
  rainbow:'Research: rainbow road had 61 cases, too few to call.',beach:'Research: beach ball 44-48% hit, no edge.',
  band:'Research: the range band has no direction edge. −γ days run 1.11-1.17× wider.'};
 const defP=id=>Object.fromEntries(CATI[id].ps.map(x=>[x.k,x.def]));
-const S={full:false,how:true,lay:'A',day:5,date:null,loading:'',loadErr:'',tk:'SPY',preset:'headline',cfg:null,sel:null,rp:false,cur:77,play:null,spd:1,reveal:false,
- fst:'all',ftf:'all',paint:false,q:'',open:{},ftab:'TERMINAL',fold:{},ov:{map:1,cl:1,band:1,dv:1,vw:0},tf:(()=>{try{return localStorage.getItem('gvStudioTf')||'5'}catch(_){return '5'}})()};
+const S={span:'12m',full:false,how:true,lay:'A',day:5,date:null,loading:'',loadErr:'',tk:'SPY',preset:'headline',cfg:null,sel:null,rp:false,cur:77,play:null,spd:1,reveal:false,
+ fst:'all',ftf:'all',paint:false,q:'',open:{},ftab:'TERMINAL',fold:{},ov:{map:1,cl:1,band:1,dv:1,vw:0},tf:'10'};  // opens on 10m every time
 function loadPreset(k){const P=PRESETS[k];S.preset=k;S.cfg={logic:'all',side:P.side,cool:30,cap:3,
   blocks:P.blocks.map(([id,pp])=>({id,on:true,p:Object.assign(defP(id),pp)}))};S.sel=S.cfg.blocks[0]?S.cfg.blocks[0].id:null}
 loadPreset('headline');
@@ -39,16 +42,13 @@ let RUN=null,RUNC=null,EVR=null;
 function runAll(){
   const on=S.cfg.blocks.filter(b=>b.on),wired=on.filter(b=>canRun(b.id));
   if(isReal()){const D=curD();RUN=null;RUNC=runDay(D,S.cfg,REAL_OK,tfOv(D));if((on.length&&!wired.length)||!REAL_SIDE.has(S.cfg.side))RUNC.fires=[];
-    EVR=barResults(S.cfg,S.tk,S.reveal,{tf:S.tf});return}
+    EVR=barResults(S.cfg,S.tk,S.reveal,{tf:S.tf,from:spanFrom()});return}
   RUN=DAYS.map(D=>{const r=runDay(D,S.cfg);if(on.length&&!wired.length)r.fires=[];return r});RUNC=RUN[S.day];
   EVR=evResults(S.cfg,S.tk,S.reveal);
 }
 /* days with an alert for the chart's ticker, for the jump buttons */
 const AD_CACHE=new Map();
-function alertDays(){const tk=ctk(),B=RB[tk];if(!B)return [];const key=JSON.stringify([S.cfg,tk,S.tf]);if(AD_CACHE.has(key))return AD_CACHE.get(key);
-  const on=S.cfg.blocks.filter(b=>b.on);let out=[];
-  if(REAL_SIDE.has(S.cfg.side)&&!(on.length&&!on.some(b=>REAL_OK.has(b.id))))out=B.days.filter(D=>runDay(D,S.cfg,REAL_OK,tfOv(D,tk)).fires.length).map(D=>D.date);
-  if(AD_CACHE.size>100)AD_CACHE.clear();AD_CACHE.set(key,out);return out}
+function alertDays(){const B=RB[ctk()];if(!B)return [];const AF=allFires();return [...AF.keys()].sort((x,y)=>x-y).map(di=>B.days[di].date)}
 /* ---------------- small builders ---------------- */
 const stB=st=>`<span class="st ${st}">${STS[st][0]} ${STS[st][1]}</span>`;
 const ptB=b=>isReal()?(REAL_OK.has(b.id)?'<span class="pt" title="Runs on your real bars">◉ RUNS</span>':'<span class="pt off" title="Needs per-strike maps or IV">○</span>'):b.paint?'<span class="pt" title="Paints on the sample chart">◉ PAINTS</span>':'<span class="pt off">○</span>';
@@ -76,10 +76,11 @@ function filters(opts){
 function ruleCard(){
   const on=S.cfg.blocks.filter(b=>b.on),j=S.cfg.logic==='all'?' <b>AND</b> ':' <b>OR</b> ';
   const side=(SIDES.find(s=>s[0]===S.cfg.side)||[0,''])[1];
-  const txt=on.length?on.map(b=>esc(CATI[b.id].nm)).join(j):'no blocks (alerts on the side alone)';
+  const txt=on.length?on.map(b=>esc(CATI[b.id].nm)).join(j):'';
   const E=EVR,nd=RUNC.fires.length,nf=isReal()?null:RUN.reduce((t,r)=>t+r.fires.length,0);
-  const live=E.loading?'loading bars…':E.miss?(isReal()?'backfill needs per-strike maps':'backfill needs the bar files'):E.is.n?`2024-25: <b>${E.is.hit.toFixed(1)}%</b> hit, ${pc(E.is.mv,3)}% vs long ${E.is.lhit.toFixed(1)}%, ${pc(E.is.lmv,3)}% (${E.is.n})`:'2024-25: no alerts';
-  return `<div class="rule"><div class="tx">🔔 When ${txt}<br>→ alert on <b>${esc(side)}</b><small>Cool-down ${S.cfg.cool} min · max ${S.cfg.cap} a day · ${PRESETS[S.preset]?esc(PRESETS[S.preset].nm):'custom'}</small><span class="live">LIVE CHECK · this day 🔔${nd}${nf==null?'':` · 6 sample days 🔔${nf}`} · ${live}</span></div><button data-act="clear" title="Clear blocks">✕</button></div>`}
+  const live=E.loading?'loading bars…':E.miss?(isReal()?'backfill needs per-strike maps':'backfill needs the bar files'):E.is.n?`${yrLab()}: <b>${E.is.hit.toFixed(1)}%</b> hit, ${pc(E.is.mv,3)}% vs long ${E.is.lhit.toFixed(1)}%, ${pc(E.is.lmv,3)}% (${E.is.n})`:`${yrLab()}: no alerts`;
+  const head=on.length?`🔔 When ${txt}<br>→ alert on <b>${esc(side)}</b>`:'🔕 No blocks are on, so nothing alerts.<br>Tap + on a block in the library to start.';
+  return `<div class="rule"><div class="tx">${head}<small>Cool-down ${S.cfg.cool} min · max ${S.cfg.cap} a day · ${PRESETS[S.preset]?esc(PRESETS[S.preset].nm):'custom'}</small><span class="live">LIVE CHECK · this day 🔔${nd}${nf==null?'':` · 6 sample days 🔔${nf}`} · ${live}</span></div><button data-act="clear" title="Clear blocks">✕</button></div>`}
 function topCtl(){
   const seg=(k,vals,cur,w)=>`<span class="seg${w?' wrap':''}">${vals.map(([v,l])=>`<button class="${String(cur)===String(v)?'on':''}" data-cfg="${k}" data-v="${v}">${esc(l)}</button>`).join('')}</span>`;
   return `<div class="bld-top">
@@ -126,19 +127,19 @@ function results(){
     if(refs.length)h+=`<div class="rs-line">${refs.map(esc).join('<br>')}</div>`;
   }else{
     const row=(l,a)=>a&&a.n?`<tr><td>${l}</td><td class="m">${a.n}</td><td class="${a.hit>=a.lhit?'g':'r'}">${a.hit.toFixed(1)}%</td><td class="${a.mv>=a.lmv?'g':'r'}">${pc(a.mv,3)}%</td><td>${a.lhit.toFixed(1)}%</td><td>${pc(a.lmv,3)}%</td></tr>`:`<tr><td>${l}</td><td class="m" colspan="5">no alerts</td></tr>`;
-    h+=`<table class="rtab"><tr><th></th><th>N</th><th>HIT</th><th>AVG</th><th>LONG HIT</th><th>LONG AVG</th></tr>${row('2024-25',E.is)}${E.oos.locked?'':row('2026',E.oos)}</table>`;
+    h+=`<table class="rtab"><tr><th></th><th>N</th><th>HIT</th><th>AVG</th><th>LONG HIT</th><th>LONG AVG</th></tr>${row(yrLab(),E.is)}${E.oos.locked?'':row('2026',E.oos)}</table>`;
     if(E.is.n)h+=`<div class="rs-line">Drift removed${E.real?' (vs the average move from the same time of day)':''}: ${pc(E.is.dr,3)}% a trade · t ${E.is.t.toFixed(2)} over ${E.is.nd} days.</div>`;
     if(E.mirror&&E.mirror.n)h+=`<div class="rs-line">Fake-King check (same distance, other side of price): ${E.mirror.hit.toFixed(1)}% hit, ${pc(E.mirror.mv,3)}% a trade (${E.mirror.n}).</div>`;
     if(E.oos.locked)h+=`<button class="lock" data-act="reveal">🔒 2026 LOCKED (${E.oos.n} alerts) · SHOW 2026</button>`;
   }
   return h+addsTable()}
 /* what each block adds: the same alert with one block turned off */
-function fireCount(cfg){if(isReal()){const r=barResults(cfg,S.tk,false,{tf:S.tf});return r.is?r.is.n:null}
+function fireCount(cfg){if(isReal()){const r=barResults(cfg,S.tk,false,{tf:S.tf,from:spanFrom()});return r.is?r.is.n:null}
   const on=cfg.blocks.filter(b=>b.on),w=on.filter(b=>CATI[b.id].paint);if(on.length&&!w.length)return null;
   return DAYS.reduce((t,D)=>t+runDay(D,cfg).fires.length,0)}
 function addsTable(){
   const on=S.cfg.blocks.filter(b=>b.on);if(!on.length)return '';
-  const res=cfg=>isReal()?barResults(cfg,S.tk,false,{tf:S.tf}):evResults(cfg,S.tk,false);
+  const res=cfg=>isReal()?barResults(cfg,S.tk,false,{tf:S.tf,from:spanFrom()}):evResults(cfg,S.tk,false);
   const cell=E=>E.loading?'<td class="m" colspan="2">loading</td>':E.miss?`<td class="m" colspan="2">${isReal()?'needs maps':'needs bar files'}</td>`:E.is.n?`<td class="${E.is.hit>=E.is.lhit?'g':'r'}">${E.is.hit.toFixed(1)}%</td><td class="${E.is.mv>=E.is.lmv?'g':'r'}">${pc(E.is.mv,3)}%</td>`:'<td class="m" colspan="2">no alerts</td>';
   const cnt=n=>n==null?'<td class="m">—</td>':`<td>${n}</td>`;
   let h=`<div class="rs-h" style="margin-top:6px"><span>WHAT EACH BLOCK ADDS · <b>${S.tk}</b></span><span>tap a row to turn that block off</span></div>
@@ -147,11 +148,11 @@ function addsTable(){
     h+=`<tr data-tog="${b.id}"><td>without ${esc(CATI[b.id].nm)}${S.cfg.side===b.id?' <small>(it still sets the alert side)</small>':''}</td>${cnt(fireCount(cfg))}${cell(res(cfg))}</tr>`}
   const off=S.cfg.blocks.filter(b=>!b.on);
   for(const b of off)h+=`<tr data-tog="${b.id}" class="offrow"><td>${esc(CATI[b.id].nm)} is off · tap to turn on</td><td></td><td></td><td></td></tr>`;
-  return h+`</table><div class="rs-line">${isReal()?'ALERTS, HIT and AVG are 2024-25 on the real bars, raw direction. Compare with LONG HIT and LONG AVG above. "Needs maps" means a block left in the alert needs per-strike maps.':'HIT and AVG are 2024-25, raw direction, against just long in the line above. "Needs bar files" means a block left in the alert can\'t run on the backfill yet.'}</div>`}
+  return h+`</table><div class="rs-line">${isReal()?'ALERTS, HIT and AVG are '+yrLab()+' on the real bars, raw direction. Compare with LONG HIT and LONG AVG above. "Needs maps" means a block left in the alert needs per-strike maps.':'HIT and AVG are 2024-25, raw direction, against just long in the line above. "Needs bar files" means a block left in the alert can\'t run on the backfill yet.'}</div>`}
 function keyPane(){
   return `<div class="key">${Object.entries(STS).map(([k,v])=>`<div class="r">${stB(k)}<span>${esc(v[2])}</span></div>`).join('')}
    ${isReal()?`<div class="r"><span class="pt">◉ RUNS</span><span>Runs on your real 5-minute bars and the King rows from the backfill.</span></div>
-   <div class="r"><span class="pt off">REAL</span><span>Candles are your bars, 2024 to 2025. 2026 stays locked until you tap SHOW 2026. NVDA before Jun 10 2024 is split-adjusted.</span></div>`
+   <div class="r"><span class="pt off">REAL</span><span>Backtest on ${S.span==='12m'?'the last 12 months before the lock (2025)':'2024 to 2025'}. 2026 stays locked until you tap SHOW 2026. NVDA before Jun 10 2024 is split-adjusted.</span></div>`
    :`<div class="r"><span class="pt">◉ PAINTS</span><span>Drawn on the sample chart.</span></div>
    <div class="r"><span class="pt off">SAMPLE</span><span>${S.loadErr?'Your bars didn\'t load here, so these are made-up days shaped like each map read.':'Made-up days while your bars load.'}</span></div>`}
    <div class="cnt">${Object.keys(STS).map(k=>`${stB(k)} <b>${CAT.filter(b=>b.st===k).length}</b>`).join(' ')} · <b>${CAT.filter(b=>canRun(b.id)).length}</b> ${isReal()?'run':'paint'} · ${CAT.length} blocks</div></div>`}
@@ -177,7 +178,7 @@ function dayNav(){
   return `<div class="days" id="step3"><span class="stepn">③ PICK A DAY</span>${bt('⏮',V[0]&&V[0].date,'First day')}${bt('◀ DAY',i>0&&V[i-1].date,'Day before')}
    <span class="rp-dy on"><b>${ctk()} ${wd} ${D.date}</b> <span class="${r>=0?'g':'r'}">${pc(r,2)}%</span> · 🔔${RUNC.fires.length}</span>${bt('DAY ▶',i>=0&&i<V.length-1&&V[i+1].date,'Next day')}
    ${bt('◀ 🔔',pa,'Day before with an alert')}${bt('🔔 ▶',na,'Next day with an alert')}${bt('⏭',V.length&&V[V.length-1].date,'Last day')}
-   <span class="nt">${AD.length} alert days${S.reveal?'':' in 2024-25'}</span></div>`}
+   <span class="nt">${AD.length} alert days${S.reveal?'':' in '+yrLab()}</span></div>`}
 function dock(){const D=curD();return `<div class="dock"><span class="tag">REPLAY</span><button data-rp="start">⏮</button><button data-rp="back">◀</button>
   <button data-rp="play" class="${S.play?'on':''}">${S.play?'❚❚':'▶'}</button><button data-rp="fwd">▶|</button><button data-rp="end">⏭</button>
   <button data-rp="spd">${S.spd}×</button><span class="clk">${hmOf(endOf(D))}</span><span class="bar"><i style="width:${endOf(D)/(D.N-1)*100}%"></i></span>
@@ -219,75 +220,112 @@ function initChart(){
   CH.vex=L({lineType:1,color:'#22d3ee',lineStyle:2,lineWidth:2});CH.flip=L({lineType:1,color:'#ffffff',lineStyle:1});
   CH.cw=L({lineType:1,color:'#4ade80',lineStyle:2});CH.pw=L({lineType:1,color:'#fb7185',lineStyle:2});CH.gh=L({lineType:1,color:'#c4b5fd',lineStyle:3,lineWidth:2});
   CH.b=[0,1,2,3].map(i=>L({lineType:1,color:i<2?'rgba(250,204,21,.45)':'rgba(250,204,21,.8)',lineStyle:1}));
-  CH.k.attachPrimitive(DVP);  // Darvas boxes are painted by the chart in the same frame as the candles: no lag on resize, pan or zoom
+  CH.k.attachPrimitive(DVP);
+  c.timeScale().subscribeVisibleLogicalRangeChange(()=>drawOv());  // Darvas boxes are painted by the chart in the same frame as the candles: no lag on resize, pan or zoom
 }
 /* timeframes, TradingView style: one tap each. Candles are built from the 5-min bars (the smallest the studio has),
    anchored at 9:30 ET like TradingView's US session bars. Darvas, the clouds, desk setups and volume run on the chosen
    timeframe (tfOver in real.js); map blocks, times and day levels stay on the 5-min clock. */
-const TFS=[['5','5m',1,1],['15','15m',3,2],['30','30m',6,4],['60','1H',12,8],['240','4H',48,30],['D','D',1e9,180]];
+const TFS=[['5','5m',1,1],['10','10m',2,2],['15','15m',3,2],['30','30m',6,4],['60','1H',12,8],['240','4H',48,30],['D','D',1e9,180]];
 const TFI=Object.fromEntries(TFS.map(([k,l,n,d])=>[k,{l,n,d}]));
 const emaOf=(xs,p)=>{let a=null;return xs.map(x=>a=a==null?x:a+(x-a)*2/(p+1))};
+/* 🔔 every alert on every day of the chart ticker (2026 only after SHOW 2026), worked out the same way as the backtest */
+const AF_CACHE=new Map();
+function allFires(){
+  const tk=ctk(),B=RB[tk];if(!isReal()||!B)return new Map();
+  const key=JSON.stringify([S.cfg,tk,S.tf,S.reveal,S.span]);if(AF_CACHE.has(key))return AF_CACHE.get(key);
+  const on=S.cfg.blocks.filter(b=>b.on),out=new Map();
+  if(REAL_SIDE.has(S.cfg.side)&&!(on.length&&!on.some(b=>REAL_OK.has(b.id))))
+    for(const D of vDays()){const f=runDay(D,S.cfg,REAL_OK,tfOv(D,tk)).fires;if(f.length)out.set(D.di,f)}
+  if(AF_CACHE.size>40)AF_CACHE.clear();AF_CACHE.set(key,out);return out}
+/* the chart: every day of the ticker as one continuous run of candles (overnight gaps closed up). In replay it stops at
+   the replay bar, so nothing after it shows. Candles are built from the 5-min bars, anchored at 9:30 ET. */
+const candleT=(X,k,n)=>{const b=n>=1e6?0:Math.floor(k/n);return X.t[Math.min(X.N-1,b*n)]||X.t[0]};
+const CV_CACHE=new Map();
+/* capped at ~12,000 candles so phones stay quick: 5m about 150 days, 10m about 300, 15m and up everything. The window
+   follows the picked day (a quarter of it after the day); the backtest still uses every day. */
+const CANDLE_CAP=12000;
+function chartDays(D){if(!isReal())return [D];const V=vDays(),i=V.indexOf(D);if(i<0)return [D];
+  const tf=TFI[S.tf]||TFI['5'],cpd=tf.n>=1e6?1:Math.ceil(78/tf.n),cap=Math.max(20,Math.floor(CANDLE_CAP/cpd));
+  if(S.rp)return V.slice(Math.max(0,i-cap+1),i+1);
+  const hi=Math.min(V.length,Math.max(i+1+Math.floor(cap/4),cap)),lo=Math.max(0,hi-cap);return V.slice(lo,hi)}
 function tfView(D,end){
-  const tf=TFI[S.tf]||TFI['5'],n=Math.min(tf.n,1e6),T=D.t;
-  if(S.tf==='5'){const r=[...Array(end+1).keys()];return {n:1,tb:t=>t,k:r.map(i=>({time:T[i],open:D.o[i],high:D.h[i],low:D.l[i],close:D.c[i]})),
-    cl:{e5:r.map(i=>({time:T[i],value:D.e5[i]})),e12:r.map(i=>({time:T[i],value:D.e12[i]})),e34:r.map(i=>({time:T[i],value:D.e34[i]})),e50:r.map(i=>({time:T[i],value:D.e50[i]}))},
-    vw:r.map(i=>({time:T[i],value:D.vw[i]})),cur:r.length}}
-  // the days on screen: the current day and the ones before it (the 2026 lock still holds), plus a warm-up for the averages
-  let days=[D];
-  if(isReal()){const V=vDays(),i=V.indexOf(D);if(i>=0){const warm=Math.ceil(150/Math.max(1,Math.round(78/Math.min(n,78))));days=V.slice(Math.max(0,i-tf.d-warm+1),i+1)}}
-  const show=new Set(days.slice(-tf.d));
-  const bt=(X,k)=>{const b=n>=1e6?0:Math.floor(k/n);return X.t[b*n]||X.t[0]};
-  const K=[],VW=[],own=[];
-  for(const X of days){const last=X===D?end:X.N-1;let cur=null;
-    for(let k=0;k<=last;k++){const t=bt(X,k);
+  const tf=TFI[S.tf]||TFI['5'],n=tf.n>=1e6?1e6:tf.n,days=chartDays(D);
+  // the finished days are cached; only the replay day is rebuilt as the replay moves
+  const full=days.filter(X=>!(S.rp&&X===D)),key=[ctk(),S.tf,S.reveal,full.length,full.length?full[full.length-1].di:-1,isReal()?'':S.day].join('|');
+  let base=CV_CACHE.get(key);
+  const roll=(X,last,K,own,VW)=>{let cur=null;
+    for(let k=0;k<=last;k++){const t=candleT(X,k,n);
       if(!cur||cur.time!==t){cur={time:t,open:X.o[k],high:X.h[k],low:X.l[k],close:X.c[k]};K.push(cur);own.push(X);VW.push({time:t,value:X.vw?X.vw[k]:null})}
-      else{cur.high=Math.max(cur.high,X.h[k]);cur.low=Math.min(cur.low,X.l[k]);cur.close=X.c[k];VW[VW.length-1].value=X.vw?X.vw[k]:null}}}
-  const C=K.map(x=>x.close),pick=(arr)=>K.map((x,i)=>show.has(own[i])?{time:x.time,value:arr[i]}:null).filter(Boolean);
-  const k=K.filter((x,i)=>show.has(own[i]));
-  return {n,tb:t=>{const k=Math.round((t-D.t[0])/300);return bt(D,Math.max(0,k))},k,
-    cl:{e5:pick(emaOf(C,5)),e12:pick(emaOf(C,12)),e34:pick(emaOf(C,34)),e50:pick(emaOf(C,50))},
-    vw:S.tf==='D'?[]:pick(VW.map(x=>x.value)).filter(x=>x.value!=null),cur:K.filter((x,i)=>own[i]===D).length}
+      else{cur.high=Math.max(cur.high,X.h[k]);cur.low=Math.min(cur.low,X.l[k]);cur.close=X.c[k];VW[VW.length-1].value=X.vw?X.vw[k]:null}}};
+  if(!base){base={K:[],own:[],VW:[]};for(const X of full)roll(X,X.N-1,base.K,base.own,base.VW);if(CV_CACHE.size>8)CV_CACHE.clear();CV_CACHE.set(key,base)}
+  let K=base.K,own=base.own,VW=base.VW;
+  if(S.rp&&days.includes(D)){K=K.map(x=>x);own=own.slice();VW=VW.slice();roll(D,end,K,own,VW)}
+  const C=K.map(x=>x.close),ln=arr=>K.map((x,i)=>({time:x.time,value:arr[i]}));
+  let d0=own.indexOf(D),d1=own.lastIndexOf(D);if(d0<0){d0=0;d1=K.length-1}
+  return {n,days,K,own,d0,d1,tb:t=>candleT(D,Math.max(0,Math.round((t-D.t[0])/300)),n),
+    cl:{e5:ln(emaOf(C,5)),e12:ln(emaOf(C,12)),e34:ln(emaOf(C,34)),e50:ln(emaOf(C,50))},
+    vw:S.tf==='D'?[]:VW.filter(x=>x.value!=null)}
 }
+/* send a line to the chart only when it changed: unchanged data is skipped, and in replay only the newest point is
+   updated (a full setData of 20-40k points costs ~50 ms a line) */
+function feed(name,se,data,key){
+  CH.fed=CH.fed||{};const p=CH.fed[name],n=data.length;
+  if(p&&p.key===key&&p.data===data)return;
+  if(p&&p.key===key&&n>=p.n&&n-p.n<=3&&p.n>0){try{for(let i=p.n-1;i<n;i++)se.update(data[i]);CH.fed[name]={key,n,data};return}catch(_){}}
+  se.setData(data);CH.fed[name]={key,n,data}}
 function drawChart(fit){
-  if(!CH.c)return;const D=curD(),end=endOf(D),T=D.t,rng=[...Array(end+1).keys()],V=tfView(D,end),tb=V.tb,day=S.tf==='D';CH.tb=tb;
-  const tl=TFI[S.tf]?TFI[S.tf].l:'5m';
-  CH.el.querySelector('.wm').innerHTML=isReal()?`<b>${ctk()} · ${tl} · ${esc(D.date)}</b><br>${S.tf==='5'?'Your 5-min bars.':`${tl} candles built from your 5-min bars.`} ${day?'Map lines show on 5m to 4H.':'♛ is the King from the 10:00 / 12:00 / 15:00 backfill maps.'}${ctk()==='NVDA'&&D.date<'2024-06-10'?' Split-adjusted.':''}`
+  if(!CH.c)return;const D=curD(),end=endOf(D),V=tfView(D,end),n=V.n,day=S.tf==='D';CH.tb=V.tb;CH.V=V;
+  const tl=TFI[S.tf]?TFI[S.tf].l:'5m',nd=V.days.length;
+  CH.el.querySelector('.wm').innerHTML=isReal()?`<b>${ctk()} · ${tl} · ${esc(D.date)}</b><br>${nd>1?`${nd} days on one chart: scroll or drag left for earlier days (◀ DAY or ⏮ to go further back). `:''}${S.tf==='5'?'Your 5-min bars.':`${tl} candles built from your 5-min bars.`} ${day?'Map lines show on 5m to 4H.':'♛ is the King from the 10:00 / 12:00 / 15:00 backfill maps.'}${ctk()==='NVDA'?' NVDA before Jun 10 2024 is split-adjusted.':''}`
     :`<b>SAMPLE DAY · ${esc(D.nm)} · ${tl}</b><br>Made-up 5-min candles shaped like this map read.${S.loading?' Loading your bars…':''}`;
-  CH.k.setData(V.k);
-  CH.e5.setData(S.ov.cl?V.cl.e5:[]);CH.e12.setData(S.ov.cl?V.cl.e12:[]);CH.e34.setData(S.ov.cl?V.cl.e34:[]);CH.e50.setData(S.ov.cl?V.cl.e50:[]);CH.vw.setData(S.ov.vw?V.vw:[]);
-  // map lines and the band: the current day only, one point per candle, from the map in force at that candle's last 5-min bar
-  const idx=[];if(!day){let lt=null;for(const i of rng){const t=tb(T[i]);if(t===lt)idx[idx.length-1]=i;else{idx.push(i);lt=t}}}
-  const mapPts=(f)=>S.ov.map?idx.filter(i=>D.snapAt[i]>=0&&D.snaps[D.snapAt[i]]).map(i=>{const s=D.snaps[D.snapAt[i]],v=f(s,i),time=tb(T[i]);return v==null?{time}:Object.assign({time},typeof v==='object'?v:{value:v})}):[];
-  CH.king.setData(mapPts(s=>({value:s.king,color:s.ks>0?'#facc15':'#a855f7'})));
-  CH.nd.forEach((se,r)=>se.setData(mapPts(s=>{const n=s.nodes[r+1];if(!n)return null;const a=Math.min(1,0.3+Math.abs(n[1]));return {value:n[0],color:n[1]>0?`rgba(234,179,8,${a})`:`rgba(168,85,247,${a})`}})));
-  CH.vex.setData(mapPts(s=>s.vk));CH.flip.setData(mapPts(s=>s.flip));CH.cw.setData(mapPts(s=>s.cw));CH.pw.setData(mapPts(s=>s.pw));CH.gh.setData(mapPts(s=>s.ghost));
-  const bd=(k,sg)=>S.ov.band?idx.filter(i=>D.snapAt[i]>=0&&D.band[D.snapAt[i]]).map(i=>{const si=D.snapAt[i];return {time:tb(T[i]),value:D.snaps[si].spot+sg*D.band[si][k]}}):[];
-  CH.b[0].setData(bd('b50',1));CH.b[1].setData(bd('b50',-1));CH.b[2].setData(bd('b80',1));CH.b[3].setData(bd('b80',-1));
-  // 🔔 each alert sits on the candle whose close set it off
-  const fs=RUNC.fires.filter(f=>f.b<=end);
-  CH.k.setMarkers(fs.map(f=>({time:tb(T[f.b]),position:f.dir>0?'belowBar':'aboveBar',color:f.dir>0?'#4ade80':'#f87171',shape:f.dir>0?'arrowUp':'arrowDown',text:'🔔 '+hmOf(f.b)})));
-  const nk=V.k.length;
-  if(S.tf==='5'){if(fit||!S.rp)CH.c.timeScale().setVisibleLogicalRange({from:-1,to:Math.max(D.N,78)+3})}
-  else if(fit||!S.rp){const bpd=Math.ceil(D.N/Math.min(V.n,D.N));CH.c.timeScale().setVisibleLogicalRange({from:-1,to:nk+Math.max(0,bpd-V.cur)+3})}
+  // the same series as last time (ticker, timeframe, 2026 lock, replay day) only grows; anything else is sent in full
+  const sk=[ctk(),S.tf,S.reveal,S.rp?'rp'+D.di:'w'+V.days[0].di+'-'+V.days[V.days.length-1].di,isReal()?'':S.day].join('|');
+  feed('k',CH.k,V.K,sk);
+  feed('e5',CH.e5,S.ov.cl?V.cl.e5:[],sk+S.ov.cl);feed('e12',CH.e12,S.ov.cl?V.cl.e12:[],sk+S.ov.cl);feed('e34',CH.e34,S.ov.cl?V.cl.e34:[],sk+S.ov.cl);feed('e50',CH.e50,S.ov.cl?V.cl.e50:[],sk+S.ov.cl);
+  feed('vw',CH.vw,S.ov.vw?V.vw:[],sk+S.ov.vw);
+  // map lines and the band on every day: one point per candle from the map in force at its last 5-min bar; a gap before each day's 10:00 map
+  const pts={king:[],vex:[],flip:[],cw:[],pw:[],gh:[],nd:[[],[],[],[]],b:[[],[],[],[]]};
+  if(!day&&(S.ov.map||S.ov.band))for(const X of V.days){if(!X.snapAt)continue;const last=X===D?end:X.N-1;
+    for(let k=0;k<=last;k++){const t=candleT(X,k,n);if(k<last&&candleT(X,k+1,n)===t)continue;
+      const si=X.snapAt[k],s=si>=0?X.snaps[si]:null,P=(arr,v)=>arr.push(v==null?{time:t}:typeof v==='object'?Object.assign({time:t},v):{time:t,value:v});
+      if(S.ov.map){P(pts.king,s&&{value:s.king,color:s.ks>0?'#facc15':'#a855f7'});
+        for(let r=0;r<4;r++){const q=s&&s.nodes[r+1];P(pts.nd[r],q?{value:q[0],color:q[1]>0?`rgba(234,179,8,${Math.min(1,0.3+Math.abs(q[1]))})`:`rgba(168,85,247,${Math.min(1,0.3+Math.abs(q[1]))})`}:null)}
+        P(pts.vex,s&&s.vk);P(pts.flip,s&&s.flip);P(pts.cw,s&&s.cw);P(pts.pw,s&&s.pw);P(pts.gh,s&&s.ghost)}
+      if(S.ov.band){const bd=s&&X.band&&X.band[si];['b50','b50','b80','b80'].forEach((kk,r)=>P(pts.b[r],bd?s.spot+(r%2?-1:1)*bd[kk]:null))}}}
+  const mk2=sk+S.ov.map,bk=sk+S.ov.band;
+  feed('king',CH.king,pts.king,mk2);CH.nd.forEach((se,r)=>feed('nd'+r,se,pts.nd[r],mk2));feed('vex',CH.vex,pts.vex,mk2);feed('flip',CH.flip,pts.flip,mk2);
+  feed('cw',CH.cw,pts.cw,mk2);feed('pw',CH.pw,pts.pw,mk2);feed('gh',CH.gh,pts.gh,mk2);CH.b.forEach((se,r)=>feed('b'+r,se,pts.b[r],bk));
+  // 🔔 every alert on the chart, each on the candle whose close set it off; the replay day shows only what has fired so far
+  const AF=isReal()?allFires():new Map([[D.di,RUNC.fires]]),mk=[];
+  for(const X of V.days){const fs=X===D?RUNC.fires:(AF.get(X.di)||[]);
+    for(const f of fs){if(X===D&&f.b>end)continue;mk.push({time:candleT(X,f.b,n),position:f.dir>0?'belowBar':'aboveBar',color:f.dir>0?'#4ade80':'#f87171',shape:f.dir>0?'arrowUp':'arrowDown',text:'🔔 '+hmOf(f.b)})}}
+  mk.sort((a,b)=>a.time-b.time);CH.k.setMarkers(mk);
+  // the view jumps to the picked day when the day, ticker or timeframe changes; otherwise it stays where you scrolled
+  const vk=[ctk(),S.tf,D.date,S.reveal,S.rp].join('|');
+  if(fit||CH.vk!==vk){CH.vk=vk;const span=TFI[S.tf]?TFI[S.tf].d:1,cpd=n>=1e6?1:Math.ceil(78/n),to=S.rp?V.K.length-1+Math.max(0,cpd-(V.d1-V.d0+1)):V.d1;
+    CH.c.timeScale().setVisibleLogicalRange({from:Math.max(-1,to-span*cpd+1-(span>1?0:1)),to:to+3})}
   drawOv();
 }
 /* Darvas boxes as a chart primitive (lightweight-charts 4.1+): the chart calls draw() whenever it repaints,
-   with its own up-to-date size and scales, so the boxes never trail the candles. */
+   with its own up-to-date size and scales, so the boxes never trail the candles. Only boxes on screen are drawn. */
 const DVP={attached(p){this.req=p.requestUpdate},detached(){this.req=null},updateAllViews(){},
   paneViews(){return DVP.views},views:[{zOrder:()=>'top',renderer:()=>({draw(t){t.useMediaCoordinateSpace(({context:g})=>paintDarvas(g))}})}]};
 function paintDarvas(g){
-  if(!S.ov.dv||!CH.c)return;const tb=CH.tb||(t=>t);const D=curD(),end=endOf(D),dvb=S.cfg.blocks.find(x=>x.id==='dv5'),dn=dvb?dvb.p.n:3,ts=CH.c.timeScale();
-  const box=(t0,t1,top,bot,live,dir)=>{const x0=ts.timeToCoordinate(t0),x1=ts.timeToCoordinate(t1),y0=CH.k.priceToCoordinate(top),y1=CH.k.priceToCoordinate(bot);
+  if(!S.ov.dv||!CH.c||!CH.V)return;const V=CH.V,n=V.n,D=curD(),end=endOf(D),dvb=S.cfg.blocks.find(x=>x.id==='dv5'),dn=dvb?dvb.p.n:3,ts=CH.c.timeScale();
+  const vr=ts.getVisibleRange();if(!vr)return;const lo=vr.from,hi=vr.to;
+  const box=(t0,t1,top,bot,live,dir)=>{if(t1<lo||t0>hi)return;const x0=ts.timeToCoordinate(Math.max(t0,lo)),x1=ts.timeToCoordinate(Math.min(t1,hi)),y0=CH.k.priceToCoordinate(top),y1=CH.k.priceToCoordinate(bot);
     if(x0==null||x1==null||y0==null||y1==null)return;const col=live?'148,163,184':dir>0?'74,222,128':'248,113,113';
     g.fillStyle=`rgba(${col},.08)`;g.strokeStyle=`rgba(${col},.8)`;g.lineWidth=1;g.fillRect(x0,y0,x1-x0+4,y1-y0);g.strokeRect(x0,y0,x1-x0+4,y1-y0)};
-  if(tfOn()&&RB[ctk()]){ // boxes on the chosen timeframe's candles, across days; nothing the replay hasn't reached yet
-    const B=RB[ctk()],X=tfSeries(B,S.tf),dv=X.dv(dn),last=X.ds[D.di]+(X.n>=1e6?0:Math.floor(end/X.n));
-    const done=j=>X.day[j]<D.di||(X.day[j]===D.di&&X.l5[j]<=end),tm=j=>B.days[X.day[j]].t[X.f5[j]];
-    for(const bx of dv.boxes){if(bx.cf>last||!done(bx.cf))continue;if(bx.e<last-400)continue;const e=Math.min(bx.e,last);
+  const lastDay=V.days[V.days.length-1],eb=lastDay===D?end:lastDay.N-1;
+  if(tfOn()&&RB[ctk()]){ // boxes on the chosen timeframe's candles; they can carry across days; nothing the replay hasn't reached
+    const B=RB[ctk()],X=tfSeries(B,S.tf),dv=X.dv(dn),last=X.ds[lastDay.di]+(X.n>=1e6?0:Math.floor(eb/X.n));
+    const done=j=>X.day[j]<lastDay.di||(X.day[j]===lastDay.di&&X.l5[j]<=eb),tm=j=>B.days[X.day[j]].t[X.f5[j]];
+    for(const bx of dv.boxes){if(bx.cf>last||!done(bx.cf))continue;const e=Math.min(bx.e,last);
       box(tm(bx.s),tm(e),bx.top,bx.bot,bx.e>last||!bx.dir||!done(bx.e),bx.dir)}
     return}
-  const dv=darvas(D,dn);
-  for(const bx of dv.boxes){if(bx.cf>end)continue;const e=Math.min(bx.e,end);box(tb(D.t[bx.s]),tb(D.t[e]),bx.top,bx.bot,bx.e>end||!bx.dir,bx.dir)}
+  for(const X of V.days){if(X.t[X.N-1]<lo||X.t[0]>hi)continue;const e5=X===D?end:X.N-1,dv=darvas(X,dn);
+    for(const bx of dv.boxes){if(bx.cf>e5)continue;const e=Math.min(bx.e,e5);box(X.t[bx.s],X.t[e],bx.top,bx.bot,bx.e>e5||!bx.dir,bx.dir)}}
 }
 function drawOv(){if(DVP.req)DVP.req()}
 /* ⛶ FULL: the chart column (toolbar, chart, replay dock, day picker) fills the screen. Where the browser allows it
@@ -306,7 +344,7 @@ function render(fit){
   document.body.classList.toggle('rp',S.rp);
   $('#mtabs').innerHTML=LAYS.map(([k,l,sub])=>`<button class="${S.lay===k?'on':''}" data-lay="${k}">${l}<small>${sub}</small></button>`).join('');
   $('#rpbtn').classList.toggle('on',S.rp);
-  $('#tkpills').innerHTML='<span class="lbl">RESULTS ON</span>'+['ALL',...EV.tk].map(t=>`<button class="pill${S.tk===t?' active':''}" data-tk="${t}">${t}</button>`).join('')+(S.loading?`<span class="lbl">loading ${esc(S.loading)}…</span>`:isReal()?`<span class="lbl">chart: ${ctk()}</span>`:'');
+  $('#tkpills').innerHTML='<span class="lbl">RESULTS ON</span>'+['ALL',...EV.tk].map(t=>`<button class="pill${S.tk===t?' active':''}" data-tk="${t}">${t}</button>`).join('')+`<span class="lbl">BACKTEST</span>`+[['12m','12 MONTHS'],['2y','2 YEARS']].map(([k,l])=>`<button class="pill${S.span===k?' active':''}" data-span="${k}">${l}</button>`).join('')+(S.loading?`<span class="lbl">loading ${esc(S.loading)}…</span>`:isReal()?`<span class="lbl">chart: ${ctk()}</span>`:'');
   const qf=document.activeElement&&document.activeElement.id==='q',qs=qf?document.activeElement.selectionStart:0;
   const sc={};document.querySelectorAll('#app .scroll,#app .right,#app .board').forEach((e,i)=>sc[i]=e.scrollTop);
   document.body.classList.toggle('nohow',!S.how);
@@ -331,7 +369,8 @@ function custom(){S.preset='custom'}
 document.addEventListener('click',e=>{
   let t=e.target.closest('button,[data-open],[data-sel],[data-fold],[data-go],tr[data-tog]');if(!t)return;if(t.classList.contains('fold'))t=t.closest('[data-fold]');const d=t.dataset;
   if(d.full){setFull(!S.full);return}
-  if(d.tf){S.tf=d.tf;try{localStorage.setItem('gvStudioTf',d.tf)}catch(_){}render(1);return}
+  if(d.tf){S.tf=d.tf;render(1);return}
+  if(d.span){S.span=d.span;stopPlay();fixDate();render(1);return}
   if(d.how!=null){S.how=d.how==='1';render();return}
   if(d.step){const n=+d.step;if(n===3&&!S.rp){S.rp=true;stopPlay();S.cur=12;render(1)}const el=document.getElementById('step'+n);if(el){el.scrollIntoView({block:'start',behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return}
   if(d.lay){S.lay=d.lay;try{history.replaceState(null,'','#layout-'+d.lay.toLowerCase())}catch(_){}render(1);window.scrollTo(0,0);return}
@@ -382,7 +421,7 @@ addEventListener('hashchange',()=>{const l=fromHash();if(l&&l!==S.lay){S.lay=l;r
 /* loading the real bars */
 async function ensure(tks){const need=tks.filter(t=>!RB[t]);if(!need.length)return;S.loading=need.length>2?need.length+' tickers':need.join(' ');render();
   try{await Promise.all(need.map(loadBars))}finally{S.loading=''}}
-function fixDate(){const V=vDays();if(!V.length)return;const B=RB[ctk()];if(S.date&&B.byDate[S.date]!=null&&(S.reveal||S.date<'2026'))return;
+function fixDate(){const V=vDays();if(!V.length)return;const B=RB[ctk()];if(S.date&&B.byDate[S.date]!=null&&(S.reveal||S.date<'2026')&&S.date>=spanFrom())return;
   const AD=alertDays().filter(d=>d<'2026');S.date=AD.length?AD[AD.length-1]:V[V.length-1].date}
 try{initChart();render(1)}catch(err){$('#app').innerHTML='<div class="crash">The studio hit an error while drawing: '+esc(err&&err.message)+'</div>';throw err}
 ensure([ctk()]).then(()=>{MODE='real';S.cur=Math.min(S.cur,77);fixDate();render(1)}).catch(err=>{S.loadErr=String(err&&err.message||err);console.error(err);render()});

@@ -61,7 +61,7 @@ async function loadBars(tk){
 /* ---------- timeframes: the 5-min bars rolled up into 15m, 30m, 1H, 4H or D candles, one series per ticker ----------
    Candles are anchored at 9:30 ET like TradingView's US session bars. The averages and Darvas run on the whole series,
    so a box or a cloud can carry from one day into the next. */
-const TFN={'15':3,'30':6,'60':12,'240':48,'D':1e6};
+const TFN={'10':2,'15':3,'30':6,'60':12,'240':48,'D':1e6};
 function tfSeries(B,tf){
   B.tfs=B.tfs||{};if(B.tfs[tf])return B.tfs[tf];
   const n=TFN[tf],o=[],h=[],l=[],c=[],v=[],day=[],f5=[],l5=[],kd=[],dst=[],ds=[];
@@ -102,12 +102,12 @@ function barResults(cfg,tk,reveal,opt){
   opt=opt||{};const miss=realMiss(cfg);if(miss.length)return {miss};
   const tks=tk==='ALL'?TKS:[tk];if(tks.some(t=>!RB[t]))return {loading:true};
   const tf=opt.tf&&opt.tf!=='5'&&TFN[opt.tf]?opt.tf:'5',nx=TF_NEXT.has(tf);
-  const key=JSON.stringify([cfg,tk,!!reveal,!!opt.mirror,tf]);if(BR_CACHE.has(key))return BR_CACHE.get(key);
+  const from=opt.from||'0000',key=JSON.stringify([cfg,tk,!!reveal,!!opt.mirror,tf,from]);if(BR_CACHE.has(key))return BR_CACHE.get(key);
   const acc=()=>({n:0,hit:0,mv:0,lh:0,lm:0,dr:0,days:new Map()}),A={is:acc(),oos:acc()},alertDays={};
   if(opt.mirror)swapKings(tks);
   try{
     for(const t of tks){const B=RB[t],ad=alertDays[t]=[];
-      for(const D of B.days){const R=runDay(D,cfg,REAL_OK,tf==='5'?null:tfOver(B,D,tf));if(!R.fires.length)continue;ad.push(D.di);
+      for(const D of B.days){if(D.date<from)continue;const R=runDay(D,cfg,REAL_OK,tf==='5'?null:tfOver(B,D,tf));if(!R.fires.length)continue;ad.push(D.di);
         const Dn=B.days[D.di+1];if(nx&&!Dn)continue;
         const a=D.yr>=2026?A.oos:A.is,MM=nx?meanNext(B):B.mean,M=D.yr>=2026?MM.oos:MM.is,cl=nx?Dn.c[Dn.N-1]:D.c[D.N-1],dk=t+D.di;
         for(const f of R.fires){if(tf!=='5'&&!nx&&f.b===D.N-1)continue; // the day's last candle has nothing left to measure
@@ -119,7 +119,7 @@ function barResults(cfg,tk,reveal,opt){
   const fin=a=>{if(!a.n)return {n:0};const m=a.dr/a.n;let v=0;for(const [s,k] of a.days.values())v+=(s-k*m)**2;
     const se=Math.sqrt(v)/a.n;return {n:a.n,hit:a.hit/a.n*100,mv:a.mv/a.n,lhit:a.lh/a.n*100,lmv:a.lm/a.n,dr:a.dr/a.n,t:se?m/se:0,nd:a.days.size}};
   const out={is:fin(A.is),oos:reveal?fin(A.oos):{locked:true,n:A.oos.n},alertDays,real:true};
-  if(!opt.mirror&&(cfg.blocks.some(x=>x.on&&KING_USE.has(x.id))||cfg.side==='to'||cfg.side==='away'))out.mirror=barResults(cfg,tk,false,{mirror:true,tf}).is;
+  if(!opt.mirror&&(cfg.blocks.some(x=>x.on&&KING_USE.has(x.id))||cfg.side==='to'||cfg.side==='away'))out.mirror=barResults(cfg,tk,false,{mirror:true,tf,from}).is;
   if(BR_CACHE.size>300)BR_CACHE.clear();BR_CACHE.set(key,out);return out;
 }
 /* fake-level check: the King moved to the same distance on the other side of price */
