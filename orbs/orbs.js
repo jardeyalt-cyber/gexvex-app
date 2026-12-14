@@ -174,6 +174,13 @@ function paint(P, c, m) {
         }
         if (wAgo > 0.5) { c.fillStyle = "rgba(229,231,235,.75)"; c.fillRect(x0 - wAgo - 1, y, 2, fh); }
         if (kingRow) { c.strokeStyle = "#facc15"; c.lineWidth = 1.5; c.strokeRect(x0 - W + 0.75, y + 0.75, W - 1.5, h - 1.5); }
+        {  // v5.59: how much this strike grew or shrank in the last 15 min, e.g. +36% (green) / −52% (red), NEW for a fresh one
+          const a = Math.abs(ago[j]), b = Math.abs(row[j]), ch = a ? (b / a - 1) * 100 : null;
+          const t = ch == null ? (b >= 0.1 * kMax ? "NEW" : "") : Math.abs(ch) >= 15 && Math.max(a, b) >= 0.05 * kMax ? `${ch > 0 ? "+" : "−"}${Math.min(999, Math.round(Math.abs(ch)))}%` : "";
+          if (t) { c.font = `800 ${h >= 14 ? 10.5 : 9}px Roboto Mono, monospace`; c.textAlign = "right"; c.textBaseline = "middle";
+            const tw = c.measureText(t).width, tx = x0 - W - 3; c.fillStyle = "rgba(5,7,10,.85)"; c.fillRect(tx - tw - 3, y + h / 2 - 7, tw + 5, 14);
+            c.fillStyle = ch == null || ch > 0 ? "#4ade80" : "#f87171"; c.fillText(t, tx, y + h / 2 + 0.5); }
+        }
         const vt = `${kingRow ? "★ " : ""}${fmtK(d.k[j])} ${fmtM(row[j])}`;
         c.font = `800 ${h >= 24 ? 12 : 10.5}px Roboto Mono, monospace`;
         if (big && W >= c.measureText(vt).width + 40) {   // value bold white at the outer end; % of king underneath, like REAPER's ladder
@@ -218,7 +225,10 @@ function paint(P, c, m) {
       if (p.i > last) continue;
       const t = d.T[p.i] - (d.T[p.i] % (S.tf * 60)), x = ts.timeToCoordinate(t), y = Y(d.k[p.j]);
       if (x == null || y == null) continue;
-      c.fillStyle = "#facc15"; c.fillText("⚡", x, y - 10);
+      const a = Math.abs(mat(d)[p.i][p.j]), b = Math.abs(mat(d)[p.i - POP.w][p.j]) || 1;
+      const pt = `⚡${fmtK(d.k[p.j])} ${(a / b).toFixed(1)}×`; c.font = "800 10px Roboto Mono, monospace"; const tw = c.measureText(pt).width;
+      c.fillStyle = "rgba(5,7,10,.85)"; c.fillRect(x - tw / 2 - 3, y - 17, tw + 6, 14); c.fillStyle = "#facc15"; c.fillText(pt, x, y - 10);
+      c.strokeStyle = "rgba(250,204,21,.6)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x, y); c.stroke();
     }
   }
 }
@@ -444,7 +454,7 @@ function legend() {
     profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`,
     combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`),
     orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span>` }[S.view];
-  $("leg").innerHTML = L + `<span>⚡ pop</span>`;
+  $("leg").innerHTML = L + `<span>⚡ pop: a strike's gamma doubled in 15 min</span><span style="color:#4ade80">+% / −% = bar's 15-min change</span>`;
   const l2 = document.querySelector(".leg2"); if (l2) l2.innerHTML = $("leg").innerHTML;
 }
 function res() {
