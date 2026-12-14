@@ -1689,7 +1689,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.53";
+    const APP_VERSION = "v5.54";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -1871,6 +1871,8 @@
     function setLean(on) {
       savePref("gexvex_lean", on ? "1" : "0"); document.body.classList.toggle("lean", on); applyTabs();
       leanPush(!!on); if (on && !tabShown(activeTab)) activeTab = "0dte";
+      if (on && document.getElementById("studioSheet")?.firstChild?.getAttribute("src") === "studio/index.html") { closeStudio(); document.getElementById("studioSheet").innerHTML = ""; }
+      if (srvUrl()) pushApi("/api/quiet", { on: !!on }).catch(() => {});  // v5.54: the bot stops sending its own setups (it keeps scoring them)
       try { const vc = document.getElementById("viewContainer"); if (vc) delete vc.dataset.term; deskPanel(); } catch (e) {}
       renderSettings(); setTab(activeTab);
     }
@@ -10000,6 +10002,7 @@
     // hit rate against just being long. It lives in studio/ and runs on the bars bundled there (no live data, no server needed).
     // The frame is loaded once and kept, so closing and reopening keeps your alert. Back (Android) or ← GEXVEX closes it.
     function openStudio(page) {
+      if (LEAN() && !page) { qaToast("🧪 Alert Studio is off in 🔕 no-alerts mode."); if (location.hash === "#studio") try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} return; }
       closeSettings();
       const el = document.getElementById("studioSheet"), src = page || "studio/index.html";  // v5.44: also ◉ ORBS (orbs/index.html)
       if (!el.firstChild || el.firstChild.getAttribute("src") !== src) el.innerHTML = `<iframe src="${src}" title="GexVex" allow="fullscreen"></iframe>`;
@@ -10064,7 +10067,7 @@
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
         ${row("🔕 NO-ALERTS MODE", `<div class="set-opts"><button class="${LEAN() ? "on" : ""}" onclick="setLean(1)">🔕 ON</button><button class="${LEAN() ? "" : "on"}" onclick="setLean(0)">OFF</button></div>`,
-          LEAN() ? "On: only 🔥 HEATMAP (TERMINAL), 👻 GHOST, ☠ REAPER, 🔄 RIPSTER baskets, 📐 MARTIS, 🔥 PHOENIX and SCORES, with no buy/sell calls and no automatic alerts. Only what you turn on reaches this phone: 🔔 bells, 🎯 MY ALERTS, 📌 trades you take. Tap any level, node or play to set one. OFF brings everything back."
+          LEAN() ? "On: only 🔥 HEATMAP (TERMINAL), 👻 GHOST, ☠ REAPER, 🔄 RIPSTER baskets, 📐 MARTIS, 🔥 PHOENIX and SCORES, with no buy/sell calls, no Alert Studio and no automatic alerts: the bot keeps scoring its setups quietly but sends none of them. Only what you turn on reaches your phone: 🔔 bells, 🎯 MY ALERTS, 📌 trades you take. Tap any level, node or play to set one. OFF brings everything back."
                  : "Kill switch: stops every buy/sell call and automatic alert, keeps HEATMAP, GHOST, REAPER, RIPSTER baskets, MARTIS, PHOENIX and SCORES. You can still set your own alerts with one tap.")}
         ${row("COLOR MODE", `<div class="set-opts">${Object.keys(PALETTES).map(k => opt("palette", k, PALETTES[k].name, `<span class="swatch" style="background:${swatch(k)}"></span>`)).join("")}</div>`,
           "Heat colors on the 0DTE map, HEATMAP tab and SCANNERS. Left = negative, right = positive. The king stays yellow.")}
