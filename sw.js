@@ -3,7 +3,7 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, Google Fonts) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v279";
+const CACHE_VERSION = "gexvex-v281";
 const SHELL = [
   "./",
   "./index.html",
@@ -39,9 +39,12 @@ self.addEventListener("fetch", (event) => {
 
   // v5.34: opening the app asks the site whether the page changed (cache "no-cache"), so the browser's own
   // 10-minute copy can't keep an old version on screen. A redirected answer can't serve a page, so then ask plainly.
+  // v5.48: the PHOENIX and ALERT STUDIO frames' own scripts and styles re-check too, so an update can't leave
+  // a new page running an old chart script for the browser's 10 minutes.
+  const fresh = /\/(orbs|studio)\/[^/]+\.(js|css)$/.test(url.pathname);
   const net = req.mode === "navigate"
     ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((r) => (r.redirected ? fetch(req) : r))
-    : fetch(req);
+    : fresh ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }) : fetch(req);
   event.respondWith(
     net
       .then((res) => {

@@ -50,6 +50,13 @@ button { font: inherit; cursor: pointer; }
 .leg { display: inline-flex; gap: 10px; color: var(--muted); font-size: 10.5px; margin-left: auto; }
 .leg span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
 @media (max-width: 520px) { .rows { gap: 4px; padding: 5px 6px 2px; } .row .lab { min-width: 0; font-size: 9px; } .seg button { padding: 5px 7px; font-size: 10.5px; } header .stamp, .leg { display: none; } .ch { min-height: 300px; } }
+.fold { display: flex; align-items: baseline; gap: 10px; width: 100%; background: none; border: 0; color: #94a3b8; padding: 3px 0; text-align: left; font-size: 11px; white-space: nowrap; overflow: hidden; }
+.fold b { color: var(--yellow); font-size: 11px; letter-spacing: .4px; flex: none; } .fold span { overflow: hidden; text-overflow: ellipsis; }
+.rows:has(> .fold:only-child) { padding-bottom: 4px; } .res .fold { padding: 0; }
+.leg2 { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 10.5px; } .leg2 span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+.leg2 .p::before { background: var(--pos); } .leg2 .n::before { background: var(--neg); }
+.leg[hidden] { display: none; }
+#focus.on { background: var(--yellow); color: #000; border-color: var(--yellow); }
 .leg .p::before { background: var(--pos); } .leg .n::before { background: var(--neg); } .leg .k::before { background: none; border: 2px solid var(--yellow); width: 7px; height: 7px; }
 </style>
 </head>
@@ -61,7 +68,8 @@ button { font: inherit; cursor: pointer; }
  <div class="title">🔥 PHOENIX</div>
  <div class="stamp">stored 1-min maps · Dec 2–11 · not live</div>
  <span class="sp"></span>
- <span class="leg" id="leg"></span>
+ <span class="leg" id="leg" hidden></span>
+ <button class="hbtn" id="focus" style="display:none">⛶ FOCUS</button>
 </header>
 <div class="rows" id="rows"></div>
 <div class="panes n1" id="panes"></div>
