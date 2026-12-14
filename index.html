@@ -2747,7 +2747,9 @@
       if (q.S != null) out.push(B(`STOP ${ripPx(q.S)}`, "st"));
       if (rr) out.push(B(`R:R ${rr[1]}`, +rr[1] >= 2 ? "y" : "n"));
       if (T && E != null && Math.abs(T.px - E) < (T.min || MIN_MOVE_USD)) out.push(B(`⚠ UNDER $${(T.min || MIN_MOVE_USD).toFixed(0)}`, "n"));
-      if (q.iv?.v) out.push(B(`IV ${q.iv.v}`, q.iv.v === "CHEAP" ? "y" : q.iv.v === "RICH" ? "n" : ""));
+      const A0 = (liveData?.zero40?.blocks?.[isSpx(sym) ? "SPY" : sym]?.atm || [])[q.iv?.best ?? 0], iv0 = A0 ? (q.sg > 0 ? A0.civ : A0.piv) : null;
+      if (q.iv?.v) out.push(B(`IV ${q.iv.v}${iv0 ? ` <small>${Math.round(iv0 * 100)}%</small>` : ""}`, q.iv.v === "CHEAP" ? "y" : q.iv.v === "RICH" ? "n" : ""));
+      else out.push(B(`IV ${iv0 ? `${Math.round(iv0 * 100)}%` : "NO READ"}`));  // no IV verdict yet: show the contract's IV
       (q.why || []).forEach(w => { const t = short(w[0]); if (t) out.push(B(t, w[1] ? "y" : w[3] ? "n" : "")); });
       const A = (liveData?.zero40?.blocks?.[isSpx(sym) ? "SPY" : sym]?.atm || []).slice(0, 3), lg = q.sg > 0, bi = q.iv?.best, pays = q.iv?.pays || [];
       const cts = A.map((x, i) => { const px = lg ? x.c : x.p, iv = lg ? x.civ : x.piv;
