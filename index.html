@@ -1553,6 +1553,12 @@
     .dv-chart svg { display: block; width: 100%; height: auto; }
     .dv-ch { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 10px 0; font-size: 10px; color: #94a3b8; }
     .dv-ch b { color: #fff; font-size: 12.5px; }
+    .mt-card { display: flex; align-items: stretch; gap: 6px; margin: 6px 8px 4px; padding: 6px; border: 1px solid #1f2a3d; border-radius: 10px; background: #0e1524; }
+    .mt-card > button { flex: 0 0 34px; border: 1px solid #334155; border-radius: 8px; background: #131b2b; color: #facc15; font-size: 14px; }
+    .mc-m { flex: 1; min-width: 0; } .mc-h { display: flex; align-items: baseline; gap: 8px; } .mc-h b { font-size: 16px; color: #fff; } .mc-h em { font-style: normal; font-size: 13px; color: #cbd5e1; }
+    .mc-h small { margin-left: auto; color: #64748b; font-size: 10px; } .mc-w { font-size: 10.5px; color: #94a3b8; margin: 1px 0 4px; } .mc-w b { color: #facc15; }
+    .mc-b { display: flex; flex-wrap: wrap; gap: 4px; } .mtb { font-style: normal; font-size: 9.5px; font-weight: 800; padding: 2px 6px; border-radius: 5px; background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+    .mtb.y { color: #4ade80; border-color: #166534; background: #052e16; } .mtb.n { color: #f87171; border-color: #7f1d1d; background: #2a0a0a; } .mtb.w { color: #facc15; border-color: #713f12; background: #1c1405; }
     .dv-nav-row:empty { display: none; } .dv-nav-row { padding: 6px 10px 0; }
     .dv-nav { display: flex; align-items: center; gap: 8px; } .dv-nav i { flex: 1; text-align: center; font-style: normal; color: #cbd5e1; font-size: 13px; }
     .dv-nav button { flex: 0 0 64px; padding: 8px 0; border-radius: 8px; border: 1px solid #334155; background: #131b2b; color: #facc15; font-size: 16px; }
@@ -9133,7 +9139,7 @@
             tag(nk ? "NECKLINE" : top ? "CEILING" : "FLOOR", X(Lx[0]) + 2, Y(Lx[1]) + (top ? -12 : 12), hexA(pc, 0.2), pc); });
           if (m.apex != null && m.brk == null && m.apex < n + 40 && L1) { const ax = X(m.apex), ay = Y(at(L0, m.apex)); if (ok(ax, ay)) { x.beginPath(); x.arc(ax, ay, 3, 0, 2 * Math.PI); x.fillStyle = pc; x.fill(); tag("APEX", ax, ay - 11, "rgba(15,23,42,.9)", pc, "c"); } }
           // pivots: LS / HEAD / RS on a head & shoulders, numbered touch points on lines
-          const hsL = m.piv.length === 5 ? ["LS", "", "HEAD", "", "RS"] : m.piv.length === 3 ? (m.bias === "bear" ? ["TOP 1", "", "TOP 2"] : ["BOTTOM 1", "", "BOTTOM 2"]) : null;
+          const hsL = m.piv.length === 5 ? ["LS", "", "HEAD", "", "RS"] : m.piv.length === 3 ? (/top/.test(m.name || "") || (!/bottom/.test(m.name || "") && m.bias === "bear") ? ["TOP 1", "", "TOP 2"] : ["BOTTOM 1", "", "BOTTOM 2"]) : null;
           if (nk && hsL) m.piv.forEach(([i, v, kd], k) => { if (hsL[k]) tag(hsL[k], X(i), Y(v) + (kd === "H" ? -13 : 13), "rgba(15,23,42,.9)", "#e2e8f0", "c"); });
           else m.piv.forEach(([i, v], k) => num(X(i), Y(v), pc, k + 1));
           // the pattern's height, drawn inside it
@@ -9229,6 +9235,27 @@
     function dvStep(d) { const L = dvNavList; if (!L.length) return; const i = Math.max(0, L.indexOf(dvSel)); setDv("sel", L[(i + d + L.length) % L.length]); }
     const dvNav = (rows, sel) => { dvNavList = rows.map(r => r.sym); const i = Math.max(0, rows.indexOf(sel));
       return rows.length > 1 ? `<span class="dv-nav"><button onclick="dvStep(-1)">◀</button><i>${i + 1} / ${rows.length}</i><button onclick="dvStep(1)">▶</button></span>` : ""; };
+    // v5.63: one compact card over the MARTIS chart: ◀ ticker · spot · what it is · n/N ▶, then small badges
+    // (direction, confluence, flow, IV, dealer gamma) read toward the pattern's own direction.
+    function mtCard(rows, sel, what, dir) {
+      const sym = sel.sym, i = Math.max(0, rows.indexOf(sel)); dvNavList = rows.map(r => r.sym);
+      const cf = ripCf(sym), blk = liveData?.zero40?.blocks?.[isSpx(sym) ? "SPY" : sym];
+      const spot = sel.spot ?? blk?.spot ?? cf?.spot;
+      const B = (t, c) => `<i class="mtb ${c || ""}">${t}</i>`, tone = v => !dir || !v ? "" : v * dir > 0 ? "y" : "n";
+      const bs = [];
+      bs.push(dir > 0 ? B("▲ BULL", "y") : dir < 0 ? B("▼ BEAR", "n") : B("◆ UNDECIDED", "w"));
+      const c = dvConf(sym, dir);
+      if (c) bs.push(B(`CONF ${dir ? (c.v > 0 ? "+" : "") + c.v : (c.v > 0 ? "▲" : c.v < 0 ? "▼" : "") + Math.abs(c.v)}`, dir ? (c.v > 0 ? "y" : c.v < 0 ? "n" : "") : ""));
+      const fd = cf?.votes?.FLOW?.dir || 0;
+      bs.push(B(`FLOW ${fd > 0 ? "▲" : fd < 0 ? "▼" : "—"}`, tone(fd)));
+      const iv = dir ? ripIv(sym, dir, null) : null, iv30 = blk?.iv?.iv30;
+      if (iv?.v || iv30) bs.push(B(`IV ${iv?.v || ""}${iv30 ? ` ${Math.round(iv30 > 3 ? iv30 : iv30 * 100)}%` : ""}`.replace("IV  ", "IV "), iv?.v === "CHEAP" ? "y" : iv?.v === "RICH" ? "n" : ""));
+      const gm = blk?.gamma;
+      if (gm) bs.push(B(gm === "-" ? "−γ RUNS" : "+γ PINS", gm === "-" ? "y" : "w"));
+      const nav = rows.length > 1;
+      return `<div class="mt-card">${nav ? `<button onclick="dvStep(-1)">◀</button>` : ""}<div class="mc-m"><div class="mc-h"><b>${sym}</b>${spot != null ? `<em>${spot}</em>` : ""}${nav ? `<small>${i + 1}/${rows.length}</small>` : ""}</div>`
+        + `<div class="mc-w">${what}</div><div class="mc-b">${bs.join("")}</div></div>${nav ? `<button onclick="dvStep(1)">▶</button>` : ""}</div>`;
+    }
     function renderMartis(D) {
       const tfLab = tfName(dvTf);
       const head = `<div class="section-head">📐 PATTERNS<span class="sub">${tfLab} · nodes behind the thesis</span></div>`;
@@ -9244,7 +9271,7 @@
       const x = sel ? sel[dvTf].mt : null;
       const verd = v => v ? `<span class="dv-pj ${(DV_VERD[v] || DV_VERD["NO NODES"])[1]}">${v}</span>` : "";
       const mtRef = m => dvArrow(m?.state) || ({ bull: 1, bear: -1 })[m?.bias] || 0;
-      const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.pattern} · ${x.state}</span></div>${dvConfLine(sel.sym, mtRef(x))}`
+      const chart = sel ? mtCard(rows, sel, `${tfLab} · ${x.pattern} · <b>${x.state}</b>`, mtRef(x))
         + (sel[dvTf]?.bb?.src === "pattern" ? "" : `<div class="dv-pjl"><small>${x.why || ""}${x.target && !String(x.why || "").includes("target") ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`)
         + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym, mtHpx())}</div>${mtPfBar()}${mtTiles(ch.mt, sel.spot)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
         + (sel[dvTf]?.bb?.src === "pattern" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
@@ -9281,7 +9308,7 @@
       const sel = rows.find(r => r.sym === dvSel) || rows[0];
       const ch = sel && dvData?.tickers?.[sel.sym]?.[dvTf];
       const x = sel ? sel[dvTf] : null;
-      const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>${dvConfLine(sel.sym, dvArrow(x.state))}`
+      const chart = sel ? mtCard(rows, sel, `${tfLab} · <b>${x.state}</b>${x.top ? ` · box ${x.bot}–${x.top}` : ""}`, dvArrow(x.state))
         + (x.proj ? `<div class="dv-pjl">${dvProj(x.proj, true)}<small>${x.proj.why || ""}</small></div>` : "")
         + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym, mtHpx())}</div>${mtPfBar()}${dvTiles(ch, x)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
         + (x.bb?.src === "box" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
