@@ -218,6 +218,7 @@ function paint(P, c, m) {
       }
     }
   }
+  flipLine(P, c, m, from, to, barW);
   if (S.pops && V !== "profile") {
     const last = P.bars[P.bars.length - 1].last;
     c.font = "700 12px Roboto Mono, monospace"; c.textAlign = "center"; c.textBaseline = "middle";
@@ -231,6 +232,42 @@ function paint(P, c, m) {
       c.strokeStyle = "rgba(250,204,21,.6)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x, y); c.stroke();
     }
   }
+}
+// v5.67: γ FLIP, the same flip REAPER shows (bot zero40.py): the midpoint between two neighbouring strikes where GEX
+// changes sign, the one nearest spot. From GEX (0DTE or ALL as picked), per candle; strikes with no GEX are skipped.
+function flipAt(d, i) {
+  const G = d[S.exp === "0" ? "g0" : "gA"]?.[i]; if (!G) return null;
+  const sp = d.P[i]; let pk = null, pg = 0, best = null;
+  for (let j = 0; j < d.k.length; j++) {
+    const g = G[j] || 0; if (!g) continue;
+    if (pk != null && pg * g < 0) { const f = (pk + d.k[j]) / 2; if (best == null || Math.abs(f - sp) < Math.abs(best - sp)) best = f; }
+    pk = d.k[j]; pg = g;
+  }
+  return best;
+}
+function flipLine(P, c, m, from, to, barW) {
+  const d = P.d, ts = P.ch.timeScale(), Y = k => P.se.priceToCoordinate(k);
+  // steadied like the rails: a new flip level only counts once it has held for 3 candles
+  if (P.flipKey !== P.key + S.exp + P.bars.length) { const F = []; let hold = null;
+    for (let b = 0; b < P.bars.length; b++) { const v = flipAt(d, P.bars[b].last), p = F[b - 1];
+      if (b === 0 || p == null) { F.push(v); hold = null; continue; }
+      if (v === p) { F.push(p); hold = null; continue; }
+      hold = hold && hold.v === v ? { v, n: hold.n + 1 } : { v, n: 1 }; F.push(hold.n >= 3 ? v : p); }
+    P.flips = F; P.flipKey = P.key + S.exp + P.bars.length; }
+  c.save(); c.strokeStyle = "#fb923c"; c.lineWidth = 1.6; c.setLineDash([6, 4]); c.beginPath();
+  let started = false, last = null;
+  for (let b = from; b <= to; b++) {
+    const f = P.flips[b], x = ts.timeToCoordinate(P.bars[b].time), y = f == null ? null : Y(f);
+    if (x == null || y == null) { started = false; continue; }
+    if (!started || (last && last[1] !== y)) { c.moveTo(x - barW / 2, y); started = true; } else c.lineTo(x - barW / 2, y);
+    c.lineTo(x + barW / 2, y); last = [x, y, f];
+  }
+  c.stroke(); c.setLineDash([]);
+  if (last) { const t = `γ FLIP ${last[2].toFixed(2)}`; c.font = "800 10px Roboto Mono, monospace"; const tw = c.measureText(t).width;
+    const tx = Math.min(last[0] + 6, m.width - tw - 8), ty = Math.max(9, Math.min(m.height - 9, last[1]));
+    c.fillStyle = "rgba(5,7,10,.9)"; c.fillRect(tx - 3, ty - 8, tw + 6, 16); c.strokeStyle = "#fb923c"; c.lineWidth = 1; c.strokeRect(tx - 3, ty - 8, tw + 6, 16);
+    c.fillStyle = "#fb923c"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(t, tx, ty + 0.5); }
+  c.restore();
 }
 // Δ layer: the CHANGE heat, faded, behind the rails or the profile
 function deltaHeat(P, c, M, from, to, barW, band, k) {
@@ -363,7 +400,8 @@ function ladder(P) {
   P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${d.live ? `<span class="lv">● LIVE</span>` : ""}<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>`;
   // v5.52: one tap = an alert. The bell row holds the King and the ceiling / floor rails at this moment; every node card is a bell too.
   const rl = P.bars.length ? railsOf(P)[P.bars.length - 1] : {}, at = j => j != null && j >= 0 ? d.k[j] : null;
-  const bells = [["♛ KING", at(rl.K), "k"], ["▲ CEILING", at(rl.C), "c"], ["▼ FLOOR", at(rl.F), "f"]].filter(b => b[1] != null)
+  const fq = flipAt(d, i), fk = fq == null ? null : Math.round(fq * 100) / 100;
+  const bells = [["♛ KING", at(rl.K), "k"], ["▲ CEILING", at(rl.C), "c"], ["▼ FLOOR", at(rl.F), "f"], ["γ FLIP", fk, "x"]].filter(b => b[1] != null)
     .map(([l, k, c]) => `<button class="bl ${c}" onclick="phAlert('${P.sym}',${k},'${l.slice(2).toLowerCase()}')">🔔 ${l} ${fmtK(k)}</button>`).join("");
   P.el.querySelector(".lad").innerHTML = (bells ? `<div class="bells">${bells}</div>` : "") + ns.map(n => {
     const pv = Math.abs(prev[n.j]) || 0, gr = pv ? Math.abs(n.v) / pv : null;
@@ -477,11 +515,11 @@ function dock() {
 }
 function legend() {
   const dl = `<span style="color:#4ade80">■ added 15m</span><span style="color:#f87171">■ lost</span>`;
-  const L = { rails: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span>` + (S.delta ? `<span>thick = growing · dashed = shrinking</span>${dl}` : `<span>░ range</span>`),
+  const L = { rails: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span><span style="color:#fb923c">┅ γ FLIP</span>` + (S.delta ? `<span>thick = growing · dashed = shrinking</span>${dl}` : `<span>░ range</span>`),
     heat: `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">━ KING</span><span>darker = bigger</span>`,
     change: `<span style="color:#4ade80">■ grew in 15m</span><span style="color:#f87171">■ shrank</span>`,
     profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`,
-    combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`),
+    combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span><span style="color:#fb923c">┅ γ FLIP</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`),
     orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span>` }[S.view];
   $("leg").innerHTML = L + `<span>⚡ pop: a strike's gamma doubled in 15 min</span><span style="color:#4ade80">+% / −% = bar's 15-min change</span>`;
   const l2 = document.querySelector(".leg2"); if (l2) l2.innerHTML = $("leg").innerHTML;
