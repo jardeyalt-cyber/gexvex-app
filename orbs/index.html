@@ -26,6 +26,12 @@ button { font: inherit; cursor: pointer; }
 .seg button { background: none; border: 0; border-right: 1px solid #334155; color: #cbd5e1; padding: 6px 10px; font-size: 11.5px; font-weight: 700; }
 .seg button:last-child { border-right: 0; }
 .seg button.on { background: var(--yellow); color: #000; }
+.wl { display: flex; gap: 5px; overflow-x: auto; padding: 6px 8px; border-bottom: 1px solid var(--border); background: #05070a; scrollbar-width: none; }
+.wl::-webkit-scrollbar { display: none; }
+.wc { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; padding: 7px 11px; border-radius: 8px; border: 1px solid #334155; background: #0e1524; color: #e2e8f0; font: 800 12px Roboto Mono, monospace; }
+.wc i { font-style: normal; font-size: 9px; color: #64748b; } .wc i.lv { color: #ef4444; } .wc.on { background: var(--yellow); color: #000; border-color: var(--yellow); } .wc.on i { color: #000; }
+.wc.off { opacity: .4; } .wc.dim { color: #94a3b8; } .wsep { flex: 0 0 1px; background: #334155; margin: 2px 2px; }
+.wl-btn { flex: 0 0 auto; padding: 7px 10px; border-radius: 8px; border: 1px solid #713f12; background: #1c1405; color: #facc15; font: 800 11px Roboto Mono, monospace; }
 .panes { flex: 1; min-height: 0; display: grid; gap: 4px; padding: 4px; }
 .panes.n1 { grid-template-columns: 1fr; }
 .panes.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -86,6 +92,7 @@ body.forge .ph { padding: 3px 8px; } body.forge .lad { padding: 3px 6px; }
  <button class="hbtn" id="focus" style="display:none">⛶ FOCUS</button>
 </header>
 <div class="rows" id="rows"></div>
+<div class="wl" id="wl"></div>
 <div class="panes n1" id="panes"></div>
 <div class="dock" id="dock"></div>
 <div class="res" id="res"></div>

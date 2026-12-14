@@ -416,7 +416,30 @@ const FOLD = { get: k => { try { return localStorage.getItem("ph_fold_" + k) !==
   set: (k, v) => { try { localStorage.setItem("ph_fold_" + k, v ? "1" : "0"); } catch (e) {} } };
 const VLAB = { combo: "═▤ RAILS + PROFILE", rails: "═ RAILS", heat: "▦ HEAT", change: "± CHANGE", profile: "▤ PROFILE", orbs: "◉ ORBS" };
 window.togFold = k => { FOLD.set(k, !FOLD.get(k)); if (k === "ctl") { rows(); legend(); } else res(); PANES.forEach(p => p.ch.timeScale().applyOptions({})); };
+// v5.64: the watch list strip, always on screen above the chart: indices, 🔱 TRINITY, the app's active watch list
+// (same lists as TERMINAL, ⇄ cycles them) and ALL for every ticker with a map. ● live today, ○ stored days only.
+const WL = { all: false };
+const lsAll = () => { try { const l = JSON.parse(localStorage.getItem("gexvex_lists") || "null"); if (Array.isArray(l) && l.length) return l; } catch (e) {}
+  return [{ name: "CORE", t: ["SPY", "QQQ", "NVDA", "AAPL", "TSLA", "MSFT", "SMH"] }]; };
+const lsCur = () => { const L = lsAll(); let a = null; try { a = localStorage.getItem("gexvex_list_active"); } catch (e) {} return L.find(x => x.name === a) || L[0]; };
+window.wlList = () => { const L = lsAll(), i = L.indexOf(lsCur()), n = L[(i + 1) % L.length]; try { localStorage.setItem("gexvex_list_active", n.name); } catch (e) {} wl(); };
+window.wlAll = () => { WL.all = !WL.all; wl(); };
+function wl() {
+  const el = $("wl"); if (!el) return;
+  const cur = S.tri ? "TRI" : S.sym, IXS = ["SPY", "QQQ", "SPX", "IWM"];
+  const chip = (v, l, cls = "") => { const has = v === "TRI" || hasSym(v), lv = v !== "TRI" && LIVE && LIVE.syms.has(v);
+    return `<button class="wc${v === cur ? " on" : ""}${has ? "" : " off"} ${cls}" onclick="setSym('${v}')">${v === "TRI" ? "" : `<i class="${lv ? "lv" : ""}">${lv ? "●" : has ? "○" : "·"}</i>`}${l}</button>`; };
+  const L = lsCur(), mine = (L.t || []).map(t => String(t).toUpperCase()).filter((t, i, a) => a.indexOf(t) === i && !IXS.includes(t));
+  const every = WL.all ? [...new Set([...Object.keys(IDX || {}), ...(LIVE ? [...LIVE.syms] : [])])].filter(t => !IXS.includes(t) && !mine.includes(t)).sort() : [];
+  const extra = cur !== "TRI" && !IXS.includes(cur) && !mine.includes(cur) && !every.includes(cur) ? [cur] : [];
+  el.innerHTML = IXS.map(t => chip(t, t)).join("") + chip("TRI", "🔱 TRI")
+    + `<span class="wsep"></span><button class="wl-btn" onclick="wlList()">${L.name} ⇄</button>`
+    + [...extra, ...mine].map(t => chip(t, t)).join("")
+    + `<button class="wl-btn" onclick="wlAll()">${WL.all ? "LESS ◂" : "ALL ▸"}</button>` + every.map(t => chip(t, t, "dim")).join("");
+  const on = el.querySelector(".wc.on"); if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
 function rows() {
+  wl();
   const days = daysOf(S.tri ? "SPY" : S.sym);
   if (FOLD.get("ctl")) {   // one line: what's picked; tap to open the controls
     const bits = [VLAB[S.view], S.tri ? "🔱 TRINITY" : S.sym, LIVE && S.day === LIVE.date ? "🔴 LIVE" : (S.day || "").slice(5).replace("-", "/"), `${S.nodes} nodes`, S.exp === "0" ? "0DTE" : "ALL exp", S.greek === "g" ? "GEX" : "VEX", `${S.tf}m`];
@@ -427,7 +450,6 @@ function rows() {
   + `<div class="row leg2">${$("leg").innerHTML}</div>` + `
   <div class="row"><span class="lab">VIEW</span>${seg([["combo", "═▤ RAILS + PROFILE"], ["rails", "═ RAILS"], ["heat", "▦ HEAT"], ["change", "± CHANGE"], ["profile", "▤ PROFILE"], ["orbs", "◉ ORBS"]], S.view, "setView")}
     ${S.view === "rails" || S.view === "profile" || S.view === "combo" ? `<span class="lab">Δ LAYER</span>${seg([[1, "Δ ON"], [0, "OFF"]], S.delta ? 1 : 0, "setDelta")}` : ""}</div>
-  <div class="row"><span class="lab">MAP</span>${seg([["SPY", "SPY"], ["QQQ", "QQQ"], ["SPX", "SPX"], ["IWM", "IWM"]].concat(["SPY", "QQQ", "SPX", "IWM"].includes(S.sym) ? [] : [[S.sym, S.sym]]).concat([["TRI", "🔱 TRINITY"]]), S.tri ? "TRI" : S.sym, "setSym")}</div>
   <div class="row"><span class="lab">DAY</span>${seg(days.map(x => [x, LIVE && x === LIVE.date ? "🔴 LIVE" : x.slice(5).replace("-", "/")]), S.day, "setDay")}</div>
   <div class="row"><span class="lab">NODES</span>${seg([[3, "3"], [5, "5"], [10, "10"]], S.nodes, "setNodes")}
     <span class="lab">EXPIRY</span>${seg([["0", "0DTE"], ["A", "ALL"]], S.exp, "setExp")}
