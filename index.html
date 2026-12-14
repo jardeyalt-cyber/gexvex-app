@@ -1278,6 +1278,8 @@
     .ns-tb td.ns-t { color: #94a3b8; text-align: left; } .ns-tb td.ns-s { font-weight: 700; }
     .ns-tb .up { color: #4ade80; } .ns-tb .dn { color: #f87171; } .ns-tb td.ns-k { color: #facc15; font-weight: 700; } .ns-tb td.ns-k.mv, .ns-tb td.ns-km { background: #3f3511; color: #facc15; }
     .ns-tb td.ns-n.ng, .ns-tb td.ns-m.ng { background: #2e1065; color: #e9d5ff; } .ns-tb td.ns-n.pg, .ns-tb td.ns-m.pg { background: #083344; color: #a5f3fc; } .ns-tb td.ns-n.kg { background: #713f12; color: #fde047; font-weight: 800; }
+    .ns-tb td.ns-tap { cursor: pointer; } .ns-tb td.ns-tap:active { outline: 1px solid #facc15; outline-offset: -1px; }
+    #nsCard { position: fixed; inset: 0; z-index: 9600; } #nsCard .rk-sh { max-width: 640px; margin: 0 auto; }
     .ns-tb td.ns-ch { color: #94a3b8; text-align: left; font-size: 11px; } .ns-tb tr.kp td { background: #1c1606; }
     .ns-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; scrollbar-width: none; } .ns-chips::-webkit-scrollbar { display: none; }
     .ns-chips button { flex: none; font: 700 13px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 16px; padding: 7px 12px; }
@@ -1633,7 +1635,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.39";
+    const APP_VERSION = "v5.40";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2686,17 +2688,40 @@
         const ach = prevA != null && r.allk != null && r.allk !== prevA;
         const cells = [`<td class="ns-t">${r.mark}</td>`, `<td class="ns-s">${sp != null ? (+sp).toFixed(2) : ""}</td>`,
           `<td class="${chg > 0 ? "up" : chg < 0 ? "dn" : ""}">${chg != null ? (chg > 0 ? "+" : "") + chg.toFixed(2) : ""}</td>`,
-          `<td class="ns-k${moved ? " mv" : ""}">${nsK(k)}</td>`,
+          `<td class="ns-k ns-tap${moved ? " mv" : ""}" onclick="nsNode(${k},'${r.mark}','${d}')">${nsK(k)}</td>`,
           `<td>${sp != null && k != null ? ((sp - k) > 0 ? "+" : "") + (sp - k).toFixed(2) : ""}</td>`,
           `<td class="${sp > k ? "up" : "dn"}">${sp != null && k != null ? (sp > k ? "ABOVE" : sp < k ? "BELOW" : "AT") : ""}</td>`,
           `<td class="${moved ? "ns-km" : ""}">${moved ? `${nsK(prevK)} › ${nsK(k)}` : ""}</td>`];
-        for (let i = 0; i < 5; i++) { const x = n[i]; const c = !x ? "" : x[0] === k ? "kg" : x[1] < 0 ? "ng" : "pg"; cells.push(`<td class="ns-n ${c}">${x ? nsK(x[0]) : ""}</td><td class="ns-m ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsM(x[1]) : ""}</td>`); }
+        for (let i = 0; i < 5; i++) { const x = n[i]; const c = !x ? "" : x[0] === k ? "kg" : x[1] < 0 ? "ng" : "pg"; cells.push(`<td class="ns-n ${c}${x ? " ns-tap" : ""}"${x ? ` onclick="nsNode(${x[0]},'${r.mark}','${d}',${x[1]})"` : ""}>${x ? nsK(x[0]) : ""}</td><td class="ns-m ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsM(x[1]) : ""}</td>`); }
         cells.push(`<td class="ns-k">${v[0] ? nsK(v[0][0]) : ""}</td>`);
-        for (let i = 0; i < 3; i++) { const x = v[i]; cells.push(`<td class="ns-n ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsK(x[0]) : ""}</td><td class="ns-m ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsM(x[1]) : ""}</td>`); }
+        for (let i = 0; i < 3; i++) { const x = v[i]; cells.push(`<td class="ns-n ${x ? (x[1] < 0 ? "ng" : "pg") + " ns-tap" : ""}"${x ? ` onclick="nsNode(${x[0]},'${r.mark}','${d}')"` : ""}>${x ? nsK(x[0]) : ""}</td><td class="ns-m ${x ? (x[1] < 0 ? "ng" : "pg") : ""}">${x ? nsM(x[1]) : ""}</td>`); }
         cells.push(`<td class="ns-k${ach ? " mv" : ""}">${nsK(r.allk)}</td>`);
         prevK = k; prevS = sp; prevA = r.allk ?? prevA;
         return `<tr>${cells.join("")}</tr>`;
       }).join("");
+    }
+    // v5.40: tap a node (or the king) for the app's standard read aimed at that strike, live now: confluence /6, dealer
+    // gamma, flow, IV and the next 3 expiries' contracts (ripQ + ripCard, the same card as every play). Node above spot =
+    // LONG toward it, below = SHORT. Stop = the nearest big node (25%+ of the king) on the other side of spot, live map.
+    function nsNode(k, mark, day, gex) {
+      const sym = NS.sym, b = z40Exps(liveData?.zero40?.blocks?.[sym])[0], spot = trkSpot(sym) ?? b?.spot ?? null;
+      const side = spot == null || Math.abs(k - spot) < 0.01 ? "" : k > spot ? "LONG" : "SHORT", sg = side === "LONG" ? 1 : side === "SHORT" ? -1 : 0;
+      let stop;
+      if (sg && b?.k?.length) {
+        const kg = Math.max(1, ...(b.g || []).map(x => Math.abs(x || 0)));
+        const opp = b.k.map((x, i) => [x, Math.abs(b.g?.[i] || 0)]).filter(([x, g]) => (x - spot) * sg < 0 && g >= 0.25 * kg).sort((a, c) => Math.abs(a[0] - spot) - Math.abs(c[0] - spot))[0];
+        if (opp) stop = opp[0];
+      }
+      const q = sg ? ripQ(sym, side, { entry: spot, tgt: k, fixT: true, stop, own: ["🧮 node tapped (not a trigger)", false] }) : null;
+      const dn = `${+day.slice(5, 7)}/${+day.slice(8, 10)} ${mark}`;
+      const card = ripCard({ keep: true, q, sym, side, st: "WAIT", on: true, click: "", big: spot != null ? fmt(spot) : "—", bigLab: "spot now",
+        name: `🧮 node ${nsK(k)}${gex != null ? ` · ${gex < 0 ? "−" : "+"}$${Math.abs(nsM(gex))}M` : ""} at ${dn}`,
+        sub: `${sym} ${side ? `${side === "LONG" ? "▲" : "▼"} toward ${nsK(k)}` : `at ${nsK(k)}`} · read is live now${stop != null ? ` · stop ${nsK(stop)}` : ""}` });
+      let el = document.getElementById("nsCard");
+      if (!el) { el = document.createElement("div"); el.id = "nsCard"; document.body.appendChild(el); }
+      el.innerHTML = `<div class="rk-dim" onclick="document.getElementById('nsCard').remove()"></div><div class="rk-sh"><div class="rk-shh"><b class="rk-gd">🧮 ${sym} · NODE ${nsK(k)}</b><button onclick="document.getElementById('nsCard').remove()">✕</button></div>`
+        + `<div class="rk-l rk-mu">Tapped on the ${dn} row. The read below is live now${spot != null ? `, spot ${fmt(spot)}` : ""}.</div>`
+        + (side ? card : `<div class="rk-l">Spot is at this strike, so there's no direction to read.</div>`) + `</div>`;
     }
     function nsSheet() {
       const ds = NS.days.slice(0, NS.shown || 1).filter(d => NS.data[d]);
@@ -6377,6 +6402,7 @@
         all.forEach(r => { if (r.ramp) vel.set(r.k, Math.max(vel.get(r.k) || 0, 1e6)); });
       }
       const xs = k => +(Math.abs(k - entry) / A).toFixed(1), atrPx = +(entry + sg * A).toFixed(2), far = k => Math.abs(k - entry) >= base.min;
+      if (o.fixT && o.tgt != null) return { ...base, px: +o.tgt, kind: "NODE", x: xs(+o.tgt) };  // v5.40: a tapped node is the target as given
       const pin = king && !far(king.k) ? `King ${ripPx(king.k)} is pinning ($${Math.abs(king.k - entry).toFixed(2)} away): not a target` : "";
       const velOn = velTfs.length > 0 || vel.size > 0;
       const fast = all.filter(r => (r.k - entry) * sg > 0 && vel.has(r.k) && far(r.k) && xs(r.k) <= 1.5).sort((p, c) => vel.get(c.k) - vel.get(p.k));
