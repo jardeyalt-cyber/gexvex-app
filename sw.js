@@ -39,9 +39,12 @@ self.addEventListener("fetch", (event) => {
 
   // v5.34: opening the app asks the site whether the page changed (cache "no-cache"), so the browser's own
   // 10-minute copy can't keep an old version on screen. A redirected answer can't serve a page, so then ask plainly.
+  // v5.48: the PHOENIX and ALERT STUDIO frames' own scripts and styles re-check too, so an update can't leave
+  // a new page running an old chart script for the browser's 10 minutes.
+  const fresh = /\/(orbs|studio)\/[^/]+\.(js|css)$/.test(url.pathname);
   const net = req.mode === "navigate"
     ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((r) => (r.redirected ? fetch(req) : r))
-    : fetch(req);
+    : fresh ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }) : fetch(req);
   event.respondWith(
     net
       .then((res) => {
