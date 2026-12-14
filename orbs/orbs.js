@@ -14,13 +14,32 @@ const fmtM = v => { const a = Math.abs(v) / 10; return (v < 0 ? "−" : "+") + "
 const fmtK = k => (k % 1 ? k.toFixed(1) : String(k));
 const hm = sec => { const d = new Date((sec) * 1000); return `${d.getUTCHours() % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 
+// v5.56 🔴 LIVE: today's maps from the app's own server (/api/phoenix, built from the snapshots the bot stores), same
+// format as the stored days. Uses the server address and key the app saved (same site, same storage).
+const SRV = (() => { try { const u = (localStorage.getItem("gexvex_server") || "").trim(); return u ? { u, k: (localStorage.getItem("gexvex_server_key") || "").trim() } : null; } catch (e) { return null; } })();
+const api = (p, q = "") => `${SRV.u}${p}?key=${encodeURIComponent(SRV.k)}${q}`;
+let LIVE = null;   // {date, syms: Set}
+async function liveIdx() {
+  if (!SRV) return;
+  try { const j = await fetch(api("/api/phoenix/index"), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+    if (j && j.date && j.syms?.length) LIVE = { date: j.date, syms: new Set(j.syms) }; } catch (e) {}
+}
+const isLive = (sym, day) => !!(LIVE && day === LIVE.date && LIVE.syms.has(sym));
+const daysOf = sym => { const d = (IDX[sym] || []).slice(); if (LIVE && LIVE.syms.has(sym) && !d.includes(LIVE.date)) d.push(LIVE.date); return d; };
+const hasSym = sym => !!(IDX[sym] || (LIVE && LIVE.syms.has(sym)));
 async function load(sym, day) {
   const key = sym + day;
-  if (!DATA[key]) DATA[key] = fetch(`data/${sym}/${day}.json`).then(r => r.json()).then(prep);
+  if (!DATA[key]) DATA[key] = (isLive(sym, day)
+    ? fetch(api("/api/phoenix", `&sym=${encodeURIComponent(sym)}`), { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    : fetch(`data/${sym}/${day}.json`).then(r => r.json())).then(prep).catch(e => { delete DATA[key]; throw e; });
   return DATA[key];
 }
+// ET offset for a timestamp (EST or EDT), so the time axis reads ET in any month
+const etOff = ts => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ts * 1000)).map(x => [x.type, x.value]));
+  return ts - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) / 1000; };
 function prep(d) {
-  d.T = d.t.map(x => d.t0 + x - EST);          // chart seconds (ET shown as UTC)
+  const off = etOff(d.t0);
+  d.T = d.t.map(x => d.t0 + x - off);          // chart seconds (ET shown as UTC)
   d.P = d.s.map(x => x / 100);
   d.pops = {};                                  // per matrix key: [{i, j}] minute index, strike index
   return d;
@@ -331,7 +350,7 @@ function ladder(P) {
   const tot = row.reduce((a, x) => a + Math.abs(x), 0) || 1;
   const popSet = new Set(popsOf(d).filter(p => p.i <= i && p.i > i - 30).map(p => p.j));
   const ns = nodesAt(d, i).sort((a, b) => b.k - a.k);
-  P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b><span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>`;
+  P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${d.live ? `<span class="lv">● LIVE</span>` : ""}<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>`;
   // v5.52: one tap = an alert. The bell row holds the King and the ceiling / floor rails at this moment; every node card is a bell too.
   const rl = P.bars.length ? railsOf(P)[P.bars.length - 1] : {}, at = j => j != null && j >= 0 ? d.k[j] : null;
   const bells = [["♛ KING", at(rl.K), "k"], ["▲ CEILING", at(rl.C), "c"], ["▼ FLOOR", at(rl.F), "f"]].filter(b => b[1] != null)
@@ -360,11 +379,13 @@ async function draw(resetView) {
     syms.forEach(makePane); resetView = true;
   }
   const tok = (draw.tok = (draw.tok || 0) + 1), panes = PANES.slice();
-  await Promise.all(panes.map(async P => { P.d = await load(P.sym, S.day); }));
+  await Promise.all(panes.map(async P => { try { P.d = await load(P.sym, S.day); } catch (e) { if (!P.d || P.d.date !== S.day) P.d = null; } }));
   if (tok !== draw.tok || panes[0] !== PANES[0]) return;   // a newer tap already redrew
+  if (!PANES[0].d) { flash(`No map for ${PANES[0].sym} on ${S.day} yet.`); return; }
   const n = PANES[0].d.T.length;
   if (S.cur == null || S.cur >= n) S.cur = n - 1;
   for (const P of PANES) {
+    if (!P.d) continue;
     const upto = S.rp ? Math.min(S.cur, P.d.T.length - 1) : P.d.T.length - 1;
     P.bars = candles(P.d, upto);
     const key = `${S.day}|${S.tf}`;
@@ -386,9 +407,9 @@ const FOLD = { get: k => { try { return localStorage.getItem("ph_fold_" + k) !==
 const VLAB = { combo: "═▤ RAILS + PROFILE", rails: "═ RAILS", heat: "▦ HEAT", change: "± CHANGE", profile: "▤ PROFILE", orbs: "◉ ORBS" };
 window.togFold = k => { FOLD.set(k, !FOLD.get(k)); if (k === "ctl") { rows(); legend(); } else res(); PANES.forEach(p => p.ch.timeScale().applyOptions({})); };
 function rows() {
-  const days = IDX[S.tri ? "SPY" : S.sym] || [];
+  const days = daysOf(S.tri ? "SPY" : S.sym);
   if (FOLD.get("ctl")) {   // one line: what's picked; tap to open the controls
-    const bits = [VLAB[S.view], S.tri ? "🔱 TRINITY" : S.sym, (S.day || "").slice(5).replace("-", "/"), `${S.nodes} nodes`, S.exp === "0" ? "0DTE" : "ALL exp", S.greek === "g" ? "GEX" : "VEX", `${S.tf}m`];
+    const bits = [VLAB[S.view], S.tri ? "🔱 TRINITY" : S.sym, LIVE && S.day === LIVE.date ? "🔴 LIVE" : (S.day || "").slice(5).replace("-", "/"), `${S.nodes} nodes`, S.exp === "0" ? "0DTE" : "ALL exp", S.greek === "g" ? "GEX" : "VEX", `${S.tf}m`];
     $("rows").innerHTML = `<button class="fold" onclick="togFold('ctl')"><b>⚙ CONTROLS ▸</b><span>${bits.join(" · ")}</span></button>`;
     return;
   }
@@ -397,7 +418,7 @@ function rows() {
   <div class="row"><span class="lab">VIEW</span>${seg([["combo", "═▤ RAILS + PROFILE"], ["rails", "═ RAILS"], ["heat", "▦ HEAT"], ["change", "± CHANGE"], ["profile", "▤ PROFILE"], ["orbs", "◉ ORBS"]], S.view, "setView")}
     ${S.view === "rails" || S.view === "profile" || S.view === "combo" ? `<span class="lab">Δ LAYER</span>${seg([[1, "Δ ON"], [0, "OFF"]], S.delta ? 1 : 0, "setDelta")}` : ""}</div>
   <div class="row"><span class="lab">MAP</span>${seg([["SPY", "SPY"], ["QQQ", "QQQ"], ["SPX", "SPX"], ["IWM", "IWM"]].concat(["SPY", "QQQ", "SPX", "IWM"].includes(S.sym) ? [] : [[S.sym, S.sym]]).concat([["TRI", "🔱 TRINITY"]]), S.tri ? "TRI" : S.sym, "setSym")}</div>
-  <div class="row"><span class="lab">DAY</span>${seg(days.map(x => [x, x.slice(5).replace("-", "/")]), S.day, "setDay")}</div>
+  <div class="row"><span class="lab">DAY</span>${seg(days.map(x => [x, LIVE && x === LIVE.date ? "🔴 LIVE" : x.slice(5).replace("-", "/")]), S.day, "setDay")}</div>
   <div class="row"><span class="lab">NODES</span>${seg([[3, "3"], [5, "5"], [10, "10"]], S.nodes, "setNodes")}
     <span class="lab">EXPIRY</span>${seg([["0", "0DTE"], ["A", "ALL"]], S.exp, "setExp")}
     <span class="lab">MAP OF</span>${seg([["g", "GEX"], ["v", "VEX"]], S.greek, "setGreek")}</div>
@@ -435,9 +456,9 @@ function res() {
 // one-tap setters
 // v5.55: any ticker with a stored map; in THE FORGE the app is told so REAPER follows, and REAPER taps come back here
 function pickSym(v, quiet) {
-  if (v !== "TRI" && !IDX[v]) { flash(`No stored map for ${v} yet (Dec 2-11 data). Live maps come with the live feed.`); return false; }
+  if (v !== "TRI" && !hasSym(v)) { flash(`No map for ${v}: it isn't in the bot's 0DTE 40 scan${SRV ? "" : " (and no live server is set in the app)"}.`); return false; }
   S.tri = v === "TRI"; if (!S.tri) S.sym = v;
-  const days = IDX[S.tri ? "SPY" : S.sym] || []; if (!days.includes(S.day)) { S.day = days[days.length - 1]; S.cur = null; }
+  const days = daysOf(S.tri ? "SPY" : S.sym); if (!days.includes(S.day)) { S.day = days[days.length - 1]; S.cur = null; }
   if (!quiet && !S.tri && window.parent !== window) window.parent.postMessage({ gexvex: "ph-sym", sym: S.sym }, location.origin);
   rows(); draw(true); return true;
 }
@@ -476,6 +497,12 @@ $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" },
 
 (async () => {
   IDX = await fetch("data/index.json").then(r => r.json());
-  S.day = IDX.SPY[IDX.SPY.length - 1];
+  await liveIdx();
+  S.day = LIVE && LIVE.syms.has("SPY") ? LIVE.date : IDX.SPY[IDX.SPY.length - 1];
+  // live: new rows every 30 s (the chart keeps your zoom), new tickers every 2 min
+  setInterval(() => { if (!LIVE || S.day !== LIVE.date || document.hidden) return;
+    for (const P of PANES) delete DATA[P.sym + S.day];
+    draw().catch(() => {}); }, 30000);
+  setInterval(() => { liveIdx(); }, 120000);
   rows(); res(); legend(); await draw(true);
 })();

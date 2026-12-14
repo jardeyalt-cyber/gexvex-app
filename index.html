@@ -486,7 +486,7 @@
     /* 🔕 v5.49 no-alerts mode: every bell, alert card and the ALWAYS ON panel (its cards are alerts and plays) go away */
     #fgTop iframe { display: block; width: 100%; height: 100%; border: 0; background: #05070a; }
     #fgBar { display: flex; align-items: center; gap: 4px; padding: 3px 8px; background: #0b1220; border-top: 1px solid #1e3a5f; border-bottom: 1px solid #1e3a5f; font: 700 11px "Roboto Mono", monospace; color: #94a3b8; }
-    #fgBar span { flex: 1; } #fgBar button { background: #0f172a; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 3px 10px; font: inherit; cursor: pointer; }
+    #fgBar span { flex: 1; } #fgBar .fg-t { color: #64748b; } #fgBar .fg-t.on { color: #e2e8f0; border-color: #475569; } #fgBar button { background: #0f172a; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 3px 10px; font: inherit; cursor: pointer; }
     #fgBar button.on { border-color: #facc15; color: #facc15; }
     #fgBot { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     .pr.lean-pr { grid-template-columns: 1fr auto; } .pr.lean-pr > .tk { grid-column: 1 / -1; }
@@ -1693,7 +1693,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.55";
+    const APP_VERSION = "v5.56";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -3079,20 +3079,27 @@
     }
     // 🔨 THE FORGE (v5.55): map size is one tap; a REAPER tap moves the map to that ticker (and marks a tapped strike),
     // and a ticker picked on the map opens it in REAPER.
-    const FG = { h: pref("gexvex_fg_h", "55"), want: null };
+    // v5.56: either half folds with one tap (🔥 PHOENIX ▾ / ☠ REAPER ▾); the other then takes the whole screen. The map stays loaded.
+    const FG = { h: pref("gexvex_fg_h", "55"), fold: pref("gexvex_fg_fold", ""), want: null };
     function fgFit() {
       const top = document.getElementById("fgTop"), bot = document.getElementById("fgBot"), bar = document.getElementById("fgBar"); if (!top) return;
-      bar.innerHTML = `<span>🔥 PHOENIX ▲ · ☠ REAPER ▼</span>` + [["35", "S"], ["55", "M"], ["75", "L"]].map(([v, l]) => `<button class="${FG.h === v ? "on" : ""}" onclick="fgSize('${v}')">${l}</button>`).join("");
+      const mapOn = FG.fold !== "map", rpOn = FG.fold !== "reaper";
+      bar.innerHTML = `<button class="fg-t ${mapOn ? "on" : ""}" onclick="fgFold('map')">🔥 PHOENIX ${mapOn ? "▾" : "▸"}</button>`
+        + `<button class="fg-t ${rpOn ? "on" : ""}" onclick="fgFold('reaper')">☠ REAPER ${rpOn ? "▾" : "▸"}</button><span></span>`
+        + (mapOn && rpOn ? [["35", "S"], ["55", "M"], ["75", "L"]].map(([v, l]) => `<button class="${FG.h === v ? "on" : ""}" onclick="fgSize('${v}')">${l}</button>`).join("") : "");
       const n = document.querySelector("nav"), nb = n && getComputedStyle(n).flexDirection !== "column" && n.offsetWidth > n.offsetHeight ? n.offsetHeight : 0;
       const avail = Math.max(360, window.innerHeight - top.getBoundingClientRect().top - nb - bar.offsetHeight);
-      const h = Math.max(260, Math.round(avail * +FG.h / 100));
-      top.style.height = h + "px"; bot.style.height = Math.max(120, avail - h) + "px";
+      const h = !mapOn ? 0 : !rpOn ? avail : Math.max(260, Math.round(avail * +FG.h / 100));
+      top.style.height = h + "px"; top.style.overflow = "hidden";
+      bot.style.display = rpOn ? "" : "none"; bot.style.height = Math.max(120, avail - h) + "px";
     }
+    function fgFold(w) { FG.fold = FG.fold === w ? "" : w; savePref("gexvex_fg_fold", FG.fold); fgFit(); }
     function fgSize(v) { FG.h = v; savePref("gexvex_fg_h", v); fgFit(); }
     function fgSend() { const f = document.getElementById("phFrame"); if (f && FG.want) f.contentWindow.postMessage({ gexvex: "sym", ...FG.want }, location.origin); }
     function fgSync(sym, k) {
       if (activeTab !== "reaper" || !sym) return;
       FG.want = { sym: isSpx(sym) ? "SPX" : sym, k: k ?? null }; fgSend();
+      if (FG.fold === "map" && k != null) { FG.fold = ""; savePref("gexvex_fg_fold", ""); fgFit(); }
       setTimeout(fgSend, 1200);  // the map may still be loading its data list
     }
     window.addEventListener("message", e => {
