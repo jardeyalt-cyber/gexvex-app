@@ -1278,6 +1278,10 @@
     /* v5.34: new-version bar. Shown when the site has a newer index.html than the one this phone is running. */
     #updBar { display: none; position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0px); z-index: 9800; width: 100%; border: 0; background: #facc15; color: #000; font-family: inherit; font-size: 12px; font-weight: 800; padding: 10px; text-align: center; box-shadow: 0 4px 14px #000; }
     #updBar.on { display: block; }
+    button.title { background: none; border: 0; padding: 0; margin: 0; font-family: inherit; color: #fff; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    button.title:active { opacity: .6; }
+    #updDot { display: none; margin-left: 6px; font-size: 9px; font-weight: 800; color: #000; background: #facc15; border-radius: 3px; padding: 1px 4px; vertical-align: middle; }
+    #updDot.on { display: inline-block; }
     /* 🧪 v5.31: ALERT STUDIO, a full-screen frame over the app (studio/index.html). Kept loaded after ← GEXVEX so your alert stays as you left it. */
     #studioSheet { display: none; position: fixed; left: 0; right: 0; bottom: 0; top: 0; padding-top: env(safe-area-inset-top, 0px); z-index: 5200; background: #000; }
     #studioSheet.open { display: block; } body.studio-lock { overflow: hidden; }
@@ -1657,7 +1661,7 @@
 </head>
 <body>
   <header>
-    <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;" id="appVer"></span></div>
+    <button class="title" id="logoBtn" onclick="appRefresh()" aria-label="Refresh the app">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;" id="appVer"></span><span id="updDot"></span></button>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="rpBtn" onclick="rpOpen()" aria-label="Replay a session" style="display:none">⏪</button><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
   <button id="updBar" onclick="appUpdate()"></button>
@@ -1702,7 +1706,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.59";
+    const APP_VERSION = "v5.60";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -1729,6 +1733,7 @@
     })();
     window.addEventListener("scroll", () => document.getElementById("toTop")?.classList.toggle("on", window.scrollY > 1200), { passive: true });
     document.getElementById("appVer").textContent = APP_VERSION;
+    if (new URLSearchParams(location.search).has("r")) try { const u = new URL(location.href); u.searchParams.delete("r"); history.replaceState(history.state, "", u.toString()); } catch (e) {}
     const TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];
     // Jardey's watchlist (12-02). FULL = TICKERS above (maps, heatmap, GHOST, TONIGHT); LIGHT = GHOST 25 + TONIGHT only
     // (bot LIGHT_SYMBOLS, every 15 min). The macro ETFs (XLE, USO, XLK, XLF, XLY, XLP, XLV) live only in the bot.
@@ -10477,13 +10482,24 @@
     function verCheck(force) {
       if (!force && RealDate.now() - UPD.at < 60e3) return;
       UPD.at = RealDate.now();
-      fetch("index.html", { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
-        const v = /const APP_VERSION = "([^"]+)"/.exec(t)?.[1], b = document.getElementById("updBar");
+      // v5.60: a unique address, so no cache (the service worker's, the browser's or GitHub's) can answer with the old page
+      fetch(`index.html?vc=${RealDate.now()}`, { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
+        const v = /const APP_VERSION = "([^"]+)"/.exec(t)?.[1], b = document.getElementById("updBar"), dot = document.getElementById("updDot");
         if (!v || v === APP_VERSION || !b) return;
         b.textContent = `⬆ NEW VERSION ${v} · UPDATE NOW (this is ${APP_VERSION})`; b.classList.add("on");
+        if (dot) { dot.textContent = `NEW ${v}`; dot.classList.add("on"); }
       }).catch(() => {});
     }
-    async function appUpdate() {
+    // v5.60: the GEX/VEX LIVE logo is a refresh button: fetch the newest service worker, drop every cached file,
+    // and reload from a fresh address, so a phone or iPad can never stay stuck on an old copy.
+    async function appRefresh() {
+      const t = document.getElementById("logoBtn"); if (t) t.firstChild.textContent = "REFRESHING… ";
+      try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (e) {}
+      try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+      const u = new URL(location.href); u.searchParams.set("r", RealDate.now()); location.replace(u.toString());
+    }
+    async function appUpdate() { return appRefresh(); }
+    async function appUpdateOld() {
       const b = document.getElementById("updBar"); b.textContent = "UPDATING…";
       try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (e) {}
       location.reload();
