@@ -100,7 +100,7 @@ B({id:'earn',tab:'RIPSTER',grp:'🌅 PRE · NEWS · EARN',nm:'📅 EARN run-up /
 B({id:'rot',tab:'RIPSTER',grp:'🔄 ROTATION · SMART $',nm:'🔄 ROTATION turn',st:'pull',tf:'SWING',need:'Daily bars for the theme baskets.',src:'RIPSTER › ROTATION',ds:'A basket turns LEADING, WEAKENING, LAGGING or IMPROVING.'}),
 B({id:'smart',tab:'RIPSTER',grp:'🔄 ROTATION · SMART $',nm:'🐋 SMART $',st:'live',tf:'SWING',src:'RIPSTER › SMART $',ds:'Not live in the app yet.'}),
 /* ---------------- MARTIS ---------------- */
-B({id:'dv5',tab:'MARTIS',grp:'📦 DARVAS',nm:'Darvas breakout (5-min, classic)',st:'test',paint:1,tf:'DAY',src:'studio (Dec 13)',ds:'Classic Darvas on 5-minute bars, reset each day: a top not beaten for N bars, a close outside is the breakout.',ps:[R('n','Bars to confirm',2,8,1,3,''),G('s','Side',[['any','Either'],['up','Up'],['dn','Down']],'any')]}),
+B({id:'dv5',tab:'MARTIS',grp:'📦 DARVAS',nm:'Darvas breakout (classic)',st:'test',paint:1,tf:'DAY',src:'studio (Dec 13)',ds:'Classic Darvas on the chart\'s timeframe: a top not beaten for N bars, a close outside is the breakout. On 5m it resets each day; on 15m to D it runs across days, like TradingView.',ps:[R('n','Bars to confirm',2,8,1,3,''),G('s','Side',[['any','Either'],['up','Up'],['dn','Down']],'any')]}),
 B({id:'dvst',tab:'MARTIS',grp:'📦 DARVAS',nm:'Darvas state (1H · 2H · 4H · D)',st:'test',tf:'SWING',src:'MARTIS › DARVAS',ds:'BREAKOUT, BREAKDOWN, BREAKING OUT, REVERT ↑↓, BREAKOUT WATCH ↑, AT TOP, AT BOTTOM, INSIDE. Rebuilt from the minute bars.'}),
 B({id:'dvgv',tab:'MARTIS',grp:'📦 DARVAS',nm:'Box vs gamma: BACKED · CAPPED · AIR POCKET',st:'test',tf:'SWING',src:'MARTIS › DARVAS',ds:'What the gamma map says about the box\'s breakout side.'}),
 B({id:'dvx',tab:'MARTIS',grp:'📦 DARVAS',nm:'Your exact Darvas rules',st:'pine',tf:'SWING',need:'Your Darvas Pine script.',src:'Pine',ds:'Match your own indicator\'s box rules.'}),
@@ -118,7 +118,7 @@ B({id:'negw',tab:'RESEARCH',grp:'WHAT HELD',nm:'−γ = wider range',st:'test',p
 B({id:'snap',tab:'RESEARCH',grp:'TIME',nm:'Snapshot time',st:'test',paint:1,real:1,src:'backfill',ds:'Only at the 10:00, 12:00 or 15:00 map.',ps:[G('t','At',[['all','All three'],['0','10:00'],['1','12:00'],['2','15:00']],'all')]}),
 B({id:'time',tab:'RESEARCH',grp:'TIME',nm:'Time window',st:'test',paint:1,src:'studio',ds:'Only between two bar times (ET).',ps:[R('a','From',0,77,1,6,'bar'),R('b','To',0,77,1,72,'bar')]}),
 B({id:'vwap',tab:'RESEARCH',grp:'STUDIO EXTRAS',nm:'VWAP side',st:'test',paint:1,src:'studio',ds:'Session VWAP. Not in the app; kept from the Dec 13 studio.',ps:[G('m','Alert vs VWAP',[['with','With'],['against','Against']],'with')]}),
-B({id:'vol',tab:'RESEARCH',grp:'STUDIO EXTRAS',nm:'Volume spike',st:'test',paint:1,src:'studio',ds:'Bar volume over the last 20 bars\' average.',ps:[R('x','At least',1,5,0.25,2,'×')]}),
+B({id:'vol',tab:'RESEARCH',grp:'STUDIO EXTRAS',nm:'Volume spike',st:'test',paint:1,src:'studio',ds:'Bar volume over the last 20 bars\' average, on the chart\'s timeframe.',ps:[R('x','At least',1,5,0.25,2,'×')]}),
 B({id:'pdhl',tab:'RESEARCH',grp:'STUDIO EXTRAS',nm:'Prior-day high / low break',st:'test',paint:1,tf:'DAY',src:'studio',ds:'A close through yesterday\'s high or low.'}),
 B({id:'trm',tab:'RESEARCH',grp:'STUDIO EXTRAS',nm:'TRM exhaustion',st:'pine',need:'Your TRM Pine script.',src:'Pine',ds:'Your TRM indicator.'}),
 B({id:'hist',tab:'RESEARCH',grp:'DATA',nm:'History Sep 2022 - Dec 2023',st:'pull',need:'About 13-14k calls with the same backfill script.',src:'backfill',ds:'Adds 16 months to every backfill result.'})

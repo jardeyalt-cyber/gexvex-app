@@ -100,18 +100,23 @@ function indicators(D){
 }
 function darvas(D,n){
   D.dv=D.dv||{};if(D.dv[n])return D.dv[n];
-  const brk=new Int8Array(D.N),boxes=[],{h:H,l:L,c:C,N}=D;let i=0;
+  return D.dv[n]=dvCore(D.h,D.l,D.c,D.N,n);
+}
+/* classic Darvas on any bar series: a high that holds for n bars sets the top, the low over those bars the bottom,
+   and a close outside the box is the breakout */
+function dvCore(H,L,C,N,n){
+  const brk=new Int8Array(N),boxes=[];let i=0;
   while(i<N){let hi=i,j,ok=false;for(j=i+1;j<N;j++){if(H[j]>H[hi])hi=j;else if(j-hi>=n){ok=true;break}}
     if(!ok)break;let bot=1e12;for(let q=hi;q<=j;q++)bot=Math.min(bot,L[q]);const top=H[hi];
     let m,dir=0;for(m=j+1;m<N;m++){if(C[m]>top){dir=1;break}if(C[m]<bot){dir=-1;break}}
     boxes.push({s:hi,cf:j,e:Math.min(m,N-1),top,bot,dir});if(dir){brk[m]=dir;i=m+1}else break}
-  return D.dv[n]={brk,boxes};
+  return {brk,boxes};
 }
 /* desk setups on 5-minute bars (the app runs them on 10-minute bars) */
 function desk(D){
   if(D.dk)return D.dk;const {N,c,h,l,e5,e12,e34,e50}=D,out={};
   for(const k of ['curl','hold','bnc','rec','hl','fail'])out[k]=new Int8Array(N);
-  let dh=-1e9,dl=1e9;
+  let dh=-1e9,dl=1e9;const dst=D.dst,kd=D.kd;
   for(let b=1;b<N;b++){const T=sgn(e34[b]-e50[b]),f=sgn(e5[b]-e12[b]),fp=sgn(e5[b-1]-e12[b-1]);
     const ct=Math.max(e5[b],e12[b]),cb=Math.min(e5[b],e12[b]),st=Math.max(e34[b],e50[b]),sb=Math.min(e34[b],e50[b]);
     if(T&&f===T&&fp!==T)out.curl[b]=T;
@@ -119,8 +124,8 @@ function desk(D){
     if(T>0&&l[b]<=st&&c[b]>st)out.bnc[b]=1;if(T<0&&h[b]>=sb&&c[b]<sb)out.bnc[b]=-1;
     const wasBelow=[1,2,3,4,5,6].some(q=>b-q>=0&&c[b-q]<Math.min(e34[b-q],e50[b-q])),wasAbove=[1,2,3,4,5,6].some(q=>b-q>=0&&c[b-q]>Math.max(e34[b-q],e50[b-q]));
     if(c[b]>st&&c[b-1]<=Math.max(e34[b-1],e50[b-1])&&wasBelow)out.rec[b]=1;if(c[b]<sb&&c[b-1]>=Math.min(e34[b-1],e50[b-1])&&wasAbove)out.rec[b]=-1;
-    dh=Math.max(dh,h[b-1]);dl=Math.min(dl,l[b-1]);
-    if(b>2&&c[b]>dh&&e5[b]>e12[b]&&e12[b]>e34[b]&&e34[b]>e50[b])out.hl[b]=1;if(b>2&&c[b]<dl&&e5[b]<e12[b]&&e12[b]<e34[b]&&e34[b]<e50[b])out.hl[b]=-1;
+    if(dst&&dst[b]){dh=-1e9;dl=1e9}else{dh=Math.max(dh,h[b-1]);dl=Math.min(dl,l[b-1])}const into=kd?kd[b]:b;
+    if(into>2&&c[b]>dh&&e5[b]>e12[b]&&e12[b]>e34[b]&&e34[b]>e50[b])out.hl[b]=1;if(into>2&&c[b]<dl&&e5[b]<e12[b]&&e12[b]<e34[b]&&e34[b]<e50[b])out.hl[b]=-1;
     if(T&&f===-T&&fp===T)out.fail[b]=-T}
   return D.dk=out;
 }
@@ -183,12 +188,16 @@ function cond(D,blk,b,dir,ctx){
     case 'snap':return p.t==='all'?isSnap:b===SNAPK[+p.t];
     case 'time':return b>=p.a&&b<=p.b;
     case 'vwap':return vs(p.m,sgn(c-D.vw[b]),dir);
-    case 'vol':return D.va[b]>0&&D.v[b]>=p.x*D.va[b];
+    case 'vol':{const T=ctx.tf;if(T){const j=T.cj[b];return j>=0&&T.X.va[j]>0&&T.X.v[j]>=p.x*T.X.va[j]}return D.va[b]>0&&D.v[b]>=p.x*D.va[b]}
     case 'pdhl':return b>0&&((c>D.pdh&&D.c[b-1]<=D.pdh)||(c<D.pdl&&D.c[b-1]>=D.pdl))}
   return null; // not wired yet
 }
-function runDay(D,cfg,okSet){
-  const dvb=cfg.blocks.find(x=>x.id==='dv5'),ctx={dv:darvas(D,dvb?dvb.p.n:3),dk:desk(D)};
+/* T (optional): the chosen timeframe's view of this day from tfOver(). Darvas, the clouds, desk setups and volume
+   then come from that timeframe's candles, and can only be true on the 5-min bar where a candle closes. */
+function runDay(D,cfg,okSet,T){
+  const dvb=cfg.blocks.find(x=>x.id==='dv5'),dn=dvb?dvb.p.n:3;
+  const ctx=T?{dv:{brk:T.brk(dn)},dk:T.dk,tf:T}:{dv:darvas(D,dn),dk:desk(D)};
+  if(T){const B=D;D=Object.create(B);D.e5=T.e5;D.e12=T.e12;D.e34=T.e34;D.e50=T.e50}
   const on=cfg.blocks.filter(x=>x.on),wired=on.filter(x=>okSet?okSet.has(x.id):CATI[x.id].paint),fires=[],truth=new Int8Array(D.N);
   let last=-999,n=0;
   for(let b=0;b<D.N;b++){const dir=sideAt(D,b,cfg,ctx);let ok;
