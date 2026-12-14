@@ -418,7 +418,7 @@ function ladder(P) {
   const tot = row.reduce((a, x) => a + Math.abs(x), 0) || 1;
   const popSet = new Set(popsOf(d).filter(p => p.i <= i && p.i > i - 30).map(p => p.j));
   const ns = nodesAt(d, i).sort((a, b) => b.k - a.k);
-  P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${d.live ? `<span class="lv">● LIVE</span>` : ""}<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>`;
+  P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${d.live ? `<span class="lv">● LIVE</span>` : ""}<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>${P === PANES[0] ? `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? "✕ REPLAY" : "⏪ REPLAY"}</button>` : ""}`;
   // v5.52: one tap = an alert. The bell row holds the King and the ceiling / floor rails at this moment; every node card is a bell too.
   const rl = P.bars.length ? railsOf(P)[P.bars.length - 1] : {}, at = j => j != null && j >= 0 ? d.k[j] : null;
   const fq = flipAt(d, i), fk = fq == null ? null : Math.round(fq * 100) / 100;
@@ -528,12 +528,12 @@ function rows() {
 function dock() {
   const d = PANES[0]?.d; if (!d) return;
   const n = d.T.length;
-  $("dock").innerHTML = !S.rp
-    ? `<button class="bt" onclick="setRp(1)">⏪ REPLAY THIS DAY</button><span class="t t2" style="font-size:12px;color:#c4b5fd">whole day shown · replay hides what came next</span>`
+  $("dock").hidden = !S.rp;
+  $("dock").innerHTML = !S.rp ? ""
     : `<span class="t">${hm(d.T[S.cur])}</span><button class="bt" onclick="step(-n0())">⏮</button><button class="bt" onclick="step(-15)">−15m</button>`
       + `<button class="bt on" onclick="togPlay()">${S.play ? "⏸" : "▶"}</button><button class="bt" onclick="step(15)">+15m</button>`
       + seg([[1, "1×"], [5, "5×"], [15, "15×"], [60, "60×"]], S.speed, "setSpeed")
-      + `<input type="range" min="0" max="${n - 1}" value="${S.cur}" oninput="seek(+this.value)"><button class="bt" onclick="setRp(0)">✕ WHOLE DAY</button>`;
+      + `<input type="range" min="0" max="${n - 1}" value="${S.cur}" oninput="seek(+this.value)">`;
 }
 function legend() {
   const dl = `<span style="color:#4ade80">■ added 15m</span><span style="color:#f87171">■ lost</span>`;
@@ -578,7 +578,7 @@ window.setGreek = v => { S.greek = v; rows(); draw(); };
 window.setClamp = v => { S.clamp = v; rows(); draw(); };
 window.setTf = v => { S.tf = v; rows(); PANES.forEach(p => p.key = ""); draw(true); };
 window.setPops = v => { S.pops = !!v; rows(); draw(); };
-window.setRp = v => { S.rp = !!v; S.play = false; S.cur = v ? 30 : null; PANES.forEach(p => p.key = ""); draw(true); };
+window.setRp = v => { S.rp = !!v; S.play = false; S.cur = v ? 30 : null; PANES.forEach(p => p.key = ""); draw(true); res(); };
 window.setSpeed = v => { S.speed = v; dock(); };
 window.togPlay = () => { S.play = !S.play; dock(); };
 window.n0 = () => S.cur;
