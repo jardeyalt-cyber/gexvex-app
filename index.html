@@ -1716,7 +1716,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.73";
+    const APP_VERSION = "v5.74";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -10051,19 +10051,28 @@
     // The Gist stays the fallback: while the line is down, polling goes back to the Gist.
     const SRV = { es: null, state: "off", lastMsg: 0, retry: null, backfillAt: {}, fetching: false };
     const SRV_DEAD_MS = 60000;     // no notice or ping for this long = line is dead, reopen it
+    // v5.74: "https://Https://host/" or "HOST.org/api" -> "https://host.org" (a doubled scheme made the server unreachable)
+    function cleanSrv(u) {
+      u = String(u || "").trim().replace(/\s+/g, "");
+      if (!u) return "";
+      u = u.replace(/^(?:https?:\/*)+/i, "");          // any number of leading http(s)://, any case
+      u = u.replace(/[\/?#].*$/, "");                   // drop paths like /api, ?key=, #...
+      return u ? "https://" + u.toLowerCase() : "";
+    }
     function captureServerLink() {
       try {
         const q = new URLSearchParams(window.location.search);
         const srv = (q.get("server") || "").trim(), key = (q.get("key") || "").trim();
         if (!srv && !key) return;
-        if (srv) savePref("gexvex_server", srv.replace(/\/+$/, ""));
+        if (srv) savePref("gexvex_server", cleanSrv(srv));
         if (key) savePref("gexvex_server_key", key);
         q.delete("server"); q.delete("key");
         const rest = q.toString();
         history.replaceState(null, "", window.location.pathname + (rest ? "?" + rest : "") + window.location.hash);
       } catch (e) { console.warn("Server link not saved:", e); }
     }
-    const srvUrl = () => (pref("gexvex_server", "") || "").trim();
+    const srvUrl = () => cleanSrv(pref("gexvex_server", ""));
+    try { const raw = pref("gexvex_server", ""), c = cleanSrv(raw); if (raw && c !== raw) savePref("gexvex_server", c); } catch (e) {}   // fix a saved bad address once
     const srvKey = () => (pref("gexvex_server_key", "") || "").trim();
     const serverOn = () => !!(srvUrl() && srvKey() && typeof EventSource !== "undefined");
     const streamLive = () => SRV.state === "open" && Date.now() - SRV.lastMsg < SRV_DEAD_MS;
@@ -10306,7 +10315,7 @@
       const u = document.getElementById("setSrv").value.trim().replace(/\/+$/, "");
       const k = document.getElementById("setSrvKey").value.trim();
       if (!u || !k) return;
-      savePref("gexvex_server", /^https?:\/\//.test(u) ? u : `https://${u}`);
+      savePref("gexvex_server", cleanSrv(u));
       savePref("gexvex_server_key", k);
       SRV.backfillAt = {};
       startStream();
