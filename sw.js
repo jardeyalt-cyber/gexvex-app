@@ -37,8 +37,13 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // v5.34: opening the app asks the site whether the page changed (cache "no-cache"), so the browser's own
+  // 10-minute copy can't keep an old version on screen. A redirected answer can't serve a page, so then ask plainly.
+  const net = req.mode === "navigate"
+    ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((r) => (r.redirected ? fetch(req) : r))
+    : fetch(req);
   event.respondWith(
-    fetch(req)
+    net
       .then((res) => {
         if (res.ok) {
           const copy = res.clone();

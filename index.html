@@ -1253,6 +1253,9 @@
     .ns-open { display: block; width: calc(100% - 20px); margin: 10px; padding: 14px; text-align: left; font: 700 13px "Roboto Mono", monospace; color: #facc15; background: #0a0e13; border: 1px solid #7e22ce; border-radius: 10px; }
     .ns-open span { float: right; color: #c084fc; }
     body.ns-lock { overflow: hidden; }
+    /* v5.34: new-version bar. Shown when the site has a newer index.html than the one this phone is running. */
+    #updBar { display: none; position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0px); z-index: 9800; width: 100%; border: 0; background: #facc15; color: #000; font-family: inherit; font-size: 12px; font-weight: 800; padding: 10px; text-align: center; box-shadow: 0 4px 14px #000; }
+    #updBar.on { display: block; }
     /* 🧪 v5.31: ALERT STUDIO, a full-screen frame over the app (studio/index.html). Kept loaded after ← GEXVEX so your alert stays as you left it. */
     #studioSheet { display: none; position: fixed; left: 0; right: 0; bottom: 0; top: 0; padding-top: env(safe-area-inset-top, 0px); z-index: 5200; background: #000; }
     #studioSheet.open { display: block; } body.studio-lock { overflow: hidden; }
@@ -1579,6 +1582,7 @@
     <div class="title">GEX/VEX LIVE <span style="color:#94a3b8;font-size:10px;" id="appVer"></span></div>
     <div class="hdr-right"><div class="stamp" id="statusStamp">CONNECTING...</div><button id="rpBtn" onclick="rpOpen()" aria-label="Replay a session" style="display:none">⏪</button><button id="gearBtn" onclick="openSettings()" aria-label="Settings">⚙</button></div>
   </header>
+  <button id="updBar" onclick="appUpdate()"></button>
   <div id="settingsSheet"></div>
   <div id="studioSheet"></div>
   <div id="rpTop"></div><div id="rpDock"></div><div id="rpSheet"></div>
@@ -10099,6 +10103,27 @@
       swEod();
       document.addEventListener("visibilitychange", () => { if (!document.hidden) swEod(); });
     }
+    // v5.34: an installed app can keep running an old copy for days (it resumes instead of reloading). Check the site's
+    // index.html when the app opens, when it comes back to the front, and every 10 minutes; if its APP_VERSION differs,
+    // show a yellow bar that reloads onto the new version in one tap.
+    const UPD = { at: 0 };
+    function verCheck(force) {
+      if (!force && RealDate.now() - UPD.at < 60e3) return;
+      UPD.at = RealDate.now();
+      fetch("index.html", { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
+        const v = /const APP_VERSION = "([^"]+)"/.exec(t)?.[1], b = document.getElementById("updBar");
+        if (!v || v === APP_VERSION || !b) return;
+        b.textContent = `⬆ NEW VERSION ${v} · TAP TO UPDATE (this is ${APP_VERSION})`; b.classList.add("on");
+      }).catch(() => {});
+    }
+    async function appUpdate() {
+      const b = document.getElementById("updBar"); b.textContent = "UPDATING…";
+      try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (e) {}
+      location.reload();
+    }
+    setTimeout(() => verCheck(true), 3000);
+    setInterval(() => verCheck(true), 10 * 60e3);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) verCheck(); });
   </script>
 <div id="pageScroll"><div class="thumb"></div></div>
 <script>
