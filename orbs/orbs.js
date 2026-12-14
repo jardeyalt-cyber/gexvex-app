@@ -2,7 +2,7 @@
    research script): k strikes, t seconds from t0, s spot x100, g0/gA/v0/vA per minute per strike in $0.1M
    (g0 = nearest expiry, gA = all stored expiries). */
 "use strict";
-const S = { steady: (() => { try { return localStorage.getItem("ph_steady") !== "0"; } catch (e) { return true; } })(), delta: false, view: "combo", sym: "SPY", tri: false, day: null, nodes: 5, exp: "0", greek: "g", clamp: 0.1, tf: 3, pops: true,
+const S = { steady: (() => { try { return localStorage.getItem("ph_steady") !== "0"; } catch (e) { return true; } })(), delta: false, view: (() => { try { return localStorage.getItem("ph_view") || "orbs"; } catch (e) { return "orbs"; } })(), sym: "SPY", tri: false, day: null, nodes: 5, exp: "0", greek: "g", clamp: 0.1, tf: 3, pops: true,
             rp: false, cur: null, play: false, speed: 5 };
 const EST = 5 * 3600;            // December: ET = UTC-5, so the time axis reads ET
 const POP = { x: 2, w: 15, share: 0.10, lo: 0.15, hi: 1.5 };  // the rule tested in the research
@@ -571,7 +571,7 @@ window.addEventListener("message", e => {
 window.setDay = v => { S.day = v; S.cur = null; S.play = false; rows(); draw(true); };
 window.setSteady = v => { S.steady = !!v; try { localStorage.setItem("ph_steady", v ? "1" : "0"); } catch (e) {} rows(); draw(); };
 window.setDelta = v => { S.delta = !!v; rows(); draw(); legend(); };
-window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: ["profile", "combo", "orbs"].includes(v) ? 16 : 4 })); rows(); draw(); legend(); };
+window.setView = v => { S.view = v; try { localStorage.setItem("ph_view", v); } catch (e) {} PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: ["profile", "combo", "orbs"].includes(v) ? 16 : 4 })); rows(); draw(); legend(); };
 window.setNodes = v => { S.nodes = v; rows(); draw(); };
 window.setExp = v => { S.exp = v; rows(); draw(); };
 window.setGreek = v => { S.greek = v; rows(); draw(); };
