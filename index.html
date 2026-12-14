@@ -1651,6 +1651,7 @@
   <nav>
     <button id="tab-0dte" class="active" onclick="setTab('0dte')" aria-label="TERMINAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span>TERMINAL</span></button>
     <button id="tab-reaper" onclick="setTab('reaper')" aria-label="REAPER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a8 8 0 0 0-8 8c0 3 1.6 5 3.5 6v3h9v-3c1.9-1 3.5-3 3.5-6a8 8 0 0 0-8-8z"/><circle cx="9" cy="11" r="1.6"/><circle cx="15" cy="11" r="1.6"/><path d="M10.5 20v-2M13.5 20v-2"/></svg><span>REAPER</span></button>
+    <button id="tab-phoenix" onclick="setTab('phoenix')" aria-label="PHOENIX"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-3-2-5-5-5-8 0-2 1-3.5 2-4.5 0 1.5.8 2.5 2 3 0-3 1-6 4-8-.5 2.5.5 4 2 5.5 1.2 1.2 2 2.6 2 4.5 0 3-2 5.5-5 7.5z"/><path d="M4 14l3-1M20 14l-3-1"/></svg><span>PHOENIX</span></button>
     <button id="tab-trinity" onclick="setTab('trinity')" aria-label="TRINITY"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V6M5 4v5a7 7 0 0 0 14 0V4M12 3l-2 3h4z"/><path d="M8 21h8"/></svg><span>TRINITY</span></button>
     <button id="tab-ghost" onclick="setTab('ghost')" aria-label="GHOST"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8z"/><circle cx="9.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".8" fill="currentColor"/></svg><span>GHOST</span></button>
     <button id="tab-ripster" onclick="setTab('ripster')" aria-label="RIPSTER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M12.5 12.5l-2 3h3l-2 3"/></svg><span>RIPSTER</span></button>
@@ -1668,7 +1669,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.45";
+    const APP_VERSION = "v5.46";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -1841,7 +1842,7 @@
     };
     // v5.00: bottom tabs can be hidden in Settings (TERMINAL always stays). Only this phone's screen changes:
     // the bot keeps collecting, scoring and alerting on everything. Saved per phone as gexvex_tab_off_<tab>.
-    const TAB_NAMES = [["reaper", "REAPER"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"]];
+    const TAB_NAMES = [["reaper", "REAPER"], ["phoenix", "PHOENIX"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"]];
     const tabShown = t => !TAB_NAMES.some(([k]) => k === t) || pref(`gexvex_tab_off_${t}`, "0") !== "1";
     function applyTabs() { TAB_NAMES.forEach(([t]) => document.getElementById(`tab-${t}`)?.classList.toggle("tab-off", !tabShown(t))); }
     function setTabShown(t, on) {
@@ -2063,7 +2064,7 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = activeTab === "trinity" || activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "lab" || activeTab === "reaper" || activeTab === "ripster" || activeTab === "darvas";
+      const hide = activeTab === "phoenix" || activeTab === "trinity" || activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "lab" || activeTab === "reaper" || activeTab === "ripster" || activeTab === "darvas";
       el.style.display = hide ? "none" : "flex";
       const z40 = activeTab === "ghost" && z40On;
       const list = activeTab === "0dte" ? ZERO_TICKERS
@@ -2146,7 +2147,7 @@
       activeTab = tab;
       if (tab === "lab") labRe = true;
       savePref("gexvex_last_tab", tab);
-      ["0dte", "trinity", "ghost", "ripster", "darvas", "scores", "reaper"].forEach(t => {
+      ["0dte", "phoenix", "trinity", "ghost", "ripster", "darvas", "scores", "reaper"].forEach(t => {
         document.getElementById(`tab-${t}`)?.classList.toggle("active", t === tab || (tab === "lab" && t === "scores"));  // v5.06: 🧪 LAB lives in SCORES
       });
       renderPills();
@@ -5594,6 +5595,16 @@
       if (activeTab === "lab") {  // v4.69: 🧪 LAB works without live data and is never redrawn by a data refresh
         if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; killFlow(); }
         labView(box);
+        return;
+      }
+      if (activeTab === "phoenix") {  // v5.46: the gamma map (RAILS + PROFILE); needs no live data, kept alive across data refreshes
+        if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; killFlow(); }
+        box.classList.remove("map-hidden", "tab-scan");
+        if (!box.querySelector("#phFrame")) box.innerHTML = `<iframe id="phFrame" src="orbs/index.html?tab=1" title="PHOENIX" style="display:block;width:100%;border:0;background:#05070a"></iframe>`;
+        const f = box.querySelector("#phFrame");
+        const fit = () => { const n = document.querySelector("nav"), bot = n && getComputedStyle(n).flexDirection !== "column" && n.offsetWidth > n.offsetHeight ? n.offsetHeight : 0;
+          f.style.height = Math.max(420, window.innerHeight - f.getBoundingClientRect().top - bot) + "px"; };
+        fit(); if (!window.phFit) { window.phFit = 1; addEventListener("resize", () => { if (activeTab === "phoenix") { const g = document.getElementById("phFrame"); g && renderView(); } }); }
         return;
       }
       if (!liveData) {
@@ -10031,7 +10042,7 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. Tap a notification to open the app on that tab. SCORES › DISCORD lists today's alerts.")}
-        ${row("◉ ORBS (MOCKUP)", `<div class="set-opts"><button onclick="openStudio('orbs/index.html')">◉ OPEN ORBS ›</button></div>`, "The gamma map drawn on the candles through the day, with replay. Mockup on the bot's stored 1-minute maps (Dec 2–11), not live yet.")}
+        ${row("🔥 PHOENIX", `<div class="set-opts"><button onclick="closeSettings&&closeSettings();setTab('phoenix')">🔥 OPEN PHOENIX ›</button></div>`, "The gamma map on the candles: King, ceiling and floor rails with the profile on the right edge, plus replay. Runs on the bot's stored 1-minute maps (Dec 2–11), not live yet. Hide or show the tab in TABS above.")}
         ${row("🧪 ALERT STUDIO", `<div class="set-opts"><button onclick="openStudio()">🧪 OPEN ALERT STUDIO ›</button></div>`, "Build an alert from any block in the app, replay it on a real day and see its 2024-25 hit rate against just being long. Every option is one tap. Runs on the bars bundled with the app (Jan 2024 to Dec 11 2026), not on live data, and saves nothing.")}
         ${row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
         ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS", ripster: "RIPSTER VIEWS", scores: "SCORES PANELS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
