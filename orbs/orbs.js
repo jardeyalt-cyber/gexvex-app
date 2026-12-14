@@ -2,7 +2,7 @@
    research script): k strikes, t seconds from t0, s spot x100, g0/gA/v0/vA per minute per strike in $0.1M
    (g0 = nearest expiry, gA = all stored expiries). */
 "use strict";
-const S = { view: "rails", sym: "SPY", tri: false, day: null, nodes: 5, exp: "0", greek: "g", clamp: 0.1, tf: 3, pops: true,
+const S = { delta: true, view: "rails", sym: "SPY", tri: false, day: null, nodes: 5, exp: "0", greek: "g", clamp: 0.1, tf: 3, pops: true,
             rp: false, cur: null, play: false, speed: 5 };
 const EST = 5 * 3600;            // December: ET = UTC-5, so the time axis reads ET
 const POP = { x: 2, w: 15, share: 0.10, lo: 0.15, hi: 1.5 };  // the rule tested in the research
@@ -85,7 +85,7 @@ function makePane(sym) {
   return P;
 }
 function paint(P, c, m) {
-  const d = P.d; if (!d || !P.bars.length) return;
+  const d = P.d; P.boxes = []; if (!d || !P.bars.length) return;
   const ts = P.ch.timeScale(), vr = ts.getVisibleLogicalRange();
   const M = mat(d); let dayMax = 0;
   for (const row of M) for (const x of row) dayMax = Math.max(dayMax, Math.abs(x));
@@ -97,6 +97,7 @@ function paint(P, c, m) {
   const band = j => { const k = d.k[j], lo = j > 0 ? (d.k[j - 1] + k) / 2 : k - (d.k[1] - d.k[0]) / 2, hi = j < d.k.length - 1 ? (k + d.k[j + 1]) / 2 : k + (k - d.k[j - 1]) / 2;
     const y1 = Y(hi), y2 = Y(lo); return y1 == null || y2 == null ? null : [Math.min(y1, y2), Math.abs(y2 - y1)]; };
   const V = S.view;
+  if (S.delta && (V === "rails" || V === "profile")) deltaHeat(P, c, M, from, to, barW, band, 0.5);
   if (V === "heat" || V === "change") {
     let dMax = 0;
     if (V === "change") for (let i = 15; i < M.length; i++) for (let j = 0; j < d.k.length; j++) dMax = Math.max(dMax, Math.abs(Math.abs(M[i][j]) - Math.abs(M[i - 15][j])));
@@ -116,7 +117,8 @@ function paint(P, c, m) {
     }
     if (V === "heat") rails(P, c, m, from, to, barW, { kingOnly: true });
   } else if (V === "rails") {
-    rails(P, c, m, from, to, barW, {});
+    rails(P, c, m, from, to, barW, { delta: S.delta });
+    if (S.delta) building(P, c, M, from, to, m);
   } else if (V === "profile") {
     const i = P.bars[P.bars.length - 1].last, row = M[i], ago = M[Math.max(0, i - 15)];
     let mx = 0; for (const v of row) mx = Math.max(mx, Math.abs(v), 0);
@@ -127,12 +129,22 @@ function paint(P, c, m) {
       const bd = band(j); if (!bd || bd[0] > m.height || bd[0] + bd[1] < 0) continue;
       const h = Math.max(2, bd[1] - 2), y = bd[0] + 1;
       const wNow = W * Math.abs(row[j]) / mx, wAgo = W * Math.abs(ago[j]) / mx;
+      if (S.delta) {   // solid = what stayed, bright green = added in 15 min, red outline = lost in 15 min
+        const base = Math.min(wNow, wAgo);
+        if (base > 0.5) { c.fillStyle = row[j] > 0 ? "rgba(34,211,238,.7)" : "rgba(168,85,247,.75)"; c.fillRect(x0 - base, y, base, h); }
+        if (wNow > wAgo + 0.5) { c.fillStyle = "rgba(74,222,128,.95)"; c.fillRect(x0 - wNow, y, wNow - wAgo, h); }
+        if (wAgo > wNow + 0.5) { c.strokeStyle = "rgba(248,113,113,.9)"; c.lineWidth = 1.2; c.setLineDash([3, 2]); c.strokeRect(x0 - wAgo + 0.5, y + 0.5, wAgo - wNow - 1, h - 1); c.setLineDash([]); }
+      } else {
       if (wNow > 0.5) { c.fillStyle = row[j] > 0 ? "rgba(34,211,238,.75)" : "rgba(168,85,247,.8)"; c.fillRect(x0 - wNow, y, wNow, h); }
       if (wAgo > 0.5) { c.strokeStyle = "rgba(226,232,240,.55)"; c.lineWidth = 1; c.setLineDash([3, 2]); c.strokeRect(x0 - wAgo + 0.5, y + 0.5, wAgo - 1, h - 1); c.setLineDash([]); }
+      }
       if (top.includes(j) && Math.abs(row[j]) > 0) {
         const gr = Math.abs(ago[j]) ? Math.abs(row[j]) / Math.abs(ago[j]) : null;
         c.font = "700 11px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "middle";
-        c.fillStyle = "#fff"; c.fillText(`${fmtK(d.k[j])} ${fmtM(row[j])}${gr ? (gr >= 1 ? " ▲" : " ▼") + gr.toFixed(1) + "×" : ""}`, x0 - Math.max(wNow, wAgo) - 6, y + h / 2);
+        const dv = (Math.abs(row[j]) - Math.abs(ago[j])) * Math.sign(row[j] || 1);
+        const txt = S.delta ? `${fmtK(d.k[j])} ${fmtM(row[j])}  ${Math.abs(row[j]) >= Math.abs(ago[j]) ? "+" : "−"}$${(Math.abs(Math.abs(row[j]) - Math.abs(ago[j])) / 10).toFixed(0)}M 15m` : `${fmtK(d.k[j])} ${fmtM(row[j])}${gr ? (gr >= 1 ? " ▲" : " ▼") + gr.toFixed(1) + "×" : ""}`;
+        const tw = c.measureText(txt).width; c.fillStyle = "rgba(0,0,0,.75)"; c.fillRect(x0 - Math.max(wNow, wAgo) - 10 - tw, y + h / 2 - 8, tw + 6, 16);
+        c.fillStyle = S.delta ? (Math.abs(row[j]) >= Math.abs(ago[j]) ? "#4ade80" : "#f87171") : "#fff"; c.fillText(txt, x0 - Math.max(wNow, wAgo) - 7, y + h / 2);
       }
     }
     rails(P, c, m, from, to, barW, { kingOnly: true });
@@ -158,6 +170,48 @@ function paint(P, c, m) {
       if (x == null || y == null) continue;
       c.fillStyle = "#facc15"; c.fillText("⚡", x, y - 10);
     }
+  }
+}
+// Δ layer: the CHANGE heat, faded, behind the rails or the profile
+function deltaHeat(P, c, M, from, to, barW, band, k) {
+  const d = P.d, ts = P.ch.timeScale(); let dMax = 0;
+  for (let i = 15; i < M.length; i++) for (let j = 0; j < d.k.length; j++) dMax = Math.max(dMax, Math.abs(Math.abs(M[i][j]) - Math.abs(M[i - 15][j])));
+  if (!dMax) return;
+  for (let b = from; b <= to; b++) {
+    const bar = P.bars[b], x = ts.timeToCoordinate(bar.time), i = bar.last; if (x == null || i < 15) continue;
+    for (let j = 0; j < d.k.length; j++) {
+      const dv = Math.abs(M[i][j]) - Math.abs(M[i - 15][j]), a = Math.pow(Math.abs(dv) / dMax, 0.6); if (a < 0.12) continue;
+      const bd = band(j); if (!bd) continue;
+      c.fillStyle = `rgba(${dv > 0 ? "74,222,128" : "248,113,113"},${(a * k).toFixed(3)})`;
+      c.fillRect(x - barW / 2, bd[0], barW + 0.5, Math.max(1, bd[1] - 0.5));
+    }
+  }
+}
+// "BUILDING": where the most gamma was added in the last 15 min, tagged with the dollars (spaced so tags don't pile up)
+// One label placer for flags and tags: keeps each box inside the pane and nudges it down/up until it
+// doesn't overlap a box already drawn this frame.
+function place(P, c, m, x, y, txt, col, bg, anchor) {
+  const w = c.measureText(txt).width + 8, h = 16, B = P.boxes || (P.boxes = []);
+  let x0 = anchor === "c" ? x - w / 2 : x + 3; x0 = Math.max(2, Math.min(m.width - w - 60, x0));
+  const hit = yy => B.some(b => x0 < b.x + b.w + 2 && x0 + w + 2 > b.x && yy - 8 < b.y + b.h + 2 && yy + 8 + 2 > b.y);
+  const clampY = yy => Math.max(10, Math.min(m.height - 10, yy));
+  let yy = clampY(y);
+  for (const dy of [0, 18, -18, 36, -36, 54, -54]) { const t = clampY(y + dy); if (!hit(t)) { yy = t; break; } if (dy === -54) return; }
+  B.push({ x: x0, y: yy - 8, w, h });
+  c.fillStyle = bg; c.fillRect(x0, yy - 8, w, h); c.strokeStyle = col; c.lineWidth = 1; c.strokeRect(x0 + 0.5, yy - 7.5, w - 1, h - 1);
+  c.fillStyle = col; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(txt, x0 + 4, yy);
+}
+function building(P, c, M, from, to, m) {
+  const d = P.d, ts = P.ch.timeScale(); let dMax = 0, lastX = -1e9;
+  for (let i = 15; i < M.length; i++) for (let j = 0; j < d.k.length; j++) dMax = Math.max(dMax, Math.abs(M[i][j]) - Math.abs(M[i - 15][j]));
+  c.font = "700 10.5px Roboto Mono, monospace"; c.textBaseline = "middle"; c.textAlign = "left";
+  for (let b = from; b <= to; b++) {
+    const bar = P.bars[b], x = ts.timeToCoordinate(bar.time), i = bar.last; if (x == null || i < 15 || x - lastX < 110) continue;
+    let bj = -1, bv = 0;
+    for (let j = 0; j < d.k.length; j++) { const dv = Math.abs(M[i][j]) - Math.abs(M[i - 15][j]); if (dv > bv) { bv = dv; bj = j; } }
+    if (bj < 0 || bv < 0.35 * dMax) continue;
+    const y = P.se.priceToCoordinate(d.k[bj]); if (y == null) continue;
+    place(P, c, m, x, y - 14, `+$${(bv / 10).toFixed(0)}M ${fmtK(d.k[bj])}`, "#4ade80", "rgba(5,20,10,.92)", "c"); lastX = x;
   }
 }
 // RAILS: per candle, the King, the ceiling (biggest node above price) and the floor (biggest below), held for
@@ -191,15 +245,32 @@ function railsOf(P) {
 }
 function rails(P, c, m, from, to, barW, o) {
   const d = P.d, ts = P.ch.timeScale(), R = railsOf(P), Y = k => P.se.priceToCoordinate(k);
+  const M = mat(d);
   const line = (f, col, w) => {
-    c.strokeStyle = col; c.lineWidth = w; c.beginPath(); let started = false, py = null;
-    for (let b = from; b <= to; b++) {
-      const j = R[b][f], x = ts.timeToCoordinate(P.bars[b].time); if (j < 0 || x == null) { started = false; continue; }
-      const y = Y(d.k[j]); if (y == null) continue;
-      if (!started) { c.moveTo(x - barW / 2, y); started = true; } else if (py !== y) c.lineTo(x - barW / 2, y);
-      c.lineTo(x + barW / 2, y); py = y;
+    if (!o.delta) {
+      c.strokeStyle = col; c.lineWidth = w; c.beginPath(); let started = false, py = null;
+      for (let b = from; b <= to; b++) {
+        const j = R[b][f], x = ts.timeToCoordinate(P.bars[b].time); if (j < 0 || x == null) { started = false; continue; }
+        const y = Y(d.k[j]); if (y == null) continue;
+        if (!started) { c.moveTo(x - barW / 2, y); started = true; } else if (py !== y) c.lineTo(x - barW / 2, y);
+        c.lineTo(x + barW / 2, y); py = y;
+      }
+      c.stroke(); return;
     }
-    c.stroke();
+    // Δ on: each candle's piece of the rail is thick when that node grew 1.2x+ in 15 min, thin and dashed when it shrank
+    let py = null, px = null;
+    for (let b = from; b <= to; b++) {
+      const j = R[b][f], x = ts.timeToCoordinate(P.bars[b].time); if (j < 0 || x == null) { py = null; continue; }
+      const y = Y(d.k[j]); if (y == null) continue;
+      const i = P.bars[b].last, now = Math.abs(M[i][j]), ago = Math.abs(M[Math.max(0, i - 15)][j]) || 1, g = now / ago;
+      c.strokeStyle = col; c.globalAlpha = g <= 0.8 ? 0.45 : 1; c.lineWidth = g >= 1.2 ? w + 2.5 : g <= 0.8 ? 1.2 : w;
+      c.setLineDash(g <= 0.8 ? [4, 3] : []);
+      c.beginPath();
+      if (py != null && py !== y) { c.moveTo(px, py); c.lineTo(x - barW / 2, py); c.lineTo(x - barW / 2, y); } else c.moveTo(x - barW / 2, y);
+      c.lineTo(x + barW / 2 + 0.5, y); c.stroke();
+      py = y; px = x + barW / 2;
+    }
+    c.setLineDash([]); c.globalAlpha = 1;
   };
   if (!o.kingOnly) {
     for (let b = from; b <= to; b++) {   // the range between floor and ceiling
@@ -213,7 +284,7 @@ function rails(P, c, m, from, to, barW, o) {
   if (o.kingOnly) return;
   // flags where a rail moved
   c.font = "700 10.5px Roboto Mono, monospace"; c.textBaseline = "middle";
-  const tag = (x, y, txt, col) => { const w = c.measureText(txt).width + 8; c.fillStyle = "rgba(5,7,10,.9)"; c.fillRect(x + 3, y - 8, w, 16); c.strokeStyle = col; c.lineWidth = 1; c.strokeRect(x + 3.5, y - 7.5, w - 1, 15); c.fillStyle = col; c.textAlign = "left"; c.fillText(txt, x + 7, y); };
+  const tag = (x, y, txt, col) => place(P, c, m, x, y, txt, col, "rgba(5,7,10,.9)");
   const lastX = {}, room = (f, x) => { if (lastX[f] != null && x - lastX[f] < 95) return false; lastX[f] = x; return true; };  // no label pile-ups
   for (let b = Math.max(1, from); b <= to; b++) {
     const r = R[b], p = R[b - 1], x = ts.timeToCoordinate(P.bars[b].time); if (x == null) continue;
@@ -268,7 +339,8 @@ const seg = (opts, cur, set) => `<span class="seg">${opts.map(([v, l]) => `<butt
 function rows() {
   const days = IDX[S.tri ? "SPY" : S.sym] || [];
   $("rows").innerHTML = `
-  <div class="row"><span class="lab">VIEW</span>${seg([["rails", "═ RAILS"], ["heat", "▦ HEAT"], ["change", "± CHANGE"], ["profile", "▤ PROFILE"], ["orbs", "◉ ORBS"]], S.view, "setView")}</div>
+  <div class="row"><span class="lab">VIEW</span>${seg([["rails", "═ RAILS"], ["heat", "▦ HEAT"], ["change", "± CHANGE"], ["profile", "▤ PROFILE"], ["orbs", "◉ ORBS"]], S.view, "setView")}
+    ${S.view === "rails" || S.view === "profile" ? `<span class="lab">Δ LAYER</span>${seg([[1, "Δ ON"], [0, "OFF"]], S.delta ? 1 : 0, "setDelta")}` : ""}</div>
   <div class="row"><span class="lab">MAP</span>${seg([["SPY", "SPY"], ["QQQ", "QQQ"], ["SPX", "SPX"], ["IWM", "IWM"], ["TRI", "🔱 TRINITY"]], S.tri ? "TRI" : S.sym, "setSym")}</div>
   <div class="row"><span class="lab">DAY</span>${seg(days.map(x => [x, x.slice(5).replace("-", "/")]), S.day, "setDay")}</div>
   <div class="row"><span class="lab">NODES</span>${seg([[3, "3"], [5, "5"], [10, "10"]], S.nodes, "setNodes")}
@@ -289,10 +361,11 @@ function dock() {
       + `<input type="range" min="0" max="${n - 1}" value="${S.cur}" oninput="seek(+this.value)"><button class="bt" onclick="setRp(0)">✕ WHOLE DAY</button>`;
 }
 function legend() {
-  const L = { rails: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span><span>░ range</span>`,
+  const dl = `<span style="color:#4ade80">■ added 15m</span><span style="color:#f87171">■ lost</span>`;
+  const L = { rails: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span>` + (S.delta ? `<span>thick = growing · dashed = shrinking</span>${dl}` : `<span>░ range</span>`),
     heat: `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">━ KING</span><span>darker = bigger</span>`,
     change: `<span style="color:#4ade80">■ grew in 15m</span><span style="color:#f87171">■ shrank</span>`,
-    profile: `<span class="p">+γ now</span><span class="n">−γ now</span><span>┈ 15 min ago</span>`,
+    profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ now</span><span class="n">−γ now</span><span>┈ 15 min ago</span>`,
     orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span>` }[S.view];
   $("leg").innerHTML = L + `<span>⚡ pop</span>`;
 }
@@ -304,6 +377,7 @@ function res() {
 // one-tap setters
 window.setSym = v => { S.tri = v === "TRI"; if (!S.tri) S.sym = v; rows(); draw(true); };
 window.setDay = v => { S.day = v; S.cur = null; S.play = false; rows(); draw(true); };
+window.setDelta = v => { S.delta = !!v; rows(); draw(); legend(); };
 window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: v === "profile" ? 45 : 4 })); rows(); draw(); legend(); };
 window.setNodes = v => { S.nodes = v; rows(); draw(); };
 window.setExp = v => { S.exp = v; rows(); draw(); };
