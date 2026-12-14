@@ -1642,7 +1642,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.40";
+    const APP_VERSION = "v5.41";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -8774,7 +8774,7 @@
       if (!p?.ch?.t?.length) return;
       el.dataset.m = "1";
       const sig = dvSig(p), old = DVC.get(key);
-      if (old && old.sig === sig) { el.innerHTML = ""; el.appendChild(old.wrap); old.chart.resize(el.clientWidth || 360, p.h); old.draw(); return; }
+      if (old && old.sig === sig) { el.innerHTML = ""; el.appendChild(old.wrap); old.chart.resize(el.clientWidth || 360, p.h); old.draw(); requestAnimationFrame(old.draw); return; }
       if (old) { try { old.chart.remove(); } catch (e) {} DVC.delete(key); }
       const LC = window.LightweightCharts, ch = p.ch, n = ch.t.length, pj = p.mode === "boxes" ? ch.proj : null, m = p.mode === "martis" ? ch.mt : null;
       const wrap = document.createElement("div"); wrap.className = "dv-lw";
@@ -8806,12 +8806,14 @@
       if (pj) { const col = (DV_VERD[pj[5]] || DV_VERD["NO NODES"])[0]; pl(pj[4] === "up" ? pj[2] : pj[3], col, pj[5], { lineVisible: false }); }
       const mcol = m ? (/rising wedge|head & shoulders|double top|descending/.test(m.name) && !/inverse/.test(m.name) ? "#f472b6" : /broadening|symmetrical/.test(m.name) ? "#facc15" : "#22d3ee") : "";
       if (m) { m.lines.forEach(L => pl(L[3], mcol, "", { lineVisible: false })); if (m.target != null) pl(m.target, "#e2e8f0", "target", { lineVisible: false }); }
-      const cv = document.createElement("canvas"); cv.className = "dv-ov"; wrap.appendChild(cv);
-      const draw = () => {
-        const ts = chart.timeScale(), W = ts.width(), H = p.h - ts.height(), dpr = window.devicePixelRatio || 1;
+      // v5.41: the boxes / pattern lines are a series primitive: the chart paints them in the same frame as the candles,
+      // with its current size and scales, so they never sit off the candles after a resize, a rescale or a cache remount.
+      const prim = { req: null, attached(a) { this.req = a.requestUpdate; }, detached() { this.req = null; }, updateAllViews() {},
+        paneViews() { return [{ zOrder: () => "top", renderer: () => ({ draw: t => t.useMediaCoordinateSpace(({ context, mediaSize }) => paint(context, mediaSize.width, mediaSize.height)) }) }]; } };
+      const draw = () => { if (prim.req) prim.req(); };
+      const paint = (x, W, H) => {
+        const ts = chart.timeScale();
         if (!(W > 0 && H > 0)) return;
-        cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
-        const x = cv.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
         x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
         // bar index -> x, linear from two whole bars (works between bars and past the last one, where the projection sits)
         const x0 = ts.logicalToCoordinate(0), x1 = ts.logicalToCoordinate(1);
@@ -8839,9 +8841,8 @@
         }
         x.restore();
       };
+      series.attachPrimitive(prim);
       chart.timeScale().fitContent();
-      chart.timeScale().subscribeVisibleLogicalRangeChange(() => requestAnimationFrame(draw));
-      requestAnimationFrame(draw);
       DVC.set(key, { chart, series, wrap, draw, sig });
       if (DVC.size > 16) { const [k0, v0] = DVC.entries().next().value; if (!v0.wrap.isConnected) { try { v0.chart.remove(); } catch (e) {} DVC.delete(k0); } }
     }
