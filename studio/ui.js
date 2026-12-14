@@ -1,0 +1,332 @@
+/* 🧪 Alert Studio (v5.31): two layouts (1 terminal panes, 2 iPad tabs) over one engine. Network: the chart library and this folder's bar files only. */
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DAYS=SCEN.map((s,i)=>indicators(buildDay(s,i)));
+/* real bars: MODE turns 'real' once SPY's bars load; the made-up days stay only as a fallback */
+let MODE='sample';
+const isReal=()=>MODE==='real';
+const ctk=()=>S.tk!=='ALL'&&(RB[S.tk]||!isReal())?S.tk:'SPY'; // the chart shows SPY for ALL, and while a ticker loads
+const vDays=()=>{const B=RB[ctk()];return B?B.days.filter(D=>D.yr<2026||S.reveal):[]};
+function curD(){if(!isReal())return DAYS[S.day];const B=RB[ctk()];const i=B&&B.byDate[S.date];return i!=null?B.days[i]:vDays().slice(-1)[0]}
+const endOf=D=>S.rp?Math.min(S.cur,D.N-1):D.N-1;
+const okSet=()=>isReal()?REAL_OK:null;
+const canRun=id=>isReal()?REAL_OK.has(id):!!CATI[id].paint;
+const LAYS=[['A','1 · TERMINAL PANES','desktop · library | chart | builder'],['B','2 · iPAD TABS','one column · bottom nav']];
+const STEPS=[['PICK BLOCKS','Tap + on any block in the library to add it to your alert.'],['BUILD THE ALERT','Every option is one tap. ON/OFF or SOLO a block to compare.'],['REPLAY A DAY','Step through real days, or jump to the next day with an alert.'],['READ THE RESULT','🔔 marks show each alert. Below: hit rate vs just being long.']];
+const DT={TU:'TREND UP',TD:'TREND DOWN',CH:'CHOP',MX:'MIXED'};
+const TABI=Object.fromEntries(TABS.map(([n,p])=>[n,p]));
+const svg=p=>'<svg viewBox="0 0 24 24">'+p+'</svg>';
+/* stored results from the research notes, raw direction first */
+const REF={dv5:'Research, SPY 2024-25: Darvas + King 688 alerts, 52.2% hit vs 54.4% just long.',
+ lh:'Research: last-half-hour fade 53.2% hit, +0.026% a trade vs +0.003% just long.',
+ rug:'Research: rug 47.3% hit.',rugB:'Research: rug 47.3% hit. Reverse rug 63%, the same as just long.',
+ revrug:'Research: reverse rug 63% hit, the same as just long.',bpin:'Research: King node pin 24.7% vs 26.4% on the mirror test.',
+ rainbow:'Research: rainbow road had 61 cases, too few to call.',beach:'Research: beach ball 44-48% hit, no edge.',
+ band:'Research: the range band has no direction edge. −γ days run 1.11-1.17× wider.'};
+const defP=id=>Object.fromEntries(CATI[id].ps.map(x=>[x.k,x.def]));
+const S={how:true,lay:'A',day:5,date:null,loading:'',loadErr:'',tk:'SPY',preset:'headline',cfg:null,sel:null,rp:false,cur:77,play:null,spd:1,reveal:false,
+ fst:'all',ftf:'all',paint:false,q:'',open:{},ftab:'TERMINAL',fold:{},ov:{map:1,cl:1,band:1,dv:1,vw:0}};
+function loadPreset(k){const P=PRESETS[k];S.preset=k;S.cfg={logic:'all',side:P.side,cool:30,cap:3,
+  blocks:P.blocks.map(([id,pp])=>({id,on:true,p:Object.assign(defP(id),pp)}))};S.sel=S.cfg.blocks[0]?S.cfg.blocks[0].id:null}
+loadPreset('headline');
+
+/* ---------------- runs ---------------- */
+let RUN=null,RUNC=null,EVR=null;
+function runAll(){
+  const on=S.cfg.blocks.filter(b=>b.on),wired=on.filter(b=>canRun(b.id));
+  if(isReal()){const D=curD();RUN=null;RUNC=runDay(D,S.cfg,REAL_OK);if((on.length&&!wired.length)||!REAL_SIDE.has(S.cfg.side))RUNC.fires=[];
+    EVR=barResults(S.cfg,S.tk,S.reveal);return}
+  RUN=DAYS.map(D=>{const r=runDay(D,S.cfg);if(on.length&&!wired.length)r.fires=[];return r});RUNC=RUN[S.day];
+  EVR=evResults(S.cfg,S.tk,S.reveal);
+}
+/* days with an alert for the chart's ticker, for the jump buttons */
+const AD_CACHE=new Map();
+function alertDays(){const tk=ctk(),B=RB[tk];if(!B)return [];const key=JSON.stringify([S.cfg,tk]);if(AD_CACHE.has(key))return AD_CACHE.get(key);
+  const on=S.cfg.blocks.filter(b=>b.on);let out=[];
+  if(REAL_SIDE.has(S.cfg.side)&&!(on.length&&!on.some(b=>REAL_OK.has(b.id))))out=B.days.filter(D=>runDay(D,S.cfg,REAL_OK).fires.length).map(D=>D.date);
+  if(AD_CACHE.size>100)AD_CACHE.clear();AD_CACHE.set(key,out);return out}
+/* ---------------- small builders ---------------- */
+const stB=st=>`<span class="st ${st}">${STS[st][0]} ${STS[st][1]}</span>`;
+const ptB=b=>isReal()?(REAL_OK.has(b.id)?'<span class="pt" title="Runs on your real bars">◉ RUNS</span>':'<span class="pt off" title="Needs per-strike maps or IV">○</span>'):b.paint?'<span class="pt" title="Paints on the sample chart">◉ PAINTS</span>':'<span class="pt off">○</span>';
+const inCfg=id=>S.cfg.blocks.some(b=>b.id===id);
+function filt(b){
+  if(S.fst!=='all'&&b.st!==S.fst)return false;if(S.ftf!=='all'&&b.tf!==S.ftf)return false;if(S.paint&&!canRun(b.id))return false;
+  if(S.q){const q=S.q.toLowerCase();if(!(b.nm+' '+b.ds+' '+b.src+' '+b.grp).toLowerCase().includes(q))return false}return true}
+function libRow(b){
+  const o=S.open[b.id];
+  return `<div class="lr${o?' open':''}" data-open="${b.id}"><div class="nm">${esc(b.nm)}<small>${esc(b.src)} · ${b.tf}</small></div>
+   <div style="display:flex;gap:4px;align-items:center">${ptB(b)}${stB(b.st)}</div>
+   <button class="add${inCfg(b.id)?' in':''}" data-add="${b.id}" title="${inCfg(b.id)?'In the alert':'Add to the alert'}">${inCfg(b.id)?'✓':'+'}</button></div>`+
+   (o?`<div class="lr-d">${esc(b.ds)}${b.need?`<br><b>Needs:</b> ${esc(b.need)}`:''}${REF[b.id]?`<br><b>Stored:</b> ${esc(REF[b.id])}`:''}<br><span class="note">${STS[b.st][2]}</span></div>`:'');
+}
+function libTab(tab,withHead){
+  const bs=CAT.filter(b=>b.tab===tab&&filt(b));if(!bs.length)return withHead?'':'<div class="empty-msg">Nothing here matches the filters.</div>';
+  let h=withHead?`<div class="section-head"><span>${svg(TABI[tab])}${tab}</span><span class="sub">${bs.length}</span></div>`:'',g=null;
+  for(const b of bs){if(b.grp!==g){g=b.grp;h+=`<div class="grp">${esc(g)}</div>`}h+=libRow(b)}return h}
+function filters(opts){
+  const sb=(k,l)=>`<button class="${S.fst===k?'on':''}" data-fst="${k}">${l}</button>`;
+  let h=`<div class="g-fil">${sb('all','ALL')}${sb('test','✓ BACKFILL')}${sb('pull','⬇ PULL')}${sb('live','📡 LIVE')}${sb('pine','✎ PINE')}
+   <button class="${S.paint?'on':''}" data-paint="1">${isReal()?'◉ RUNS':'◉ PAINTS'}</button>`;
+  if(opts&&opts.tf){h+='<small>TF</small>'+['all','0DTE','DAY','SWING'].map(t=>`<button class="${S.ftf===t?'on':''}" data-ftf="${t}">${t==='all'?'ALL':t}</button>`).join('')}
+  return h+`<input id="q" placeholder="search blocks" value="${esc(S.q)}"></div>`}
+function ruleCard(){
+  const on=S.cfg.blocks.filter(b=>b.on),j=S.cfg.logic==='all'?' <b>AND</b> ':' <b>OR</b> ';
+  const side=(SIDES.find(s=>s[0]===S.cfg.side)||[0,''])[1];
+  const txt=on.length?on.map(b=>esc(CATI[b.id].nm)).join(j):'no blocks (alerts on the side alone)';
+  const E=EVR,nd=RUNC.fires.length,nf=isReal()?null:RUN.reduce((t,r)=>t+r.fires.length,0);
+  const live=E.loading?'loading bars…':E.miss?(isReal()?'backfill needs per-strike maps':'backfill needs the bar files'):E.is.n?`2024-25: <b>${E.is.hit.toFixed(1)}%</b> hit, ${pc(E.is.mv,3)}% vs long ${E.is.lhit.toFixed(1)}%, ${pc(E.is.lmv,3)}% (${E.is.n})`:'2024-25: no alerts';
+  return `<div class="rule"><div class="tx">🔔 When ${txt}<br>→ alert on <b>${esc(side)}</b><small>Cool-down ${S.cfg.cool} min · max ${S.cfg.cap} a day · ${PRESETS[S.preset]?esc(PRESETS[S.preset].nm):'custom'}</small><span class="live">LIVE CHECK · this day 🔔${nd}${nf==null?'':` · 6 sample days 🔔${nf}`} · ${live}</span></div><button data-act="clear" title="Clear blocks">✕</button></div>`}
+function topCtl(){
+  const seg=(k,vals,cur,w)=>`<span class="seg${w?' wrap':''}">${vals.map(([v,l])=>`<button class="${String(cur)===String(v)?'on':''}" data-cfg="${k}" data-v="${v}">${esc(l)}</button>`).join('')}</span>`;
+  return `<div class="bld-top">
+   <div class="row"><label>PRESET</label><span class="seg wrap">${Object.entries(PRESETS).map(([k,p])=>`<button class="${S.preset===k?'on':''}" data-pre="${k}">${esc(p.nm)}</button>`).join('')}</span></div>
+   <div class="row"><label>MATCH</label>${seg('logic',[['all','ALL must be true'],['any','ANY one is enough']],S.cfg.logic)}</div>
+   <div class="row"><label>ALERT SIDE</label>${seg('side',SIDES,S.cfg.side,1)}</div>
+   <div class="row"><label>COOL-DOWN</label>${seg('cool',[[5,'5m'],[15,'15m'],[30,'30m'],[60,'1h'],[240,'4h']],S.cfg.cool)}<label style="min-width:auto">MAX A DAY</label>${seg('cap',[[1,'1'],[2,'2'],[3,'3'],[5,'5']],S.cfg.cap)}</div></div>`}
+/* value chips for a number: about five stops, always including the default and the current value */
+function stops(x,v){const raw=(x.max-x.min)/8,e=10**Math.floor(Math.log10(raw)),g=Math.max(x.step,[1,2,2.5,5,10].map(k=>k*e).find(k=>k>=raw)),
+  r=n=>+(Math.round(n/g)*g).toFixed(4),out=new Set([x.min,x.max,x.def,v]);
+  for(const f of [0.25,0.5,0.75])out.add(r(x.min+(x.max-x.min)*f));return [...out].map(Number).sort((a,b)=>a-b)}
+function prm(b,x){
+  const v=b.p[x.k];
+  const opts=x.t==='r'?stops(x,v).map(n=>[n,n+x.u]):x.opts;
+  return `<div class="prm"><span>${esc(x.lab)}</span><span class="seg wrap">${opts.map(([ov,l])=>`<button class="${String(v)===String(ov)?'on':''}" data-blk="${b.id}" data-k="${x.k}" data-v="${ov}" data-n="${x.t==='r'?1:''}">${esc(l)}</button>`).join('')}</span></div>`}
+function blkCard(b,i){
+  const c=CATI[b.id];
+  return (i?`<div class="join">${S.cfg.logic==='all'?'AND':'OR'}</div>`:'')+`<div class="bk${b.on?'':' off'}${S.sel===b.id?' sel':''}" data-sel="${b.id}">
+   <div class="bk-h">${stB(c.st)}<span class="nm">${esc(c.nm)}</span><button class="tg${b.on?' on':''}" data-tog="${b.id}" title="Turn this block on or off">${b.on?'ON':'OFF'}</button><button data-solo="${b.id}" title="Test this block alone">SOLO</button><button data-rm="${b.id}" title="Remove">✕</button></div>
+   ${c.ps.length?`<div class="ps">${c.ps.map(x=>prm(b,x)).join('')}</div>`:''}
+   ${canRun(b.id)?(isReal()&&b.id==='band'?'<div class="warn">On the backfill the band uses ATR in place of IV, since the bars carry no IV.</div>':''):`<div class="warn">${isReal()?'Can\'t run on your real bars yet.':'Doesn\'t paint on the sample chart.'} ${esc(c.need||STS[c.st][2])}</div>`}</div>`}
+function builder(){const n=S.cfg.blocks.length,on=S.cfg.blocks.filter(x=>x.on).length;return topCtl()+(n?`<div class="bk-sum"><span>${on} of ${n} blocks on</span><button data-allon="1">ALL ON</button></div>`:'')+(n?S.cfg.blocks.map(blkCard).join(''):'<div class="empty-msg">No blocks yet. Add one with + in the library.</div>')}
+const pc=(x,d=1)=>(x>=0?'+':'')+x.toFixed(d);
+function results(){
+  const D=curD(),R=RUNC,end=endOf(D);
+  let h=`<div class="rs-h"><span>${isReal()?`THIS DAY · <b>${ctk()} ${esc(D.nm)}</b>`:`THIS SAMPLE DAY · <b>${esc(D.nm)}</b>`}</span><span>${R.fires.filter(f=>f.b<=end).length} alert(s)</span></div>`;
+  const fs=R.fires.filter(f=>f.b<=end);
+  if(!fs.length)h+='<div class="empty-msg">No alert on this day'+(S.rp?' yet':'')+'.</div>';
+  for(const f of fs){const px=D.c[end],r=(px/f.px-1)*100*f.dir;
+    h+=`<div class="fire" data-go="${f.b}"><b>${hmOf(f.b)}</b><span class="${f.dir>0?'u':'d'}">${f.dir>0?'▲':'▼'}</span><span>${f.px.toFixed(2)} → ${S.rp&&end<D.N-1?'now':'close'} ${px.toFixed(2)}</span><b class="${r>=0?'u':'d'}">${pc(r,2)}%</b></div>`}
+  if(R.skipped.length)h+=`<div class="rs-line">Left out here: ${R.skipped.map(x=>esc(CATI[x.id].nm)).join(', ')}.</div>`;
+  h+=isReal()?`<div class="rs-h" style="margin-top:6px"><span>BACKFILL · REAL 5-MIN BARS · <b>${S.tk==='ALL'?'ALL 8':S.tk}</b></span><span>alert bar → close</span></div>`
+    :`<div class="rs-h" style="margin-top:6px"><span>BACKFILL · 740 DAYS · <b>${S.tk}</b></span><span>10:00 · 12:00 · 15:00 maps → close</span></div>`;
+  const E=EVR;
+  if(E.loading){h+=`<div class="empty-msg">Loading ${esc(S.loading||'the bars')}…</div>`}
+  else if(E.miss&&isReal()){
+    h+=`<div class="empty-msg">Can't run on the backfill yet. These need your per-strike maps or IV, which aren't in this project:<br>${E.miss.map(esc).join(' · ')}</div>`;
+    const refs=S.cfg.blocks.filter(b=>REF[b.id]&&!REAL_OK.has(b.id)).map(b=>REF[b.id]);
+    if(refs.length)h+=`<div class="rs-line">${refs.map(esc).join('<br>')}</div>`;
+  }else if(E.miss){
+    h+=`<div class="empty-msg">These need the 5-minute bar files, which aren't in this project, so there's no backfill result yet:<br>${E.miss.map(esc).join(' · ')}</div>`;
+    const refs=S.cfg.blocks.filter(b=>REF[b.id]).map(b=>REF[b.id]);
+    if(refs.length)h+=`<div class="rs-line">${refs.map(esc).join('<br>')}</div>`;
+  }else{
+    const row=(l,a)=>a&&a.n?`<tr><td>${l}</td><td class="m">${a.n}</td><td class="${a.hit>=a.lhit?'g':'r'}">${a.hit.toFixed(1)}%</td><td class="${a.mv>=a.lmv?'g':'r'}">${pc(a.mv,3)}%</td><td>${a.lhit.toFixed(1)}%</td><td>${pc(a.lmv,3)}%</td></tr>`:`<tr><td>${l}</td><td class="m" colspan="5">no alerts</td></tr>`;
+    h+=`<table class="rtab"><tr><th></th><th>N</th><th>HIT</th><th>AVG</th><th>LONG HIT</th><th>LONG AVG</th></tr>${row('2024-25',E.is)}${E.oos.locked?'':row('2026',E.oos)}</table>`;
+    if(E.is.n)h+=`<div class="rs-line">Drift removed${E.real?' (vs the average move from the same time of day)':''}: ${pc(E.is.dr,3)}% a trade · t ${E.is.t.toFixed(2)} over ${E.is.nd} days.</div>`;
+    if(E.mirror&&E.mirror.n)h+=`<div class="rs-line">Fake-King check (same distance, other side of price): ${E.mirror.hit.toFixed(1)}% hit, ${pc(E.mirror.mv,3)}% a trade (${E.mirror.n}).</div>`;
+    if(E.oos.locked)h+=`<button class="lock" data-act="reveal">🔒 2026 LOCKED (${E.oos.n} alerts) · SHOW 2026</button>`;
+  }
+  return h+addsTable()}
+/* what each block adds: the same alert with one block turned off */
+function fireCount(cfg){if(isReal()){const r=barResults(cfg,S.tk,false);return r.is?r.is.n:null}
+  const on=cfg.blocks.filter(b=>b.on),w=on.filter(b=>CATI[b.id].paint);if(on.length&&!w.length)return null;
+  return DAYS.reduce((t,D)=>t+runDay(D,cfg).fires.length,0)}
+function addsTable(){
+  const on=S.cfg.blocks.filter(b=>b.on);if(!on.length)return '';
+  const res=cfg=>isReal()?barResults(cfg,S.tk,false):evResults(cfg,S.tk,false);
+  const cell=E=>E.loading?'<td class="m" colspan="2">loading</td>':E.miss?`<td class="m" colspan="2">${isReal()?'needs maps':'needs bar files'}</td>`:E.is.n?`<td class="${E.is.hit>=E.is.lhit?'g':'r'}">${E.is.hit.toFixed(1)}%</td><td class="${E.is.mv>=E.is.lmv?'g':'r'}">${pc(E.is.mv,3)}%</td>`:'<td class="m" colspan="2">no alerts</td>';
+  const cnt=n=>n==null?'<td class="m">—</td>':`<td>${n}</td>`;
+  let h=`<div class="rs-h" style="margin-top:6px"><span>WHAT EACH BLOCK ADDS · <b>${S.tk}</b></span><span>tap a row to turn that block off</span></div>
+   <table class="rtab adds"><tr><th>ALERT</th><th>${isReal()?'🔔 ALERTS':'🔔 6 DAYS'}</th><th>HIT</th><th>AVG</th></tr><tr class="base"><td>As built</td>${cnt(fireCount(S.cfg))}${cell(EVR)}</tr>`;
+  for(const b of on){const cfg=Object.assign({},S.cfg,{blocks:S.cfg.blocks.map(x=>Object.assign({},x,{on:x.on&&x.id!==b.id}))});
+    h+=`<tr data-tog="${b.id}"><td>without ${esc(CATI[b.id].nm)}${S.cfg.side===b.id?' <small>(it still sets the alert side)</small>':''}</td>${cnt(fireCount(cfg))}${cell(res(cfg))}</tr>`}
+  const off=S.cfg.blocks.filter(b=>!b.on);
+  for(const b of off)h+=`<tr data-tog="${b.id}" class="offrow"><td>${esc(CATI[b.id].nm)} is off · tap to turn on</td><td></td><td></td><td></td></tr>`;
+  return h+`</table><div class="rs-line">${isReal()?'ALERTS, HIT and AVG are 2024-25 on the real bars, raw direction. Compare with LONG HIT and LONG AVG above. "Needs maps" means a block left in the alert needs per-strike maps.':'HIT and AVG are 2024-25, raw direction, against just long in the line above. "Needs bar files" means a block left in the alert can\'t run on the backfill yet.'}</div>`}
+function keyPane(){
+  return `<div class="key">${Object.entries(STS).map(([k,v])=>`<div class="r">${stB(k)}<span>${esc(v[2])}</span></div>`).join('')}
+   ${isReal()?`<div class="r"><span class="pt">◉ RUNS</span><span>Runs on your real 5-minute bars and the King rows from the backfill.</span></div>
+   <div class="r"><span class="pt off">REAL</span><span>Candles are your bars, 2024 to 2025. 2026 stays locked until you tap SHOW 2026. NVDA before Jun 10 2024 is split-adjusted.</span></div>`
+   :`<div class="r"><span class="pt">◉ PAINTS</span><span>Drawn on the sample chart.</span></div>
+   <div class="r"><span class="pt off">SAMPLE</span><span>${S.loadErr?'Your bars didn\'t load here, so these are made-up days shaped like each map read.':'Made-up days while your bars load.'}</span></div>`}
+   <div class="cnt">${Object.keys(STS).map(k=>`${stB(k)} <b>${CAT.filter(b=>b.st===k).length}</b>`).join(' ')} · <b>${CAT.filter(b=>canRun(b.id)).length}</b> ${isReal()?'run':'paint'} · ${CAT.length} blocks</div></div>`}
+function pane(id,title,body,sid){const f=S.fold[id];
+  return `<div class="pane-head"${sid?` id="${sid}"`:''} data-fold="${id}"><b>${title}</b><div class="sec-ctl"><button class="fold${f?' show':''}">${f?'SHOW':'HIDE'}</button></div></div>${f?'':`<div>${body}</div>`}`}
+function readChips(){
+  const D=curD(),b=endOf(D),si=D.snapAt[b],s=si>=0?D.snaps[si]:null;
+  if(!s)return '<span class="heat-tag">map prints at 10:00</span>';
+  if(s.real)return [`<span class="heat-tag">♛ ${s.king} ${s.ks>0?'+γ':'−γ'}</span>`,`<span class="heat-tag">NET γ ${s.gs>0?'+':'−'}</span>`,`<span class="heat-tag">KQ ${s.kq}</span>`,
+   b>=11?`<span class="heat-tag">${DT[D.dtype]}</span>`:'',`<span class="heat-tag">GAP ${pc(D.gapP,2)}%</span>`].join('');
+  return [`<span class="heat-tag reg-${s.regime}">${s.regime}${s.rdir?(s.rdir>0?' ▲':' ▼'):''}</span>`,s.rug?'<span class="heat-tag rug">RUG</span>':'',s.rev?'<span class="heat-tag rev">REV RUG</span>':'',
+   s.chop?'<span class="heat-tag chop">CHOP</span>':'',`<span class="heat-tag">♛ ${s.king} ${s.ks>0?'+γ':'−γ'}</span>`,s.gate?`<span class="heat-tag">GATE ${s.gate}</span>`:'',
+   b>=11?`<span class="heat-tag">${DT[D.dtype]}</span>`:'',`<span class="heat-tag">GAP ${pc(D.gapP,2)}%</span>`].join('')}
+function ctool(compact){
+  const ov=(k,l)=>`<label><input type="checkbox" data-ov="${k}"${S.ov[k]?' checked':''}>${l}</label>`;
+  return `<div class="ctool"><span class="chips">${readChips()}</span><span class="hsp"></span>${ov('map','map')}${ov('cl','clouds')}${ov('band','band')}${ov('dv','darvas')}${compact?'':ov('vw','vwap')}</div>`}
+function dayChips(){if(isReal())return dayNav();return `<div class="days" id="step3"><span class="stepn">③ PICK A DAY</span>${DAYS.map((D,i)=>{const r=(D.c[D.N-1]/D.o[0]-1)*100,n=RUN[i].fires.length;
+  return `<button class="rp-dy${S.day===i?' on':''}" data-day="${i}"><b>${esc(D.nm)}</b> <span class="${r>=0?'g':'r'}">${pc(r,2)}%</span> · 🔔${n}</button>`}).join('')}</div>`}
+function dayNav(){
+  const V=vDays(),D=curD(),i=V.indexOf(D),AD=alertDays().filter(d=>d<='2025-12-31'||S.reveal),r=(D.c[D.N-1]/D.o[0]-1)*100;
+  const pa=[...AD].reverse().find(d=>d<D.date),na=AD.find(d=>d>D.date),wd=['SUN','MON','TUE','WED','THU','FRI','SAT'][new Date(D.date+'T12:00:00Z').getUTCDay()];
+  const bt=(lab,date,tip)=>`<button class="rp-dy"${date?` data-date="${date}"`:' disabled'} title="${tip}">${lab}</button>`;
+  return `<div class="days" id="step3"><span class="stepn">③ PICK A DAY</span>${bt('⏮',V[0]&&V[0].date,'First day')}${bt('◀ DAY',i>0&&V[i-1].date,'Day before')}
+   <span class="rp-dy on"><b>${ctk()} ${wd} ${D.date}</b> <span class="${r>=0?'g':'r'}">${pc(r,2)}%</span> · 🔔${RUNC.fires.length}</span>${bt('DAY ▶',i>=0&&i<V.length-1&&V[i+1].date,'Next day')}
+   ${bt('◀ 🔔',pa,'Day before with an alert')}${bt('🔔 ▶',na,'Next day with an alert')}${bt('⏭',V.length&&V[V.length-1].date,'Last day')}
+   <span class="nt">${AD.length} alert days${S.reveal?'':' in 2024-25'}</span></div>`}
+function dock(){const D=curD();return `<div class="dock"><span class="tag">REPLAY</span><button data-rp="start">⏮</button><button data-rp="back">◀</button>
+  <button data-rp="play" class="${S.play?'on':''}">${S.play?'❚❚':'▶'}</button><button data-rp="fwd">▶|</button><button data-rp="end">⏭</button>
+  <button data-rp="spd">${S.spd}×</button><span class="clk">${hmOf(endOf(D))}</span><span class="bar"><i style="width:${endOf(D)/(D.N-1)*100}%"></i></span>
+  <span class="nt">Maps show from their print time. No look-ahead.</span></div>`}
+const chartSlot=()=>`<div class="cslot" style="flex:1;display:flex;min-height:0"></div>`;
+
+/* ---------------- layouts ---------------- */
+function layA(){return `<div id="L-A">
+ <section><div class="section-head" id="step1"><span>① PICK BLOCKS · tap +</span><span class="sub">${CAT.length} blocks · 8 tabs</span></div>${filters({tf:1})}
+  <div class="scroll">${TABS.map(([t])=>libTab(t,true)).join('')}</div></section>
+ <section style="min-width:0">${ctool()}${chartSlot()}${dock()}${dayChips()}</section>
+ <section class="right">${pane('alert','② BUILD THE ALERT',ruleCard()+builder(),'step2')}${pane('res','④ READ THE RESULT',results(),'step4')}${pane('key','🔑 STATUS KEY',keyPane())}</section></div>`}
+function layB(){
+  const sel=S.cfg.blocks.find(b=>b.id===S.sel);
+  const chips=S.cfg.blocks.map((b,i)=>(i?`<span class="logic">${S.cfg.logic==='all'?'AND':'OR'}</span>`:'')+`<button class="chipb${S.sel===b.id?' sel':''}${b.on?'':' off'}" data-sel="${b.id}">${STS[CATI[b.id].st][0]} ${esc(CATI[b.id].nm)}</button>`).join('');
+  const cnt=t=>CAT.filter(b=>b.tab===t&&inCfg(b.id)).length;
+  return `<div id="L-B"><div class="top">${ctool(1)}${chartSlot()}${dock()}${dayChips()}</div>
+  <div class="scroll"><div class="pane-head" id="step2"><b>② BUILD THE ALERT</b><span>every option is one tap</span></div>${ruleCard()}${builder()}${pane('bres','④ READ THE RESULT',results(),'step4')}
+   <div class="section-head" id="step1" style="margin-top:6px"><span>① PICK BLOCKS · ${svg(TABI[S.ftab])}${S.ftab}</span><span class="sub">${CAT.filter(b=>b.tab===S.ftab).length}</span></div>${filters()}${libTab(S.ftab,false)}
+   ${pane('bkey','🔑 STATUS KEY',keyPane())}</div>
+  <nav>${TABS.map(([t,p])=>`<button class="${S.ftab===t?'active':''}" data-ftab="${t}">${svg(p)}${t}${cnt(t)?`<em>${cnt(t)}</em>`:''}</button>`).join('')}</nav></div>`}
+/* ---------------- chart ---------------- */
+const CH={};
+function initChart(){
+  const el=document.createElement('div');el.className='chart';el.id='chartEl';
+  el.innerHTML='<div class="wm"></div><canvas id="ovc" style="position:absolute;inset:0;z-index:2;pointer-events:none"></canvas><div class="attrib">charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a></div>';
+  CH.el=el;
+  if(!window.LightweightCharts){el.querySelector('.wm').innerHTML='<b>Chart library didn\'t load.</b>';return}
+  const c=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{type:'solid',color:'#000000'},textColor:'#94a3b8',fontFamily:'Roboto Mono',fontSize:10,attributionLogo:false},
+    grid:{vertLines:{color:'#0f172a'},horzLines:{color:'#0f172a'}},rightPriceScale:{borderColor:'#1d283b'},timeScale:{borderColor:'#1d283b',timeVisible:true,secondsVisible:false,rightOffset:4},
+    crosshair:{mode:0},handleScroll:true,handleScale:true});
+  CH.c=c;
+  CH.k=c.addCandlestickSeries({upColor:'#22c55e',downColor:'#ef4444',wickUpColor:'#22c55e',wickDownColor:'#ef4444',borderVisible:false,priceLineVisible:false});
+  const L=(o)=>c.addLineSeries(Object.assign({lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false},o));
+  CH.e5=L({color:'rgba(74,222,128,.75)'});CH.e12=L({color:'rgba(248,113,113,.75)'});CH.e34=L({color:'rgba(96,165,250,.6)'});CH.e50=L({color:'rgba(129,140,248,.6)'});
+  CH.vw=L({color:'#e5e7eb',lineStyle:2});
+  CH.nd=[1,2,3,4].map(()=>L({lineType:1,lineWidth:2}));
+  CH.king=L({lineType:1,lineWidth:3,lastValueVisible:true,title:'♛'});
+  CH.vex=L({lineType:1,color:'#22d3ee',lineStyle:2,lineWidth:2});CH.flip=L({lineType:1,color:'#ffffff',lineStyle:1});
+  CH.cw=L({lineType:1,color:'#4ade80',lineStyle:2});CH.pw=L({lineType:1,color:'#fb7185',lineStyle:2});CH.gh=L({lineType:1,color:'#c4b5fd',lineStyle:3,lineWidth:2});
+  CH.b=[0,1,2,3].map(i=>L({lineType:1,color:i<2?'rgba(250,204,21,.45)':'rgba(250,204,21,.8)',lineStyle:1}));
+  c.timeScale().subscribeVisibleLogicalRangeChange(()=>drawOv());
+  new ResizeObserver(()=>drawOv()).observe(el);
+}
+function drawChart(fit){
+  if(!CH.c)return;const D=curD(),end=endOf(D),T=D.t,rng=[...Array(end+1).keys()];
+  CH.el.querySelector('.wm').innerHTML=isReal()?`<b>${ctk()} · ${esc(D.date)}</b><br>Your 5-min bars. ♛ is the King from the 10:00 / 12:00 / 15:00 backfill maps.${ctk()==='NVDA'&&D.date<'2024-06-10'?' Split-adjusted.':''}`
+    :`<b>SAMPLE DAY · ${esc(D.nm)}</b><br>Made-up 5-min candles shaped like this map read.${S.loading?' Loading your bars…':''}`;
+  CH.k.setData(rng.map(i=>({time:T[i],open:D.o[i],high:D.h[i],low:D.l[i],close:D.c[i]})));
+  const ln=(s,arr,on)=>s.setData(on?rng.map(i=>({time:T[i],value:arr[i]})):[]);
+  ln(CH.e5,D.e5,S.ov.cl);ln(CH.e12,D.e12,S.ov.cl);ln(CH.e34,D.e34,S.ov.cl);ln(CH.e50,D.e50,S.ov.cl);ln(CH.vw,D.vw,S.ov.vw);
+  const mapPts=(f)=>S.ov.map?rng.filter(i=>D.snapAt[i]>=0&&D.snaps[D.snapAt[i]]).map(i=>{const s=D.snaps[D.snapAt[i]],v=f(s,i);return v==null?{time:T[i]}:Object.assign({time:T[i]},typeof v==='object'?v:{value:v})}):[];
+  CH.king.setData(mapPts(s=>({value:s.king,color:s.ks>0?'#facc15':'#a855f7'})));
+  CH.nd.forEach((se,r)=>se.setData(mapPts(s=>{const n=s.nodes[r+1];if(!n)return null;const a=Math.min(1,0.3+Math.abs(n[1]));return {value:n[0],color:n[1]>0?`rgba(234,179,8,${a})`:`rgba(168,85,247,${a})`}})));
+  CH.vex.setData(mapPts(s=>s.vk));CH.flip.setData(mapPts(s=>s.flip));CH.cw.setData(mapPts(s=>s.cw));CH.pw.setData(mapPts(s=>s.pw));CH.gh.setData(mapPts(s=>s.ghost));
+  const bd=(k,sg)=>S.ov.band?rng.filter(i=>D.snapAt[i]>=0&&D.band[D.snapAt[i]]).map(i=>{const si=D.snapAt[i];return {time:T[i],value:D.snaps[si].spot+sg*D.band[si][k]}}):[];
+  CH.b[0].setData(bd('b50',1));CH.b[1].setData(bd('b50',-1));CH.b[2].setData(bd('b80',1));CH.b[3].setData(bd('b80',-1));
+  const fs=RUNC.fires.filter(f=>f.b<=end);
+  CH.k.setMarkers(fs.map(f=>({time:T[f.b],position:f.dir>0?'belowBar':'aboveBar',color:f.dir>0?'#4ade80':'#f87171',shape:f.dir>0?'arrowUp':'arrowDown',text:'🔔 '+hmOf(f.b)})));
+  if(fit||!S.rp){CH.c.timeScale().setVisibleLogicalRange({from:-1,to:Math.max(D.N,78)+3})}
+  drawOv();
+}
+function drawOv(){
+  const cv=CH.el&&CH.el.querySelector('#ovc');if(!cv||!CH.c)return;const r=CH.el.getBoundingClientRect(),dpr=devicePixelRatio||1;
+  cv.width=r.width*dpr;cv.height=r.height*dpr;cv.style.width=r.width+'px';cv.style.height=r.height+'px';
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,r.width,r.height);
+  if(!S.ov.dv)return;const D=curD(),end=endOf(D),dvb=S.cfg.blocks.find(x=>x.id==='dv5'),dv=darvas(D,dvb?dvb.p.n:3),ts=CH.c.timeScale();
+  for(const bx of dv.boxes){if(bx.cf>end)continue;const e=Math.min(bx.e,end),x0=ts.timeToCoordinate(D.t[bx.s]),x1=ts.timeToCoordinate(D.t[e]);
+    const y0=CH.k.priceToCoordinate(bx.top),y1=CH.k.priceToCoordinate(bx.bot);if(x0==null||x1==null||y0==null||y1==null)continue;
+    const live=bx.e>end||!bx.dir,col=live?'148,163,184':bx.dir>0?'74,222,128':'248,113,113';
+    g.fillStyle=`rgba(${col},.08)`;g.strokeStyle=`rgba(${col},.8)`;g.lineWidth=1;g.fillRect(x0,y0,x1-x0+4,y1-y0);g.strokeRect(x0,y0,x1-x0+4,y1-y0)}
+}
+/* ---------------- render ---------------- */
+function render(fit){
+  runAll();
+  document.body.classList.toggle('rp',S.rp);
+  $('#mtabs').innerHTML=LAYS.map(([k,l,sub])=>`<button class="${S.lay===k?'on':''}" data-lay="${k}">${l}<small>${sub}</small></button>`).join('');
+  $('#rpbtn').classList.toggle('on',S.rp);
+  $('#tkpills').innerHTML='<span class="lbl">RESULTS ON</span>'+['ALL',...EV.tk].map(t=>`<button class="pill${S.tk===t?' active':''}" data-tk="${t}">${t}</button>`).join('')+(S.loading?`<span class="lbl">loading ${esc(S.loading)}…</span>`:isReal()?`<span class="lbl">chart: ${ctk()}</span>`:'');
+  const qf=document.activeElement&&document.activeElement.id==='q',qs=qf?document.activeElement.selectionStart:0;
+  const sc={};document.querySelectorAll('#app .scroll,#app .right,#app .board').forEach((e,i)=>sc[i]=e.scrollTop);
+  document.body.classList.toggle('nohow',!S.how);
+  $('#howto').innerHTML=S.how?'<span class="howlbl">HOW IT WORKS</span>'+STEPS.map(([t,x],i)=>`<button data-step="${i+1}"><b>${'①②③④'[i]} ${t}</b><small>${x}</small></button>`).join('')+'<button class="howx" data-how="0" title="Hide">✕</button>':'';
+  $('#howbtn').classList.toggle('on',S.how);
+  $('#app').innerHTML=S.lay==='A'?layA():layB();
+  document.querySelectorAll('#app .scroll,#app .right,#app .board').forEach((e,i)=>{if(sc[i])e.scrollTop=sc[i]});
+  $('#app .cslot').appendChild(CH.el);
+  if(qf){const q=$('#q');if(q){q.focus();q.setSelectionRange(qs,qs)}}
+  try{drawChart(fit)}catch(err){const w=CH.el.querySelector('.wm');if(w)w.innerHTML='<b>The chart hit an error:</b> '+esc(err&&err.message);console.error(err)}
+}
+function soft(){ // refresh panes that change while replaying, without rebuilding the library
+  runAll();drawChart();
+  const d=$('.dock');if(d)d.outerHTML=dock();
+  const ct=$('.ctool .chips');if(ct)ct.innerHTML=readChips();
+  document.querySelectorAll('[data-fold="res"],[data-fold="bres"],[data-fold="cr"]').forEach(h=>{const n=h.nextElementSibling;if(n&&!S.fold[h.dataset.fold])n.innerHTML=results()});
+}
+function setCur(k){const D=curD();S.cur=Math.max(0,Math.min(D.N-1,k));soft()}
+function stopPlay(){if(S.play){clearInterval(S.play);S.play=null}}
+function custom(){S.preset='custom'}
+/* ---------------- events ---------------- */
+document.addEventListener('click',e=>{
+  let t=e.target.closest('button,[data-open],[data-sel],[data-fold],[data-go],tr[data-tog]');if(!t)return;if(t.classList.contains('fold'))t=t.closest('[data-fold]');const d=t.dataset;
+  if(d.how!=null){S.how=d.how==='1';render();return}
+  if(d.step){const n=+d.step;if(n===3&&!S.rp){S.rp=true;stopPlay();S.cur=12;render(1)}const el=document.getElementById('step'+n);if(el){el.scrollIntoView({block:'start',behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return}
+  if(d.lay){S.lay=d.lay;try{history.replaceState(null,'','#layout-'+d.lay.toLowerCase())}catch(_){}render(1);window.scrollTo(0,0);return}
+  if(d.add){if(inCfg(d.add))S.cfg.blocks=S.cfg.blocks.filter(b=>b.id!==d.add);else{S.cfg.blocks.push({id:d.add,on:true,p:defP(d.add)});S.sel=d.add}custom();render();return}
+  if(d.solo){const only=S.cfg.blocks.every(x=>x.on===(x.id===d.solo));S.cfg.blocks.forEach(x=>x.on=only?true:x.id===d.solo);custom();render();return}
+  if(d.allon){S.cfg.blocks.forEach(x=>x.on=true);custom();render();return}
+  if(d.tog){const b=S.cfg.blocks.find(x=>x.id===d.tog);b.on=!b.on;custom();render();return}
+  if(d.rm){S.cfg.blocks=S.cfg.blocks.filter(x=>x.id!==d.rm);if(S.sel===d.rm)S.sel=S.cfg.blocks[0]?S.cfg.blocks[0].id:null;custom();render();return}
+  if(d.blk&&d.v!=null){const b=S.cfg.blocks.find(x=>x.id===d.blk);b.p[d.k]=d.n?+d.v:d.v;custom();render();return}
+  if(d.cfg){S.cfg[d.cfg]=isNaN(+d.v)?d.v:+d.v;custom();render();return}
+  if(d.fst){S.fst=d.fst;render();return}if(d.ftf){S.ftf=d.ftf;render();return}if(d.paint){S.paint=!S.paint;render();return}
+  if(d.ftab){S.ftab=d.ftab;render();const s=$('#L-B .scroll');if(s){const h=s.querySelectorAll('.section-head');if(h.length)h[h.length-1].scrollIntoView({block:'start'})}return}
+  if(d.tk){S.tk=d.tk;if(isReal())ensure(S.tk==='ALL'?TKS:[S.tk]).then(()=>{fixDate();render(1)});render();return}
+  if(d.date){S.date=d.date;stopPlay();if(S.rp)S.cur=0;render(1);return}if(d.pre){loadPreset(d.pre);render();return}
+  if(d.day){S.day=+d.day;stopPlay();if(S.rp)S.cur=0;render(1);return}
+  if(d.go){if(!S.rp){S.rp=true}S.cur=+d.go;render();return}
+  if(d.rp){const D=curD();
+    if(d.rp==='start')setCur(0);else if(d.rp==='end')setCur(D.N-1);else if(d.rp==='back')setCur(S.cur-1);else if(d.rp==='fwd')setCur(S.cur+1);
+    else if(d.rp==='spd'){S.spd=S.spd===1?4:1;soft()}
+    else if(d.rp==='play'){if(S.play)stopPlay();else{if(S.cur>=D.N-1)S.cur=0;S.play=setInterval(()=>{if(S.cur>=curD().N-1){stopPlay();soft();return}setCur(S.cur+1)},S.spd===1?350:90)}soft()}return}
+  if(d.act==='reveal'){S.reveal=true;render();return}
+  if(d.act==='clear'){S.cfg.blocks=[];S.sel=null;custom();render();return}
+  if(d.fold){if(e.target.closest('.sec-ctl')||t.classList.contains('pane-head')||t.classList.contains('hub-h')){S.fold[d.fold]=!S.fold[d.fold];render()}return}
+  if(d.open&&!e.target.closest('[data-add]')){S.open[d.open]=!S.open[d.open];render();return}
+  if(d.sel&&!e.target.closest('button[data-tog],button[data-rm],button[data-blk],input')){if(S.sel!==d.sel){S.sel=d.sel;render()}return}
+});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='q'){S.q=t.value;render();return}
+  if(t.dataset.blk&&t.type==='range'){const b=S.cfg.blocks.find(x=>x.id===t.dataset.blk);b.p[t.dataset.k]=+t.value;custom();
+    const lab=t.parentElement.querySelector('b'),x=CATI[b.id].ps.find(p=>p.k===t.dataset.k);if(lab)lab.textContent=t.value+x.u;runAll();drawChart();
+    document.querySelectorAll('[data-fold="res"],[data-fold="bres"],[data-fold="cr"]').forEach(h=>{const n=h.nextElementSibling;if(n&&!S.fold[h.dataset.fold])n.innerHTML=results()});
+    const dc=$('.days');if(dc)dc.outerHTML=dayChips();const rc=$('.rule');if(rc)rc.outerHTML=ruleCard()}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='preset'&&PRESETS[t.value]){loadPreset(t.value);render();return}
+  if(t.id==='side'){S.cfg.side=t.value;custom();render();return}
+  if(t.dataset.ov){S.ov[t.dataset.ov]=t.checked;drawChart();return}
+  if(t.dataset.blk&&t.type==='range')render();
+});
+$('#rpbtn').onclick=()=>{S.rp=!S.rp;stopPlay();if(S.rp)S.cur=12;render(1)};
+/* ← GEXVEX: inside the app the studio is a full-screen frame, so ask the app to close it; opened on its own, go to the app */
+function goBack(){stopPlay();if(window.parent!==window){try{window.parent.postMessage({gexvex:'studio-close'},location.origin);return}catch(_){}}location.href='../'}
+$('#backbtn').onclick=goBack;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&e.target.tagName!=='INPUT'){goBack();return}if(!S.rp||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')setCur(S.cur+1);else if(e.key==='ArrowLeft')setCur(S.cur-1)});
+const fromHash=()=>{const m=/^#(?:layout|mockup)-([ab])$/.exec(location.hash);return m?m[1].toUpperCase():null};
+S.lay=fromHash()||(innerWidth<1100?'B':'A');
+addEventListener('hashchange',()=>{const l=fromHash();if(l&&l!==S.lay){S.lay=l;render(1)}});
+/* loading the real bars */
+async function ensure(tks){const need=tks.filter(t=>!RB[t]);if(!need.length)return;S.loading=need.length>2?need.length+' tickers':need.join(' ');render();
+  try{await Promise.all(need.map(loadBars))}finally{S.loading=''}}
+function fixDate(){const V=vDays();if(!V.length)return;const B=RB[ctk()];if(S.date&&B.byDate[S.date]!=null&&(S.reveal||S.date<'2026'))return;
+  const AD=alertDays().filter(d=>d<'2026');S.date=AD.length?AD[AD.length-1]:V[V.length-1].date}
+try{initChart();render(1)}catch(err){$('#app').innerHTML='<div class="crash">The studio hit an error while drawing: '+esc(err&&err.message)+'</div>';throw err}
+ensure([ctk()]).then(()=>{MODE='real';S.cur=Math.min(S.cur,77);fixDate();render(1)}).catch(err=>{S.loadErr=String(err&&err.message||err);console.error(err);render()});

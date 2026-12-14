@@ -144,3 +144,4 @@ The bot does not know about market holidays. On a holiday it runs and shows what
 | `manifest.json` | App name, colors and icons used when installing. |
 | `sw.js` | Service worker that keeps the app shell available offline. |
 | `icons/` | Home screen, maskable (Android) and Apple touch icons. |
+| `studio/` | 🧪 Alert Studio (v5.31): opened full screen from ⚙ Settings › 🧪 ALERT STUDIO or SCORES. Build an alert from any block in the app, replay it on a real day and see its 2024-25 backfill hit rate against just being long. Runs on the bundled backfill in `studio/bars/` (5-minute bars, 8 tickers, Jan 2 2024 to Dec 11 2026) and `studio/ev.js` (King and map rows at 10:00, 12:00 and 15:00), not on live data. |
