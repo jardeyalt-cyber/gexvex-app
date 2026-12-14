@@ -16,7 +16,7 @@ const hm = sec => { const d = new Date((sec) * 1000); return `${d.getUTCHours() 
 
 // v5.56 🔴 LIVE: today's maps from the app's own server (/api/phoenix, built from the snapshots the bot stores), same
 // format as the stored days. Uses the server address and key the app saved (same site, same storage).
-const SRV = (() => { try { const u = (localStorage.getItem("gexvex_server") || "").trim(); return u ? { u, k: (localStorage.getItem("gexvex_server_key") || "").trim() } : null; } catch (e) { return null; } })();
+const SRV = (() => { try { const u = (localStorage.getItem("gexvex_server") || "").trim().replace(/\s+/g, "").replace(/^(?:https?:\/*)+/i, "").replace(/[\/?#].*$/, "").toLowerCase().replace(/^(?=.)/, "https://"); return u ? { u, k: (localStorage.getItem("gexvex_server_key") || "").trim() } : null; } catch (e) { return null; } })();
 const api = (p, q = "") => `${SRV.u}${p}?key=${encodeURIComponent(SRV.k)}${q}`;
 let LIVE = null;   // {date, syms: Set}
 async function liveIdx() {
