@@ -69,7 +69,7 @@ function makePane(sym) {
   const ch = LightweightCharts.createChart(el.querySelector(".ch"), {
     autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono", fontSize: 11 },
     grid: { vertLines: { color: "#0b1220" }, horzLines: { color: "#0b1220" } },
-    rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: S.view === "profile" || S.view === "combo" ? 45 : 4 },
+    rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: S.view === "profile" || S.view === "combo" ? 16 : 4 },
     crosshair: { mode: 0 }, handleScroll: true, handleScale: true });
   const se = ch.addCandlestickSeries({ upColor: "#22c55e", downColor: "#ef4444", wickUpColor: "#22c55e", wickDownColor: "#ef4444", borderVisible: false, priceLineColor: "#facc15" });
   const P = { sym, el, ch, se, d: null, bars: [], key: "" };
@@ -127,7 +127,7 @@ function paint(P, c, m) {
     if (combo) rails(P, c, m, from, to, barW, { delta: S.delta });
     // in the combo, bars stay in the empty space right of the last candle so they never cover price
     const xl = ts.timeToCoordinate(P.bars[P.bars.length - 1].time);
-    const W = combo && xl != null ? Math.max(30, Math.min(m.width * 0.32, x0 - xl - 12)) : m.width * 0.32;
+    const W = combo && xl != null ? Math.max(26, Math.min(m.width * 0.16, x0 - xl - 8)) : m.width * 0.2;
     const top = row.map((v, j) => ({ j, v })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, combo ? Math.min(3, S.nodes) : S.nodes).map(n => n.j);
     const labels = []; let kMax = 0; for (const v of row) kMax = Math.max(kMax, Math.abs(v));
     for (let j = 0; j < d.k.length; j++) {
@@ -430,7 +430,7 @@ function res() {
 window.setSym = v => { S.tri = v === "TRI"; if (!S.tri) S.sym = v; rows(); draw(true); };
 window.setDay = v => { S.day = v; S.cur = null; S.play = false; rows(); draw(true); };
 window.setDelta = v => { S.delta = !!v; rows(); draw(); legend(); };
-window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: v === "profile" || v === "combo" ? 45 : 4 })); rows(); draw(); legend(); };
+window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: v === "profile" || v === "combo" ? 16 : 4 })); rows(); draw(); legend(); };
 window.setNodes = v => { S.nodes = v; rows(); draw(); };
 window.setExp = v => { S.exp = v; rows(); draw(); };
 window.setGreek = v => { S.greek = v; rows(); draw(); };
