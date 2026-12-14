@@ -484,7 +484,12 @@
     /* v5.48: fold the tab rail and the ALWAYS ON panel (desk only); a slim tab on the edge brings each back */
     #navFold, .dk-tab { display: none; }
     /* 🔕 v5.49 no-alerts mode: every bell, alert card and the ALWAYS ON panel (its cards are alerts and plays) go away */
-    body.lean .rk-bell, body.lean .dg-bell, body.lean .dg-strip, body.lean .rk-vix, body.lean .rk-vixbtn, body.lean .rk-fil button.rk-trk, body.lean #paneHead-alerts, body.lean #alertsWrap { display: none !important; }
+    .pr.lean-pr { grid-template-columns: 1fr auto; } .pr.lean-pr > .tk { grid-column: 1 / -1; }
+    .tk-al { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 2px; } .tk-al button { flex: 1 1 auto; background: #0b1220; border: 1px solid #facc15; color: #fde68a; border-radius: 8px; padding: 8px 10px; font: 700 12px "Roboto Mono", monospace; cursor: pointer; }
+    #qaToast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #0f172a; border: 1px solid #facc15; color: #fef9c3; font: 700 13px "Roboto Mono", monospace; padding: 10px 14px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99999; max-width: 92vw; text-align: center; }
+    #qaToast.on { opacity: 1; }
+    body.lean .lean-hide, body.lean .zd-pt, body.lean :not(.tk) > .zd-why, body.lean .dv-cfl { display: none !important; }
+    body.lean .dg-strip, body.lean .rk-vix, body.lean #paneHead-alerts, body.lean #alertsWrap { display: none !important; }
     body.lean.desk #deskPanel, body.lean.desk #panShow { display: none !important; } body.lean.desk { padding-right: 0; } body.lean.desk #pageScroll { right: 0; } body.lean.desk #toTop { right: 22px; }
     body.desk #navFold { display: flex; } body.desk.nav-off nav { display: none; } body.desk.nav-off { padding-left: 0; }
     body.desk.pan-off #deskPanel { display: none; } body.desk.pan-off { padding-right: 0; } body.desk.pan-off #toTop { right: 22px; } body.desk.pan-off #pageScroll { right: 0; }
@@ -1684,7 +1689,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.50";
+    const APP_VERSION = "v5.53";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -1865,7 +1870,7 @@
     const tabShown = t => !(LEAN() && !LEAN_TABS.includes(t)) && (!TAB_NAMES.some(([k]) => k === t) || pref(`gexvex_tab_off_${t}`, "0") !== "1");
     function setLean(on) {
       savePref("gexvex_lean", on ? "1" : "0"); document.body.classList.toggle("lean", on); applyTabs();
-      if (on) { leanPushOff(); if (!tabShown(activeTab)) activeTab = "0dte"; }
+      leanPush(!!on); if (on && !tabShown(activeTab)) activeTab = "0dte";
       try { const vc = document.getElementById("viewContainer"); if (vc) delete vc.dataset.term; deskPanel(); } catch (e) {}
       renderSettings(); setTab(activeTab);
     }
@@ -2962,7 +2967,6 @@
         + `<div class="rk-l">${z.length ? `near a flip now: ${z.slice(0, 6).map(x => `<b class="rk-w">${x.s}</b> <span class="rk-fl">${rkK(x.f)}</span> <small class="${x.d >= 0 ? "rk-up" : "rk-dn"}">${x.d >= 0 ? "▲" : "▼"}${Math.abs(x.d).toFixed(2)}</small>`).join(" · ")}` : `<span class="rk-mu">no ticker within 0.5% of its γ flip</span>`}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
     function rkFlipSheet() {
-      if (LEAN()) return;  // 🔕 no-alerts mode
       if (!REAP.tracks) rkLoad();
       const t = rkFlipT();
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: "FLIP", kind: "flip", syms: [], side: "both", cool: 15, keep: true };
@@ -2979,7 +2983,6 @@
       return bar + (open ? `<div class="rk-tri">${trinityCompact(t).replace(/onclick="[^"]*"/, "").replace(/ [▾▸](<\/span><\/div>)/, "$1")}${trinityPanel(t)}</div>` : "");
     }
     function rkWallSheet() {
-      if (LEAN()) return;  // 🔕 no-alerts mode
       if (!REAP.tracks) rkLoad();
       const t = rkWall();
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: "WALL", kind: "wall", syms: [], pct: 0.25, cool: 30, keep: true };
@@ -2987,7 +2990,6 @@
       rkDrawSheet();
     }
     function rkVixSheet() {
-      if (LEAN()) return;  // 🔕 no-alerts mode
       if (!REAP.tracks) rkLoad();
       const t = rkVix();
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: "VIX", kind: "vix", side: "both", hold: 5, cool: 15, keep: true };
@@ -3341,13 +3343,12 @@
     function rkStop(id) { const t = rkTr().find(x => x.id === id); rkSave(rkTr().filter(x => x.id !== id), t ? `Stopped ${rkName(t)}.` : ""); }
     function rkRearm(id) { rkSave(rkTr().map(x => x.id === id ? { ...x, done: false } : x), "Re-armed."); }
     function rkTkSheet(s, id) {
-      if (LEAN()) return;  // 🔕 no-alerts mode  // per-ticker alert: its king at least $X from spot, one time or recurring
+      // per-ticker alert: its king at least $X from spot, one time or recurring
       const t = rkTr().find(x => id ? x.id === id : x.sym === s && x.kind === "kdist");
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: s, kind: "kdist", dist: 4, rep: "once", keep: false, cool: 15 };
       rkDrawSheet();
     }
     function rkSheet(s, k, exp) {
-      if (LEAN()) return;  // 🔕 no-alerts mode
       const t = rkTr().find(x => x.sym === s && x.k === k);
       REAP.sheet = t ? JSON.parse(JSON.stringify(t)) : { sym: s, k, exp, a: { king: true, grow: 25, near: 1, shrink: 0 }, keep: false, cool: 15 };
       rkDrawSheet();
@@ -6208,10 +6209,10 @@
       const shown = tbAll ? rows : rows.slice(0, 10);
       const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.dir != null ? `${o.dir}% toward the target, ` : ""}${o.big}% 1.5%+ move (n ${o.n})` : "—";
       const scLine = sc.play_GO?.n ? `Next session · GO ${f(sc.play_GO)}${sc["play_GO+"]?.n ? ` (C+ ${f(sc["play_GO+"])} · C− ${f(sc["play_GO-"])})` : ""} · WATCH ${f(sc.play_WATCH)} · SKIP ${f(sc.play_SKIP)}` : sc.ALL?.n ? `Next session 1.5%+ move · −γ no dampener ${sc["LONG OK"]?.n ? `${sc["LONG OK"].big}% (n ${sc["LONG OK"].n})` : "—"} · +γ ${sc.SKIP?.n ? `${sc.SKIP.big}% (n ${sc.SKIP.n})` : "—"} · GO grading starts with Monday's close` : "Scorecard: logging each close.";
-      return head + `<div class="g-sub"><span class="g-chip nt">${n("GO")} GO</span><span class="g-chip nt">${n("WATCH")} WAIT</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
+      return head + `<div class="g-sub lean-hide"><span class="g-chip nt">${n("GO")} GO</span><span class="g-chip nt">${n("WATCH")} WAIT</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
         ${shown.map(row).join("")}
         ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
-        <div class="g-foot">GO = −γ + R:R 2+, no ◆ in the way, IV not RICH. Green long · red short. C = confluence. Contract = the best-paying liquid call/put 10–45 days out (at the money or halfway to the target), at mid; "pays" = its value at the target after a 7-day hold at the same IV. IV CHEAP/FAIR/RICH = IV rank vs its year, IV vs real moves, event priced in, skew and that payoff. Tap a row for its chart and the IV checks.${scLine ? `<br>${scLine}` : ""}</div>`;
+        <div class="g-foot lean-hide">GO = −γ + R:R 2+, no ◆ in the way, IV not RICH. Green long · red short. C = confluence. Contract = the best-paying liquid call/put 10–45 days out (at the money or halfway to the target), at mid; "pays" = its value at the target after a 7-day hold at the same IV. IV CHEAP/FAIR/RICH = IV rank vs its year, IV vs real moves, event priced in, skew and that payoff. Tap a row for its chart and the IV checks.${scLine ? `<br>${scLine}` : ""}</div>`;
     }
     // MORE (v3.81; NOTES cut v3.87, MOVERS cut v3.88): chart run and the scorecard behind one chip row, one open at a time.
     let ghostMore = pref("gexvex_ghost_more", "");
@@ -6665,8 +6666,12 @@
       return `<div class="tk" onclick="event.stopPropagation()"><div class="tk-c ${L}"><span>CONFLUENCE ${L}</span><i><b style="width:${Math.round(net / 6 * 100)}%"></b></i><span>${net}/6</span></div>`
         + bar + (line ? `<div class="tk-l">${line}</div>` : "") + pContracts(q) + (T?.note ? `<div class="tk-n">${T.note}</div>` : "")
         + (q.ag.length ? `<div class="tk-w">⚠ ${q.ag.join(" · ")}</div>` : "") + (sub ? `<div class="tk-s">${sub}</div>` : "") + qWhy(q)
-        + (det ? `<div class="rc-det">${det}</div>` : "") + trkCandQ(q, name) + `</div>`;
+        + (det ? `<div class="rc-det">${det}</div>` : "") + tkBells(q) + trkCandQ(q, name) + `</div>`;
     }
+    // v5.52: one tap = a 🎯 MY ALERTS rule "price crosses X" on this ticker (phone only)
+    const tkBells = q => { const T = q?.T, st = q?.S?.px ?? q?.stop;
+      const b = [[T?.px, "target"], [st, "stop"]].filter(x => x[0] != null && isFinite(x[0]));
+      return b.length && q.sym ? `<div class="tk-al">${b.map(([px, l]) => `<button onclick="event.stopPropagation();qAlert('${q.sym}',${+px},'${l}')">🔔 ALERT AT ${l.toUpperCase()} ${ripPx(px)}</button>`).join("")}</div>` : ""; };
     const qChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}">${q.star ? "⭐".repeat(q.star) + " " : ""}${q.pts}/${q.of || 6}</span>`;
     const qTags = q => true ? "" : `<div class="rc-tags"><i class="lq t${q.L.tier}">${LIQ_TXT[q.L.tier]}${q.L.rank ? ` · #${q.L.rank} by OI` : ""}</i>${q.mine ? `<i class="mn">★ your list</i>` : ""}${q.gam ? `<i class="gm">γ 2:1+</i>` : ""}</div>`;
     const qWhy = q => `<div class="zd-why">${q.why.map(([l, ok, w, x]) => `<span class="${ok ? "y" : x ? "x" : "n"}">${ok ? "✓" : x ? "✗" : "·"} ${l}${w === 2 ? ` <i style="color:#64748b;font-style:normal">(counts 2)</i>` : ""}</span>`).join("")}</div>`;
@@ -7695,6 +7700,7 @@
     // what sits in the way, the stop, R:R, the /6 score and the contract; the other side as the alternative. From the bot's
     // bull / bear read (darvas row [tf].bb, bot _bb), graded the normal way (bbQ → ripQ).
     function dvPlayBox(sym, tf, r) {
+      if (LEAN()) return "";
       const bb = r?.[tf]?.bb;
       if (!bb) return "";
       const x = { sym, spot: r.spot, bb }, up = bb.up, dn = bb.down;
@@ -7775,6 +7781,8 @@
       return x ? { e: x.e, k: x.k, t: q.sg > 0 ? "C" : "P", px: q.sg > 0 ? x.c : x.p, pays: q.iv?.pays?.[i] ?? null } : null;
     }
     function cRow({ net, of = 6, lvl = "", sym, chip = "", iv, hm, ct, pre = "", name, warn, stretch, tgt, spot, on, dead, click, extra = "", body = "" }) {
+      if (LEAN()) return `<div class="pr lean-pr" onclick="${click || ""}"><div><div class="pr-1"><b>${sym}</b></div>${name ? `<div class="pr-3">${name}</div>` : ""}</div>`
+        + `<div class="pr-r">${spot != null ? `<div class="pr-s">spot <b>${ripPx(spot)}</b></div>` : ""}</div>${on ? body : ""}</div>`;  // v5.51 no-alerts: no buy/sell until tapped
       if (HUBK) { HUB.px[HUBK] = ct?.px ?? null; on = HUB.open.has(HUBK); click = `hubTog('${HUBK}')`; if (on) body = (body || "") + hubHmBtn(sym); }
       const nw = HUBK && HUB.newK.has(HUBK) ? `<i class="hub-dot" title="new">●</i>` : "";
       // line 2: the contract + IV; line 3: direction idea, alert time, what fired
@@ -8064,6 +8072,7 @@
         return ripCard({ q: g.q, sym: g.sym, side: g.side, st: "GO", hm: dvHm(g.sym, D), name: `${x.ic} ${esc(x.w)}${g.xs.length > 1 ? ` +${g.xs.length - 1}` : ""}`, sub: x.w2 || "", on: mcOpen.has(k), det, click: `mcOpen.has('${k}')?mcOpen.delete('${k}'):mcOpen.add('${k}');renderView()` }); };
     }
     function renderMartisCmd(D) {
+      if (LEAN()) return "";
       const rows = (D?.rows || []).filter(r => !isSpx(r.sym));
       const fold = `onclick="mcFold=!mcFold;savePref('gexvex_mc_fold',mcFold?'1':'0');renderView()"`;
       const head = `<div class="section-head" style="cursor:pointer" ${fold}>🧭 MARTIS COMMAND<span class="sub">boxes + patterns · 4H + daily ${mcFold ? "▸" : "▾"}</span></div>`;
@@ -8596,12 +8605,12 @@
       if (!D) return head + `<div class="empty-msg">Starts when the bot loads its daily bars and the market-wide options open interest (a few minutes after it starts). Baskets of themes, read against SPY, using only names with liquid options.</div>`;
       if (!D.ready) return head + `<div class="empty-msg">Building the history: ${esc(D.why || "")}. The bot loads one session of daily bars per minute or so.</div>`;
       const B = D.baskets || [], turnsN = (D.turns || []).filter(t => t.state === "SETUP").length;
-      const views = `<div class="g-fil">${[["board", "BOARD"], ["cycle", "CYCLE"], ["turns", `🎯 TURNS${turnsN ? " · " + turnsN : ""}`]].map(([k, l]) => `<button class="${RT.rtView === k && !RT.sel ? "on" : ""}" onclick="setRip('rtView','${k}')">${l}</button>`).join("")}</div>`;
+      const views = `<div class="g-fil">${[["board", "BOARD"], ["cycle", "CYCLE"], ["turns", `🎯 TURNS${turnsN ? " · " + turnsN : ""}`]].filter(([k]) => !LEAN() || k !== "turns").map(([k, l]) => `<button class="${(LEAN() && RT.rtView === "turns" ? "board" : RT.rtView) === k && !RT.sel ? "on" : ""}" onclick="setRip('rtView','${k}')">${l}</button>`).join("")}</div>`;
       const spy = D.spy ? `<div class="rt-f" style="cursor:default"><div><div class="t">📊 SPY <span style="color:#cbd5e1;font-weight:600">${D.spy.close}</span></div>`
         + `<div class="s">${rtSg(D.spy.chg20)}% over ${D.rules?.rs_days || 20} sessions · the benchmark every basket is measured against</div><div class="s rt-m" style="font-size:12px">updated ${esc(D.updated || "")}</div></div>`
         + `<div class="g ${D.spy.chg >= 0 ? "rt-g" : "rt-r"}">${rtSg(D.spy.chg)}%<small>LAST DAY</small></div></div>` : "";
       if (RT.sel) return head + views + rtBasket(D, B.find(b => b.key === RT.sel));
-      return head + views + spy + (RT.rtView === "cycle" ? rtCycle(D, B) : RT.rtView === "turns" ? rtTurns(D) : rtBoard(D, B));
+      return head + views + spy + (RT.rtView === "cycle" ? rtCycle(D, B) : RT.rtView === "turns" && !LEAN() ? rtTurns(D) : rtBoard(D, B));
     }
     function rtBoard(D, B) {
       const S = RT.rtSort;
@@ -8965,6 +8974,7 @@
       return { v: ref ? net * ref : net, ref, who: who || "others neutral", n: vs.length };
     }
     function dvConfBadge(sym, ref) {
+      if (LEAN()) return "";
       const c = dvConf(sym, ref);
       if (!c) return "";
       const t = c.ref ? `C${c.v > 0 ? "+" : ""}${c.v}` : `C${c.v > 0 ? "▲" : c.v < 0 ? "▼" : ""}${Math.abs(c.v)}`;
@@ -8975,7 +8985,7 @@
       const it = rows.map(r => { const sd = sideOf(r) > 0 ? "LONG" : sideOf(r) < 0 ? "SHORT" : ""; return { r, sd, q: ripQ(r.sym, sd, { own: [st(r)[0], !!sd], days: dvTf === "1d" ? 5 : 2 }) }; });
       const live = it.filter(x => x.sd && x.q.L?.tier !== 1 && !qHide(x.q, x.r.sym, x.sd)).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length)), wait = it.filter(x => !x.sd);
       const card = x => { const r = x.r; return ripCard({ q: x.q, sym: r.sym, side: x.sd, st: st(r)[0], hm: dvHm(r.sym), name: why(r), sub: sub(r), on: r === sel, click: `setDv('sel','${r.sym}')` }); };
-      return `<div class="tm-h">🎯 ACTIVE · best score first (${live.length})</div>` + (ripLanes(live, card) || `<div class="empty-msg">Nothing breaking right now.</div>`)
+      return `<div class="tm-h">${LEAN() ? "BREAKING" : "🎯 ACTIVE · best score first"} (${live.length})</div>` + (ripLanes(live, card) || `<div class="empty-msg">Nothing breaking right now.</div>`)
         + ripMore(key + "w", `WATCH · ${wait.length} forming${wait.length ? ": " + wait.slice(0, 6).map(x => x.r.sym).join(" · ") + (wait.length > 6 ? " …" : "") : ""}`, wait.map(x => rowFn(x.r)).join(""));
     }
     // v4.94: ◀ n/N ▶ on the MARTIS chart (patterns and boxes): step through the list below without scrolling to it
@@ -10054,8 +10064,8 @@
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
         ${row("🔕 NO-ALERTS MODE", `<div class="set-opts"><button class="${LEAN() ? "on" : ""}" onclick="setLean(1)">🔕 ON</button><button class="${LEAN() ? "" : "on"}" onclick="setLean(0)">OFF</button></div>`,
-          LEAN() ? "On: only 🔥 HEATMAP (TERMINAL), 👻 GHOST, ☠ REAPER, 🔄 RIPSTER baskets, 📐 MARTIS, 🔥 PHOENIX and SCORES. Every alert, bell and the ALWAYS ON panel are gone, and phone notifications were turned off for this phone. OFF brings everything back (turn notifications on again below if you want them)."
-                 : "Kill switch: hides every alert section and keeps only HEATMAP, GHOST, REAPER, RIPSTER baskets, MARTIS, PHOENIX and SCORES. Also turns phone notifications off for this phone.")}
+          LEAN() ? "On: only 🔥 HEATMAP (TERMINAL), 👻 GHOST, ☠ REAPER, 🔄 RIPSTER baskets, 📐 MARTIS, 🔥 PHOENIX and SCORES, with no buy/sell calls and no automatic alerts. Only what you turn on reaches this phone: 🔔 bells, 🎯 MY ALERTS, 📌 trades you take. Tap any level, node or play to set one. OFF brings everything back."
+                 : "Kill switch: stops every buy/sell call and automatic alert, keeps HEATMAP, GHOST, REAPER, RIPSTER baskets, MARTIS, PHOENIX and SCORES. You can still set your own alerts with one tap.")}
         ${row("COLOR MODE", `<div class="set-opts">${Object.keys(PALETTES).map(k => opt("palette", k, PALETTES[k].name, `<span class="swatch" style="background:${swatch(k)}"></span>`)).join("")}</div>`,
           "Heat colors on the 0DTE map, HEATMAP tab and SCANNERS. Left = negative, right = positive. The king stays yellow.")}
         ${row("📋 WATCHLISTS", `<div class="set-opts"><button onclick="closeSettings();setTab('lists')">✎ EDIT WATCHLISTS ›</button></div>`, "Your lists: the ticker pills, the bot's LIGHT tickers, the chart scanner and the 0DTE map.")}
@@ -10080,10 +10090,10 @@
         ${row(`LIVE SERVER (PUSH) ${connDot("srv")}`, `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
-        ${LEAN() ? "" : row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. Tap a notification to open the app on that tab. SCORES › DISCORD lists today's alerts.")}
+        ${row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. Tap a notification to open the app on that tab. SCORES › DISCORD lists today's alerts.")}
         ${row("🔥 PHOENIX", `<div class="set-opts"><button onclick="closeSettings&&closeSettings();setTab('phoenix')">🔥 OPEN PHOENIX ›</button></div>`, "The gamma map on the candles: King, ceiling and floor rails with the profile on the right edge, plus replay. Runs on the bot's stored 1-minute maps (Dec 2–11), not live yet. Hide or show the tab in TABS above.")}
         ${LEAN() ? "" : row("🧪 ALERT STUDIO", `<div class="set-opts"><button onclick="openStudio()">🧪 OPEN ALERT STUDIO ›</button></div>`, "Build an alert from any block in the app, replay it on a real day and see its 2024-25 hit rate against just being long. Every option is one tap. Runs on the bars bundled with the app (Jan 2024 to Dec 11 2026), not on live data, and saves nothing.")}
-        ${LEAN() ? "" : row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
+        ${row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
         ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS", ripster: "RIPSTER VIEWS", scores: "SCORES PANELS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
           "Untick a panel to remove it from that tab. Removed panels aren't drawn on this phone, but the bot keeps collecting and scoring their data; tick to bring them back.")}
@@ -10104,16 +10114,23 @@
     function pushDraw() { if (document.getElementById("settingsSheet")?.classList.contains("open")) renderSettings(); }
     // 🔕 v5.50: no-alerts mode drops this phone's push subscription (server and phone) whatever the app last knew,
     // and the background check below never registers it again while the mode is on.
-    async function leanPushOff() {
-      if (!pushOk()) return;
+    // v5.52: not off any more: in no-alerts mode this phone keeps only what you set yourself (🎯 MY ALERTS, 📌 your trades,
+    // ☠ nodes you track). Turning the mode off puts back the categories you had.
+    const LEAN_CATS = ["mine", "trades", "reaper"];
+    async function leanPush(on) {
+      if (!pushOk() || !srvUrl()) return;
       try {
         const [, sub] = await pushSub(); if (!sub) return;
-        if (srvUrl()) { try { await pushApi("/api/push/unsub", { endpoint: sub.endpoint }); } catch (e) {} }
-        await sub.unsubscribe(); PUSH.on = false; PUSH.msg = "Off for this phone (🔕 no-alerts mode)."; pushDraw();
+        const st = await pushApi("/api/push/status", { endpoint: sub.endpoint });
+        if (on && st.on && st.cats.some(c => !LEAN_CATS.includes(c))) savePref("gexvex_lean_cats", JSON.stringify(st.cats));
+        let cats = LEAN_CATS;
+        if (!on) { try { cats = JSON.parse(pref("gexvex_lean_cats", "null")) || PUSH.list.map(c => c[0]); } catch (e) { cats = PUSH.list.map(c => c[0]); } }
+        if (on && st.on && st.cats.length === LEAN_CATS.length && LEAN_CATS.every(c => st.cats.includes(c))) { PUSH.on = true; PUSH.cats = st.cats; pushDraw(); return; }
+        const r = await pushApi("/api/push/sub", { sub: sub.toJSON(), cats, name: /Android/.test(navigator.userAgent) ? "Android" : "phone" });
+        PUSH.on = true; PUSH.cats = r.cats; PUSH.msg = on ? "🔕 Only your own alerts now." : "All your categories are back."; pushDraw();
       } catch (e) {}
     }
     async function pushRefresh() {
-      if (LEAN()) { leanPushOff(); return; }
       if (!srvUrl() || !pushOk()) return;
       const g = PUSH.gen;  // v4.22: a TURN ON / OFF tapped while this check runs wins; this stale answer is dropped
       try {
@@ -10127,6 +10144,7 @@
         }
         if (g !== PUSH.gen || PUSH.busy) return;
         PUSH.on = !!st.on; PUSH.cats = st.cats;
+        if (LEAN() && st.on && st.cats.some(c => !LEAN_CATS.includes(c))) leanPush(true);
       } catch (e) { if (g === PUSH.gen) PUSH.msg = `Couldn't reach the server: ${e.message}`; }
       pushDraw();
     }
@@ -10139,7 +10157,7 @@
         const want = b64key(k.key);
         if (sub && sub.options?.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).join() !== want.join()) { await sub.unsubscribe(); sub = null; }
         sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
-        const r = await pushApi("/api/push/sub", { sub: sub.toJSON(), cats: pushCats(), name: /Android/.test(navigator.userAgent) ? "Android" : "phone" });
+        const r = await pushApi("/api/push/sub", { sub: sub.toJSON(), cats: LEAN() ? LEAN_CATS : pushCats(), name: /Android/.test(navigator.userAgent) ? "Android" : "phone" });
         PUSH.on = true; PUSH.cats = r.cats; PUSH.msg = "On. Tap SEND TEST to check.";
       });
     }
@@ -10160,7 +10178,7 @@
       if (!srvUrl()) return `<div class="set-note">Set up the live server above first: phone notifications come from it.</div>`;
       const perm = Notification.permission === "denied" ? `<div class="set-note dn">Notifications are blocked for this app in Android settings.</div>` : "";
       const btns = PUSH.on ? `<button class="set-btn" onclick="pushTest()">SEND TEST</button><button class="set-btn" onclick="pushOff()">TURN OFF</button>` : `<button class="set-btn" onclick="pushOn()">TURN ON</button>`;
-      const cats = PUSH.list.length ? `<div class="set-pu">${PUSH.list.map(([k, l]) => `<label><input type="checkbox" ${pushCats().includes(k) ? "checked" : ""} onchange="pushCat('${k}',this.checked)">${l}</label>`).join("")}</div>` : "";
+      const cats = PUSH.list.length ? `<div class="set-pu">${PUSH.list.filter(([k]) => !LEAN() || LEAN_CATS.includes(k)).map(([k, l]) => `<label><input type="checkbox" ${pushCats().includes(k) ? "checked" : ""} onchange="pushCat('${k}',this.checked)">${l}</label>`).join("")}</div>` : "";
       return `<div class="set-opts"><b style="align-self:center;color:${PUSH.on ? "#86efac" : "#94a3b8"}">${PUSH.on ? "ON" : "OFF"}</b>${btns}</div>${cats}${perm}${PUSH.msg ? `<div class="set-note">${esc(PUSH.msg)}</div>` : ""}`;
     }
     // 🎯 MY ALERTS (v3.97): rules saved on the server (/api/rules), checked by the bot (rules.py), pushed to phones.
@@ -10189,6 +10207,22 @@
       try { RULES.list = (await pushApi("/api/rules")).rules || []; } catch (e) { RULES.msg = `Couldn't load your rules: ${e.message}`; RULES.list = RULES.list || []; }
       pushDraw();
     }
+    async function qAlert(sym, px, what, from) {
+      const say = m => { if (from) from.postMessage({ gexvex: "alert-ok", msg: m }, location.origin); else qaToast(m); };
+      if (!srvUrl()) { say("Set up the live server in Settings first: alerts come from it."); return; }
+      sym = String(sym).toUpperCase(); px = +(+px).toFixed(2);
+      try {
+        if (!RULES.list) RULES.list = (await pushApi("/api/rules")).rules || [];
+        if (RULES.list.some(r => r.sym === sym && r.kind === "cross" && r.p?.level === "price" && +r.p.px === px)) { say(`🔔 Already set: ${sym} crosses ${px}.`); return; }
+        RULES.list = (await pushApi("/api/rules", { rules: [...RULES.list, { sym, kind: "cross", p: { level: "price", px }, cool: 15, on: true }] })).rules;
+        say(`🔔 Alert set: ${sym} crosses ${px} (${what}).${PUSH.on ? "" : " Turn on 📲 phone notifications in Settings to get it."} Edit in 🎯 MY ALERTS.`);
+      } catch (e) { say(`Alert not saved: ${e.message}`); }
+    }
+    function qaToast(m) {
+      let el = document.getElementById("qaToast"); if (!el) { el = document.createElement("div"); el.id = "qaToast"; document.body.appendChild(el); }
+      el.textContent = m; el.classList.add("on"); clearTimeout(qaToast.t); qaToast.t = setTimeout(() => el.classList.remove("on"), 3500);
+    }
+    window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "alert") qAlert(e.data.sym, e.data.px, e.data.what, e.source); });
     async function ruSave(list, ok) {
       try { RULES.list = (await pushApi("/api/rules", { rules: list })).rules; RULES.msg = ok; }
       catch (e) { RULES.msg = `Not saved: ${e.message}`; }
@@ -10336,7 +10370,7 @@
     layout();
   })();
     deskApply();  // v5.29
-    if (LEAN()) setTimeout(leanPushOff, 1500);  // 🔕 v5.50: a phone left subscribed before the fix is dropped at the next open
+
   </script>
 </body>
 </html>

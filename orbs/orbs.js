@@ -69,7 +69,7 @@ function makePane(sym) {
   const ch = LightweightCharts.createChart(el.querySelector(".ch"), {
     autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono", fontSize: 11 },
     grid: { vertLines: { color: "#0b1220" }, horzLines: { color: "#0b1220" } },
-    rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: S.view === "profile" || S.view === "combo" ? 45 : 4 },
+    rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: S.view === "profile" || S.view === "combo" ? 16 : 4 },
     crosshair: { mode: 0 }, handleScroll: true, handleScale: true });
   const se = ch.addCandlestickSeries({ upColor: "#22c55e", downColor: "#ef4444", wickUpColor: "#22c55e", wickDownColor: "#ef4444", borderVisible: false, priceLineColor: "#facc15" });
   const P = { sym, el, ch, se, d: null, bars: [], key: "" };
@@ -127,7 +127,7 @@ function paint(P, c, m) {
     if (combo) rails(P, c, m, from, to, barW, { delta: S.delta });
     // in the combo, bars stay in the empty space right of the last candle so they never cover price
     const xl = ts.timeToCoordinate(P.bars[P.bars.length - 1].time);
-    const W = combo && xl != null ? Math.max(30, Math.min(m.width * 0.32, x0 - xl - 12)) : m.width * 0.32;
+    const W = combo && xl != null ? Math.max(26, Math.min(m.width * 0.16, x0 - xl - 8)) : m.width * 0.2;
     const top = row.map((v, j) => ({ j, v })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, combo ? Math.min(3, S.nodes) : S.nodes).map(n => n.j);
     const labels = []; let kMax = 0; for (const v of row) kMax = Math.max(kMax, Math.abs(v));
     for (let j = 0; j < d.k.length; j++) {
@@ -326,12 +326,26 @@ function ladder(P) {
   const popSet = new Set(popsOf(d).filter(p => p.i <= i && p.i > i - 30).map(p => p.j));
   const ns = nodesAt(d, i).sort((a, b) => b.k - a.k);
   P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b><span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>`;
-  P.el.querySelector(".lad").innerHTML = ns.map(n => {
+  // v5.52: one tap = an alert. The bell row holds the King and the ceiling / floor rails at this moment; every node card is a bell too.
+  const rl = P.bars.length ? railsOf(P)[P.bars.length - 1] : {}, at = j => j != null && j >= 0 ? d.k[j] : null;
+  const bells = [["♛ KING", at(rl.K), "k"], ["▲ CEILING", at(rl.C), "c"], ["▼ FLOOR", at(rl.F), "f"]].filter(b => b[1] != null)
+    .map(([l, k, c]) => `<button class="bl ${c}" onclick="phAlert('${P.sym}',${k},'${l.slice(2).toLowerCase()}')">🔔 ${l} ${fmtK(k)}</button>`).join("");
+  P.el.querySelector(".lad").innerHTML = (bells ? `<div class="bells">${bells}</div>` : "") + ns.map(n => {
     const pv = Math.abs(prev[n.j]) || 0, gr = pv ? Math.abs(n.v) / pv : null;
-    return `<div class="nd ${n.v > 0 ? "p" : "n"} ${n.king ? "k" : ""}"><b>${n.king ? "♛ " : ""}${fmtK(n.k)}</b> ${fmtM(n.v)} <i>${Math.round(Math.abs(n.v) / tot * 100)}%</i>`
+    return `<div class="nd ${n.v > 0 ? "p" : "n"} ${n.king ? "k" : ""}" onclick="phAlert('${P.sym}',${n.k},'${n.king ? "king" : "node"}')" title="tap: alert when price crosses ${fmtK(n.k)}"><b>🔔 ${n.king ? "♛ " : ""}${fmtK(n.k)}</b> ${fmtM(n.v)} <i>${Math.round(Math.abs(n.v) / tot * 100)}%</i>`
       + `${gr ? ` <span class="${gr >= 1 ? "up" : "dn"}">${gr >= 1 ? "▲" : "▼"}${gr.toFixed(1)}× 15m</span>` : ""}${popSet.has(n.j) ? ` <span class="pop">⚡</span>` : ""}</div>`;
   }).join("") || `<span class="mu">no nodes</span>`;
 }
+// v5.52: one-tap alert: "price crosses this level", saved as one of your 🎯 MY ALERTS rules by the app (phone only, never Discord)
+window.phAlert = (sym, px, what) => {
+  if (window.parent === window) { flash("Open PHOENIX from the app's tab to set alerts."); return; }
+  window.parent.postMessage({ gexvex: "alert", sym, px, what }, location.origin);
+};
+function flash(t) {
+  let el = $("flash"); if (!el) { el = document.createElement("div"); el.id = "flash"; document.body.appendChild(el); }
+  el.textContent = t; el.className = "on"; clearTimeout(flash.t); flash.t = setTimeout(() => el.className = "", 3200);
+}
+window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "alert-ok") flash(e.data.msg); });
 async function draw(resetView) {
   const syms = S.tri ? ["SPX", "SPY", "QQQ"] : [S.sym];
   if (PANES.map(p => p.sym).join() !== syms.join()) {
@@ -416,7 +430,7 @@ function res() {
 window.setSym = v => { S.tri = v === "TRI"; if (!S.tri) S.sym = v; rows(); draw(true); };
 window.setDay = v => { S.day = v; S.cur = null; S.play = false; rows(); draw(true); };
 window.setDelta = v => { S.delta = !!v; rows(); draw(); legend(); };
-window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: v === "profile" || v === "combo" ? 45 : 4 })); rows(); draw(); legend(); };
+window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: v === "profile" || v === "combo" ? 16 : 4 })); rows(); draw(); legend(); };
 window.setNodes = v => { S.nodes = v; rows(); draw(); };
 window.setExp = v => { S.exp = v; rows(); draw(); };
 window.setGreek = v => { S.greek = v; rows(); draw(); };
