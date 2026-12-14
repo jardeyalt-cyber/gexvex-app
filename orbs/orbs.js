@@ -357,7 +357,7 @@ function ladder(P) {
     .map(([l, k, c]) => `<button class="bl ${c}" onclick="phAlert('${P.sym}',${k},'${l.slice(2).toLowerCase()}')">🔔 ${l} ${fmtK(k)}</button>`).join("");
   P.el.querySelector(".lad").innerHTML = (bells ? `<div class="bells">${bells}</div>` : "") + ns.map(n => {
     const pv = Math.abs(prev[n.j]) || 0, gr = pv ? Math.abs(n.v) / pv : null;
-    return `<div class="nd ${n.v > 0 ? "p" : "n"} ${n.king ? "k" : ""}" onclick="phAlert('${P.sym}',${n.k},'${n.king ? "king" : "node"}')" title="tap: alert when price crosses ${fmtK(n.k)}"><b>🔔 ${n.king ? "♛ " : ""}${fmtK(n.k)}</b> ${fmtM(n.v)} <i>${Math.round(Math.abs(n.v) / tot * 100)}%</i>`
+    return `<div class="nd ${n.v > 0 ? "p" : "n"} ${n.king ? "k" : ""}" onclick="phAlert('${P.sym}',${n.k},'${n.king ? "king" : "node"}')" title="alert when price crosses ${fmtK(n.k)}"><b>🔔 ${n.king ? "♛ " : ""}${fmtK(n.k)}</b> ${fmtM(n.v)} <i>${Math.round(Math.abs(n.v) / tot * 100)}%</i>`
       + `${gr ? ` <span class="${gr >= 1 ? "up" : "dn"}">${gr >= 1 ? "▲" : "▼"}${gr.toFixed(1)}× 15m</span>` : ""}${popSet.has(n.j) ? ` <span class="pop">⚡</span>` : ""}</div>`;
   }).join("") || `<span class="mu">no nodes</span>`;
 }

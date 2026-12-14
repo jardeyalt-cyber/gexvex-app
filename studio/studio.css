@@ -240,5 +240,3 @@ body.cfull .chartcol{position:fixed!important;inset:0;z-index:200;height:auto!im
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 body.cfull .chartcol .chart{min-height:0}
 body.cfull nav{display:none}
-/* v5.57: a real button instead of "tap to" text */
-.fbtn{display:inline-block;font-style:normal;font-weight:700;font-size:11px;color:#000;background:#facc15;border-radius:5px;padding:2px 8px;margin-left:6px;letter-spacing:.4px}
