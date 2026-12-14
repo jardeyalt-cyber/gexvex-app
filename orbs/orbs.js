@@ -129,7 +129,7 @@ function paint(P, c, m) {
     const xl = ts.timeToCoordinate(P.bars[P.bars.length - 1].time);
     const W = combo && xl != null ? Math.max(30, Math.min(m.width * 0.32, x0 - xl - 12)) : m.width * 0.32;
     const top = row.map((v, j) => ({ j, v })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, combo ? Math.min(3, S.nodes) : S.nodes).map(n => n.j);
-    const labels = [];
+    const labels = []; let kMax = 0; for (const v of row) kMax = Math.max(kMax, Math.abs(v));
     for (let j = 0; j < d.k.length; j++) {
       const bd = band(j); if (!bd || bd[0] > m.height || bd[0] + bd[1] < 0) continue;
       const h = Math.max(2, bd[1] - 2), y = bd[0] + 1;
@@ -139,9 +139,26 @@ function paint(P, c, m) {
         if (base > 0.5) { c.fillStyle = row[j] > 0 ? "rgba(34,211,238,.7)" : "rgba(168,85,247,.75)"; c.fillRect(x0 - base, y, base, h); }
         if (wNow > wAgo + 0.5) { c.fillStyle = "rgba(74,222,128,.95)"; c.fillRect(x0 - wNow, y, wNow - wAgo, h); }
         if (wAgo > wNow + 0.5) { c.strokeStyle = "rgba(248,113,113,.9)"; c.lineWidth = 1.2; c.setLineDash([3, 2]); c.strokeRect(x0 - wAgo + 0.5, y + 0.5, wAgo - wNow - 1, h - 1); c.setLineDash([]); }
-      } else {
-      if (wNow > 0.5) { c.fillStyle = row[j] > 0 ? "rgba(34,211,238,.75)" : "rgba(168,85,247,.8)"; c.fillRect(x0 - wNow, y, wNow, h); }
-      if (wAgo > 0.5) { c.strokeStyle = "rgba(226,232,240,.55)"; c.lineWidth = 1; c.setLineDash([3, 2]); c.strokeRect(x0 - wAgo + 0.5, y + 0.5, wAgo - 1, h - 1); c.setLineDash([]); }
+      } else {   // REAPER bars: dark track, fill fading from slate to cyan (+γ) / purple (−γ), white tick = 15 min ago
+        if (!row[j] && !ago[j]) continue;
+        const kingRow = Math.abs(row[j]) === kMax && kMax > 0, big = h >= 15, fh = big ? Math.max(5, Math.round(h * 0.5)) : h;
+        c.fillStyle = "#0f172a"; c.fillRect(x0 - W, y, W, h);
+        if (wNow > 0.5) {
+          const gr = c.createLinearGradient(x0, 0, x0 - wNow, 0); gr.addColorStop(0, "#3b528b"); gr.addColorStop(1, row[j] < 0 ? "#a855f7" : "#22d3ee");
+          c.fillStyle = gr; c.fillRect(x0 - wNow, y, wNow, fh);
+        }
+        if (wAgo > 0.5) { c.fillStyle = "rgba(229,231,235,.75)"; c.fillRect(x0 - wAgo - 1, y, 2, fh); }
+        if (kingRow) { c.strokeStyle = "#facc15"; c.lineWidth = 1.5; c.strokeRect(x0 - W + 0.75, y + 0.75, W - 1.5, h - 1.5); }
+        const vt = `${kingRow ? "★ " : ""}${fmtK(d.k[j])} ${fmtM(row[j])}`;
+        c.font = `800 ${h >= 24 ? 12 : 10.5}px Roboto Mono, monospace`;
+        if (big && W >= c.measureText(vt).width + 40) {   // value bold white at the outer end; % of king underneath, like REAPER's ladder
+          const pc = Math.round(Math.abs(row[j]) / (kMax || 1) * 100);
+          c.textBaseline = "middle"; c.textAlign = "left"; c.shadowColor = "#000"; c.shadowBlur = 3; c.fillStyle = "#fff";
+          c.fillText(vt, x0 - W + 4, y + fh / 2 + 0.5);
+          if (h >= 24) { c.font = "600 10px Roboto Mono, monospace"; c.fillStyle = "#cbd5e1"; c.fillText(kingRow ? "👑 king" : `${pc}% of king`, x0 - W + 4, y + h - 6); }
+          c.shadowBlur = 0;
+        }
+        continue;
       }
       if (top.includes(j) && Math.abs(row[j]) > 0) {
         const gr = Math.abs(ago[j]) ? Math.abs(row[j]) / Math.abs(ago[j]) : null;
@@ -373,8 +390,8 @@ function legend() {
   const L = { rails: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span>` + (S.delta ? `<span>thick = growing · dashed = shrinking</span>${dl}` : `<span>░ range</span>`),
     heat: `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">━ KING</span><span>darker = bigger</span>`,
     change: `<span style="color:#4ade80">■ grew in 15m</span><span style="color:#f87171">■ shrank</span>`,
-    profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ now</span><span class="n">−γ now</span><span>┈ 15 min ago</span>`,
-    combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ now</span><span class="n">−γ now</span><span>┈ 15 min ago</span>`),
+    profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`,
+    combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`),
     orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span>` }[S.view];
   $("leg").innerHTML = L + `<span>⚡ pop</span>`;
 }
