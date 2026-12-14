@@ -88,7 +88,7 @@ function makePane(sym) {
   const ch = LightweightCharts.createChart(el.querySelector(".ch"), {
     autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono", fontSize: 11 },
     grid: { vertLines: { color: "#0b1220" }, horzLines: { color: "#0b1220" } },
-    rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: S.view === "profile" || S.view === "combo" ? 16 : 4 },
+    rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: ["profile", "combo", "orbs"].includes(S.view) ? 16 : 4 },
     crosshair: { mode: 0 }, handleScroll: true, handleScale: true });
   const se = ch.addCandlestickSeries({ upColor: "#22c55e", downColor: "#ef4444", wickUpColor: "#22c55e", wickDownColor: "#ef4444", borderVisible: false, priceLineColor: "#facc15" });
   const P = { sym, el, ch, se, d: null, bars: [], key: "" };
@@ -144,12 +144,26 @@ function paint(P, c, m) {
   } else if (V === "rails") {
     rails(P, c, m, from, to, barW, { delta: S.delta });
     if (S.delta) building(P, c, M, from, to, m);
-  } else if (V === "profile" || V === "combo") {
+  } else if (V === "profile" || V === "combo" || V === "orbs") {
+    // v5.69: ORBS also gets the profile bars, in the empty space right of the last candle (like RAILS + PROFILE)
+    if (V === "orbs") {
+      const rMax = Math.min(16, Math.max(5, barW * 1.6));
+      for (let b = from; b <= to; b++) {
+        const bar = P.bars[b], x = ts.timeToCoordinate(bar.time); if (x == null) continue;
+        for (const n of nodesAt(d, bar.last)) {
+          const y = Y(n.k); if (y == null || y < -20 || y > m.height + 20) continue;
+          const r = 1.5 + rMax * Math.sqrt(Math.abs(n.v) / dayMax);
+          c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+          c.fillStyle = n.v > 0 ? "rgba(34,211,238,.55)" : "rgba(168,85,247,.6)"; c.fill();
+          if (n.king) { c.lineWidth = 1.6; c.strokeStyle = "#facc15"; c.stroke(); }
+        }
+      }
+    }
     const i = P.bars[P.bars.length - 1].last, row = M[i], ago = M[Math.max(0, i - 15)];
     let mx = 0; for (const v of row) mx = Math.max(mx, Math.abs(v), 0);
     for (const v of ago) mx = Math.max(mx, Math.abs(v));
-    const combo = V === "combo", x0 = m.width - 4;
-    if (combo) rails(P, c, m, from, to, barW, { delta: S.delta });
+    const combo = V === "combo" || V === "orbs", x0 = m.width - 4;
+    if (V === "combo") rails(P, c, m, from, to, barW, { delta: S.delta });
     // in the combo, bars stay in the empty space right of the last candle so they never cover price
     const xl = ts.timeToCoordinate(P.bars[P.bars.length - 1].time);
     const W = combo && xl != null ? Math.max(26, Math.min(m.width * 0.16, x0 - xl - 8)) : m.width * 0.2;
@@ -528,7 +542,7 @@ function legend() {
     change: `<span style="color:#4ade80">■ grew in 15m</span><span style="color:#f87171">■ shrank</span>`,
     profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`,
     combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span><span style="color:#fb923c">┅ γ FLIP</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`),
-    orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span>` }[S.view];
+    orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span><span>▤ bars = the map now · | 15 min ago</span><span style="color:#fb923c">┅ γ FLIP</span>` }[S.view];
   $("leg").innerHTML = L + `<span>⚡ pop: a strike's gamma doubled in 15 min</span><span style="color:#4ade80">+% / −% = bar's 15-min change</span>`;
   const l2 = document.querySelector(".leg2"); if (l2) l2.innerHTML = $("leg").innerHTML;
 }
@@ -557,7 +571,7 @@ window.addEventListener("message", e => {
 window.setDay = v => { S.day = v; S.cur = null; S.play = false; rows(); draw(true); };
 window.setSteady = v => { S.steady = !!v; try { localStorage.setItem("ph_steady", v ? "1" : "0"); } catch (e) {} rows(); draw(); };
 window.setDelta = v => { S.delta = !!v; rows(); draw(); legend(); };
-window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: v === "profile" || v === "combo" ? 16 : 4 })); rows(); draw(); legend(); };
+window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: ["profile", "combo", "orbs"].includes(v) ? 16 : 4 })); rows(); draw(); legend(); };
 window.setNodes = v => { S.nodes = v; rows(); draw(); };
 window.setExp = v => { S.exp = v; rows(); draw(); };
 window.setGreek = v => { S.greek = v; rows(); draw(); };
