@@ -424,11 +424,18 @@ const lsAll = () => { try { const l = JSON.parse(localStorage.getItem("gexvex_li
 const lsCur = () => { const L = lsAll(); let a = null; try { a = localStorage.getItem("gexvex_list_active"); } catch (e) {} return L.find(x => x.name === a) || L[0]; };
 window.wlList = () => { const L = lsAll(), i = L.indexOf(lsCur()), n = L[(i + 1) % L.length]; try { localStorage.setItem("gexvex_list_active", n.name); } catch (e) {} wl(); };
 window.wlAll = () => { WL.all = !WL.all; wl(); };
+// v5.66: ← / → step through the strip (tickers with a map, in the strip's order), wrapping at the ends
+window.wlStep = d => { const L = [...document.querySelectorAll("#wl .wc:not(.off)")].map(b => b.dataset.s); if (!L.length) return;
+  const i = L.indexOf(S.tri ? "TRI" : S.sym); setSym(L[((i < 0 ? (d > 0 ? -1 : 0) : i) + d + L.length) % L.length]); };
+const wlKey = e => { if (e.altKey || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || "")) return false;
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); wlStep(e.key === "ArrowRight" ? 1 : -1); return true; } return false; };
+document.addEventListener("keydown", wlKey);
+window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "wlstep" && IDX) wlStep(e.data.d > 0 ? 1 : -1); });
 function wl() {
   const el = $("wl"); if (!el) return;
   const cur = S.tri ? "TRI" : S.sym, IXS = ["SPY", "QQQ", "SPX", "IWM"];
   const chip = (v, l, cls = "") => { const has = v === "TRI" || hasSym(v), lv = v !== "TRI" && LIVE && LIVE.syms.has(v);
-    return `<button class="wc${v === cur ? " on" : ""}${has ? "" : " off"} ${cls}" onclick="setSym('${v}')">${v === "TRI" ? "" : `<i class="${lv ? "lv" : ""}">${lv ? "●" : has ? "○" : "·"}</i>`}${l}</button>`; };
+    return `<button class="wc${v === cur ? " on" : ""}${has ? "" : " off"} ${cls}" data-s="${v}" onclick="setSym('${v}')">${v === "TRI" ? "" : `<i class="${lv ? "lv" : ""}">${lv ? "●" : has ? "○" : "·"}</i>`}${l}</button>`; };
   const L = lsCur(), mine = (L.t || []).map(t => String(t).toUpperCase()).filter((t, i, a) => a.indexOf(t) === i && !IXS.includes(t));
   const every = WL.all ? [...new Set([...Object.keys(IDX || {}), ...(LIVE ? [...LIVE.syms] : [])])].filter(t => !IXS.includes(t) && !mine.includes(t)).sort() : [];
   const extra = cur !== "TRI" && !IXS.includes(cur) && !mine.includes(cur) && !every.includes(cur) ? [cur] : [];
