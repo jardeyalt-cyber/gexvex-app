@@ -1668,7 +1668,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.43";
+    const APP_VERSION = "v5.44";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -9942,10 +9942,10 @@
     // 🧪 v5.31 ALERT STUDIO: build an alert from any block in the app, replay it on a real day, and see its 2024-25 backfill
     // hit rate against just being long. It lives in studio/ and runs on the bars bundled there (no live data, no server needed).
     // The frame is loaded once and kept, so closing and reopening keeps your alert. Back (Android) or ← GEXVEX closes it.
-    function openStudio() {
+    function openStudio(page) {
       closeSettings();
-      const el = document.getElementById("studioSheet");
-      if (!el.firstChild) el.innerHTML = `<iframe src="studio/index.html" title="Alert Studio" allow="fullscreen"></iframe>`;
+      const el = document.getElementById("studioSheet"), src = page || "studio/index.html";  // v5.44: also ◉ ORBS (orbs/index.html)
+      if (!el.firstChild || el.firstChild.getAttribute("src") !== src) el.innerHTML = `<iframe src="${src}" title="GexVex" allow="fullscreen"></iframe>`;
       el.classList.add("open"); document.body.classList.add("studio-lock");
       if (location.hash !== "#studio") try { history.pushState({ studio: 1 }, "", "#studio"); } catch (e) {}
       try { el.firstChild.contentWindow.focus(); } catch (e) {}
@@ -10031,6 +10031,7 @@
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
         ${row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. Tap a notification to open the app on that tab. SCORES › DISCORD lists today's alerts.")}
+        ${row("◉ ORBS (MOCKUP)", `<div class="set-opts"><button onclick="openStudio('orbs/index.html')">◉ OPEN ORBS ›</button></div>`, "The gamma map drawn on the candles through the day, with replay. Mockup on the bot's stored 1-minute maps (Dec 2–11), not live yet.")}
         ${row("🧪 ALERT STUDIO", `<div class="set-opts"><button onclick="openStudio()">🧪 OPEN ALERT STUDIO ›</button></div>`, "Build an alert from any block in the app, replay it on a real day and see its 2024-25 hit rate against just being long. Every option is one tap. Runs on the bars bundled with the app (Jan 2024 to Dec 11 2026), not on live data, and saves nothing.")}
         ${row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
         ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS", ripster: "RIPSTER VIEWS", scores: "SCORES PANELS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
