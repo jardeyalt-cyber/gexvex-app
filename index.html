@@ -1684,7 +1684,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.49";
+    const APP_VERSION = "v5.50";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -1865,7 +1865,7 @@
     const tabShown = t => !(LEAN() && !LEAN_TABS.includes(t)) && (!TAB_NAMES.some(([k]) => k === t) || pref(`gexvex_tab_off_${t}`, "0") !== "1");
     function setLean(on) {
       savePref("gexvex_lean", on ? "1" : "0"); document.body.classList.toggle("lean", on); applyTabs();
-      if (on) { try { if (PUSH.on) pushOff(); } catch (e) {} if (!tabShown(activeTab)) activeTab = "0dte"; }
+      if (on) { leanPushOff(); if (!tabShown(activeTab)) activeTab = "0dte"; }
       try { const vc = document.getElementById("viewContainer"); if (vc) delete vc.dataset.term; deskPanel(); } catch (e) {}
       renderSettings(); setTab(activeTab);
     }
@@ -8083,7 +8083,7 @@
         T.push({ ic: "📐", k: `PATTERNS ${tf2(tf)}`, n: `${brk.length} live`, v: r ? `${r.sym} <span class="${sd > 0 ? "c" : sd < 0 ? "p" : "y"}">${m.state}</span>` : "nothing broke", d: r ? `${esc(m.pattern)}${m.target ? ` → ${m.target}` : ""}` : `${fm} forming · ${nk} at a neckline`, go: go("martis", tf, r?.sym), cls: r ? "" : "dim" });
       }
       const al = D.alerts || [];  // today's MARTIS alerts (they feed SCORES)
-      T.push({ ic: "🔔", k: "ALERTS TODAY", n: `${al.length}`, v: al[0] ? `${al[0].sym} ${esc(al[0].state || al[0].what)}` : "none yet", d: al[0] ? `${al[0].hm} · ${esc(al[0].what)} ${al[0].tf}` : "edges, breaks and steps", go: "setTab('scores')", cls: al.length ? "" : "dim" });
+      if (!LEAN()) T.push({ ic: "🔔", k: "ALERTS TODAY", n: `${al.length}`, v: al[0] ? `${al[0].sym} ${esc(al[0].state || al[0].what)}` : "none yet", d: al[0] ? `${al[0].hm} · ${esc(al[0].what)} ${al[0].tf}` : "edges, breaks and steps", go: "setTab('scores')", cls: al.length ? "" : "dim" });
       const s = D.score || {}, mt = s.martis || {}, pc = v => v == null ? "—" : `${v}%`;
       const edge = s.top?.wall ? `top wall reverted ${pc(s.top.wall.revert)}` : "", brk = mt.break?.all ? `pattern breaks hit target ${pc(mt.break.all.target)}` : "";
       T.push({ ic: "📊", k: "SCORECARD", n: s.since ? `since ${s.since.slice(5)}` : "", v: edge || brk ? (edge || brk).split(" ").slice(-1)[0] : "grading", d: edge || brk ? (edge || brk).replace(/ \S+$/, "") : "every edge and break is graded after the close", go: "setTab('scores')", cls: edge || brk ? "" : "dim" });
@@ -10102,7 +10102,18 @@
     const b64key = s => { const b = atob((s + "=".repeat((4 - s.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
     async function pushSub() { const reg = await navigator.serviceWorker.ready; return [reg, await reg.pushManager.getSubscription()]; }
     function pushDraw() { if (document.getElementById("settingsSheet")?.classList.contains("open")) renderSettings(); }
+    // 🔕 v5.50: no-alerts mode drops this phone's push subscription (server and phone) whatever the app last knew,
+    // and the background check below never registers it again while the mode is on.
+    async function leanPushOff() {
+      if (!pushOk()) return;
+      try {
+        const [, sub] = await pushSub(); if (!sub) return;
+        if (srvUrl()) { try { await pushApi("/api/push/unsub", { endpoint: sub.endpoint }); } catch (e) {} }
+        await sub.unsubscribe(); PUSH.on = false; PUSH.msg = "Off for this phone (🔕 no-alerts mode)."; pushDraw();
+      } catch (e) {}
+    }
     async function pushRefresh() {
+      if (LEAN()) { leanPushOff(); return; }
       if (!srvUrl() || !pushOk()) return;
       const g = PUSH.gen;  // v4.22: a TURN ON / OFF tapped while this check runs wins; this stale answer is dropped
       try {
@@ -10325,6 +10336,7 @@
     layout();
   })();
     deskApply();  // v5.29
+    if (LEAN()) setTimeout(leanPushOff, 1500);  // 🔕 v5.50: a phone left subscribed before the fix is dropped at the next open
   </script>
 </body>
 </html>
