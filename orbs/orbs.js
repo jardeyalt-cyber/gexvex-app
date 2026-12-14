@@ -401,6 +401,7 @@ window.n0 = () => S.cur;
 window.step = m => seek(S.cur + m);
 window.seek = i => { if (!PANES[0]?.d) return; const n = PANES[0].d.T.length; S.cur = Math.max(0, Math.min(n - 1, i)); if (S.cur >= n - 1) S.play = false; draw(); };
 setInterval(() => { if (S.rp && S.play) seek(S.cur + S.speed); }, 1000);
+if (/[?&]tab=1/.test(location.search)) $("back").style.display = "none";  // inside the PHOENIX tab the app's nav takes you back
 $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" }, location.origin); } catch (e) {} if (parent === window) history.back(); };
 
 (async () => {
