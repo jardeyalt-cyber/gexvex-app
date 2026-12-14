@@ -1318,8 +1318,20 @@
     .rk-bar.neg { background: linear-gradient(90deg, #3b0764, #7e22ce); } .rk-bar.pos { background: linear-gradient(90deg, #083344, #0891b2); }
     .rk-ch { display: flex; flex-direction: column; font-size: 10px; line-height: 1.1; } .rk-oi { color: #facc15; font-size: 9px; display: block; font-weight: 400; }
     .rk-mv { text-align: center; font-size: 12px; } .rk-gb { height: 28px; display: block; } .rk-gb i { height: 14px; } .rk-gb em { font-size: 11px; } .rk-gb s { font-size: 10px; } .rk-sp { display: block; } .rk-nosp { display: block; height: 20px; }
-    .rk-flip { border-top: 1px dashed #fb923c; position: relative; margin: 1px 0; height: 0; opacity: .7; } .rk-flip.main { border-top: 2px solid #fb923c; opacity: 1; } .rk-flip span { position: absolute; left: 4px; top: -8px; background: #05080c; color: #fb923c; font-size: 9px; padding: 0 4px; white-space: nowrap; } .rk-fl { color: #fb923c; font-weight: 400; }
-    .rk-spot { border-top: 2px dashed #facc15; position: relative; margin: 2px 0; height: 0; } .rk-spot span { position: absolute; right: 4px; top: -9px; background: #05080c; color: #facc15; font-size: 10px; padding: 0 4px; }
+    .rk-fl { color: #fb923c; font-weight: 400; }
+    /* v5.39 spot and γ flip markers */
+    .rk-mk { display: flex; align-items: center; gap: 4px; height: 18px; margin: 1px 0; white-space: nowrap; font-size: 9px; font-weight: 700; letter-spacing: .02em; }
+    .rk-mk i { flex: 1; height: 1px; min-width: 8px; }
+    .rk-mkc { border: 1px solid #9a3412; color: #fb923c; border-radius: 3px; padding: 1px 5px; background: rgba(251,146,60,.08); }
+    .rk-mkc b { color: #fdba74; }
+    .rk-mks { border: 1px solid; border-radius: 3px; padding: 1px 4px; font-weight: 700; }
+    .rk-mks.pos { color: #22d3ee; border-color: #155e75; } .rk-mks.neg { color: #c084fc; border-color: #6b21a8; }
+    .rk-flip i { background: linear-gradient(90deg, #fb923c, rgba(251,146,60,0)); }
+    .rk-flip:not(.main) { opacity: .5; } .rk-flip:not(.main) i { background: repeating-linear-gradient(90deg, #fb923c 0 4px, transparent 4px 8px); }
+    .rk-spot i { background: linear-gradient(90deg, rgba(250,204,21,0), #facc15); }
+    .rk-mkp { background: #facc15; color: #000; border-radius: 3px; padding: 2px 6px; font-size: 10px; font-weight: 800; position: relative; margin-left: 6px; }
+    .rk-mkp::before { content: ""; position: absolute; left: -5px; top: 50%; transform: translateY(-50%); border: 5px solid transparent; border-right-color: #facc15; border-left: 0; }
+    .rk-mkp b { font-weight: 800; } .rk-mkd { color: #94a3b8; font-weight: 400; font-size: 9px; }
     .rk-card { margin: 8px 12px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 10px 12px; }
     .rk-ch2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; } .rk-ch2 b { font-size: 18px; } .rk-keep { font-style: normal; font-size: 10px; color: #000; background: #facc15; border-radius: 4px; padding: 1px 4px; }
     .rk-l { font-size: 12px; margin: 4px 0; } .rk-s { font-size: 11px; } .rk-fired { margin-top: 6px; font-size: 12px; color: #facc15; border: 1px solid #facc15; border-radius: 8px; padding: 5px 8px; }
@@ -1621,7 +1633,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.38";
+    const APP_VERSION = "v5.39";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2900,9 +2912,9 @@
         const ln = [];
         if (prev && (gg[prev[1]] || 0) * (gg[i] || 0) < 0) {
           const f = (prev[0] + k) / 2, up = (gg[prev[1]] || 0) > 0, isMain = main != null && Math.abs(f - main) < 0.01;
-          ln.push([f, `<div class="rk-flip ${isMain ? "main" : ""}"><span>γ FLIP ${rkK(f)} ${up ? "+▲ −▼" : "−▲ +▼"}</span></div>`]);
+          ln.push([f, rkFlipMk(f, up, isMain)]);
         }
-        if (!spotDone && k < e.spot) { spotDone = true; ln.push([e.spot, `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`]); }
+        if (!spotDone && k < e.spot) { spotDone = true; ln.push([e.spot, rkSpotMk(e)]); }
         prev = [k, i];
         const line = ln.sort((a, c) => c[0] - a[0]).map(x => x[1]).join("");
         const pc = Math.round(Math.abs(v) / mx * 100);  // v5.15: same GHOST bar as the right side; cyan +γ, purple −γ
@@ -2916,8 +2928,20 @@
         + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · ${main != null ? `<b class="rk-fl">γ flip ${rkK(main)}</b>` : nFlips ? "γ flips marked" : "no γ flip"} · tap to track</span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
         + rkAwards(s, e, G)
         + `<div class="rk-split"><div class="rk-sl"><div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${(arr[e.k.indexOf(e.king)] || 0) < 0 ? "−" : "+"}${rkM(kg)}</span></div>`
-        + `<div class="rk-lad" id="rkLad">${rows}${spotDone ? "" : `<div class="rk-spot" id="rkSpot"><span>spot ${fmt(e.spot)}</span></div>`}</div></div>`
+        + `<div class="rk-lad" id="rkLad">${rows}${spotDone ? "" : rkSpotMk(e)}</div></div>`
         + `<div class="rk-sr"><div class="rk-cols rk-t5c"><span>GHOST TOP 5 · ${G.tf === "TODAY" ? "today" : G.tf || "size"}</span><span>MOVE</span></div><div class="rk-t5" id="rkTop5">${top5 || `<div class="rk-t5e">No change data yet</div>`}</div></div></div></div>`;
+    }
+    // v5.39: spot and γ flip markers in the app's chip style. Each takes its own thin row, so labels never sit on a strike's bar.
+    // Flip: an orange chip, then which side is +γ (cyan) and −γ (purple), then a fading rule. The bot's flip (nearest spot) is solid;
+    // other sign changes are dimmed. Spot: a yellow price tag on the right edge, TradingView style, with a fading rule into it.
+    function rkFlipMk(f, up, isMain) {
+      const a = up ? ["pos", "+γ"] : ["neg", "−γ"], b = up ? ["neg", "−γ"] : ["pos", "+γ"];
+      return `<div class="rk-mk rk-flip${isMain ? " main" : ""}" title="Gamma flip: ${a[1]} above, ${b[1]} below"><span class="rk-mkc">γ FLIP <b>${rkK(f)}</b></span>`
+        + `<span class="rk-mks ${a[0]}">▲ ${a[1]}</span><span class="rk-mks ${b[0]}">▼ ${b[1]}</span><i></i></div>`;
+    }
+    function rkSpotMk(e) {
+      const kd = e.king != null ? e.spot - e.king : null;
+      return `<div class="rk-mk rk-spot" id="rkSpot"><i></i>${kd != null ? `<span class="rk-mkd">${kd >= 0 ? "+" : "−"}${Math.abs(kd).toFixed(2)} vs ♛</span>` : ""}<span class="rk-mkp">SPOT <b>${fmt(e.spot)}</b></span></div>`;
     }
     function rkAwards(s, e, G) {  // v5.25: GHOST's №1 / GREATEST GAINER / HOT DEBUT for this expiry; never the same strike twice
       const rows = Object.values(G.m).sort((a, c) => (a.rank || 99) - (c.rank || 99)), seen = new Set();
@@ -3179,7 +3203,7 @@
     function rkAfter() {  // keep the ladder and strip where they were across data refreshes; center spot on a new ladder
       const l = document.getElementById("rkLad"), st = document.getElementById("rkStrip"), lk = `${REAP.open}|${REAP.ex}|${REAP.mode}`;
       if (l) {  // v5.12: exactly 5 strikes in view (3 above spot, 2 below on open); the rest scroll
-        const row = l.querySelector(".rk-lr"), sp = document.getElementById("rkSpot"), rh = row ? row.offsetHeight : 42, sh = sp ? sp.offsetHeight + 4 : 0;
+        const row = l.querySelector(".rk-lr"), sp = document.getElementById("rkSpot"), rh = row ? row.offsetHeight : 42, sh = [...l.querySelectorAll(".rk-mk")].slice(0, 2).reduce((t, m) => t + m.offsetHeight + 2, 0);
         l.style.maxHeight = `${5 * rh + sh}px`;
         if (REAP.lad !== lk) { if (sp) l.scrollTop = sp.offsetTop - l.offsetTop - 2 - 3 * rh; REAP.lad = lk; } else l.scrollTop = REAP.top.l || 0;
         l.onscroll = () => { REAP.top.l = l.scrollTop; }; if (REAP.lad === lk && REAP.top.l == null) REAP.top.l = l.scrollTop; }
