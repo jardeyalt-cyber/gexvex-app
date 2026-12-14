@@ -2,7 +2,7 @@
    research script): k strikes, t seconds from t0, s spot x100, g0/gA/v0/vA per minute per strike in $0.1M
    (g0 = nearest expiry, gA = all stored expiries). */
 "use strict";
-const S = { sym: "SPY", tri: false, day: null, nodes: 5, exp: "0", greek: "g", clamp: 0.1, tf: 3, pops: true,
+const S = { delta: false, view: "combo", sym: "SPY", tri: false, day: null, nodes: 5, exp: "0", greek: "g", clamp: 0.1, tf: 3, pops: true,
             rp: false, cur: null, play: false, speed: 5 };
 const EST = 5 * 3600;            // December: ET = UTC-5, so the time axis reads ET
 const POP = { x: 2, w: 15, share: 0.10, lo: 0.15, hi: 1.5 };  // the rule tested in the research
@@ -69,7 +69,7 @@ function makePane(sym) {
   const ch = LightweightCharts.createChart(el.querySelector(".ch"), {
     autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono", fontSize: 11 },
     grid: { vertLines: { color: "#0b1220" }, horzLines: { color: "#0b1220" } },
-    rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: 4 },
+    rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: S.view === "profile" || S.view === "combo" ? 45 : 4 },
     crosshair: { mode: 0 }, handleScroll: true, handleScale: true });
   const se = ch.addCandlestickSeries({ upColor: "#22c55e", downColor: "#ef4444", wickUpColor: "#22c55e", wickDownColor: "#ef4444", borderVisible: false, priceLineColor: "#facc15" });
   const P = { sym, el, ch, se, d: null, bars: [], key: "" };
@@ -85,33 +85,220 @@ function makePane(sym) {
   return P;
 }
 function paint(P, c, m) {
-  const d = P.d; if (!d || !P.bars.length) return;
+  const d = P.d; P.boxes = []; if (!d || !P.bars.length) return;
   const ts = P.ch.timeScale(), vr = ts.getVisibleLogicalRange();
   const M = mat(d); let dayMax = 0;
   for (const row of M) for (const x of row) dayMax = Math.max(dayMax, Math.abs(x));
   if (!dayMax) return;
   const barW = Math.max(2, ts.options().barSpacing || 6);
-  const rMax = Math.min(16, Math.max(5, barW * 1.6));
   const from = vr ? Math.max(0, Math.floor(vr.from) - 1) : 0, to = vr ? Math.min(P.bars.length - 1, Math.ceil(vr.to) + 1) : P.bars.length - 1;
-  for (let b = from; b <= to; b++) {
-    const bar = P.bars[b], x = ts.timeToCoordinate(bar.time); if (x == null) continue;
-    for (const n of nodesAt(d, bar.last)) {
-      const y = P.se.priceToCoordinate(n.k); if (y == null || y < -20 || y > m.height + 20) continue;
-      const r = 1.5 + rMax * Math.sqrt(Math.abs(n.v) / dayMax);
-      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
-      c.fillStyle = n.v > 0 ? "rgba(34,211,238,.55)" : "rgba(168,85,247,.6)"; c.fill();
-      if (n.king) { c.lineWidth = 1.6; c.strokeStyle = "#facc15"; c.stroke(); }
+  const Y = k => P.se.priceToCoordinate(k);
+  // vertical extent of each strike's band: halfway to its neighbours
+  const band = j => { const k = d.k[j], lo = j > 0 ? (d.k[j - 1] + k) / 2 : k - (d.k[1] - d.k[0]) / 2, hi = j < d.k.length - 1 ? (k + d.k[j + 1]) / 2 : k + (k - d.k[j - 1]) / 2;
+    const y1 = Y(hi), y2 = Y(lo); return y1 == null || y2 == null ? null : [Math.min(y1, y2), Math.abs(y2 - y1)]; };
+  const V = S.view;
+  if (S.delta && (V === "rails" || V === "profile" || V === "combo")) deltaHeat(P, c, M, from, to, barW, band, 0.5);
+  if (V === "heat" || V === "change") {
+    let dMax = 0;
+    if (V === "change") for (let i = 15; i < M.length; i++) for (let j = 0; j < d.k.length; j++) dMax = Math.max(dMax, Math.abs(Math.abs(M[i][j]) - Math.abs(M[i - 15][j])));
+    for (let b = from; b <= to; b++) {
+      const bar = P.bars[b], x = ts.timeToCoordinate(bar.time); if (x == null) continue;
+      const i = bar.last, row = M[i];
+      let mx = 0; for (const v of row) mx = Math.max(mx, Math.abs(v));
+      for (let j = 0; j < d.k.length; j++) {
+        const v = row[j]; if (!v) continue;
+        let a, col;
+        if (V === "heat") { if (Math.abs(v) < S.clamp * mx) continue; a = Math.pow(Math.abs(v) / dayMax, 0.55); col = v > 0 ? "34,211,238" : "168,85,247"; }
+        else { if (i < 15 || !dMax) continue; const dv = Math.abs(v) - Math.abs(M[i - 15][j]); a = Math.pow(Math.abs(dv) / dMax, 0.6); if (a < 0.08) continue; col = dv > 0 ? "74,222,128" : "248,113,113"; }
+        const bd = band(j); if (!bd) continue;
+        c.fillStyle = `rgba(${col},${Math.min(0.85, a * 0.9).toFixed(3)})`;
+        c.fillRect(x - barW / 2, bd[0], barW + 0.5, Math.max(1, bd[1] - 0.5));
+      }
+    }
+    if (V === "heat") rails(P, c, m, from, to, barW, { kingOnly: true });
+  } else if (V === "rails") {
+    rails(P, c, m, from, to, barW, { delta: S.delta });
+    if (S.delta) building(P, c, M, from, to, m);
+  } else if (V === "profile" || V === "combo") {
+    const i = P.bars[P.bars.length - 1].last, row = M[i], ago = M[Math.max(0, i - 15)];
+    let mx = 0; for (const v of row) mx = Math.max(mx, Math.abs(v), 0);
+    for (const v of ago) mx = Math.max(mx, Math.abs(v));
+    const combo = V === "combo", x0 = m.width - 4;
+    if (combo) rails(P, c, m, from, to, barW, { delta: S.delta });
+    // in the combo, bars stay in the empty space right of the last candle so they never cover price
+    const xl = ts.timeToCoordinate(P.bars[P.bars.length - 1].time);
+    const W = combo && xl != null ? Math.max(30, Math.min(m.width * 0.32, x0 - xl - 12)) : m.width * 0.32;
+    const top = row.map((v, j) => ({ j, v })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, combo ? Math.min(3, S.nodes) : S.nodes).map(n => n.j);
+    const labels = [];
+    for (let j = 0; j < d.k.length; j++) {
+      const bd = band(j); if (!bd || bd[0] > m.height || bd[0] + bd[1] < 0) continue;
+      const h = Math.max(2, bd[1] - 2), y = bd[0] + 1;
+      const wNow = W * Math.abs(row[j]) / mx, wAgo = W * Math.abs(ago[j]) / mx;
+      if (S.delta) {   // solid = what stayed, bright green = added in 15 min, red outline = lost in 15 min
+        const base = Math.min(wNow, wAgo);
+        if (base > 0.5) { c.fillStyle = row[j] > 0 ? "rgba(34,211,238,.7)" : "rgba(168,85,247,.75)"; c.fillRect(x0 - base, y, base, h); }
+        if (wNow > wAgo + 0.5) { c.fillStyle = "rgba(74,222,128,.95)"; c.fillRect(x0 - wNow, y, wNow - wAgo, h); }
+        if (wAgo > wNow + 0.5) { c.strokeStyle = "rgba(248,113,113,.9)"; c.lineWidth = 1.2; c.setLineDash([3, 2]); c.strokeRect(x0 - wAgo + 0.5, y + 0.5, wAgo - wNow - 1, h - 1); c.setLineDash([]); }
+      } else {
+      if (wNow > 0.5) { c.fillStyle = row[j] > 0 ? "rgba(34,211,238,.75)" : "rgba(168,85,247,.8)"; c.fillRect(x0 - wNow, y, wNow, h); }
+      if (wAgo > 0.5) { c.strokeStyle = "rgba(226,232,240,.55)"; c.lineWidth = 1; c.setLineDash([3, 2]); c.strokeRect(x0 - wAgo + 0.5, y + 0.5, wAgo - 1, h - 1); c.setLineDash([]); }
+      }
+      if (top.includes(j) && Math.abs(row[j]) > 0) {
+        const gr = Math.abs(ago[j]) ? Math.abs(row[j]) / Math.abs(ago[j]) : null;
+        c.font = "700 11px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "middle";
+        const dv = (Math.abs(row[j]) - Math.abs(ago[j])) * Math.sign(row[j] || 1);
+        const txt = S.delta ? `${fmtK(d.k[j])} ${fmtM(row[j])}  ${Math.abs(row[j]) >= Math.abs(ago[j]) ? "+" : "−"}$${(Math.abs(Math.abs(row[j]) - Math.abs(ago[j])) / 10).toFixed(0)}M 15m` : `${fmtK(d.k[j])} ${fmtM(row[j])}${gr ? (gr >= 1 ? " ▲" : " ▼") + gr.toFixed(1) + "×" : ""}`;
+        const col = S.delta ? (Math.abs(row[j]) >= Math.abs(ago[j]) ? "#4ade80" : "#f87171") : "#fff";
+        if (combo) { labels.push([x0 - Math.max(wNow, wAgo) - 6, y + h / 2, txt, col]); continue; }
+        const tw = c.measureText(txt).width; c.fillStyle = "rgba(0,0,0,.75)"; c.fillRect(x0 - Math.max(wNow, wAgo) - 10 - tw, y + h / 2 - 8, tw + 6, 16);
+        c.fillStyle = col; c.fillText(txt, x0 - Math.max(wNow, wAgo) - 7, y + h / 2);
+      }
+    }
+    if (combo) { c.font = "700 10.5px Roboto Mono, monospace"; for (const [x, y, t, col] of labels) if (xl == null || x - c.measureText(t).width - 10 > xl) place(P, c, m, x, y, t, col === "#fff" ? "#e2e8f0" : col, "rgba(5,7,10,.95)", "r"); }
+    else rails(P, c, m, from, to, barW, { kingOnly: true });
+  } else {
+    const rMax = Math.min(16, Math.max(5, barW * 1.6));
+    for (let b = from; b <= to; b++) {
+      const bar = P.bars[b], x = ts.timeToCoordinate(bar.time); if (x == null) continue;
+      for (const n of nodesAt(d, bar.last)) {
+        const y = Y(n.k); if (y == null || y < -20 || y > m.height + 20) continue;
+        const r = 1.5 + rMax * Math.sqrt(Math.abs(n.v) / dayMax);
+        c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+        c.fillStyle = n.v > 0 ? "rgba(34,211,238,.55)" : "rgba(168,85,247,.6)"; c.fill();
+        if (n.king) { c.lineWidth = 1.6; c.strokeStyle = "#facc15"; c.stroke(); }
+      }
     }
   }
-  if (S.pops) {
+  if (S.pops && V !== "profile") {
     const last = P.bars[P.bars.length - 1].last;
     c.font = "700 12px Roboto Mono, monospace"; c.textAlign = "center"; c.textBaseline = "middle";
     for (const p of popsOf(d)) {
       if (p.i > last) continue;
-      const t = d.T[p.i] - (d.T[p.i] % (S.tf * 60)), x = ts.timeToCoordinate(t), y = P.se.priceToCoordinate(d.k[p.j]);
+      const t = d.T[p.i] - (d.T[p.i] % (S.tf * 60)), x = ts.timeToCoordinate(t), y = Y(d.k[p.j]);
       if (x == null || y == null) continue;
-      c.fillStyle = "#facc15"; c.fillText("⚡", x, y - rMax - 6);
+      c.fillStyle = "#facc15"; c.fillText("⚡", x, y - 10);
     }
+  }
+}
+// Δ layer: the CHANGE heat, faded, behind the rails or the profile
+function deltaHeat(P, c, M, from, to, barW, band, k) {
+  const d = P.d, ts = P.ch.timeScale(); let dMax = 0;
+  for (let i = 15; i < M.length; i++) for (let j = 0; j < d.k.length; j++) dMax = Math.max(dMax, Math.abs(Math.abs(M[i][j]) - Math.abs(M[i - 15][j])));
+  if (!dMax) return;
+  for (let b = from; b <= to; b++) {
+    const bar = P.bars[b], x = ts.timeToCoordinate(bar.time), i = bar.last; if (x == null || i < 15) continue;
+    for (let j = 0; j < d.k.length; j++) {
+      const dv = Math.abs(M[i][j]) - Math.abs(M[i - 15][j]), a = Math.pow(Math.abs(dv) / dMax, 0.6); if (a < 0.12) continue;
+      const bd = band(j); if (!bd) continue;
+      c.fillStyle = `rgba(${dv > 0 ? "74,222,128" : "248,113,113"},${(a * k).toFixed(3)})`;
+      c.fillRect(x - barW / 2, bd[0], barW + 0.5, Math.max(1, bd[1] - 0.5));
+    }
+  }
+}
+// "BUILDING": where the most gamma was added in the last 15 min, tagged with the dollars (spaced so tags don't pile up)
+// One label placer for flags and tags: keeps each box inside the pane and nudges it down/up until it
+// doesn't overlap a box already drawn this frame.
+function place(P, c, m, x, y, txt, col, bg, anchor) {
+  const w = c.measureText(txt).width + 8, h = 16, B = P.boxes || (P.boxes = []);
+  let x0 = anchor === "c" ? x - w / 2 : anchor === "r" ? x - w : x + 3; x0 = Math.max(2, Math.min(m.width - w - (anchor === "r" ? 2 : 60), x0));
+  const hit = yy => B.some(b => x0 < b.x + b.w + 2 && x0 + w + 2 > b.x && yy - 8 < b.y + b.h + 2 && yy + 8 + 2 > b.y);
+  const clampY = yy => Math.max(10, Math.min(m.height - 10, yy));
+  let yy = clampY(y);
+  for (const dy of [0, 18, -18, 36, -36, 54, -54]) { const t = clampY(y + dy); if (!hit(t)) { yy = t; break; } if (dy === -54) return; }
+  B.push({ x: x0, y: yy - 8, w, h });
+  c.fillStyle = bg; c.fillRect(x0, yy - 8, w, h); c.strokeStyle = col; c.lineWidth = 1; c.strokeRect(x0 + 0.5, yy - 7.5, w - 1, h - 1);
+  c.fillStyle = col; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(txt, x0 + 4, yy);
+}
+function building(P, c, M, from, to, m) {
+  const d = P.d, ts = P.ch.timeScale(); let dMax = 0, lastX = -1e9;
+  for (let i = 15; i < M.length; i++) for (let j = 0; j < d.k.length; j++) dMax = Math.max(dMax, Math.abs(M[i][j]) - Math.abs(M[i - 15][j]));
+  c.font = "700 10.5px Roboto Mono, monospace"; c.textBaseline = "middle"; c.textAlign = "left";
+  for (let b = from; b <= to; b++) {
+    const bar = P.bars[b], x = ts.timeToCoordinate(bar.time), i = bar.last; if (x == null || i < 15 || x - lastX < 110) continue;
+    let bj = -1, bv = 0;
+    for (let j = 0; j < d.k.length; j++) { const dv = Math.abs(M[i][j]) - Math.abs(M[i - 15][j]); if (dv > bv) { bv = dv; bj = j; } }
+    if (bj < 0 || bv < 0.35 * dMax) continue;
+    const y = P.se.priceToCoordinate(d.k[bj]); if (y == null) continue;
+    place(P, c, m, x, y - 14, `+$${(bv / 10).toFixed(0)}M ${fmtK(d.k[bj])}`, "#4ade80", "rgba(5,20,10,.92)", "c"); lastX = x;
+  }
+}
+// RAILS: per candle, the King, the ceiling (biggest node above price) and the floor (biggest below), held for
+// 3 candles before a change counts, so a one-snapshot flicker doesn't draw a roll. Shaded range between them,
+// and a flag at every King move and roll.
+function railsOf(P) {
+  const d = P.d, M = mat(d), raw = P.bars.map(bar => {
+    const row = M[bar.last], px = d.P[bar.last]; let K = -1, C = -1, F = -1, mx = 0;
+    for (const v of row) mx = Math.max(mx, Math.abs(v));
+    for (let j = 0; j < row.length; j++) {
+      const a = Math.abs(row[j]); if (!a || a < Math.max(0.1, S.clamp) * mx) continue;   // tiny far strikes never become a rail
+      if (K < 0 || a > Math.abs(row[K])) K = j;
+      if (d.k[j] > px && (C < 0 || a > Math.abs(row[C]))) C = j;
+      if (d.k[j] < px && (F < 0 || a > Math.abs(row[F]))) F = j;
+    }
+    return { K, C, F };
+  });
+  const out = [], hold = {};
+  for (let b = 0; b < raw.length; b++) {
+    const prev = out[b - 1], cur = {};
+    for (const f of ["K", "C", "F"]) {
+      const v = raw[b][f];
+      if (!prev) { cur[f] = v; continue; }
+      if (v === prev[f]) { cur[f] = v; hold[f] = null; continue; }
+      hold[f] = hold[f] && hold[f].v === v ? { v, n: hold[f].n + 1 } : { v, n: 1 };
+      cur[f] = hold[f].n >= 3 ? v : prev[f];
+    }
+    out.push(cur);
+  }
+  return out;
+}
+function rails(P, c, m, from, to, barW, o) {
+  const d = P.d, ts = P.ch.timeScale(), R = railsOf(P), Y = k => P.se.priceToCoordinate(k);
+  const M = mat(d);
+  const line = (f, col, w) => {
+    if (!o.delta) {
+      c.strokeStyle = col; c.lineWidth = w; c.beginPath(); let started = false, py = null;
+      for (let b = from; b <= to; b++) {
+        const j = R[b][f], x = ts.timeToCoordinate(P.bars[b].time); if (j < 0 || x == null) { started = false; continue; }
+        const y = Y(d.k[j]); if (y == null) continue;
+        if (!started) { c.moveTo(x - barW / 2, y); started = true; } else if (py !== y) c.lineTo(x - barW / 2, y);
+        c.lineTo(x + barW / 2, y); py = y;
+      }
+      c.stroke(); return;
+    }
+    // Δ on: each candle's piece of the rail is thick when that node grew 1.2x+ in 15 min, thin and dashed when it shrank
+    let py = null, px = null;
+    for (let b = from; b <= to; b++) {
+      const j = R[b][f], x = ts.timeToCoordinate(P.bars[b].time); if (j < 0 || x == null) { py = null; continue; }
+      const y = Y(d.k[j]); if (y == null) continue;
+      const i = P.bars[b].last, now = Math.abs(M[i][j]), ago = Math.abs(M[Math.max(0, i - 15)][j]) || 1, g = now / ago;
+      c.strokeStyle = col; c.globalAlpha = g <= 0.8 ? 0.45 : 1; c.lineWidth = g >= 1.2 ? w + 2.5 : g <= 0.8 ? 1.2 : w;
+      c.setLineDash(g <= 0.8 ? [4, 3] : []);
+      c.beginPath();
+      if (py != null && py !== y) { c.moveTo(px, py); c.lineTo(x - barW / 2, py); c.lineTo(x - barW / 2, y); } else c.moveTo(x - barW / 2, y);
+      c.lineTo(x + barW / 2 + 0.5, y); c.stroke();
+      py = y; px = x + barW / 2;
+    }
+    c.setLineDash([]); c.globalAlpha = 1;
+  };
+  if (!o.kingOnly) {
+    for (let b = from; b <= to; b++) {   // the range between floor and ceiling
+      const r = R[b], x = ts.timeToCoordinate(P.bars[b].time); if (r.C < 0 || r.F < 0 || x == null) continue;
+      const y1 = Y(d.k[r.C]), y2 = Y(d.k[r.F]); if (y1 == null || y2 == null) continue;
+      c.fillStyle = "rgba(148,163,184,.07)"; c.fillRect(x - barW / 2, y1, barW + 0.5, y2 - y1);
+    }
+    line("C", "#f87171", 2); line("F", "#4ade80", 2);
+  }
+  line("K", "#facc15", o.kingOnly ? 2 : 3);
+  if (o.kingOnly) return;
+  // flags where a rail moved
+  c.font = "700 10.5px Roboto Mono, monospace"; c.textBaseline = "middle";
+  const tag = (x, y, txt, col) => place(P, c, m, x, y, txt, col, "rgba(5,7,10,.9)");
+  const lastX = {}, room = (f, x) => { if (lastX[f] != null && x - lastX[f] < 95) return false; lastX[f] = x; return true; };  // no label pile-ups
+  for (let b = Math.max(1, from); b <= to; b++) {
+    const r = R[b], p = R[b - 1], x = ts.timeToCoordinate(P.bars[b].time); if (x == null) continue;
+    if (r.K !== p.K && r.K >= 0 && p.K >= 0 && room("K", x)) { const y = Y(d.k[r.K]); y != null && tag(x, y, `♛ ${fmtK(d.k[p.K])}→${fmtK(d.k[r.K])}`, "#facc15"); }
+    if (r.C !== p.C && r.C >= 0 && p.C >= 0 && room("C", x)) { const y = Y(d.k[r.C]); y != null && tag(x, y - 12, `ceil ${d.k[r.C] > d.k[p.C] ? "▲" : "▼"} ${fmtK(d.k[r.C])}`, "#f87171"); }
+    if (r.F !== p.F && r.F >= 0 && p.F >= 0 && room("F", x)) { const y = Y(d.k[r.F]); y != null && tag(x, y + 12, `floor ${d.k[r.F] > d.k[p.F] ? "▲" : "▼"} ${fmtK(d.k[r.F])}`, "#4ade80"); }
   }
 }
 function ladder(P) {
@@ -135,15 +322,21 @@ async function draw(resetView) {
     $("panes").className = "panes " + (syms.length > 1 ? "n3" : "n1");
     syms.forEach(makePane); resetView = true;
   }
-  await Promise.all(PANES.map(async P => { P.d = await load(P.sym, S.day); }));
+  const tok = (draw.tok = (draw.tok || 0) + 1), panes = PANES.slice();
+  await Promise.all(panes.map(async P => { P.d = await load(P.sym, S.day); }));
+  if (tok !== draw.tok || panes[0] !== PANES[0]) return;   // a newer tap already redrew
   const n = PANES[0].d.T.length;
   if (S.cur == null || S.cur >= n) S.cur = n - 1;
   for (const P of PANES) {
     const upto = S.rp ? Math.min(S.cur, P.d.T.length - 1) : P.d.T.length - 1;
     P.bars = candles(P.d, upto);
     const key = `${S.day}|${S.tf}`;
-    if (key !== P.key || !S.rp) P.se.setData(P.bars);
-    else { const last = P.bars[P.bars.length - 1]; try { P.se.update(last); } catch (e) { P.se.setData(P.bars); } }
+    // feed the chart: a full reload unless replay moved forward by at most one candle (then update in place)
+    const nb = P.bars.length, prevN = P.sent || 0, prevT = P.lastT;
+    const small = S.rp && key === P.key && prevN && (nb === prevN || nb === prevN + 1) && P.bars[prevN - 1] && P.bars[prevN - 1].time === prevT;
+    if (!small) P.se.setData(P.bars);
+    else { if (nb === prevN + 1) P.se.update(P.bars[nb - 2]); P.se.update(P.bars[nb - 1]); }
+    P.sent = nb; P.lastT = nb ? P.bars[nb - 1].time : null;
     if (key !== P.key || resetView) { P.key = key; if (!S.rp) P.ch.timeScale().fitContent(); else P.ch.timeScale().scrollToRealTime(); }
     ladder(P); P.prim.req && P.prim.req();
   }
@@ -154,6 +347,8 @@ const seg = (opts, cur, set) => `<span class="seg">${opts.map(([v, l]) => `<butt
 function rows() {
   const days = IDX[S.tri ? "SPY" : S.sym] || [];
   $("rows").innerHTML = `
+  <div class="row"><span class="lab">VIEW</span>${seg([["combo", "═▤ RAILS + PROFILE"], ["rails", "═ RAILS"], ["heat", "▦ HEAT"], ["change", "± CHANGE"], ["profile", "▤ PROFILE"], ["orbs", "◉ ORBS"]], S.view, "setView")}
+    ${S.view === "rails" || S.view === "profile" || S.view === "combo" ? `<span class="lab">Δ LAYER</span>${seg([[1, "Δ ON"], [0, "OFF"]], S.delta ? 1 : 0, "setDelta")}` : ""}</div>
   <div class="row"><span class="lab">MAP</span>${seg([["SPY", "SPY"], ["QQQ", "QQQ"], ["SPX", "SPX"], ["IWM", "IWM"], ["TRI", "🔱 TRINITY"]], S.tri ? "TRI" : S.sym, "setSym")}</div>
   <div class="row"><span class="lab">DAY</span>${seg(days.map(x => [x, x.slice(5).replace("-", "/")]), S.day, "setDay")}</div>
   <div class="row"><span class="lab">NODES</span>${seg([[3, "3"], [5, "5"], [10, "10"]], S.nodes, "setNodes")}
@@ -173,6 +368,16 @@ function dock() {
       + seg([[1, "1×"], [5, "5×"], [15, "15×"], [60, "60×"]], S.speed, "setSpeed")
       + `<input type="range" min="0" max="${n - 1}" value="${S.cur}" oninput="seek(+this.value)"><button class="bt" onclick="setRp(0)">✕ WHOLE DAY</button>`;
 }
+function legend() {
+  const dl = `<span style="color:#4ade80">■ added 15m</span><span style="color:#f87171">■ lost</span>`;
+  const L = { rails: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span>` + (S.delta ? `<span>thick = growing · dashed = shrinking</span>${dl}` : `<span>░ range</span>`),
+    heat: `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">━ KING</span><span>darker = bigger</span>`,
+    change: `<span style="color:#4ade80">■ grew in 15m</span><span style="color:#f87171">■ shrank</span>`,
+    profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ now</span><span class="n">−γ now</span><span>┈ 15 min ago</span>`,
+    combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ now</span><span class="n">−γ now</span><span>┈ 15 min ago</span>`),
+    orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span>` }[S.view];
+  $("leg").innerHTML = L + `<span>⚡ pop</span>`;
+}
 function res() {
   $("res").innerHTML = `<b>⚡ POP TEST</b> (a node grows 2× in 15 min and holds 10%+ of the map, 0.15–1.5% from price; does price go to it in 60 min?) · 8 days, 51–60 tickers, 299 pops:
   price reached the node <b>21.7%</b> vs <b>25.8%</b> for a fake level the same distance away · moved toward it <b>47.5%</b>, avg <b class="dn">−0.073%</b> vs just long 51.5%, +0.018%.
@@ -181,6 +386,8 @@ function res() {
 // one-tap setters
 window.setSym = v => { S.tri = v === "TRI"; if (!S.tri) S.sym = v; rows(); draw(true); };
 window.setDay = v => { S.day = v; S.cur = null; S.play = false; rows(); draw(true); };
+window.setDelta = v => { S.delta = !!v; rows(); draw(); legend(); };
+window.setView = v => { S.view = v; PANES.forEach(p => p.ch.timeScale().applyOptions({ rightOffset: v === "profile" || v === "combo" ? 45 : 4 })); rows(); draw(); legend(); };
 window.setNodes = v => { S.nodes = v; rows(); draw(); };
 window.setExp = v => { S.exp = v; rows(); draw(); };
 window.setGreek = v => { S.greek = v; rows(); draw(); };
@@ -192,12 +399,12 @@ window.setSpeed = v => { S.speed = v; dock(); };
 window.togPlay = () => { S.play = !S.play; dock(); };
 window.n0 = () => S.cur;
 window.step = m => seek(S.cur + m);
-window.seek = i => { const n = PANES[0].d.T.length; S.cur = Math.max(0, Math.min(n - 1, i)); if (S.cur >= n - 1) S.play = false; draw(); };
+window.seek = i => { if (!PANES[0]?.d) return; const n = PANES[0].d.T.length; S.cur = Math.max(0, Math.min(n - 1, i)); if (S.cur >= n - 1) S.play = false; draw(); };
 setInterval(() => { if (S.rp && S.play) seek(S.cur + S.speed); }, 1000);
 $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" }, location.origin); } catch (e) {} if (parent === window) history.back(); };
 
 (async () => {
   IDX = await fetch("data/index.json").then(r => r.json());
   S.day = IDX.SPY[IDX.SPY.length - 1];
-  rows(); res(); await draw(true);
+  rows(); res(); legend(); await draw(true);
 })();
