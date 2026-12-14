@@ -489,6 +489,8 @@
     #fgBar span { flex: 1; } #fgBar .fg-t { color: #64748b; } #fgBar .fg-t.on { color: #e2e8f0; border-color: #475569; } #fgBar button { background: #0f172a; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 3px 10px; font: inherit; cursor: pointer; }
     #fgBar button.on { border-color: #facc15; color: #facc15; }
     #fgBot { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .fbtn { display: inline-block; font-style: normal; font-weight: 700; font-size: 12px; color: #000; background: #facc15; border-radius: 6px; padding: 3px 10px; margin-left: 8px; letter-spacing: .4px; vertical-align: middle; }
+    .fbtn.open { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; }
     .pr.lean-pr { grid-template-columns: 1fr auto; } .pr.lean-pr > .tk { grid-column: 1 / -1; }
     .tk-al { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 2px; } .tk-al button { flex: 1 1 auto; background: #0b1220; border: 1px solid #facc15; color: #fde68a; border-radius: 8px; padding: 8px 10px; font: 700 12px "Roboto Mono", monospace; cursor: pointer; }
     #qaToast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #0f172a; border: 1px solid #facc15; color: #fef9c3; font: 700 13px "Roboto Mono", monospace; padding: 10px 14px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99999; max-width: 92vw; text-align: center; }
@@ -1693,7 +1695,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.56";
+    const APP_VERSION = "v5.57";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2927,7 +2929,7 @@
       const t = rkVix(), n = rkVixNow(), st = t ? liveData?.reaper?.st?.[t.id] || {} : {};
       const read = n ? `king <b class="rk-gd">${rkK(n.k)}</b> ${n.side} spot ${fmt(n.spot)} · ${n.side === "above" ? "<b class='rk-dn'>VIX up · SPY down risk</b>" : "<b class='rk-up'>VIX crush side · SPY up</b>"}` : `<span class="rk-mu">no VIX heatmap data yet</span>`;
       const last = (st.fired || []).slice(-1)[0];
-      return `<div class="rk-vix ${t ? "on" : ""}" onclick="rkVixSheet()"><div class="rk-ch2"><b>📉 VIX KING ALERT</b><span class="${t ? "rk-gd" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "above" ? "above only" : "below only"}` : "OFF · tap to set"}</span></div><div class="rk-l">${read}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
+      return `<div class="rk-vix ${t ? "on" : ""}" onclick="rkVixSheet()"><div class="rk-ch2"><b>📉 VIX KING ALERT</b><span class="${t ? "rk-gd" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "above" ? "above only" : "below only"}` : `OFF <i class="fbtn">SET ›</i>`}</span></div><div class="rk-l">${read}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
     function rkReport() {  // 🕙 v5.24: one-line bar; tap to open the bot's 10:00 top-5 king node plays
       const R = liveData?.reaper?.report, open = REAP.rep, p0 = R?.plays?.[0];
@@ -2958,7 +2960,7 @@
     function rkWallCard() {
       const t = rkWall(), st = t ? liveData?.reaper?.st?.[t.id] || {} : {}, pct = t?.pct || 0.25;
       const z = st.zone || rkWallNow(pct), last = (st.fired || []).slice(-1)[0];
-      return `<div class="rk-vix rk-wall ${t ? "on" : ""}" onclick="rkWallSheet()"><div class="rk-ch2"><b>🧱 CYAN WALL SHORTS</b><span class="${t ? "rk-cy" : "rk-mu"}">${t ? `🔔 ON · within ${pct}% · ${t.syms?.length ? "my list" : "all tickers"}` : "OFF · tap to set"}</span></div>`
+      return `<div class="rk-vix rk-wall ${t ? "on" : ""}" onclick="rkWallSheet()"><div class="rk-ch2"><b>🧱 CYAN WALL SHORTS</b><span class="${t ? "rk-cy" : "rk-mu"}">${t ? `🔔 ON · within ${pct}% · ${t.syms?.length ? "my list" : "all tickers"}` : `OFF <i class="fbtn">SET ›</i>`}</span></div>`
         + `<div class="rk-l">${z.length ? `under a <b class="rk-cy">+γ wall</b> now: ${z.map(x => `<b class="rk-w">${x}</b>`).join(" ")}` : `<span class="rk-mu">nothing under a cyan wall within ${pct}% right now</span>`}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
     // ⚡ v5.22: gamma flip cross alert (reaper kind "flip") + the Trinity card on top of REAPER
@@ -2970,7 +2972,7 @@
     }
     function rkFlipCard() {
       const t = rkFlipT(), st = t ? liveData?.reaper?.st?.[t.id] || {} : {}, z = rkFlipNow(), last = (st.fired || []).slice(-1)[0];
-      return `<div class="rk-vix rk-flipc ${t ? "on" : ""}" onclick="rkFlipSheet()"><div class="rk-ch2"><b>⚡ GAMMA FLIP ALERT</b><span class="${t ? "rk-fl" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "up" ? "up crosses" : "down crosses"} · ${t.syms?.length ? "my list" : "all"}` : "OFF · tap to set"}</span></div>`
+      return `<div class="rk-vix rk-flipc ${t ? "on" : ""}" onclick="rkFlipSheet()"><div class="rk-ch2"><b>⚡ GAMMA FLIP ALERT</b><span class="${t ? "rk-fl" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "up" ? "up crosses" : "down crosses"} · ${t.syms?.length ? "my list" : "all"}` : `OFF <i class="fbtn">SET ›</i>`}</span></div>`
         + `<div class="rk-l">${z.length ? `near a flip now: ${z.slice(0, 6).map(x => `<b class="rk-w">${x.s}</b> <span class="rk-fl">${rkK(x.f)}</span> <small class="${x.d >= 0 ? "rk-up" : "rk-dn"}">${x.d >= 0 ? "▲" : "▼"}${Math.abs(x.d).toFixed(2)}</small>`).join(" · ")}` : `<span class="rk-mu">no ticker within 0.5% of its γ flip</span>`}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
     function rkFlipSheet() {
@@ -3048,7 +3050,7 @@
       const top5 = Object.values(G.m).sort((a, c) => (a.rank || 99) - (c.rank || 99)).slice(0, 5).map((r, n) =>
         `<div class="rk-t5r ${r.k === e.king ? "king" : ""}" onclick="rkSheet('${s}',${r.k},'${e.exp}')"><div class="rk-t5h"><b class="rk-t5n">${n + 1}</b><span class="rk-st">${r.k === e.king ? "<i>★</i>" : ""}${rkK(r.k)}${rkOn(s, r.k) ? ` <span class="rk-bell t">🔔</span>` : ""}</span><span class="rk-mv">${rkMv(r)}</span></div>${rkGbar(r, G.tf)}</div>`).join("");
       return `<div class="rk-ladw" onclick="event.stopPropagation()"><div class="rk-dte">${bar}</div>`
-        + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · ${main != null ? `<b class="rk-fl">γ flip ${rkK(main)}</b>` : nFlips ? "γ flips marked" : "no γ flip"} · tap to track</span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
+        + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · ${main != null ? `<b class="rk-fl">γ flip ${rkK(main)}</b>` : nFlips ? "γ flips marked" : "no γ flip"} <i class="fbtn">TRACK ›</i></span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
         + rkAwards(s, e, G)
         + `<div class="rk-split"><div class="rk-sl"><div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${(arr[e.k.indexOf(e.king)] || 0) < 0 ? "−" : "+"}${rkM(kg)}</span></div>`
         + `<div class="rk-lad" id="rkLad">${rows}${spotDone ? "" : rkSpotMk(e)}</div></div>`
@@ -6851,7 +6853,7 @@
           + `<div class="s">${l2}</div></div><div class="g ${pl.up ? "rt-g" : "rt-r"}">${pl.v}<small>${pl.lab === "CONTRACT" ? "CONTRACT" : "PTS"}</small></div>`
           + (on ? `<div style="grid-column:1/-1">${trkLive(r)}</div>` : live ? trkChecks(r) : "") + `</div>`;
       };
-      const hd = `<div class="trk-hd" style="cursor:pointer" onclick="trkFoldSet(${!trkFold})"><b>📌 MY TRADES ${trkFold ? "▸" : "▾"}</b><span>${nOpen} open · ${trkFold ? "tap to open" : "tap to fold"}</span></div>`;
+      const hd = `<div class="trk-hd" style="cursor:pointer" onclick="trkFoldSet(${!trkFold})"><b>📌 MY TRADES</b><span>${nOpen} open <i class="fbtn${trkFold ? "" : " open"}">${trkFold ? "SHOW ▾" : "HIDE ▴"}</i></span></div>`;
       if (trkFold) return `<div class="trk-box">${hd}<div class="trk-mini">${rows.map(r => { const pl = trkPl(r), live = TRK_LIVE.includes(r.st);
         return `<span class="${live ? "" : "d"}" onclick="trkFoldSet(false,'${r.id}')"><b class="${trkSg(r.side) > 0 ? "c" : "p"}">${r.sym} ${trkSg(r.side) > 0 ? "▲" : "▼"}</b> <i class="${pl.up ? "rt-g" : "rt-r"}">${pl.v}</i></span>`; }).join("")}</div></div>`;
       return `<div class="trk-box">${hd}`
@@ -9697,7 +9699,7 @@
       if (!RP.days) { el.innerHTML = head + `<div class="empty-msg">Loading the saved days…</div>`; return; }
       const card = c => {
         if (c.ready === false) return `<div class="rp-dy${RP.pick === c.date ? " on" : ""}" onclick="rpPick('${c.date}')"><b>${rpDayLbl(c.date)}</b>`
-          + `<span style="color:#94a3b8">indexing… (tap to open now)</span><span></span><span class="m">${c.snaps} saves · ${rp12(c.first_hm)}–${rp12(c.last_hm)}</span></div>`;
+          + `<span style="color:#94a3b8">indexing… <i class="fbtn">OPEN NOW ›</i></span><span></span><span class="m">${c.snaps} saves · ${rp12(c.first_hm)}–${rp12(c.last_hm)}</span></div>`;
         const sp = c.spy, chg = sp?.chg, dt = c.day_type || "";
         const dtc = dt === "TREND UP" ? "TU" : dt === "TREND DOWN" ? "TD" : dt === "MIXED" ? "MX" : "";
         const desk = c.desk ? `desk ${c.desk.hit}/${c.desk.n} to target · ${c.desk.r > 0 ? "+" : ""}${c.desk.r}R` : `${c.events} moments`;

@@ -147,7 +147,7 @@ function addsTable(){
   for(const b of on){const cfg=Object.assign({},S.cfg,{blocks:S.cfg.blocks.map(x=>Object.assign({},x,{on:x.on&&x.id!==b.id}))});
     h+=`<tr data-tog="${b.id}"><td>without ${esc(CATI[b.id].nm)}${S.cfg.side===b.id?' <small>(it still sets the alert side)</small>':''}</td>${cnt(fireCount(cfg))}${cell(res(cfg))}</tr>`}
   const off=S.cfg.blocks.filter(b=>!b.on);
-  for(const b of off)h+=`<tr data-tog="${b.id}" class="offrow"><td>${esc(CATI[b.id].nm)} is off · tap to turn on</td><td></td><td></td><td></td></tr>`;
+  for(const b of off)h+=`<tr data-tog="${b.id}" class="offrow"><td>${esc(CATI[b.id].nm)} is off <i class="fbtn">TURN ON</i></td><td></td><td></td><td></td></tr>`;
   return h+`</table><div class="rs-line">${isReal()?'ALERTS, HIT and AVG are '+yrLab()+' on the real bars, raw direction. Compare with LONG HIT and LONG AVG above. "Needs maps" means a block left in the alert needs per-strike maps.':'HIT and AVG are 2024-25, raw direction, against just long in the line above. "Needs bar files" means a block left in the alert can\'t run on the backfill yet.'}</div>`}
 function keyPane(){
   return `<div class="key">${Object.entries(STS).map(([k,v])=>`<div class="r">${stB(k)}<span>${esc(v[2])}</span></div>`).join('')}
