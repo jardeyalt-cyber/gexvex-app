@@ -1710,7 +1710,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.61";
+    const APP_VERSION = "v5.62";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -8796,7 +8796,10 @@
     let mtGapsOn = pref("gexvex_mt_gaps", "0") === "1";
     // v5.61: PHOENIX side profile on the MARTIS charts: today's GEX / VEX by strike (0DTE or all expiries) from the server's
     // live map (/api/phoenix?now=1: the latest minute and 15 min before), drawn like REAPER's bars at the right edge.
-    let mtPf = pref("gexvex_mt_pf", "0"), mtPfG = pref("gexvex_mt_pfg", "g");
+    let mtPf = pref("gexvex_mt_pf", "0"), mtPfG = pref("gexvex_mt_pfg", "g"), mtHt = pref("gexvex_mt_h", "M");
+    const mtHpx = () => ({ S: 300, M: 440, L: 600 })[mtHt] || 440;
+    window.mtSetH = v => { mtHt = v; savePref("gexvex_mt_h", v); renderView(); };
+    window.mtFit = () => DVC.forEach((c, key) => { if (c.wrap.isConnected && DVP.get(key)?.h >= 200) { c.chart.priceScale("right").applyOptions({ autoScale: true }); c.chart.timeScale().fitContent(); } });
     const PHN = new Map();  // sym -> {at, d}
     function phNow(sym, force) {
       const c = PHN.get(sym);
@@ -8812,7 +8815,8 @@
       DVC.forEach((c, key) => { if (c.wrap.isConnected) { const p = DVP.get(key); if (p?.h >= 200 && mtPf !== "off") phNow(p.sym).then(() => c.draw()); else c.draw(); } }); };
     function mtPfBar() {
       const b = (k, v, lab) => `<button class="${(k === "x" ? mtPf : mtPfG) === v ? "on" : ""}" onclick="mtSetPf('${k}','${v}')">${lab}</button>`;
-      return `<div class="mt-pf"><span>▤ PROFILE</span>${b("x", "0", "0DTE")}${b("x", "A", "ALL")}${b("x", "off", "OFF")}<i></i>${b("g", "g", "GEX")}${b("g", "v", "VEX")}</div>`;
+      return `<div class="mt-pf"><span>▤ PROFILE</span>${b("x", "0", "0DTE")}${b("x", "A", "ALL")}${b("x", "off", "OFF")}<i></i>${b("g", "g", "GEX")}${b("g", "v", "VEX")}</div>`
+        + `<div class="mt-pf"><span>↕ HEIGHT</span>${["S", "M", "L"].map(v => `<button class="${mtHt === v ? "on" : ""}" onclick="mtSetH('${v}')">${v}</button>`).join("")}<i></i><button onclick="mtFit()">⟲ FIT</button></div>`;
     }
     setInterval(() => { if (mtPf === "off" || document.hidden) return;
       DVC.forEach((c, key) => { const p = DVP.get(key); if (c.wrap.isConnected && p?.h >= 200) phNow(p.sym).then(() => c.draw()); }); }, 60e3);
@@ -9002,7 +9006,7 @@
         localization: { timeFormatter: proFmt(p.tf) },
         crosshair: { mode: LC.CrosshairMode.Normal },
         watermark: { visible: true, text: `${p.sym} · ${tfName(p.tf)}`, color: "rgba(148,163,184,.14)", fontSize: 20 },
-        handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+        handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: p.h >= 200 },
         handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true } });
       const series = chart.addCandlestickSeries({ upColor: "#16a34a", downColor: "#dc2626", borderVisible: false, wickUpColor: "#16a34a", wickDownColor: "#dc2626",
         autoscaleInfoProvider: orig => { const r = orig(); if (r?.priceRange) { r.priceRange.minValue = Math.min(r.priceRange.minValue, lo); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, hi); } return r; } });
@@ -9048,28 +9052,35 @@
         if (pd?.k?.length) {
           const f = (mtPfG === "v" ? "v" : "g") + (mtPf === "A" ? "A" : "0"), now = pd[f] || [], ago = pd[f + "_ago"] || [];
           let mx = 0, kMax = 0; for (let j = 0; j < now.length; j++) { mx = Math.max(mx, Math.abs(now[j]), Math.abs(ago[j] || 0)); kMax = Math.max(kMax, Math.abs(now[j])); }
-          const ks = pd.k, dk = ks.length > 1 ? Math.min(...ks.slice(1).map((k, j) => k - ks[j]).filter(v => v > 0)) : 1;
-          pfW = Math.round(Math.min(W * 0.16, 70));
-          if (mx > 0) {
-            const x0 = W - 2, big5 = now.map((v, j) => [Math.abs(v), j]).sort((a, b) => b[0] - a[0]).slice(0, 4).map(q => q[1]), used = [], lab = new Set();
-            big5.forEach(j => { const yc = Y(ks[j]); if (yc != null && !used.some(u => Math.abs(u - yc) < 14)) { used.push(yc); lab.add(j); } });
-            for (let j = 0; j < ks.length; j++) {
-              const yc = Y(ks[j]), y2 = Y(ks[j] + dk); if (!ok(yc, y2) || yc < -10 || yc > H + 10) continue;
-              const h = Math.max(1.5, Math.min(12, Math.abs(yc - y2) - 1)), y = yc - h / 2;
-              const wN = pfW * Math.abs(now[j]) / mx, wA = pfW * Math.abs(ago[j] || 0) / mx;
-              if (wN < 0.5 && wA < 0.5) continue;
+          const ks = pd.k;
+          pfW = Math.round(Math.min(W * 0.2, 96));
+          // v5.62: only strikes on screen, merged into rows at least 7px tall, scaled to the biggest row on screen,
+          // so the bars stay readable whatever the strike spacing or the chart's price range.
+          const rows = new Map(), pxStep = Math.max(7, Math.round(H / 60));
+          for (let j = 0; j < ks.length; j++) { const yc = Y(ks[j]); if (!ok(yc) || yc < 0 || yc > H) continue;
+            const r = Math.floor(yc / pxStep); let e = rows.get(r); if (!e) rows.set(r, e = { r, n: 0, a: 0, j, big: -1 });
+            e.n += now[j] || 0; e.a += ago[j] || 0; if (Math.abs(now[j] || 0) > e.big) { e.big = Math.abs(now[j] || 0); e.j = j; } }
+          const R = [...rows.values()]; let rmx = 0, rk = null;
+          R.forEach(e => { rmx = Math.max(rmx, Math.abs(e.n), Math.abs(e.a)); if (!rk || Math.abs(e.n) > Math.abs(rk.n)) rk = e; });
+          if (rmx > 0) {
+            const x0 = W - 2, used = [], lab = new Set();
+            [...R].sort((p, q) => Math.abs(q.n) - Math.abs(p.n)).slice(0, 4).forEach(e => { const yc = (e.r + 0.5) * pxStep; if (!used.some(u => Math.abs(u - yc) < 14)) { used.push(yc); lab.add(e); } });
+            R.forEach(e => {
+              const y = e.r * pxStep + 0.5, h = pxStep - 1.5, yc = y + h / 2;
+              const wN = pfW * Math.abs(e.n) / rmx, wA = pfW * Math.abs(e.a) / rmx;
+              if (wN < 0.5 && wA < 0.5) return;
               x.fillStyle = "rgba(15,23,42,.85)"; x.fillRect(x0 - pfW, y, pfW, h);
-              if (wN > 0.5) { const gr = x.createLinearGradient(x0, 0, x0 - wN, 0); gr.addColorStop(0, "#3b528b"); gr.addColorStop(1, now[j] < 0 ? "#a855f7" : "#22d3ee"); x.fillStyle = gr; x.fillRect(x0 - wN, y, wN, h); }
+              if (wN > 0.5) { const gr = x.createLinearGradient(x0, 0, x0 - wN, 0); gr.addColorStop(0, "#3b528b"); gr.addColorStop(1, e.n < 0 ? "#a855f7" : "#22d3ee"); x.fillStyle = gr; x.fillRect(x0 - wN, y, wN, h); }
               if (wA > 0.5) { x.fillStyle = "rgba(229,231,235,.8)"; x.fillRect(x0 - wA - 1, y, 2, h); }
-              if (Math.abs(now[j]) === kMax) { x.strokeStyle = Yl; x.lineWidth = 1.4; x.strokeRect(x0 - pfW + 0.7, y + 0.7, pfW - 1.4, Math.max(1, h - 1.4)); }
-              if (lab.has(j)) {
-                const a = Math.abs(ago[j] || 0), b = Math.abs(now[j]), chg = a ? (b / a - 1) * 100 : null;
-                const t = `${Math.abs(now[j]) === kMax ? "♛ " : ""}${ks[j] % 1 ? ks[j].toFixed(1) : ks[j]}${chg == null ? " NEW" : Math.abs(chg) >= 15 ? ` ${chg > 0 ? "+" : "−"}${Math.min(999, Math.round(Math.abs(chg)))}%` : ""}`;
-                x.font = "800 9px Roboto Mono, monospace"; const tw = x.measureText(t).width, tx = x0 - pfW - 3;
-                x.fillStyle = "rgba(5,7,10,.85)"; x.fillRect(tx - tw - 3, yc - 6.5, tw + 5, 13);
+              if (e === rk) { x.strokeStyle = Yl; x.lineWidth = 1.4; x.strokeRect(x0 - pfW + 0.7, y + 0.7, pfW - 1.4, Math.max(1, h - 1.4)); }
+              if (lab.has(e)) {
+                const a = Math.abs(e.a), b = Math.abs(e.n), chg = a ? (b / a - 1) * 100 : null, k = ks[e.j];
+                const t = `${e === rk ? "♛ " : ""}${k % 1 ? k.toFixed(1) : k}${chg == null ? " NEW" : Math.abs(chg) >= 15 ? ` ${chg > 0 ? "+" : "−"}${Math.min(999, Math.round(Math.abs(chg)))}%` : ""}`;
+                x.font = "800 10px Roboto Mono, monospace"; const tw = x.measureText(t).width, tx = x0 - pfW - 3;
+                x.fillStyle = "rgba(5,7,10,.85)"; x.fillRect(tx - tw - 3, yc - 7, tw + 5, 14);
                 x.fillStyle = chg == null || chg > 15 ? "#4ade80" : chg < -15 ? "#f87171" : "#e2e8f0"; x.textAlign = "right"; x.textBaseline = "middle"; x.fillText(t, tx, yc + 0.5);
               }
-            }
+            });
             x.font = "700 8px Roboto Mono, monospace"; x.fillStyle = "#64748b"; x.textAlign = "right"; x.textBaseline = "top";
             x.fillText(`${mtPfG === "v" ? "VEX" : "GEX"} ${mtPf === "A" ? "ALL" : "0DTE"}`, x0, 2);
           }
@@ -9235,7 +9246,7 @@
       const mtRef = m => dvArrow(m?.state) || ({ bull: 1, bear: -1 })[m?.bias] || 0;
       const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.pattern} · ${x.state}</span></div>${dvConfLine(sel.sym, mtRef(x))}`
         + (sel[dvTf]?.bb?.src === "pattern" ? "" : `<div class="dv-pjl"><small>${x.why || ""}${x.target && !String(x.why || "").includes("target") ? ` · target ${x.target}` : ""}</small>${verd(x.verdict)}</div>`)
-        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym, 300)}</div>${mtPfBar()}${mtTiles(ch.mt, sel.spot)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
+        + (ch?.mt && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "martis", null, `mt:${sel.sym}:${dvTf}`, dvTf, sel.sym, mtHpx())}</div>${mtPfBar()}${mtTiles(ch.mt, sel.spot)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
         + (sel[dvTf]?.bb?.src === "pattern" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
       const other = tfOther(dvTf);
       const row = r => {
@@ -9272,7 +9283,7 @@
       const x = sel ? sel[dvTf] : null;
       const chart = sel ? `<div class="dv-nav-row">${dvNav(rows, sel)}</div><div class="dv-ch"><b>${sel.sym}</b><span>${tfLab} · ${x.state}${x.top ? ` · box ${x.bot}–${x.top}` : ""}</span></div>${dvConfLine(sel.sym, dvArrow(x.state))}`
         + (x.proj ? `<div class="dv-pjl">${dvProj(x.proj, true)}<small>${x.proj.why || ""}</small></div>` : "")
-        + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym, 300)}</div>${mtPfBar()}${dvTiles(ch, x)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
+        + (ch && ch.t?.length ? `<div class="dv-chart">${dvChart(ch, "boxes", dvBbOf(sel.sym, dvTf), `dv:${sel.sym}:${dvTf}`, dvTf, sel.sym, mtHpx())}</div>${mtPfBar()}${dvTiles(ch, x)}` : `<div class="empty-msg" style="padding:10px">Chart loading…</div>`)
         + (x.bb?.src === "box" ? dvPlayBox(sel.sym, dvTf, sel) : "") : "";
       const other = tfOther(dvTf);
       const row = r => {
