@@ -1716,7 +1716,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.69";
+    const APP_VERSION = "v5.70";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -1853,9 +1853,11 @@
     const savePref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
     // ---------- Settings (gear in the header). Saved on this phone as gexvex_settings. ----------
-    const SET_DEF = { palette: "viridis", scale: "1", refresh: "30", staleMin: "2", badgeMin: "1", startTab: "last" };
+    const SET_DEF = { palette: "viridis", scale: "1", refresh: "30", staleMin: "2", badgeMin: "1", startTab: "reaper" };
     let SET = { ...SET_DEF };
     try { SET = { ...SET_DEF, ...JSON.parse(pref("gexvex_settings", "{}")) }; } catch (e) {}
+    // v5.70: FORGE becomes the start tab once for everyone; OPEN ON in Settings can change it after.
+    if (!pref("gexvex_forge_start", "")) { SET.startTab = "reaper"; savePref("gexvex_settings", JSON.stringify(SET)); savePref("gexvex_forge_start", "1"); }
     const refreshSec = () => Math.max(10, Number(SET.refresh) || 30);
 
     // ---------- Collapsible, reorderable sections (SCANNERS and TERMINAL tabs) ----------
@@ -10564,7 +10566,7 @@
     applyTabs();
     if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
       const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
-      if (["0dte", "7dte", "weekly", "ghost", "ripster", "darvas", "scores", "lists"].includes(t0) && t0 !== activeTab) setTab(t0);  // 7dte / weekly open their TERMINAL pane
+      if (["0dte", "7dte", "weekly", "ghost", "ripster", "darvas", "scores", "lists", "reaper"].includes(t0) && t0 !== activeTab) setTab(t0);  // 7dte / weekly open their TERMINAL pane
     }
     renderPills();
     captureServerLink();
