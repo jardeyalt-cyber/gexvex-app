@@ -484,6 +484,8 @@
     /* v5.48: fold the tab rail and the ALWAYS ON panel (desk only); a slim tab on the edge brings each back */
     #navFold, .dk-tab { display: none; }
     /* 🔕 v5.49 no-alerts mode: every bell, alert card and the ALWAYS ON panel (its cards are alerts and plays) go away */
+    .pr.lean-pr { grid-template-columns: 1fr auto; }
+    body.lean .lean-hide, body.lean .zd-pt, body.lean .zd-why, body.lean .dv-cfl, body.lean .trk-chip { display: none !important; }
     body.lean .rk-bell, body.lean .dg-bell, body.lean .dg-strip, body.lean .rk-vix, body.lean .rk-vixbtn, body.lean .rk-fil button.rk-trk, body.lean #paneHead-alerts, body.lean #alertsWrap { display: none !important; }
     body.lean.desk #deskPanel, body.lean.desk #panShow { display: none !important; } body.lean.desk { padding-right: 0; } body.lean.desk #pageScroll { right: 0; } body.lean.desk #toTop { right: 22px; }
     body.desk #navFold { display: flex; } body.desk.nav-off nav { display: none; } body.desk.nav-off { padding-left: 0; }
@@ -1684,7 +1686,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.50";
+    const APP_VERSION = "v5.51";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -6208,10 +6210,10 @@
       const shown = tbAll ? rows : rows.slice(0, 10);
       const sc = tn.scorecard || {}, f = o => o && o.n ? `${o.dir != null ? `${o.dir}% toward the target, ` : ""}${o.big}% 1.5%+ move (n ${o.n})` : "—";
       const scLine = sc.play_GO?.n ? `Next session · GO ${f(sc.play_GO)}${sc["play_GO+"]?.n ? ` (C+ ${f(sc["play_GO+"])} · C− ${f(sc["play_GO-"])})` : ""} · WATCH ${f(sc.play_WATCH)} · SKIP ${f(sc.play_SKIP)}` : sc.ALL?.n ? `Next session 1.5%+ move · −γ no dampener ${sc["LONG OK"]?.n ? `${sc["LONG OK"].big}% (n ${sc["LONG OK"].n})` : "—"} · +γ ${sc.SKIP?.n ? `${sc.SKIP.big}% (n ${sc.SKIP.n})` : "—"} · GO grading starts with Monday's close` : "Scorecard: logging each close.";
-      return head + `<div class="g-sub"><span class="g-chip nt">${n("GO")} GO</span><span class="g-chip nt">${n("WATCH")} WAIT</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
+      return head + `<div class="g-sub lean-hide"><span class="g-chip nt">${n("GO")} GO</span><span class="g-chip nt">${n("WATCH")} WAIT</span><span class="g-chip sk">${n("SKIP")} SKIP</span><span>${tn.eod ? "closing read" : ghostData.updated_at || ""}</span></div>
         ${shown.map(row).join("")}
         ${rows.length > 10 ? `<button class="g-more" onclick="tbAll=!tbAll;renderView()">${tbAll ? "SHOW TOP 10 ▴" : `SHOW ALL ${rows.length} ▾`}</button>` : ""}
-        <div class="g-foot">GO = −γ + R:R 2+, no ◆ in the way, IV not RICH. Green long · red short. C = confluence. Contract = the best-paying liquid call/put 10–45 days out (at the money or halfway to the target), at mid; "pays" = its value at the target after a 7-day hold at the same IV. IV CHEAP/FAIR/RICH = IV rank vs its year, IV vs real moves, event priced in, skew and that payoff. Tap a row for its chart and the IV checks.${scLine ? `<br>${scLine}` : ""}</div>`;
+        <div class="g-foot lean-hide">GO = −γ + R:R 2+, no ◆ in the way, IV not RICH. Green long · red short. C = confluence. Contract = the best-paying liquid call/put 10–45 days out (at the money or halfway to the target), at mid; "pays" = its value at the target after a 7-day hold at the same IV. IV CHEAP/FAIR/RICH = IV rank vs its year, IV vs real moves, event priced in, skew and that payoff. Tap a row for its chart and the IV checks.${scLine ? `<br>${scLine}` : ""}</div>`;
     }
     // MORE (v3.81; NOTES cut v3.87, MOVERS cut v3.88): chart run and the scorecard behind one chip row, one open at a time.
     let ghostMore = pref("gexvex_ghost_more", "");
@@ -7695,6 +7697,7 @@
     // what sits in the way, the stop, R:R, the /6 score and the contract; the other side as the alternative. From the bot's
     // bull / bear read (darvas row [tf].bb, bot _bb), graded the normal way (bbQ → ripQ).
     function dvPlayBox(sym, tf, r) {
+      if (LEAN()) return "";
       const bb = r?.[tf]?.bb;
       if (!bb) return "";
       const x = { sym, spot: r.spot, bb }, up = bb.up, dn = bb.down;
@@ -7775,6 +7778,8 @@
       return x ? { e: x.e, k: x.k, t: q.sg > 0 ? "C" : "P", px: q.sg > 0 ? x.c : x.p, pays: q.iv?.pays?.[i] ?? null } : null;
     }
     function cRow({ net, of = 6, lvl = "", sym, chip = "", iv, hm, ct, pre = "", name, warn, stretch, tgt, spot, on, dead, click, extra = "", body = "" }) {
+      if (LEAN()) return `<div class="pr lean-pr" onclick="${click || ""}"><div><div class="pr-1"><b>${sym}</b></div>${name ? `<div class="pr-3">${name}</div>` : ""}</div>`
+        + `<div class="pr-r">${spot != null ? `<div class="pr-s">spot <b>${ripPx(spot)}</b></div>` : ""}</div></div>`;  // v5.51 no-alerts: no buy/sell
       if (HUBK) { HUB.px[HUBK] = ct?.px ?? null; on = HUB.open.has(HUBK); click = `hubTog('${HUBK}')`; if (on) body = (body || "") + hubHmBtn(sym); }
       const nw = HUBK && HUB.newK.has(HUBK) ? `<i class="hub-dot" title="new">●</i>` : "";
       // line 2: the contract + IV; line 3: direction idea, alert time, what fired
@@ -8064,6 +8069,7 @@
         return ripCard({ q: g.q, sym: g.sym, side: g.side, st: "GO", hm: dvHm(g.sym, D), name: `${x.ic} ${esc(x.w)}${g.xs.length > 1 ? ` +${g.xs.length - 1}` : ""}`, sub: x.w2 || "", on: mcOpen.has(k), det, click: `mcOpen.has('${k}')?mcOpen.delete('${k}'):mcOpen.add('${k}');renderView()` }); };
     }
     function renderMartisCmd(D) {
+      if (LEAN()) return "";
       const rows = (D?.rows || []).filter(r => !isSpx(r.sym));
       const fold = `onclick="mcFold=!mcFold;savePref('gexvex_mc_fold',mcFold?'1':'0');renderView()"`;
       const head = `<div class="section-head" style="cursor:pointer" ${fold}>🧭 MARTIS COMMAND<span class="sub">boxes + patterns · 4H + daily ${mcFold ? "▸" : "▾"}</span></div>`;
@@ -8596,12 +8602,12 @@
       if (!D) return head + `<div class="empty-msg">Starts when the bot loads its daily bars and the market-wide options open interest (a few minutes after it starts). Baskets of themes, read against SPY, using only names with liquid options.</div>`;
       if (!D.ready) return head + `<div class="empty-msg">Building the history: ${esc(D.why || "")}. The bot loads one session of daily bars per minute or so.</div>`;
       const B = D.baskets || [], turnsN = (D.turns || []).filter(t => t.state === "SETUP").length;
-      const views = `<div class="g-fil">${[["board", "BOARD"], ["cycle", "CYCLE"], ["turns", `🎯 TURNS${turnsN ? " · " + turnsN : ""}`]].map(([k, l]) => `<button class="${RT.rtView === k && !RT.sel ? "on" : ""}" onclick="setRip('rtView','${k}')">${l}</button>`).join("")}</div>`;
+      const views = `<div class="g-fil">${[["board", "BOARD"], ["cycle", "CYCLE"], ["turns", `🎯 TURNS${turnsN ? " · " + turnsN : ""}`]].filter(([k]) => !LEAN() || k !== "turns").map(([k, l]) => `<button class="${(LEAN() && RT.rtView === "turns" ? "board" : RT.rtView) === k && !RT.sel ? "on" : ""}" onclick="setRip('rtView','${k}')">${l}</button>`).join("")}</div>`;
       const spy = D.spy ? `<div class="rt-f" style="cursor:default"><div><div class="t">📊 SPY <span style="color:#cbd5e1;font-weight:600">${D.spy.close}</span></div>`
         + `<div class="s">${rtSg(D.spy.chg20)}% over ${D.rules?.rs_days || 20} sessions · the benchmark every basket is measured against</div><div class="s rt-m" style="font-size:12px">updated ${esc(D.updated || "")}</div></div>`
         + `<div class="g ${D.spy.chg >= 0 ? "rt-g" : "rt-r"}">${rtSg(D.spy.chg)}%<small>LAST DAY</small></div></div>` : "";
       if (RT.sel) return head + views + rtBasket(D, B.find(b => b.key === RT.sel));
-      return head + views + spy + (RT.rtView === "cycle" ? rtCycle(D, B) : RT.rtView === "turns" ? rtTurns(D) : rtBoard(D, B));
+      return head + views + spy + (RT.rtView === "cycle" ? rtCycle(D, B) : RT.rtView === "turns" && !LEAN() ? rtTurns(D) : rtBoard(D, B));
     }
     function rtBoard(D, B) {
       const S = RT.rtSort;
@@ -8965,6 +8971,7 @@
       return { v: ref ? net * ref : net, ref, who: who || "others neutral", n: vs.length };
     }
     function dvConfBadge(sym, ref) {
+      if (LEAN()) return "";
       const c = dvConf(sym, ref);
       if (!c) return "";
       const t = c.ref ? `C${c.v > 0 ? "+" : ""}${c.v}` : `C${c.v > 0 ? "▲" : c.v < 0 ? "▼" : ""}${Math.abs(c.v)}`;
@@ -8975,7 +8982,7 @@
       const it = rows.map(r => { const sd = sideOf(r) > 0 ? "LONG" : sideOf(r) < 0 ? "SHORT" : ""; return { r, sd, q: ripQ(r.sym, sd, { own: [st(r)[0], !!sd], days: dvTf === "1d" ? 5 : 2 }) }; });
       const live = it.filter(x => x.sd && x.q.L?.tier !== 1 && !qHide(x.q, x.r.sym, x.sd)).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length)), wait = it.filter(x => !x.sd);
       const card = x => { const r = x.r; return ripCard({ q: x.q, sym: r.sym, side: x.sd, st: st(r)[0], hm: dvHm(r.sym), name: why(r), sub: sub(r), on: r === sel, click: `setDv('sel','${r.sym}')` }); };
-      return `<div class="tm-h">🎯 ACTIVE · best score first (${live.length})</div>` + (ripLanes(live, card) || `<div class="empty-msg">Nothing breaking right now.</div>`)
+      return `<div class="tm-h">${LEAN() ? "BREAKING" : "🎯 ACTIVE · best score first"} (${live.length})</div>` + (ripLanes(live, card) || `<div class="empty-msg">Nothing breaking right now.</div>`)
         + ripMore(key + "w", `WATCH · ${wait.length} forming${wait.length ? ": " + wait.slice(0, 6).map(x => x.r.sym).join(" · ") + (wait.length > 6 ? " …" : "") : ""}`, wait.map(x => rowFn(x.r)).join(""));
     }
     // v4.94: ◀ n/N ▶ on the MARTIS chart (patterns and boxes): step through the list below without scrolling to it
