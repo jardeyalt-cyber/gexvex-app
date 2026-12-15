@@ -1727,7 +1727,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.80";
+    const APP_VERSION = "v5.81";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -10522,7 +10522,8 @@
     const RULES = { list: null, msg: "", b: { sym: "", kind: "king_dist" } };
     const RK = { king_dist: "King far from spot", king_move: "King changes strike", king_sign: "King flips +γ / −γ", node_grow: "A node grows fast",
       near: "Price near a level", cross: "Price crosses a level", conf: "CONFLUENCE label", desk: "DESK setup goes GO", ghost: "GHOST №1 magnet changes",
-      net_flow: "Net flow passes $", print: "Big opening print" };
+      net_flow: "Net flow passes $", print: "Big opening print",
+      ph_grow: "🔥 PHOENIX node grows", ph_pop: "🔥 PHOENIX pop", ph_rail: "🔥 PHOENIX rail moves", ph_wbk: "🔥 PHOENIX would-be King", ph_near: "🔥 PHOENIX price near a rail", ph_cross: "🔥 PHOENIX price crosses a rail" };
     const RLV = [["gex_king", "GEX king"], ["vex_king", "VEX king"], ["call_wall", "call wall"], ["put_wall", "put wall"], ["flip", "γ flip"], ["price", "a price"]];
     const RUSD = [25e4, 5e5, 1e6, 2e6, 5e6, 1e7, 2.5e7, 5e7, 1e8, 2.5e8, 5e8, 1e9];
     const ruMoney = v => v >= 1e9 ? `$${v / 1e9}B` : v >= 1e6 ? `$${v / 1e6}M` : `$${v / 1e3}K`;
@@ -10531,7 +10532,10 @@
       return { king_dist: p.dist != null ? `${w} king ≥ $${p.dist} from spot` : `${w} king ≥ ${p.pct}% from spot`, king_move: `${w} king changes strike`, king_sign: `${w} king flips +γ/−γ`,
         node_grow: `a node grows ≥ ${p.pct}% in ${p.tf}`, near: p.dist != null ? `price within $${p.dist} of ${lv}` : `price within ${p.pct}% of ${lv}`, cross: `price crosses ${lv}`,
         conf: `CONFLUENCE turns ${(p.labels || []).join("/")}`, desk: `DESK ${p.side === "ANY" ? "" : p.side + " "}setup goes GO${p.star ? " with ⭐" : ""}`,
-        ghost: "GHOST №1 magnet changes", net_flow: `net flow today passes ±${ruMoney(p.usd)}`, print: `opening print ≥ ${ruMoney(p.usd)}` }[r.kind] || r.kind;
+        ghost: "GHOST №1 magnet changes", net_flow: `net flow today passes ±${ruMoney(p.usd)}`, print: `opening print ≥ ${ruMoney(p.usd)}`,
+        // v5.81 🔥 PHOENIX alerts (built in 🧪 Alert Studio › 🔥 PHOENIX ALERTS)
+        ph_grow: `🔥 a node (≥${p.share}% of King) grows ≥ ${p.pct}% in ${p.mins} min`, ph_pop: "🔥 ⚡ pop (2× in 15 min)", ph_rail: `🔥 STEADY ${p.which} moves`,
+        ph_wbk: `🔥 a node reaches ${p.share}% of the King`, ph_near: `🔥 price within $${p.dist} of the ${p.level}`, ph_cross: `🔥 price crosses the ${p.level}` }[r.kind] || r.kind;
     }
     function ruSyms() {
       const s = liveData?.rules?.syms;
@@ -10590,7 +10594,7 @@
       if (!srvUrl()) return `<div class="set-note">Set up the live server above first: your rules live there.</div>`;
       if (RULES.list === null) return `<div class="set-note">Loading your rules…</div>`;
       const hits = liveData?.discord?.rule_hits || {};
-      const list = RULES.list.map(r => `<div class="ru-row ${r.on ? "" : "off"}"><span><b>${esc(r.sym)}</b> · ${esc(ruDesc(r))}<small>cool-down ${r.cool} min${hits[r.id] ? ` · fired ${hits[r.id].n}× today, last ${hits[r.id].hm}` : ""}${r.on ? "" : " · paused"}</small></span>`
+      const list = RULES.list.map(r => `<div class="ru-row ${r.on ? "" : "off"}"><span><b>${esc(r.sym === "LIST" ? "☰ " + (r.p?.list || "") : r.sym)}</b> · ${esc(ruDesc(r))}<small>cool-down ${r.cool} min${hits[r.id] ? ` · fired ${hits[r.id].n}× today, last ${hits[r.id].hm}` : ""}${r.on ? "" : " · paused"}</small></span>`
         + `<button class="set-btn" onclick="ruToggle('${r.id}')">${r.on ? "⏸" : "▶"}</button><button class="set-btn" onclick="ruDel('${r.id}')">✕</button></div>`).join("")
         || `<div class="set-note">No rules yet. Build one below.</div>`;
       const syms = ruSyms(), b = RULES.b;
