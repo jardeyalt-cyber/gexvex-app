@@ -34,7 +34,7 @@ async function liveIdx() {
 }
 const isLive = (sym, day) => !!(LIVE && day === LIVE.date && LIVE.syms.has(sym));
 // v5.83 opened from a 🧪 Studio backtest: ?sym=&day=&at=<ET minute of day>&view=  (paused in replay at that minute)
-const LINK = (() => { const q = new URLSearchParams(location.search); return { sym: (q.get("sym") || "").toUpperCase(), day: q.get("day") || "", at: +q.get("at") || 0, view: q.get("view") || "", embed: q.get("embed") === "1" }; })();
+const LINK = (() => { const q = new URLSearchParams(location.search); return { sym: (q.get("sym") || "").toUpperCase(), day: q.get("day") || "", at: +q.get("at") || 0, lab: q.get("lab") || "", view: q.get("view") || "", embed: q.get("embed") === "1" }; })();
 const daysOf = sym => { const d = (IDX[sym] || []).slice(); if (LIVE && LIVE.syms.has(sym) && !d.includes(LIVE.date)) d.push(LIVE.date);
   if (LINK.day && sym === LINK.sym && !d.includes(LINK.day)) { d.push(LINK.day); d.sort(); } return d; };
 const hasSym = sym => !!(IDX[sym] || (LIVE && LIVE.syms.has(sym)) || (LINK.sym && sym === LINK.sym));
@@ -174,6 +174,23 @@ function makePane(sym) {
   PANES.push(P);
   return P;
 }
+// v5.84: the 🧪 Studio alert this screen was opened for: a dashed line on its candle + a 🔔 tag
+function fireMark(P, c, m) {
+  const d = P.d, i = d.T.findIndex(t => { const x = new Date(t * 1000); return x.getUTCHours() * 60 + x.getUTCMinutes() >= LINK.at; });
+  if (i < 0) return;
+  let b = null; for (const x of P.bars) { if (x.time <= d.T[i]) b = x; else break; }
+  if (!b) return;
+  const x = P.ch.timeScale().timeToCoordinate(b.time); if (x == null) return;
+  const y = d.s && d.s[i] ? P.se.priceToCoordinate(d.s[i] / 100) : null;
+  c.save(); c.strokeStyle = "#f0abfc"; c.lineWidth = 1.5; c.setLineDash([5, 4]);
+  c.beginPath(); c.moveTo(x, 0); c.lineTo(x, m.height); c.stroke(); c.setLineDash([]);
+  if (y != null) { c.fillStyle = "#f0abfc"; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); c.strokeStyle = "#000"; c.lineWidth = 1.5; c.stroke(); }
+  const hh = Math.floor(LINK.at / 60), mm = LINK.at % 60;
+  const t = `🔔 ${(hh % 12) || 12}:${String(mm).padStart(2, "0")}${LINK.lab ? " " + LINK.lab : ""}`;
+  c.font = "700 11px 'Roboto Mono', monospace"; const w = c.measureText(t).width + 12, lx = Math.min(Math.max(2, x - w / 2), m.width - w - 70);
+  c.fillStyle = "#2e1065"; c.fillRect(lx, 4, w, 20); c.strokeStyle = "#f0abfc"; c.strokeRect(lx + .5, 4.5, w - 1, 19);
+  c.fillStyle = "#fff"; c.fillText(t, lx + 6, 18); c.restore();
+}
 function paint(P, c, m) {
   const d = P.d; P.boxes = []; if (!d || !P.bars.length) return;
   const ts = P.ch.timeScale(), vr = ts.getVisibleLogicalRange();
@@ -187,6 +204,7 @@ function paint(P, c, m) {
   const band = j => { const k = d.k[j], lo = j > 0 ? (d.k[j - 1] + k) / 2 : k - (d.k[1] - d.k[0]) / 2, hi = j < d.k.length - 1 ? (k + d.k[j + 1]) / 2 : k + (k - d.k[j - 1]) / 2;
     const y1 = Y(hi), y2 = Y(lo); return y1 == null || y2 == null ? null : [Math.min(y1, y2), Math.abs(y2 - y1)]; };
   const V = S.view;
+  if (LINK.at && P.sym === LINK.sym && S.day === LINK.day) fireMark(P, c, m);
   if (S.hl && S.hl.sym === P.sym) {   // v5.55 FORGE: the strike tapped in REAPER
     const y = Y(S.hl.k);
     if (y != null) { c.save(); c.setLineDash([6, 4]); c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(0, y); c.lineTo(m.width, y); c.stroke();
@@ -691,6 +709,6 @@ $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" },
   if (LINK.at && PANES[0]?.d) {   // pause the replay on the alert's minute
     const d = PANES[0].d; let i = d.T.findIndex(t => { const x = new Date(t * 1000); return x.getUTCHours() * 60 + x.getUTCMinutes() >= LINK.at; });
     if (i < 0) i = d.T.length - 1;
-    S.rp = true; S.play = false; S.cur = i; PANES.forEach(p => p.key = ""); await draw(true); res();
+    S.cur = i; PANES.forEach(p => p.prim.req && p.prim.req());   // whole day shown, 🔔 line marks the fire; ⏪ REPLAY starts from it
   }
 })();
