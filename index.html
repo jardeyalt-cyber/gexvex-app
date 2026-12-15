@@ -1727,7 +1727,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.79";
+    const APP_VERSION = "v5.80";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -8828,6 +8828,11 @@
     // v5.61: PHOENIX side profile on the MARTIS charts: today's GEX / VEX by strike (0DTE or all expiries) from the server's
     // live map (/api/phoenix?now=1: the latest minute and 15 min before), drawn like REAPER's bars at the right edge.
     let mtPf = pref("gexvex_mt_pf", "0"), mtPfG = pref("gexvex_mt_pfg", "g"), mtHt = pref("gexvex_mt_h", "M");
+    // v5.80: profile bar size, one tap: S (old size) / M / L. Wider bars, taller rows, bigger labels; the chart leaves more room on the right.
+    let mtPfSz = pref("gexvex_mt_pfsz", "M");
+    const MT_PFSZ = { S: { f: 0.2, max: 96, row: 7, font: 10, off: 20 }, M: { f: 0.3, max: 240, row: 11, font: 12, off: 34 }, L: { f: 0.42, max: 380, row: 15, font: 14, off: 52 } };
+    const mtPfz = () => MT_PFSZ[mtPfSz] || MT_PFSZ.M;
+    window.mtSetPfSz = v => { mtPfSz = v; savePref("gexvex_mt_pfsz", v); DVC.forEach(c => { try { c.chart.remove(); } catch (e) {} }); DVC.clear(); renderView(); };
     const mtHpx = () => ({ S: 300, M: 440, L: 600 })[mtHt] || (+mtHt >= 220 ? +mtHt : 440);
     // v5.79: drag the ═ grip under the chart to make it taller or shorter (like PHOENIX); S/M/L stay as presets
     window.mtGrip = ev => {
@@ -8859,7 +8864,7 @@
       DVC.forEach((c, key) => { if (c.wrap.isConnected) { const p = DVP.get(key); if (p?.h >= 200 && mtPf !== "off") phNow(p.sym).then(() => c.draw()); else c.draw(); } }); };
     function mtPfBar() {
       const b = (k, v, lab) => `<button class="${(k === "x" ? mtPf : mtPfG) === v ? "on" : ""}" onclick="mtSetPf('${k}','${v}')">${lab}</button>`;
-      return `<div class="mt-pfw"><div class="mt-grip" onpointerdown="mtGrip(event)"><i></i></div><div class="mt-pf"><span>▤ PROFILE</span>${b("x", "0", "0DTE")}${b("x", "A", "ALL")}${b("x", "off", "OFF")}<i></i>${b("g", "g", "GEX")}${b("g", "v", "VEX")}</div>`
+      return `<div class="mt-pfw"><div class="mt-grip" onpointerdown="mtGrip(event)"><i></i></div><div class="mt-pf"><span>▤ PROFILE</span>${b("x", "0", "0DTE")}${b("x", "A", "ALL")}${b("x", "off", "OFF")}<i></i>${b("g", "g", "GEX")}${b("g", "v", "VEX")}<i></i><span>SIZE</span>${["S", "M", "L"].map(v => `<button class="${mtPfSz === v ? "on" : ""}" onclick="mtSetPfSz('${v}')">${v}</button>`).join("")}</div>`
         + `<div class="mt-pf"><span>↕ HEIGHT</span>${["S", "M", "L"].map(v => `<button class="hb ${mtHt === v ? "on" : ""}" onclick="mtSetH('${v}')">${v}</button>`).join("")}<i></i><button onclick="mtFit()">⟲ FIT</button></div></div>`;
     }
     setInterval(() => { if (mtPf === "off" || document.hidden) return;
@@ -9046,7 +9051,7 @@
         layout: { background: { color: "#0b0f19" }, textColor: "#94a3b8", fontFamily: "Roboto Mono, monospace", fontSize: 10 },
         grid: { vertLines: { color: "#131b2b" }, horzLines: { color: "#131b2b" } },
         rightPriceScale: { borderColor: "#1d283b", scaleMargins: { top: 0.06, bottom: 0.06 } },
-        timeScale: { borderColor: "#1d283b", timeVisible: p.tf !== "1d", secondsVisible: false, rightOffset: pj ? Math.max(p.h >= 200 && mtPf !== "off" ? 18 : 3, pj[1] - n + 2) : p.h >= 200 ? (mtPf !== "off" ? 20 : 12) : 3, tickMarkFormatter: proTick(p.tf) },
+        timeScale: { borderColor: "#1d283b", timeVisible: p.tf !== "1d", secondsVisible: false, rightOffset: pj ? Math.max(p.h >= 200 && mtPf !== "off" ? mtPfz().off - 2 : 3, pj[1] - n + 2) : p.h >= 200 ? (mtPf !== "off" ? mtPfz().off : 12) : 3, tickMarkFormatter: proTick(p.tf) },
         localization: { timeFormatter: proFmt(p.tf) },
         crosshair: { mode: LC.CrosshairMode.Normal },
         watermark: { visible: true, text: `${p.sym} · ${tfName(p.tf)}`, color: "rgba(148,163,184,.14)", fontSize: 20 },
@@ -9097,10 +9102,10 @@
           const f = (mtPfG === "v" ? "v" : "g") + (mtPf === "A" ? "A" : "0"), now = pd[f] || [], ago = pd[f + "_ago"] || [];
           let mx = 0, kMax = 0; for (let j = 0; j < now.length; j++) { mx = Math.max(mx, Math.abs(now[j]), Math.abs(ago[j] || 0)); kMax = Math.max(kMax, Math.abs(now[j])); }
           const ks = pd.k;
-          pfW = Math.round(Math.min(W * 0.2, 96));
+          const Z = mtPfz(); pfW = Math.round(Math.min(W * Z.f, Z.max));
           // v5.62: only strikes on screen, merged into rows at least 7px tall, scaled to the biggest row on screen,
           // so the bars stay readable whatever the strike spacing or the chart's price range.
-          const rows = new Map(), pxStep = Math.max(7, Math.round(H / 60));
+          const rows = new Map(), pxStep = Math.max(Z.row, Math.round(H / 60));
           for (let j = 0; j < ks.length; j++) { const yc = Y(ks[j]); if (!ok(yc) || yc < 0 || yc > H) continue;
             const r = Math.floor(yc / pxStep); let e = rows.get(r); if (!e) rows.set(r, e = { r, n: 0, a: 0, j, big: -1 });
             e.n += now[j] || 0; e.a += ago[j] || 0; if (Math.abs(now[j] || 0) > e.big) { e.big = Math.abs(now[j] || 0); e.j = j; } }
@@ -9108,7 +9113,7 @@
           R.forEach(e => { rmx = Math.max(rmx, Math.abs(e.n), Math.abs(e.a)); if (!rk || Math.abs(e.n) > Math.abs(rk.n)) rk = e; });
           if (rmx > 0) {
             const x0 = W - 2, used = [], lab = new Set();
-            [...R].sort((p, q) => Math.abs(q.n) - Math.abs(p.n)).slice(0, 4).forEach(e => { const yc = (e.r + 0.5) * pxStep; if (!used.some(u => Math.abs(u - yc) < 14)) { used.push(yc); lab.add(e); } });
+            [...R].sort((p, q) => Math.abs(q.n) - Math.abs(p.n)).slice(0, 4).forEach(e => { const yc = (e.r + 0.5) * pxStep; if (!used.some(u => Math.abs(u - yc) < Z.font + 4)) { used.push(yc); lab.add(e); } });
             R.forEach(e => {
               const y = e.r * pxStep + 0.5, h = pxStep - 1.5, yc = y + h / 2;
               const wN = pfW * Math.abs(e.n) / rmx, wA = pfW * Math.abs(e.a) / rmx;
@@ -9120,12 +9125,12 @@
               if (lab.has(e)) {
                 const a = Math.abs(e.a), b = Math.abs(e.n), chg = a ? (b / a - 1) * 100 : null, k = ks[e.j];
                 const t = `${e === rk ? "♛ " : ""}${k % 1 ? k.toFixed(1) : k}${chg == null ? " NEW" : Math.abs(chg) >= 15 ? ` ${chg > 0 ? "+" : "−"}${Math.min(999, Math.round(Math.abs(chg)))}%` : ""}`;
-                x.font = "800 10px Roboto Mono, monospace"; const tw = x.measureText(t).width, tx = x0 - pfW - 3;
-                x.fillStyle = "rgba(5,7,10,.85)"; x.fillRect(tx - tw - 3, yc - 7, tw + 5, 14);
+                x.font = `800 ${Z.font}px Roboto Mono, monospace`; const tw = x.measureText(t).width, tx = x0 - pfW - 3;
+                x.fillStyle = "rgba(5,7,10,.85)"; x.fillRect(tx - tw - 3, yc - Z.font * 0.7, tw + 5, Z.font * 1.4);
                 x.fillStyle = chg == null || chg > 15 ? "#4ade80" : chg < -15 ? "#f87171" : "#e2e8f0"; x.textAlign = "right"; x.textBaseline = "middle"; x.fillText(t, tx, yc + 0.5);
               }
             });
-            x.font = "700 8px Roboto Mono, monospace"; x.fillStyle = "#64748b"; x.textAlign = "right"; x.textBaseline = "top";
+            x.font = `700 ${Z.font - 2}px Roboto Mono, monospace`; x.fillStyle = "#64748b"; x.textAlign = "right"; x.textBaseline = "top";
             x.fillText(`${mtPfG === "v" ? "VEX" : "GEX"} ${mtPf === "A" ? "ALL" : "0DTE"}`, x0, 2);
           }
         }
