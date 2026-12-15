@@ -1,6 +1,7 @@
-/* 🔥 PHOENIX ALERTS page (v5.81): pick a strategy or build one, pick a ticker / list / ALL and the days, BACKTEST:
-   every fire on every day with what price did next, tap a fire to replay that day with the rails and the fires marked,
-   then 🔔 ARM it live (saved to the server as 🎯 MY ALERTS rules; the bot runs the same rules on the live map). */
+/* 🧪 MODULE BACKTESTS (v5.82, was the v5.81 PHOENIX page): one page per app module (?m=phoenix|reaper|...).
+   Pick a strategy or build one, pick a ticker / list / ALL and the days, BACKTEST: every fire on every day with what
+   price did next, tap a fire to replay that day, then 🔔 ARM it live where the module has a live twin.
+   A module = presets + alert lines (kinds, params) + an engine (replay) + where ARM saves it. */
 "use strict";
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -12,10 +13,30 @@ const LISTS = (() => { try { const l = JSON.parse(LS("gexvex_lists", "null")); r
 const QUICK = ["SPY", "QQQ", "IWM", "NVDA", "TSLA", "AAPL", "MSFT", "META", "AMZN", "AMD"];
 const OPT = { pct: [20, 30, 50, 100, 200], mins: [5, 15, 30], share: [10, 25, 50], wshare: [50, 70, 80, 100], dist: [0.25, 0.5, 1, 2],
   which: [["king", "♛ KING"], ["ceiling", "▲ CEILING"], ["floor", "▼ FLOOR"]], level: [["king", "♛ KING"], ["ceiling", "▲ CEIL"], ["floor", "▼ FLOOR"], ["flip", "γ FLIP"]], cool: [0, 5, 15, 30, 60] };
-const S = { pre: "king", rules: [], cool: 15, scope: { t: "SPY" }, days: new Set(), res: null, sel: null, running: false, prog: [0, 0], err: "", armed: null, armMsg: "", building: "" };
+/* ---------------- modules ---------------- */
+const P_ = (key, label, opts, fmt) => ({ key, label, opts, fmt });
+const MODS = {
+  phoenix: { nm: "🔥 PHOENIX", title: "🔥 PHOENIX ALERTS", kinds: PH_KINDS, presets: PH_PRESETS, def: PH_DEF, desc: phDesc, replay: phReplay, pre: "king",
+    live: () => true, armTo: "🎯 MY ALERTS",
+    legend: [["#f59e0b", "♛ King"], ["#f87171", "▲ ceiling"], ["#4ade80", "▼ floor"], ["#fb923c", "γ flip"]],
+    params: { ph_grow: [P_("pct", "GROWS", [20, 30, 50, 100, 200], v => `+${v}%`), P_("mins", "IN", [5, 15, 30], v => `${v} MIN`), P_("share", "MIN SIZE", [10, 25, 50], v => `${v}% K`)],
+      ph_wbk: [P_("share", "REACHES", [50, 70, 80, 100], v => `${v}% K`)], ph_rail: [P_("which", "RAIL", [["king", "♛ KING"], ["ceiling", "▲ CEILING"], ["floor", "▼ FLOOR"]])],
+      ph_near: [P_("level", "LEVEL", [["king", "♛ KING"], ["ceiling", "▲ CEIL"], ["floor", "▼ FLOOR"], ["flip", "γ FLIP"]]), P_("dist", "WITHIN", [0.25, 0.5, 1, 2], v => `$${v}`)],
+      ph_cross: [P_("level", "LEVEL", [["king", "♛ KING"], ["ceiling", "▲ CEIL"], ["floor", "▼ FLOOR"], ["flip", "γ FLIP"]])] } },
+  reaper: { nm: "☠ REAPER", title: "☠ REAPER BACKTEST", kinds: RK_KINDS, presets: RK_PRESETS, def: RK_DEF, desc: rkDesc, replay: rkReplay, pre: "kfar",
+    live: k => !!RK_LIVE[k], armTo: "☠ REAPER tracks",
+    legend: [["#f59e0b", "♛ King (raw, each minute)"], ["#fb923c", "γ flip"]],
+    params: { rk_kdist: [P_("dist", "KING ≥", [1, 2, 4, 6, 10], v => `$${v}`), P_("rep", "REPEAT", [["every", "RECURRING"], ["once", "ONCE A DAY"]])],
+      rk_wall: [P_("pct", "WITHIN", [0.1, 0.25, 0.5, 1], v => `${v}%`)], rk_flip: [P_("side", "SIDE", [["both", "EITHER"], ["up", "▲ UP"], ["down", "▼ DOWN"]])],
+      rk_roll: [P_("need", "NEEDS", [["chain", "2 ROLLS (CEIL/FLOOR)"], ["any", "ANY ROLL"]]), P_("from", "WHEN", [["all", "ALL DAY"], ["close", "AFTER 2:30"]])],
+      rk_wbk: [P_("share", "REACHES", [50, 70, 80, 100], v => `${v}% K`)], rk_kgrow: [P_("pct", "GROWN", [30, 50, 100, 200], v => `+${v}%`)],
+      rk_track: [P_("at", "KING AT", [["10:00", "10:00"], ["12:00", "12:00"]]), P_("grow", "GROWS", [0, 25, 50, 100], v => v ? `+${v}%` : "OFF"),
+        P_("near", "NEAR", [0, 0.25, 0.5, 1], v => v ? `$${v}` : "OFF"), P_("shrink", "SHRINKS", [0, 25, 50, 75], v => v ? `${v}%` : "OFF")] } } };
+const MID = (() => { const m = new URLSearchParams(location.search).get("m"); return MODS[m] ? m : "phoenix"; })(), M = MODS[MID];
+const S = { pre: M.pre, rules: [], cool: 15, scope: { t: "SPY" }, days: new Set(), res: null, sel: null, running: false, prog: [0, 0], err: "", armed: null, armMsg: "", building: "" };
 const clone = o => JSON.parse(JSON.stringify(o));
-function setPreset(id) { const P = PH_PRESETS.find(x => x.id === id); S.pre = id; S.rules = clone(P.rules); }
-setPreset("king");
+function setPreset(id) { const P = M.presets.find(x => x.id === id); S.pre = id; S.rules = clone(P.rules); }
+setPreset(M.pre);
 
 /* ---------------- data: bundled days (orbs/data) + the server's days ---------------- */
 let STORE = {}, SD = { days: [], live: null, syms: {} };
@@ -90,7 +111,7 @@ async function run() {
       while (i < jobs.length) {
         const [sym, day] = jobs[i++];
         try {
-          const d = await loadDay(sym, day), r = phReplay(d, rules, sym);
+          const d = await loadDay(sym, day), r = M.replay(d, rules, sym);
           for (const f of r.fires) S.res.fires.push({ ...f, sym, day, ...phAfter(r.rows, f) });
           S.res.scanned++;
         } catch (e) { S.err = `${sym} ${day}: ${e.message}`; }
@@ -108,14 +129,37 @@ async function rulesApi(body) {
   const r = await fetch(api("/api/rules"), body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `server said ${r.status}`); return j.rules || [];
 }
-async function armedLoad() { if (!SRV) return; try { S.armed = await rulesApi(); } catch (e) { S.armMsg = `Couldn't read your alerts: ${e.message}`; } draw(); }
+async function armedLoad() { if (!SRV) return; try { if (MID === "reaper") S.reaper = await reaperApi(); else S.armed = await rulesApi(); } catch (e) { S.armMsg = `Couldn't read your alerts: ${e.message}`; } draw(); }
+async function disarmReaper(id) { try { const cur = await reaperApi(); S.reaper = await reaperApi({ tracks: cur.filter(t => t.id !== id) }); S.armMsg = "Removed."; } catch (e) { S.armMsg = `Not removed: ${e.message}`; } draw(); }
 async function arm() {
   if (!SRV) { S.armMsg = "Set up the live server in Settings first: alerts come from it."; draw(); return; }
+  if (MID === "reaper") return armReaper();
   try {
     const cur = await rulesApi(), sc = S.scope, sym = sc.all ? "ALL" : sc.list ? "LIST" : sc.t, base = Date.now().toString(36);
     const add = S.rules.map((r, i) => ({ id: "p" + base + i, sym, kind: r.kind, p: { ...r.p, ...(sc.list ? { list: sc.list } : {}) }, cool: S.cool, on: true }));
     S.armed = await rulesApi({ rules: [...cur, ...add] });
     S.armMsg = `🔔 Armed: ${sym === "LIST" ? "list " + sc.list : sym} · ${S.rules.map(phDesc).join(" + ")}. They push to your phone like 🎯 MY ALERTS.`;
+  } catch (e) { S.armMsg = `Not armed: ${e.message}`; }
+  draw();
+}
+/* ☠ REAPER: King-far tracks per ticker, one wall / flip track over the tickers (empty = all), kept across days */
+async function reaperApi(body) {
+  const r = await fetch(api("/api/reaper"), body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || `server said ${r.status}`); return j.tracks || [];
+}
+async function armReaper() {
+  const sc = S.scope, L = sc.list ? (LISTS.find(x => x.name === sc.list) || { t: [] }).t.map(x => x.toUpperCase()) : sc.all ? [] : [sc.t];
+  const base = Date.now().toString(36), add = [], skip = [];
+  S.rules.forEach((r, i) => {
+    const id = "s" + base + i, c = S.cool || 15;
+    if (r.kind === "rk_kdist") { if (sc.all) skip.push("King far needs a ticker or a list"); else L.forEach((t, j) => add.push({ id: id + j, sym: t, kind: "kdist", dist: r.p.dist, rep: r.p.rep, keep: true, cool: c })); }
+    else if (r.kind === "rk_wall") add.push({ id, kind: "wall", syms: L, pct: r.p.pct, keep: true, cool: c });
+    else if (r.kind === "rk_flip") add.push({ id, kind: "flip", syms: L, side: r.p.side, keep: true, cool: c });
+    else skip.push(M.kinds[r.kind] + " is backtest-only");
+  });
+  try {
+    if (add.length) { const cur = await reaperApi(); if (cur.length + add.length > 40) throw new Error("REAPER holds 40 tracks; remove some first"); S.reaper = await reaperApi({ tracks: [...cur, ...add] }); }
+    S.armMsg = (add.length ? `☠ Armed ${add.length} REAPER track${add.length === 1 ? "" : "s"} (kept every day).` : "Nothing to arm.") + (skip.length ? " Skipped: " + [...new Set(skip)].join("; ") + "." : "");
   } catch (e) { S.armMsg = `Not armed: ${e.message}`; }
   draw();
 }
@@ -130,13 +174,9 @@ function prmRow(ri, key, label, opts, cur, fmt = v => v) {
   return `<div class="prm"><span>${label}</span>${opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, fmt(o)]; return chip(String(v) === String(cur), `data-p="${ri}|${key}|${v}"`, l); }).join("")}</div>`;
 }
 function ruleBox(r, ri) {
-  const p = r.p; let h = "";
-  if (r.kind === "ph_grow") h = prmRow(ri, "pct", "GROWS", OPT.pct, p.pct, v => `+${v}%`) + prmRow(ri, "mins", "IN", OPT.mins, p.mins, v => `${v} MIN`) + prmRow(ri, "share", "MIN SIZE", OPT.share, p.share, v => `${v}% K`);
-  if (r.kind === "ph_wbk") h = prmRow(ri, "share", "REACHES", OPT.wshare, p.share, v => `${v}% K`);
-  if (r.kind === "ph_rail") h = prmRow(ri, "which", "RAIL", OPT.which, p.which);
-  if (r.kind === "ph_near") h = prmRow(ri, "level", "LEVEL", OPT.level, p.level) + prmRow(ri, "dist", "WITHIN", OPT.dist, p.dist, v => `$${v}`);
-  if (r.kind === "ph_cross") h = prmRow(ri, "level", "LEVEL", OPT.level, p.level);
-  return `<div class="rule"><div class="rh"><span>${PH_KINDS[r.kind]}</span><span><i>${esc(phDesc(r))}</i> <button class="x" data-rm="${ri}">✕</button></span></div>${h}</div>`;
+  const h = (M.params[r.kind] || []).map(x => prmRow(ri, x.key, x.label, x.opts, r.p[x.key], x.fmt)).join("");
+  const lv = M.live(r.kind) ? "" : ` <span class="bo">BACKTEST ONLY</span>`;
+  return `<div class="rule"><div class="rh"><span>${M.kinds[r.kind]}${lv}</span><span><i>${esc(M.desc(r))}</i> <button class="x" data-rm="${ri}">✕</button></span></div>${h}</div>`;
 }
 function left() {
   const days = allDays(), lists = LISTS.map(l => chip(S.scope.list === l.name, `data-list="${esc(l.name)}"`, "☰ " + esc(l.name), "y"));
@@ -144,10 +184,10 @@ function left() {
   const quick = QUICK.filter(t => known.has(t) || !known.size);
   const pick = S.scope.t && !quick.includes(S.scope.t) ? [S.scope.t] : [];
   return `<div class="sh">① STRATEGY <small>one tap, then tune it in ②</small></div>
-  <div class="box"><div class="pre">${PH_PRESETS.map(P => `<button class="${S.pre === P.id ? "on" : ""}" data-pre="${P.id}"><b>${P.nm}</b><small>${esc(P.ds)}</small></button>`).join("")}</div></div>
+  <div class="box"><div class="pre">${M.presets.map(P => `<button class="${S.pre === P.id ? "on" : ""}" data-pre="${P.id}"><b>${P.nm}</b><small>${esc(P.ds)}</small></button>`).join("")}</div></div>
   <div class="sh">② ALERT <small>fires when any line is true</small></div>
   <div class="box">${S.rules.map(ruleBox).join("") || `<div class="note">No lines. Add one below or pick a strategy.</div>`}
-   <div class="lbl">＋ ADD A LINE</div><div class="chips">${Object.entries(PH_KINDS).map(([k, l]) => chip(false, `data-add="${k}"`, "＋ " + l)).join("")}</div>
+   <div class="lbl">＋ ADD A LINE</div><div class="chips">${Object.entries(M.kinds).map(([k, l]) => chip(false, `data-add="${k}"`, "＋ " + l)).join("")}</div>
    <div class="lbl">COOL-DOWN (same as live)</div><div class="chips">${OPT.cool.map(c => chip(S.cool === c, `data-cool="${c}"`, c ? c + " MIN" : "OFF")).join("")}</div></div>
   <div class="sh">③ TICKERS</div>
   <div class="box"><div class="chips">${[...quick, ...pick].map(t => chip(S.scope.t === t, `data-tk="${t}"`, t)).join("")}${chip(!!S.scope.all, `data-all="1"`, "ALL ▸", "y")}</div>
@@ -158,14 +198,20 @@ function left() {
    <button class="go" id="run" ${S.running || !S.rules.length ? "disabled" : ""}>${S.running ? `RUNNING ${S.prog[0]}/${S.prog[1]}…` : "▶ BACKTEST"}</button>
    ${S.running && S.prog[1] ? `<div class="bar"><i style="width:${(S.prog[0] / S.prog[1] * 100).toFixed(0)}%"></i></div>` : ""}
    ${S.building ? `<div class="note">The server is building ${esc(S.building)} from its snapshots (about 20 s, once per day)…</div>` : ""}</div>
-  <div class="sh">⑤ ARM LIVE <small>pushes to your phone</small></div>
+  <div class="sh">⑤ ARM LIVE <small>saves to ${M.armTo}</small></div>
   <div class="box"><button class="arm" id="arm" ${S.rules.length ? "" : "disabled"}>🔔 ARM ON ${S.scope.all ? "ALL" : S.scope.list ? "☰ " + esc(S.scope.list) : esc(S.scope.t)} · ${S.rules.length} LINE${S.rules.length === 1 ? "" : "S"}</button>
-   ${S.armMsg ? `<div class="note">${esc(S.armMsg)}</div>` : ""}${armedList()}</div>`;
+   ${S.armMsg ? `<div class="note">${esc(S.armMsg)}</div>` : ""}${MID === "reaper" ? reaperList() : armedList()}</div>`;
 }
 function armedList() {
   const ph = (S.armed || []).filter(r => /^ph_/.test(r.kind));
   if (!ph.length) return `<div class="note">${SRV ? "No PHOENIX alerts armed yet." : "Set up the live server in Settings to arm alerts."}</div>`;
   return `<div class="lbl">ARMED PHOENIX ALERTS</div><div class="armed">${ph.map(r => `<div class="row ${r.on ? "" : "off"}"><span><b>${esc(r.sym === "LIST" ? "☰ " + (r.p.list || "") : r.sym)}</b> · ${esc(phDesc(r))} · ${r.cool} min</span><span><button class="x" data-tog="${r.id}">${r.on ? "⏸" : "▶"}</button> <button class="x" data-dis="${r.id}">✕</button></span></div>`).join("")}</div>`;
+}
+function reaperList() {
+  const ts = (S.reaper || []).filter(t => ["kdist", "wall", "flip"].includes(t.kind));
+  if (!ts.length) return `<div class="note">${SRV ? "No REAPER King-far / wall / flip tracks yet. Node tracks are set on the REAPER board." : "Set up the live server in Settings to arm."}</div>`;
+  const nm = t => t.kind === "kdist" ? `${t.sym} · King ≥ $${t.dist} (${t.rep})` : t.kind === "wall" ? `🧱 wall ≤${t.pct}% · ${t.syms.length ? t.syms.join(" ") : "all"}` : `⚡ flip ${t.side} · ${t.syms.length ? t.syms.join(" ") : "all"}`;
+  return `<div class="lbl">REAPER TRACKS (King far · wall · flip)</div><div class="armed">${ts.map(t => `<div class="row"><span>${esc(nm(t))}${t.done ? " · done" : ""}</span><span><button class="x" data-rdis="${t.id}">✕</button></span></div>`).join("")}</div>`;
 }
 function right() {
   const R = S.res;
@@ -173,7 +219,7 @@ function right() {
   const F = R.fires, tdays = R.scanned || 0;
   const sums = R.rules.map((r, ri) => {
     const f = F.filter(x => x.ri === ri), t30 = f.map(x => x.t30).filter(x => x != null), rc = f.filter(x => x.reach != null);
-    return `<div class="lbl">${esc(PH_KINDS[r.kind])} · ${esc(phDesc(r))}</div><div class="sum">
+    return `<div class="lbl">${esc(M.kinds[r.kind])} · ${esc(M.desc(r))}</div><div class="sum">
       <div><small>FIRES</small><b>${f.length}</b></div><div><small>PER TICKER-DAY</small><b>${tdays ? (f.length / tdays).toFixed(1) : "–"}</b></div>
       <div><small>TOWARD LEVEL +30m</small><b>${t30.length ? pc(avg(t30), 3) : "–"}</b></div><div><small>MOVED TOWARD</small><b>${t30.length ? Math.round(t30.filter(x => x > 0).length / t30.length * 100) + "%" : "–"}</b></div>
       <div><small>REACHED ≤60m</small><b>${rc.length ? Math.round(rc.filter(x => x.reach).length / rc.length * 100) + "%" : "–"}</b></div></div>`;
@@ -185,11 +231,14 @@ function right() {
    <div class="note"><b>How to read it:</b> moves are toward the alert's level (the new rail, the pop strike, the level crossed or neared): + means price went toward it. Lines without a level show the raw move. ✓ = price touched the level within 60 min. Cool-down applies like live.${R.noData.length ? ` No map for this scope on ${R.noData.map(d => d.slice(5)).join(", ")}.` : ""}${S.err ? ` Last error: ${esc(S.err)}.` : ""}</div>
    ${F.length ? `<div class="lbl">EVERY FIRE · newest first${F.length > 400 ? " (first 400)" : ""} · tap to replay</div><div class="tw"><table><tr><th>DAY TIME</th><th>TICKER</th><th>ALERT</th><th>+15m</th><th>+30m</th><th>+60m</th><th>HIT</th></tr>${rows}</table></div>` : `<div class="note">No fires in this backtest.</div>`}</div>
    <div class="sh" id="dayh">⑦ DAY REPLAY <small>${S.sel != null && F[S.sel] ? `${F[S.sel].sym} ${F[S.sel].day}` : "tap a fire"}</small></div>
-   <div id="chart"></div><div class="leg"><span><b style="background:#e5e7eb"></b>price</span><span><b style="background:var(--gold)"></b>♛ King</span><span><b style="background:var(--neg)"></b>▲ ceiling</span><span><b style="background:var(--pos)"></b>▼ floor</span><span><b style="background:var(--fl)"></b>γ flip</span><span>🔔 fires</span></div>`;
+   <div id="chart"></div><div class="leg"><span><b style="background:#e5e7eb"></b>price</span>${M.legend.map(([c, l]) => `<span><b style="background:${c}"></b>${l}</span>`).join("")}<span>🔔 fires</span></div>`;
 }
 let CH = null;
 function draw() {
   const app = $("#app"), sc = [...document.querySelectorAll(".col")].map(e => e.scrollTop), top = $("main").scrollTop;
+  $("#mods").innerHTML = Object.entries(MODS).map(([k, x]) => `<button class="mod${k === MID ? " on" : ""}" data-mod="${k}">${x.nm}</button>`).join("")
+    + `<button class="mod soon" disabled>☁️ RIPSTER · soon</button><button class="mod soon" disabled>📐 MARTIS · soon</button>`;
+  $(".title").textContent = M.title;
   app.innerHTML = `<div class="grid"><div class="col">${left()}</div><div class="col">${right()}</div></div>`;
   document.querySelectorAll(".col").forEach((e, i) => { if (sc[i]) e.scrollTop = sc[i]; }); $("main").scrollTop = top;
   $("#stamp").textContent = `${allDays().length} days · ${SRV ? "server " + (SD.live ? "live " + SD.live.slice(5) : "on") : "bundled only"}`;
@@ -197,7 +246,7 @@ function draw() {
 }
 async function dayChart(f) {
   const el = $("#chart"); if (!el || !f || typeof LightweightCharts === "undefined") return;
-  const d = await loadDay(f.sym, f.day), r = phReplay(d, S.res.rules, f.sym);
+  const d = await loadDay(f.sym, f.day), r = M.replay(d, S.res.rules, f.sym);
   const [y, mo, dd] = f.day.split("-").map(Number), T = m => Date.UTC(y, mo - 1, dd) / 1000 + m * 60;
   if (CH) { try { CH.remove(); } catch (e) {} }
   CH = LightweightCharts.createChart(el, { layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono" }, grid: { vertLines: { color: "#0b1220" }, horzLines: { color: "#0b1220" } },
@@ -205,7 +254,9 @@ async function dayChart(f) {
   const line = (color, w = 1, style = 0) => CH.addLineSeries({ color, lineWidth: w, lineStyle: style, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
   const px = line("#e5e7eb", 2), K = line("#f59e0b", 2), C = line("#f87171"), Fl = line("#4ade80"), X = line("#fb923c", 1, 2);
   px.setData(r.rows.map(x => ({ time: T(x.m), value: x.spot })));
-  const rl = key => r.rails.map(x => x[key] == null ? { time: T(x.m) } : { time: T(x.m), value: x[key] });
+  let lo = Infinity, hi = -Infinity; for (const x of r.rows) { lo = Math.min(lo, x.spot); hi = Math.max(hi, x.spot); }
+  lo *= 0.98; hi *= 1.02;   // v5.82: levels far from price (a raw King on a far strike) would squash the chart
+  const rl = key => r.rails.map(x => x[key] == null || x[key] < lo || x[key] > hi ? { time: T(x.m) } : { time: T(x.m), value: x[key] });
   K.setData(rl("K")); C.setData(rl("C")); Fl.setData(rl("F")); X.setData(rl("flip"));
   const mk = r.fires.map(x => ({ time: T(x.m), position: "aboveBar", color: x.m === f.m && x.ri === f.ri ? "#facc15" : "#a855f7", shape: x.m === f.m && x.ri === f.ri ? "arrowDown" : "circle", text: x.m === f.m && x.ri === f.ri ? "🔔" : "" }));
   const seen = new Set(); px.setMarkers(mk.filter(x => { const k = x.time + x.text; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.time - b.time));
@@ -222,7 +273,7 @@ document.addEventListener("click", e => {
   if (d.pre) { setPreset(d.pre); draw(); return; }
   if (d.p) { const [ri, k, v] = d.p.split("|"); S.rules[+ri].p[k] = isNaN(+v) ? v : +v; S.pre = null; draw(); return; }
   if (d.rm != null) { S.rules.splice(+d.rm, 1); S.pre = null; draw(); return; }
-  if (d.add) { S.rules.push({ kind: d.add, p: clone(PH_DEF[d.add]) }); S.pre = null; draw(); return; }
+  if (d.add) { S.rules.push({ kind: d.add, p: clone(M.def[d.add]) }); S.pre = null; draw(); return; }
   if (d.cool != null) { S.cool = +d.cool; draw(); return; }
   if (d.tk) { S.scope = { t: d.tk }; draw(); return; }
   if (d.all) { S.scope = { all: true }; draw(); return; }
@@ -231,6 +282,8 @@ document.addEventListener("click", e => {
   if (d.day) { S.days.has(d.day) ? S.days.delete(d.day) : S.days.add(d.day); draw(); return; }
   if (d.f != null) { S.sel = +d.f; draw(); setTimeout(() => { const h = $("#dayh"); if (h && innerWidth < 860) h.scrollIntoView({ behavior: "smooth" }); }, 50); return; }
   if (d.dis) { disarm(d.dis); return; }
+  if (d.rdis) { disarmReaper(d.rdis); return; }
+  if (d.mod && d.mod !== MID) { location.href = "suite.html?m=" + d.mod; return; }
   if (d.tog) { toggleArm(d.tog); return; }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") location.href = "index.html"; });

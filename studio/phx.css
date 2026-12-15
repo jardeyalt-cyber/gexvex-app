@@ -62,3 +62,9 @@ td.tx{color:#cbd5e1}
 .armed .row{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid #111827;padding:5px 0}
 .armed .row span{color:#cbd5e1}
 .armed .row.off span{opacity:.5}
+/* v5.82 module switch + backtest-only tag */
+.mods{display:flex;gap:4px;overflow-x:auto;padding:5px 8px;background:#05070a;border-bottom:1px solid var(--border);flex:none}
+.mods .mod{background:var(--panel);border:1px solid #334155;border-radius:5px;color:#cbd5e1;font-size:11px;font-weight:700;padding:6px 10px;white-space:nowrap}
+.mods .mod.on{background:var(--yellow);color:#000;border-color:var(--yellow)}
+.mods .mod.soon{opacity:.4}
+.bo{font-size:8px;font-weight:700;color:#000;background:#64748b;border-radius:3px;padding:1px 4px;margin-left:4px;vertical-align:1px}
