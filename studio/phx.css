@@ -68,3 +68,7 @@ td.tx{color:#cbd5e1}
 .mods .mod.on{background:var(--yellow);color:#000;border-color:var(--yellow)}
 .mods .mod.soon{opacity:.4}
 .bo{font-size:8px;font-weight:700;color:#000;background:#64748b;border-radius:3px;padding:1px 4px;margin-left:4px;vertical-align:1px}
+/* v5.83: ⑦ replay = the real PHOENIX in a frame */
+#chart.orbs{height:min(78vh,640px)}
+#chart iframe{width:100%;height:100%;border:0;display:block;background:#000}
+.sh .chips .chip{padding:3px 6px;font-size:9px}
