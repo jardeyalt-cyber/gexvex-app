@@ -33,13 +33,25 @@ async function liveIdx() {
   } else if (LIVE && !was) { try { wl(); } catch (e) {} }
 }
 const isLive = (sym, day) => !!(LIVE && day === LIVE.date && LIVE.syms.has(sym));
-const daysOf = sym => { const d = (IDX[sym] || []).slice(); if (LIVE && LIVE.syms.has(sym) && !d.includes(LIVE.date)) d.push(LIVE.date); return d; };
-const hasSym = sym => !!(IDX[sym] || (LIVE && LIVE.syms.has(sym)));
+// v5.83 opened from a 🧪 Studio backtest: ?sym=&day=&at=<ET minute of day>&view=  (paused in replay at that minute)
+const LINK = (() => { const q = new URLSearchParams(location.search); return { sym: (q.get("sym") || "").toUpperCase(), day: q.get("day") || "", at: +q.get("at") || 0, view: q.get("view") || "", embed: q.get("embed") === "1" }; })();
+const daysOf = sym => { const d = (IDX[sym] || []).slice(); if (LIVE && LIVE.syms.has(sym) && !d.includes(LIVE.date)) d.push(LIVE.date);
+  if (LINK.day && sym === LINK.sym && !d.includes(LINK.day)) { d.push(LINK.day); d.sort(); } return d; };
+const hasSym = sym => !!(IDX[sym] || (LIVE && LIVE.syms.has(sym)) || (LINK.sym && sym === LINK.sym));
+// v5.83: a past day that isn't bundled comes from the server (/api/phoenix?sym=&date=, built once there, 202 while building)
+async function pastDay(sym, day) {
+  for (let n = 0; n < 40; n++) {
+    const r = await fetch(api("/api/phoenix", `&sym=${encodeURIComponent(sym)}&date=${day}`));
+    if (r.status === 202) { await new Promise(ok => setTimeout(ok, 4000)); continue; }
+    if (!r.ok) throw new Error(r.status); return r.json();
+  }
+  throw new Error("server still building " + day);
+}
 async function load(sym, day) {
   const key = sym + day;
   if (!DATA[key]) DATA[key] = (isLive(sym, day)
     ? fetch(api("/api/phoenix", `&sym=${encodeURIComponent(sym)}`), { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    : fetch(`data/${sym}/${day}.json`).then(r => r.json())).then(prep).catch(e => { delete DATA[key]; throw e; });
+    : (IDX[sym] || []).includes(day) || !SRV ? fetch(`data/${sym}/${day}.json`).then(r => r.json()) : pastDay(sym, day)).then(prep).catch(e => { delete DATA[key]; throw e; });
   return DATA[key];
 }
 // ET offset for a timestamp (EST or EDT), so the time axis reads ET in any month
@@ -665,6 +677,10 @@ $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" },
   IDX = await fetch("data/index.json").then(r => r.json());
   await liveIdx();
   S.day = LIVE && LIVE.syms.has("SPY") ? LIVE.date : IDX.SPY[IDX.SPY.length - 1];
+  if (LINK.sym) { S.sym = LINK.sym; S.tri = false; }
+  if (LINK.day) { S.day = LINK.day; S.dayPicked = true; }
+  if (LINK.view) S.view = LINK.view;   // not saved: a Studio link doesn't change your PHOENIX view
+  if (LINK.embed) { const b = $("back"); if (b) b.style.display = "none"; }
   // live: new rows every 30 s (the chart keeps your zoom), new tickers every 2 min
   setInterval(() => { if (!LIVE || S.day !== LIVE.date || document.hidden) return;
     for (const P of PANES) delete DATA[P.sym + S.day];
@@ -672,4 +688,9 @@ $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" },
   setInterval(() => { liveIdx(); }, 120000);
   setInterval(() => { fastTick(); }, 5000);   // v5.72: live edge every 5 s from option quotes
   rows(); res(); legend(); await draw(true);
+  if (LINK.at && PANES[0]?.d) {   // pause the replay on the alert's minute
+    const d = PANES[0].d; let i = d.T.findIndex(t => { const x = new Date(t * 1000); return x.getUTCHours() * 60 + x.getUTCMinutes() >= LINK.at; });
+    if (i < 0) i = d.T.length - 1;
+    S.rp = true; S.play = false; S.cur = i; PANES.forEach(p => p.key = ""); await draw(true); res();
+  }
 })();

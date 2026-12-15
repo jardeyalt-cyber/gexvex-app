@@ -18,22 +18,36 @@ const P_ = (key, label, opts, fmt) => ({ key, label, opts, fmt });
 const MODS = {
   phoenix: { nm: "🔥 PHOENIX", title: "🔥 PHOENIX ALERTS", kinds: PH_KINDS, presets: PH_PRESETS, def: PH_DEF, desc: phDesc, replay: phReplay, pre: "king",
     live: () => true, armTo: "🎯 MY ALERTS",
-    legend: [["#f59e0b", "♛ King"], ["#f87171", "▲ ceiling"], ["#4ade80", "▼ floor"], ["#fb923c", "γ flip"]],
+    legend: [["#f59e0b", "♛ King", "K"], ["#f87171", "▲ ceiling", "C"], ["#4ade80", "▼ floor", "F"], ["#fb923c", "γ flip", "flip", 2]],
     params: { ph_grow: [P_("pct", "GROWS", [20, 30, 50, 100, 200], v => `+${v}%`), P_("mins", "IN", [5, 15, 30], v => `${v} MIN`), P_("share", "MIN SIZE", [10, 25, 50], v => `${v}% K`)],
       ph_wbk: [P_("share", "REACHES", [50, 70, 80, 100], v => `${v}% K`)], ph_rail: [P_("which", "RAIL", [["king", "♛ KING"], ["ceiling", "▲ CEILING"], ["floor", "▼ FLOOR"]])],
       ph_near: [P_("level", "LEVEL", [["king", "♛ KING"], ["ceiling", "▲ CEIL"], ["floor", "▼ FLOOR"], ["flip", "γ FLIP"]]), P_("dist", "WITHIN", [0.25, 0.5, 1, 2], v => `$${v}`)],
       ph_cross: [P_("level", "LEVEL", [["king", "♛ KING"], ["ceiling", "▲ CEIL"], ["floor", "▼ FLOOR"], ["flip", "γ FLIP"]])] } },
   reaper: { nm: "☠ REAPER", title: "☠ REAPER BACKTEST", kinds: RK_KINDS, presets: RK_PRESETS, def: RK_DEF, desc: rkDesc, replay: rkReplay, pre: "kfar",
     live: k => !!RK_LIVE[k], armTo: "☠ REAPER tracks",
-    legend: [["#f59e0b", "♛ King (raw, each minute)"], ["#fb923c", "γ flip"]],
+    legend: [["#f59e0b", "♛ King (raw, each minute)", "K"], ["#fb923c", "γ flip", "flip", 2]],
     params: { rk_kdist: [P_("dist", "KING ≥", [1, 2, 4, 6, 10], v => `$${v}`), P_("rep", "REPEAT", [["every", "RECURRING"], ["once", "ONCE A DAY"]])],
       rk_wall: [P_("pct", "WITHIN", [0.1, 0.25, 0.5, 1], v => `${v}%`)], rk_flip: [P_("side", "SIDE", [["both", "EITHER"], ["up", "▲ UP"], ["down", "▼ DOWN"]])],
       rk_roll: [P_("need", "NEEDS", [["chain", "2 ROLLS (CEIL/FLOOR)"], ["any", "ANY ROLL"]]), P_("from", "WHEN", [["all", "ALL DAY"], ["close", "AFTER 2:30"]])],
       rk_wbk: [P_("share", "REACHES", [50, 70, 80, 100], v => `${v}% K`)], rk_kgrow: [P_("pct", "GROWN", [30, 50, 100, 200], v => `+${v}%`)],
       rk_track: [P_("at", "KING AT", [["10:00", "10:00"], ["12:00", "12:00"]]), P_("grow", "GROWS", [0, 25, 50, 100], v => v ? `+${v}%` : "OFF"),
         P_("near", "NEAR", [0, 0.25, 0.5, 1], v => v ? `$${v}` : "OFF"), P_("shrink", "SHRINKS", [0, 25, 50, 75], v => v ? `${v}%` : "OFF")] } } };
+MODS.ripster = { nm: "☁️ RIPSTER", title: "☁️ RIPSTER BACKTEST", kinds: RIP_KINDS, presets: RIP_PRESETS, def: RIP_DEF, desc: ripDesc, replay: ripReplay, after: ripAfter, pre: "curlfloor",
+  data: "bars", live: () => false, armTo: "nothing yet (no live twin)",
+  lab: { t30: "WITH THE TRADE +30m", moved: "RIGHT WAY @30m", reach: "+¼ ATR BEFORE −¼" },
+  note: "Bars: 5-min, regular hours, 8 tickers, 2024-01-03 to 2026-12-11. The 1H cloud here is RTH EMA 34/50 (your chart's is extended hours, a few $ off). The King is the backfill's 10:00 / 12:00 / 3:00 print.",
+  legend: [["#22d3ee", "EMA 5", "e5"], ["#a855f7", "EMA 12", "e12"], ["#60a5fa", "1H cloud top", "mT"], ["#60a5fa", "1H cloud bottom", "mB", 2], ["#f59e0b", "♛ King (print)", "K"]],
+  params: { rp_curl: [P_("tf", "BARS", [["5", "5 MIN"], ["10", "10 MIN"]]), P_("n", "AFTER", [3, 6, 9], v => `${v} CANDLES`), P_("side", "SIDE", [["both", "BOTH"], ["long", "▲ LONG"], ["short", "▼ SHORT"]])],
+    rp_desk: [P_("setup", "SETUP", [["curl", "CURL"], ["hold", "5/12 HOLD"], ["bnc", "34/50 BOUNCE"], ["rec", "34/50 RECLAIM"], ["hl", "CLOUD HI/LO"], ["fail", "5/12 FAIL"]]), P_("tf", "BARS", [["5", "5 MIN"], ["10", "10 MIN"]]), P_("side", "SIDE", [["both", "BOTH"], ["long", "▲ LONG"], ["short", "▼ SHORT"]])],
+    rp_mtf: [P_("play", "PLAY", [["reject", "FADE THE TOUCH"], ["break", "GO THROUGH"]]), P_("side", "SIDE", [["both", "BOTH"], ["long", "▲ LONG"], ["short", "▼ SHORT"]])],
+    rp_gap: [P_("play", "PLAY", [["fill", "FILL"], ["go", "GAP & GO"]]), P_("min", "GAP >", [0.15, 0.3, 0.6, 1], v => `${v}%`)],
+    rp_orb: [P_("side", "SIDE", [["both", "BOTH"], ["long", "▲ LONG"], ["short", "▼ SHORT"]])],
+    gx_lvl: [P_("where", "KING", [["floor", "BEHIND (FLOOR / CEILING)"], ["magnet", "AHEAD (MAGNET)"]]), P_("dist", "WITHIN", [0.1, 0.2, 0.3, 0.5, 1], v => `${v}%`)],
+    gx_gam: [P_("sign", "NET γ", [["pos", "+γ"], ["neg", "−γ"]])], rp_trend: [P_("m", "TRADE", [["with", "WITH 1H TREND"], ["against", "AGAINST"]])],
+    tm_win: [P_("from", "FROM", [[570, "9:30"], [585, "9:45"], [630, "10:30"], [690, "11:30"], [840, "2:00"], [900, "3:00"]]), P_("to", "TO", [[630, "10:30"], [690, "11:30"], [840, "2:00"], [900, "3:00"], [960, "4:00"]])] } };
+const RANGES = [["all", "ALL 2024-26"], ["2024", "2024"], ["2025", "2025"], ["2026", "2026"], ["l60", "LAST 60"], ["l20", "LAST 20"]];
 const MID = (() => { const m = new URLSearchParams(location.search).get("m"); return MODS[m] ? m : "phoenix"; })(), M = MODS[MID];
-const S = { pre: M.pre, rules: [], cool: 15, scope: { t: "SPY" }, days: new Set(), res: null, sel: null, running: false, prog: [0, 0], err: "", armed: null, armMsg: "", building: "" };
+const S = { rv: "orbs", range: "all", pre: M.pre, rules: [], cool: 15, scope: { t: "SPY" }, days: new Set(), res: null, sel: null, running: false, prog: [0, 0], err: "", armed: null, armMsg: "", building: "" };
 const clone = o => JSON.parse(JSON.stringify(o));
 function setPreset(id) { const P = M.presets.find(x => x.id === id); S.pre = id; S.rules = clone(P.rules); }
 setPreset(M.pre);
@@ -43,7 +57,9 @@ let STORE = {}, SD = { days: [], live: null, syms: {} };
 const DCACHE = new Map();   // sym|day -> promise of the packed day (last 24 kept)
 const storedHas = (sym, day) => (STORE[sym] || []).includes(day);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+let BDAYS = [];
 async function boot() {
+  if (M.data === "bars") { try { const B = await loadBars("SPY"); BDAYS = B.days.map(D => D.date); } catch (e) { S.err = "bars: " + e.message; } draw(); return; }
   try { STORE = await fetch("../orbs/data/index.json").then(r => r.json()); } catch (e) { STORE = {}; }
   if (SRV) {
     try { const j = await fetch(api("/api/phoenix/days"), { cache: "no-store" }).then(r => r.ok ? r.json() : null); if (j) { SD.days = j.days || []; SD.live = j.live || null; } } catch (e) {}
@@ -52,7 +68,8 @@ async function boot() {
   armedLoad();
   draw();
 }
-function allDays() { const d = new Set(SD.days); for (const v of Object.values(STORE)) v.forEach(x => d.add(x)); return [...d].sort(); }
+function allDays() {
+  if (M.data === "bars") { const r = S.range; return r === "all" ? BDAYS : r === "l60" ? BDAYS.slice(-60) : r === "l20" ? BDAYS.slice(-20) : BDAYS.filter(d => d.startsWith(r)); } const d = new Set(SD.days); for (const v of Object.values(STORE)) v.forEach(x => d.add(x)); return [...d].sort(); }
 async function serverSyms(day) {
   if (SD.syms[day]) return SD.syms[day];
   if (!SRV) return [];
@@ -65,11 +82,13 @@ async function serverSyms(day) {
   return [];
 }
 async function symsFor(day) {
+  if (M.data === "bars") return TKS;
   const st = Object.keys(STORE).filter(s => STORE[s].includes(day));
   const sv = SD.days.includes(day) && !(st.length && day < (SD.live || "9")) ? await serverSyms(day) : [];
   return [...new Set([...st, ...sv])].filter(s => s !== "SPX" && s !== "VIX").sort();
 }
 function loadDay(sym, day) {
+  if (M.data === "bars") return loadBars(sym).then(B => { const i = B.byDate[day]; if (i == null) throw new Error("no bars"); return { B, D: B.days[i] }; });
   const key = sym + "|" + day;
   if (!DCACHE.has(key)) {
     const p = (async () => {
@@ -99,9 +118,9 @@ function scopeSyms(daySyms) {
 /* ---------------- backtest ---------------- */
 async function run() {
   if (S.running || !S.rules.length) return;
-  const days = (S.days.size ? [...S.days] : allDays()).sort();
+  const days = (M.data === "bars" || !S.days.size ? allDays() : [...S.days]).slice().sort();
   const rules = S.rules.map(r => ({ ...r, cool: S.cool }));
-  S.running = true; S.err = ""; S.sel = null; S.res = { fires: [], scanned: 0, days, rules, noData: [] }; S.prog = [0, 0]; draw();
+  S.running = true; S.err = ""; S.sel = null; S.res = { id: Date.now(), fires: [], scanned: 0, days, rules, noData: [] }; S.prog = [0, 0]; draw();
   try {
     const jobs = [];
     for (const day of days) { const ss = scopeSyms(await symsFor(day)); if (!ss.length) S.res.noData.push(day); ss.forEach(s => jobs.push([s, day])); }
@@ -112,7 +131,7 @@ async function run() {
         const [sym, day] = jobs[i++];
         try {
           const d = await loadDay(sym, day), r = M.replay(d, rules, sym);
-          for (const f of r.fires) S.res.fires.push({ ...f, sym, day, ...phAfter(r.rows, f) });
+          for (const f of r.fires) S.res.fires.push({ ...f, sym, day, ...(M.after ? M.after(r.rows, f, d) : phAfter(r.rows, f)) });
           S.res.scanned++;
         } catch (e) { S.err = `${sym} ${day}: ${e.message}`; }
         S.prog[0]++; if (S.prog[0] % 4 === 0 || S.prog[0] === S.prog[1]) draw();
@@ -179,9 +198,9 @@ function ruleBox(r, ri) {
   return `<div class="rule"><div class="rh"><span>${M.kinds[r.kind]}${lv}</span><span><i>${esc(M.desc(r))}</i> <button class="x" data-rm="${ri}">✕</button></span></div>${h}</div>`;
 }
 function left() {
-  const days = allDays(), lists = LISTS.map(l => chip(S.scope.list === l.name, `data-list="${esc(l.name)}"`, "☰ " + esc(l.name), "y"));
+  const days = allDays(), lists = LISTS.filter(l => M.data !== "bars" || l.t.some(t => TKS.includes(String(t).toUpperCase()))).map(l => chip(S.scope.list === l.name, `data-list="${esc(l.name)}"`, "☰ " + esc(l.name), "y"));
   const known = new Set([...Object.keys(STORE), ...Object.values(SD.syms).flat()]);
-  const quick = QUICK.filter(t => known.has(t) || !known.size);
+  const quick = M.data === "bars" ? TKS : QUICK.filter(t => known.has(t) || !known.size);
   const pick = S.scope.t && !quick.includes(S.scope.t) ? [S.scope.t] : [];
   return `<div class="sh">① STRATEGY <small>one tap, then tune it in ②</small></div>
   <div class="box"><div class="pre">${M.presets.map(P => `<button class="${S.pre === P.id ? "on" : ""}" data-pre="${P.id}"><b>${P.nm}</b><small>${esc(P.ds)}</small></button>`).join("")}</div></div>
@@ -194,13 +213,13 @@ function left() {
    ${lists.length ? `<div class="lbl">YOUR LISTS</div><div class="chips">${lists.join("")}</div>` : ""}
    ${S.scope.all ? `<div class="note">ALL = every ticker PHOENIX has that day (about 80). A backtest over many days loads a lot: pick a few days.</div>` : ""}</div>
   <div class="sh">④ DAYS <small>${days.length} stored${SRV ? "" : " · server not set: only the bundled Dec 2-11"}</small></div>
-  <div class="box"><div class="chips">${chip(!S.days.size, `data-days="all"`, "ALL DAYS", "y")}${days.map(d => chip(S.days.has(d), `data-day="${d}"`, d.slice(5).replace("-", "/") + (d === SD.live ? " 🔴" : ""))).join("")}</div>
+  <div class="box">${M.data === "bars" ? `<div class="chips">${RANGES.map(([k, l]) => chip(S.range === k, `data-range="${k}"`, l, "y")).join("")}</div><div class="note">${days.length} days × the tickers in ③. Keep 2026 as your check: tune on 2024-25, then look at 2026 once.</div>` : ""}<div class="chips" ${M.data === "bars" ? 'style="display:none"' : ""}>${chip(!S.days.size, `data-days="all"`, "ALL DAYS", "y")}${days.map(d => chip(S.days.has(d), `data-day="${d}"`, d.slice(5).replace("-", "/") + (d === SD.live ? " 🔴" : ""))).join("")}</div>
    <button class="go" id="run" ${S.running || !S.rules.length ? "disabled" : ""}>${S.running ? `RUNNING ${S.prog[0]}/${S.prog[1]}…` : "▶ BACKTEST"}</button>
    ${S.running && S.prog[1] ? `<div class="bar"><i style="width:${(S.prog[0] / S.prog[1] * 100).toFixed(0)}%"></i></div>` : ""}
    ${S.building ? `<div class="note">The server is building ${esc(S.building)} from its snapshots (about 20 s, once per day)…</div>` : ""}</div>
   <div class="sh">⑤ ARM LIVE <small>saves to ${M.armTo}</small></div>
-  <div class="box"><button class="arm" id="arm" ${S.rules.length ? "" : "disabled"}>🔔 ARM ON ${S.scope.all ? "ALL" : S.scope.list ? "☰ " + esc(S.scope.list) : esc(S.scope.t)} · ${S.rules.length} LINE${S.rules.length === 1 ? "" : "S"}</button>
-   ${S.armMsg ? `<div class="note">${esc(S.armMsg)}</div>` : ""}${MID === "reaper" ? reaperList() : armedList()}</div>`;
+  <div class="box"><button class="arm" id="arm" ${S.rules.length && S.rules.some(r => M.live(r.kind)) ? "" : "disabled"}>🔔 ARM ON ${S.scope.all ? "ALL" : S.scope.list ? "☰ " + esc(S.scope.list) : esc(S.scope.t)} · ${S.rules.length} LINE${S.rules.length === 1 ? "" : "S"}</button>
+   ${S.armMsg ? `<div class="note">${esc(S.armMsg)}</div>` : ""}${M.data === "bars" ? `<div class="note">${M.nm} has no live twin yet: backtest only. Tell me which setup to make live once one holds up.</div>` : MID === "reaper" ? reaperList() : armedList()}</div>`;
 }
 function armedList() {
   const ph = (S.armed || []).filter(r => /^ph_/.test(r.kind));
@@ -213,52 +232,73 @@ function reaperList() {
   const nm = t => t.kind === "kdist" ? `${t.sym} · King ≥ $${t.dist} (${t.rep})` : t.kind === "wall" ? `🧱 wall ≤${t.pct}% · ${t.syms.length ? t.syms.join(" ") : "all"}` : `⚡ flip ${t.side} · ${t.syms.length ? t.syms.join(" ") : "all"}`;
   return `<div class="lbl">REAPER TRACKS (King far · wall · flip)</div><div class="armed">${ts.map(t => `<div class="row"><span>${esc(nm(t))}${t.done ? " · done" : ""}</span><span><button class="x" data-rdis="${t.id}">✕</button></span></div>`).join("")}</div>`;
 }
+/* to the close, minus the average move from that bar (drift), with a day-clustered t */
+function driftCell(f) {
+  const xs = f.filter(x => x.dc != null); if (!xs.length) return "";
+  const m = avg(xs.map(x => x.dc)), by = new Map(); for (const x of xs) { const k = x.sym + x.day, a = by.get(k) || [0, 0]; a[0] += x.dc; a[1]++; by.set(k, a); }
+  let v = 0; for (const [sm, n] of by.values()) v += (sm - n * m) ** 2; const se = Math.sqrt(v) / xs.length, t = se ? m / se : 0;
+  return `<div><small>TO CLOSE vs DRIFT</small><b>${pc(m, 3)}</b></div><div><small>t (by day)</small><b class="${Math.abs(t) >= 2 ? (t > 0 ? "pos" : "neg") : ""}">${t.toFixed(1)}</b></div><div><small>RAW TO CLOSE</small><b>${pc(avg(xs.map(x => x.tc)), 3)}</b></div>`;
+}
 function right() {
   const R = S.res;
   if (!R) return `<div class="sh">⑥ RESULTS</div><div class="msg">Pick a strategy, a ticker and days, then ▶ BACKTEST. Every fire shows with what price did 15 / 30 / 60 min later. Tap one to replay that day.</div>`;
   const F = R.fires, tdays = R.scanned || 0;
-  const sums = R.rules.map((r, ri) => {
+  const L = M.lab || { t30: "TOWARD LEVEL +30m", moved: "MOVED TOWARD", reach: "REACHED ≤60m" };
+  const sums = R.rules.map((r, ri) => [r, ri]).filter(([r]) => !/^(gx_|tm_|rp_trend)/.test(r.kind)).map(([r, ri]) => {
     const f = F.filter(x => x.ri === ri), t30 = f.map(x => x.t30).filter(x => x != null), rc = f.filter(x => x.reach != null);
     return `<div class="lbl">${esc(M.kinds[r.kind])} · ${esc(M.desc(r))}</div><div class="sum">
       <div><small>FIRES</small><b>${f.length}</b></div><div><small>PER TICKER-DAY</small><b>${tdays ? (f.length / tdays).toFixed(1) : "–"}</b></div>
-      <div><small>TOWARD LEVEL +30m</small><b>${t30.length ? pc(avg(t30), 3) : "–"}</b></div><div><small>MOVED TOWARD</small><b>${t30.length ? Math.round(t30.filter(x => x > 0).length / t30.length * 100) + "%" : "–"}</b></div>
-      <div><small>REACHED ≤60m</small><b>${rc.length ? Math.round(rc.filter(x => x.reach).length / rc.length * 100) + "%" : "–"}</b></div></div>`;
+      <div><small>${L.t30}</small><b>${t30.length ? pc(avg(t30), 3) : "–"}</b></div><div><small>${L.moved}</small><b>${t30.length ? Math.round(t30.filter(x => x > 0).length / t30.length * 100) + "%" : "–"}</b></div>
+      <div><small>${L.reach}</small><b>${rc.length ? Math.round(rc.filter(x => x.reach).length / rc.length * 100) + "%" : "–"}</b></div>${M.data === "bars" ? driftCell(f) : ""}</div>`;
   }).join("");
   const rows = F.slice(0, 400).map((f, i) => `<tr class="f${S.sel === i ? " sel" : ""}" data-f="${i}"><td>${f.day.slice(5).replace("-", "/")} ${phHM(f.m)}</td><td><b>${f.sym}</b></td><td class="tx">${esc(f.txt)}</td>
     <td class="n">${pc(f.t15 ?? f.m15)}</td><td class="n">${pc(f.t30 ?? f.m30)}</td><td class="n">${pc(f.t60 ?? f.m60)}</td><td class="n">${f.reach == null ? "" : f.reach ? "✓" : "✗"}</td></tr>`).join("");
   return `<div class="sh">⑥ RESULTS <small>${R.days.length} day${R.days.length === 1 ? "" : "s"} · ${tdays} ticker-days · ${F.length} fires${S.running ? " · running" : ""}</small></div>
    <div class="box">${sums}
-   <div class="note"><b>How to read it:</b> moves are toward the alert's level (the new rail, the pop strike, the level crossed or neared): + means price went toward it. Lines without a level show the raw move. ✓ = price touched the level within 60 min. Cool-down applies like live.${R.noData.length ? ` No map for this scope on ${R.noData.map(d => d.slice(5)).join(", ")}.` : ""}${S.err ? ` Last error: ${esc(S.err)}.` : ""}</div>
+   ${M.note ? `<div class="note">${esc(M.note)}</div>` : ""}<div class="note"><b>How to read it:</b> ${M.data === "bars" ? "moves are in the trade's direction (+ = right way). HIT = +¼ day ATR before −¼ within 60 min. TO CLOSE vs DRIFT takes out the average move from that time of day; |t| ≥ 2 is worth a second look, below that it's noise. Fires are one per trigger line (filters only gate them)." : "moves are toward"} ${M.data === "bars" ? "" : "the alert's level (the new rail, the pop strike, the level crossed or neared): + means price went toward it. Lines without a level show the raw move. ✓ = price touched the level within 60 min."} Cool-down applies like live.${R.noData.length ? ` No map for this scope on ${R.noData.map(d => d.slice(5)).join(", ")}.` : ""}${S.err ? ` Last error: ${esc(S.err)}.` : ""}</div>
    ${F.length ? `<div class="lbl">EVERY FIRE · newest first${F.length > 400 ? " (first 400)" : ""} · tap to replay</div><div class="tw"><table><tr><th>DAY TIME</th><th>TICKER</th><th>ALERT</th><th>+15m</th><th>+30m</th><th>+60m</th><th>HIT</th></tr>${rows}</table></div>` : `<div class="note">No fires in this backtest.</div>`}</div>
-   <div class="sh" id="dayh">⑦ DAY REPLAY <small>${S.sel != null && F[S.sel] ? `${F[S.sel].sym} ${F[S.sel].day}` : "tap a fire"}</small></div>
-   <div id="chart"></div><div class="leg"><span><b style="background:#e5e7eb"></b>price</span>${M.legend.map(([c, l]) => `<span><b style="background:${c}"></b>${l}</span>`).join("")}<span>🔔 fires</span></div>`;
+   <div class="sh" id="dayh">⑦ DAY REPLAY <small>${S.sel != null && F[S.sel] ? `${F[S.sel].sym} ${F[S.sel].day} ${phHM(F[S.sel].m)}` : "tap a fire"}</small>${M.data === "bars" ? "" : `<span class="chips">${chip(S.rv === "orbs", `data-rv="orbs"`, "◉ PHOENIX")}${chip(S.rv === "lines", `data-rv="lines"`, "📈 ALL FIRES")}</span>`}</div>
+   <div id="chart" class="${M.data !== "bars" && S.rv === "orbs" ? "orbs" : ""}"></div><div class="leg"><span><b style="background:#e5e7eb"></b>price</span>${M.legend.map(([c, l]) => `<span><b style="background:${c}"></b>${l}</span>`).join("")}<span>🔔 fires</span></div>`;
 }
 let CH = null;
 function draw() {
   const app = $("#app"), sc = [...document.querySelectorAll(".col")].map(e => e.scrollTop), top = $("main").scrollTop;
   $("#mods").innerHTML = Object.entries(MODS).map(([k, x]) => `<button class="mod${k === MID ? " on" : ""}" data-mod="${k}">${x.nm}</button>`).join("")
-    + `<button class="mod soon" disabled>☁️ RIPSTER · soon</button><button class="mod soon" disabled>📐 MARTIS · soon</button>`;
+    + `<button class="mod soon" disabled>📐 MARTIS · soon</button>`;
   $(".title").textContent = M.title;
-  app.innerHTML = `<div class="grid"><div class="col">${left()}</div><div class="col">${right()}</div></div>`;
+  // v5.83: the right side (results + replay frame) is rebuilt only when it changed, so the PHOENIX frame doesn't reload on every tap
+  const rk = [S.res && S.res.id, S.res && S.res.fires.length, S.sel, S.rv, S.running, S.prog[0], S.err, S.building].join("|");
+  if (!app.querySelector(".grid")) app.innerHTML = `<div class="grid"><div class="col" id="cL"></div><div class="col" id="cR"></div></div>`;
+  $("#cL").innerHTML = left();
+  let redrawR = false;
+  if (draw.rk !== rk) { draw.rk = rk; $("#cR").innerHTML = right(); redrawR = true; }
   document.querySelectorAll(".col").forEach((e, i) => { if (sc[i]) e.scrollTop = sc[i]; }); $("main").scrollTop = top;
-  $("#stamp").textContent = `${allDays().length} days · ${SRV ? "server " + (SD.live ? "live " + SD.live.slice(5) : "on") : "bundled only"}`;
+  $("#stamp").textContent = M.data === "bars" ? `${BDAYS.length} days of bars · 8 tickers` : `${allDays().length} days · ${SRV ? "server " + (SD.live ? "live " + SD.live.slice(5) : "on") : "bundled only"}`;
+  if (!redrawR) return;
   if (S.res && S.sel != null) dayChart(S.res.fires[S.sel]);
 }
 async function dayChart(f) {
-  const el = $("#chart"); if (!el || !f || typeof LightweightCharts === "undefined") return;
+  const el = $("#chart"); if (!el || !f) return;
+  if (M.data !== "bars" && S.rv === "orbs") {   // v5.83: the real PHOENIX (candles + orbs + rails), paused on the fire's minute
+    if (CH) { try { CH.remove(); } catch (e) {} CH = null; }
+    const src = `../orbs/index.html?sym=${encodeURIComponent(f.sym)}&day=${f.day}&at=${f.m}&view=orbs&embed=1`;
+    if (el.dataset.src !== src) { el.dataset.src = src; el.innerHTML = `<iframe src="${src}" title="PHOENIX replay"></iframe>`; }
+    return;
+  }
+  el.dataset.src = ""; if (typeof LightweightCharts === "undefined") return;
   const d = await loadDay(f.sym, f.day), r = M.replay(d, S.res.rules, f.sym);
   const [y, mo, dd] = f.day.split("-").map(Number), T = m => Date.UTC(y, mo - 1, dd) / 1000 + m * 60;
   if (CH) { try { CH.remove(); } catch (e) {} }
   CH = LightweightCharts.createChart(el, { layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono" }, grid: { vertLines: { color: "#0b1220" }, horzLines: { color: "#0b1220" } },
     rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false }, width: el.clientWidth, height: el.clientHeight });
   const line = (color, w = 1, style = 0) => CH.addLineSeries({ color, lineWidth: w, lineStyle: style, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-  const px = line("#e5e7eb", 2), K = line("#f59e0b", 2), C = line("#f87171"), Fl = line("#4ade80"), X = line("#fb923c", 1, 2);
+  const px = line("#e5e7eb", 2);
   px.setData(r.rows.map(x => ({ time: T(x.m), value: x.spot })));
   let lo = Infinity, hi = -Infinity; for (const x of r.rows) { lo = Math.min(lo, x.spot); hi = Math.max(hi, x.spot); }
   lo *= 0.98; hi *= 1.02;   // v5.82: levels far from price (a raw King on a far strike) would squash the chart
   const rl = key => r.rails.map(x => x[key] == null || x[key] < lo || x[key] > hi ? { time: T(x.m) } : { time: T(x.m), value: x[key] });
-  K.setData(rl("K")); C.setData(rl("C")); Fl.setData(rl("F")); X.setData(rl("flip"));
-  const mk = r.fires.map(x => ({ time: T(x.m), position: "aboveBar", color: x.m === f.m && x.ri === f.ri ? "#facc15" : "#a855f7", shape: x.m === f.m && x.ri === f.ri ? "arrowDown" : "circle", text: x.m === f.m && x.ri === f.ri ? "🔔" : "" }));
+  for (const [c, , key, dash] of M.legend) line(c, key === "K" ? 2 : 1, dash || 0).setData(rl(key));
+  const mk = r.fires.map(x => ({ time: T(x.m), position: x.dir > 0 ? "belowBar" : "aboveBar", color: x.m === f.m && x.ri === f.ri ? "#facc15" : x.dir > 0 ? "#4ade80" : x.dir < 0 ? "#f87171" : "#a855f7", shape: x.m === f.m && x.ri === f.ri ? (x.dir > 0 ? "arrowUp" : "arrowDown") : "circle", text: x.m === f.m && x.ri === f.ri ? "🔔" : "" }));
   const seen = new Set(); px.setMarkers(mk.filter(x => { const k = x.time + x.text; if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.time - b.time));
   CH.timeScale().fitContent();
 }
@@ -279,6 +319,8 @@ document.addEventListener("click", e => {
   if (d.all) { S.scope = { all: true }; draw(); return; }
   if (d.list) { S.scope = { list: d.list }; draw(); return; }
   if (d.days) { S.days.clear(); draw(); return; }
+  if (d.range) { S.range = d.range; draw(); return; }
+  if (d.rv) { S.rv = d.rv; draw(); return; }
   if (d.day) { S.days.has(d.day) ? S.days.delete(d.day) : S.days.add(d.day); draw(); return; }
   if (d.f != null) { S.sel = +d.f; draw(); setTimeout(() => { const h = $("#dayh"); if (h && innerWidth < 860) h.scrollIntoView({ behavior: "smooth" }); }, 50); return; }
   if (d.dis) { disarm(d.dis); return; }
