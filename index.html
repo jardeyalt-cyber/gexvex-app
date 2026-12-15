@@ -1678,6 +1678,17 @@
     #labRoot.lab-fs { position: fixed; inset: 0; z-index: 3000; background: #05070d; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
     #labRoot.lab-fs .lab-cvw { margin: 2px 4px; } #labRoot.lab-fs .lab-act { padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
     .set-lab { display: grid; gap: 6px; } .set-lab label { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #cbd5e1; }
+/* v5.85 🗂 MY ALERT LINEUP */
+.vd-b { display: inline-flex; gap: 4px; margin-top: 6px; }
+.vd-b button { font: 700 11px "Roboto Mono", monospace; padding: 6px 10px; min-width: 0; margin: 0; width: auto; background: #0f172a; color: #94a3b8; border: 1px solid #334155; border-radius: 6px; }
+.vd-b button.on { background: #334155; color: #e2e8f0; border-color: #64748b; }
+.vd-b button.on.k { background: #14532d; color: #bbf7d0; border-color: #22c55e; }
+.vd-b button.on.c { background: #450a0a; color: #fecaca; border-color: #ef4444; }
+.lu-row { padding: 10px 12px; border-bottom: 1px solid #1e293b; }
+.lu-row.v-keep { box-shadow: inset 3px 0 #22c55e; } .lu-row.v-cut { box-shadow: inset 3px 0 #ef4444; opacity: .8; }
+.lu-t { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.lu-s { font-size: 11px; color: #94a3b8; margin-top: 3px; } .lu-s em { font-style: normal; font-weight: 700; } .lu-s u { text-decoration: none; color: #e2e8f0; }
+.sc-vd { font-size: 10px; font-weight: 700; margin-left: 6px; } .sc-vd.keep { color: #4ade80; } .sc-vd.cut { color: #f87171; }
 </style>
 </head>
 <body>
@@ -1727,7 +1738,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.84";
+    const APP_VERSION = "v5.85";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -1907,7 +1918,7 @@
     const TAB_NAMES = [["reaper", "FORGE"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"]];
     // 🔕 v5.49 NO-ALERTS MODE (Settings kill switch): only HEATMAP (TERMINAL), GHOST, REAPER, RIPSTER baskets (ROTATION), MARTIS, PHOENIX, SCORES; no alert anywhere
     const LEAN = () => pref("gexvex_lean", "0") === "1";
-    const LEAN_TABS = ["0dte", "reaper", "phoenix", "ghost", "ripster", "darvas", "scores", "lab", "lists"];
+    const LEAN_TABS = ["0dte", "reaper", "phoenix", "ghost", "ripster", "darvas", "scores", "lab", "lists", "lineup"];
     const tabShown = t => !(LEAN() && !LEAN_TABS.includes(t)) && (!TAB_NAMES.some(([k]) => k === t) || pref(`gexvex_tab_off_${t}`, "0") !== "1");
     function setLean(on) {
       savePref("gexvex_lean", on ? "1" : "0"); document.body.classList.toggle("lean", on); applyTabs();
@@ -2137,7 +2148,7 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = activeTab === "phoenix" || activeTab === "trinity" || activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "lab" || activeTab === "reaper" || activeTab === "ripster" || activeTab === "darvas";
+      const hide = activeTab === "phoenix" || activeTab === "trinity" || activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "lineup" || activeTab === "lab" || activeTab === "reaper" || activeTab === "ripster" || activeTab === "darvas";
       el.style.display = hide ? "none" : "flex";
       const z40 = activeTab === "ghost" && z40On;
       const list = activeTab === "0dte" ? ZERO_TICKERS
@@ -3567,7 +3578,8 @@
       const nsBtn = !on("sheet") ? "" : `<button class="ns-open" onclick="nsOpen()">🧮 KING &amp; NODES SHEET · every ticker, every 10 min · KING BT <span>FULL SCREEN ›</span></button>`;
       const labBtn = !on("lab") ? "" : `<button class="ns-open" onclick="setTab('lab')">🧪 LAB · boards · draw · ask · test <span>OPEN ›</span></button>`;
       const stBtn = LEAN() || !on("studio") ? "" : `<button class="ns-open" onclick="openStudio()">🧪 ALERT STUDIO · build · replay · backtest an alert <span>FULL SCREEN ›</span></button>`;
-      const head = labBtn + stBtn + nsBtn + (on("paper") ? renderPaper() : "") + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
+      const luBtn = `<button class="gx-more" onclick="setTab('lineup')">🗂 MY ALERT LINEUP · ★ KEEP / ✂ CUT</button>`;
+      const head = luBtn + labBtn + stBtn + nsBtn + (on("paper") ? renderPaper() : "") + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
       const feed = !on("claude") ? "" : `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
       if (!rows.length) return head + (!on("board") ? "" : `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>`) + feed;
       const cnt = l => rows.filter(r => r.label === l).length;
@@ -3586,7 +3598,7 @@
       const row = (r, i) => {
         const w = Math.min(Math.abs(r.lift), 25) / 25 * 50;
         const bar = `<span class="lift"><u></u><i style="${r.lift >= 0 ? "left:50%" : `left:${50 - w}%`};width:${w}%;background:${r.lift >= 0 ? "#22c55e" : "#f87171"}"></i><em>${r.lift > 0 ? "+" : ""}${r.lift}</em><s>${r.hit}% vs ${r.base}%${r.note ? " · " + r.note : ""}</s></span>`;
-        return `<div class="sc-row ${i === 0 && r.lift > 0 ? "one" : ""}"><span class="rk">${i + 1}</span><span class="nm"><span>${bell(r)}${r.name}</span><small>${r.grp} · n ${r.n.toLocaleString()}</small></span>${bar}<span class="vd ${r.label === "KEEP" ? "go" : r.label === "CUT" ? "cut" : "sk"}">${r.label}</span></div>`;
+        return `<div class="sc-row ${i === 0 && r.lift > 0 ? "one" : ""}"><span class="rk">${i + 1}</span><span class="nm"><span>${bell(r)}${r.name}${(v => v ? `<b class="sc-vd ${v}">${v === "keep" ? "★ KEEP" : "✂ CUT"}</b>` : "")(vdOf(vdIdByName(r.name)))}</span><small>${r.grp} · n ${r.n.toLocaleString()}</small></span>${bar}<span class="vd ${r.label === "KEEP" ? "go" : r.label === "CUT" ? "cut" : "sk"}">${r.label}</span></div>`;
       };
       // v4.14: top 10 as cards — label chip, big lift, what the play is, hit vs baseline
       const card10 = (r, i) => {
@@ -3594,14 +3606,14 @@
         const si = SCT.rows.push(r) - 1, op = SCT.open.has(scKey(r)), wi = scWhereI(r);
         return `<div class="zd-feed sc-card${op ? " op" : ""}" onclick="scTog(${si})"><div style="flex:1;min-width:0"><div class="t"><span class="zd-pt ${lc}">${r.label}</span><span class="rk">${i + 1}</span> ${bell(r)}${esc(r.name)}</div>
           ${d ? `<div class="s sc-d">${d}</div>` : ""}${(() => { const i = scWhereI(r), w = SC_WHERE[i]; return w ? (w[2] ? `<div class="s sc-w" onclick="event.stopPropagation();scGo(${i})">📍 <u>${w[1]}</u> →</div>` : `<div class="s sc-w off">📍 ${w[1]}</div>`) : ""; })()}<div class="s">hit <b>${r.hit}%</b> vs ${r.base}% baseline · n ${r.n.toLocaleString()} · ${r.grp}${r.note ? ` · ${esc(r.note)}` : ""}</div>
-          <div class="s sct-tg">${op ? "▾ hide trades" : "▸ trades"}</div>${op ? `<div class="sct" onclick="event.stopPropagation()">${scTrades(r, wi, si)}</div>` : ""}</div>
+          <div class="s sct-tg">${op ? "▾ hide trades" : "▸ trades"}</div>${op ? `<div class="sct" onclick="event.stopPropagation()">${scTrades(r, wi, si)}</div>` : ""}${vdBtns(vdIdByName(r.name))}</div>
           <div class="g" style="color:${r.lift >= 3 ? "#4ade80" : r.lift <= 0 ? "#f87171" : "#facc15"}">${r.lift > 0 ? "+" : ""}${r.lift}<small style="display:block;font-size:11px;color:#94a3b8">pts</small></div></div>`;
       };
       // today's MARTIS alerts (graded after the close into the rows above)
       const al = liveData?.darvas?.alerts || [];
       const dgFeed = dg?.feed || [];
       const alFeed = LEAN() || scoresFil !== "DISCORD" || !on("today") ? "" : `<div class="section-head">🔔 TODAY'S ALERTS<span class="sub">${dgFeed.length} · sent to Discord and phones</span></div>`
-        + ([...dgFeed].reverse().map(a => `<div class="al-row" onclick="setTab('${a.tab || "0dte"}')"><span class="hm">${a.hm}</span><span><b>${esc(a.title)}</b><small>${esc(a.body || "")}</small></span></div>`).join("")
+        + ([...dgFeed].reverse().map(a => `<div class="al-row" onclick="setTab('${a.tab || "0dte"}')"><span class="hm">${a.hm}</span><span><b>${esc(a.title)}</b><small>${esc(a.body || "")}</small>${a.gid ? vdBtns(a.gid) : ""}</span></div>`).join("")
           || `<div class="empty-msg">No alerts yet today. Every alert that passes the gate shows here, the same as on Discord and your phone.</div>`);
       const mtFeed = LEAN() || scoresFil !== "MARTIS" || !on("today") ? "" : `<div class="section-head">🔔 TODAY'S MARTIS ALERTS<span class="sub">${al.length} · graded after the close</span></div>`
         + (al.map(a => `<div class="mt-al" onclick="setTab('darvas');setDv('sub','${/^Darvas/.test(a.what) ? "boxes" : "martis"}');setDv('tf','${a.tf}');setDv('sel','${a.sym}')"><b>${a.sym}</b><span class="hm">${a.hm}</span><span>${a.tf === "4h" ? "4H" : "Daily"} ${a.what} · <em>${a.state}</em>${a.verdict ? ` · ${a.verdict}` : a.node_class && a.node_class !== "none" ? ` · node ${a.node_class === "beyond" ? "past the edge" : a.node_class}` : ""}</span></div>`).join("")
@@ -5805,6 +5817,8 @@
         box.innerHTML = renderClaude();
       } else if (activeTab === "scores") {
         box.innerHTML = renderScores();
+      } else if (activeTab === "lineup") {  // v5.85 🗂 MY ALERT LINEUP (from ⚙ SETTINGS or SCORES)
+        box.innerHTML = renderLineup();
       } else if (activeTab === "lists") {  // v4.69: opened from ⚙ SETTINGS › WATCHLISTS (its tab became 🧪 LAB)
         box.innerHTML = `<button class="gx-more" onclick="setTab('0dte');openSettings()">← BACK TO SETTINGS</button>` + renderLists();
       }
@@ -7566,7 +7580,7 @@
       const R = liveData?.ripster || {}, out = [], tfOf = Object.fromEntries(HUB_CATS.map(c => [c[0], c[2]]));
       const add = it => { if (it.side && (it.net ?? 0) < Q_MIN) return;  // v4.74: under 4/6 never shows (v4.80: 📌 tracked too)
         out.push({ tf: tfOf[it.cat], hm: "", iv: "", pays: null, dead: false, ...it, k: (it.k || `${it.cat}:${it.sym}:${it.side}`).replace(/[^\w:.|-]/g, "") }); };
-      const viaQ = (cat, sym, side, q, st, x) => { const ps = pState(st); if (qHide(q, sym, side)) return;
+      const viaQ = (cat, sym, side, q, st, x) => { const ps = pState(st); if (qHide(q, sym, side) || (x?.gid && vdCut(x.gid))) return;
         add({ cat, sym, side, net: q ? qNet(q) : 0, go: ps.k === "GO" && q?.iv?.v !== "RICH", dead: ps.k === "DEAD", iv: q?.iv?.v || "", pays: qCt(q)?.pays ?? null, ...x }); };
       const safe = (f) => { try { f(); } catch (e) { console.warn("hub", e); } };
       // 🔥 BUILDING · all stocks
@@ -7585,26 +7599,26 @@
           render: () => trinityCompact(t).replace(`onclick="triFull=!triFull;renderView()"`, `onclick="hubTog('tri:SPY')"`) + (HUB.open.has("tri:SPY") ? trinityPanel(t) + hubHmBtn("SPY") : "") }); });
       // ↕️ GAPS
       safe(() => (R.gaps?.rows || []).filter(r => !isSpx(r.sym) && ["TRIGGERED", "T1 HIT", "ARMED"].includes(r.status)).forEach(r0 => {
-        const r = { ...r0, q: ripGapQ(r0) }; viaQ("gaps", r.sym, r.side, r.q, r.status, { hm: hm24(r.trig_hm), render: () => ripRow(r, false) }); }));
+        const r = { ...r0, q: ripGapQ(r0) }; viaQ("gaps", r.sym, r.side, r.q, r.status, { gid: `ripster:gap:${r.play}`, hm: hm24(r.trig_hm), render: () => ripRow(r, false) }); }));
       // 📅 1·2·3 DAY
       safe(() => Object.entries(R.days?.boards || {}).forEach(([bk, xs]) => (xs || []).filter(r => !isSpx(r.sym) && ["DIP BUY", "CONTINUE", "BREAKOUT", "BREAKDOWN", "ARMED"].includes(r.state)).forEach(r0 => {
         const r = { ...r0, q: ripdQ(r0) }, sd = r.dir === "up" ? "LONG" : "SHORT";
-        viaQ("days", r.sym, sd, r.q, r.trade && r.trade.out !== "OPEN" ? r.trade.out : r.state, { k: `days:${bk}:${r.sym}`, hm: hm24(r.trade?.hm), render: () => ripdRow(bk, r, 0) }); })));
+        viaQ("days", r.sym, sd, r.q, r.trade && r.trade.out !== "OPEN" ? r.trade.out : r.state, { gid: `ripster:days:${bk}`, k: `days:${bk}:${r.sym}`, hm: hm24(r.trade?.hm), render: () => ripdRow(bk, r, 0) }); })));
       // ☁️ CLOUDS GO + SCORE A / A+
       safe(() => { const yn = v => v === "y" ? 1 : v === "n" ? -1 : 0;
         (R.score?.rows || []).filter(r => !isSpx(r.sym) && (r.grade === "A+" || r.grade === "A")).forEach(r => {
           const q = ripQ(r.sym, r.side, { entry: r.plan?.entry, stop: r.plan?.stop, tgt: r.plan?.t1, gamma: r.checks?.gamma === "y" ? "-" : r.checks?.gamma === "n" ? "+" : undefined,
             fw: yn(r.checks?.flow), own: [`grade ${r.grade} (${r.pts}/9)`, true] });
-          viaQ("clouds", r.sym, r.side, q, "GO", { k: `score:${r.sym}:${r.side}`, render: () => ripCard({ q, sym: r.sym, side: r.side, st: "GO", name: `☁️ score ${r.grade} · ${r.pts}/9 checks`,
+          viaQ("clouds", r.sym, r.side, q, "GO", { gid: `ripster:score:${r.grade}`, k: `score:${r.sym}:${r.side}`, render: () => ripCard({ q, sym: r.sym, side: r.side, st: "GO", name: `☁️ score ${r.grade} · ${r.pts}/9 checks`,
             sub: r.plan ? `stop ${ripPx(r.plan.stop)} · T1 ${ripPx(r.plan.t1)} · R:R ${r.plan.rr ?? "—"}` : "", det: `<div class="cc-more" onclick="event.stopPropagation();setTab('ripster');setRip('sub','score');setRip('ssel','${r.sym}')">Open on SCORE →</div>` }) }); });
         Object.values(liveData?.trend?.cards || {}).filter(c => c.verdict === "GO" && !isSpx(c.sym)).forEach(c => {
           const q = ripQ(c.sym, c.side, { stop: c.stop, tgt: c.target, own: ["clouds GO", true] });
-          viaQ("clouds", c.sym, c.side, q, "GO", { k: `trend:${c.sym}:${c.side}`, render: () => ripCard({ q, sym: c.sym, side: c.side, st: "GO", name: `☁️ clouds GO${c.rr ? ` · R:R ${c.rr}` : ""}${c.half ? " · half size" : ""}`,
+          viaQ("clouds", c.sym, c.side, q, "GO", { gid: "trend:go", k: `trend:${c.sym}:${c.side}`, render: () => ripCard({ q, sym: c.sym, side: c.side, st: "GO", name: `☁️ clouds GO${c.rr ? ` · R:R ${c.rr}` : ""}${c.half ? " · half size" : ""}`,
             det: `<div class="cc-more" onclick="event.stopPropagation();trendOpen='${c.sym}';renderView()">Open on CLOUDS →</div>` }) }); }); });
       // 🖥️ DESK
       safe(() => (R.desk?.rows || []).filter(r => !isSpx(r.sym) && (r.state === "GO" || r.state === "WAIT") && r.fresh !== "RAN" && r.fresh !== "OFFSIDE").forEach(r => {
         const q = ripQ(r.sym, r.side, { entry: r.spot, stop: r.stop, tgt: r.magnet?.px, fw: r.flow ? Math.sign(r.flow) * (r.side === "LONG" ? 1 : -1) : undefined, own: [r.state === "GO" ? "desk GO" : `desk ${r.state.toLowerCase()}`, r.state === "GO"] });
-        viaQ("desk", r.sym, r.side, q, r.state, { k: `desk:${r.sym}:${r.side}:${r.kind || r.name}`, hm: hm24(r.trigger?.t), render: () => ripCard({ q, sym: r.sym, side: r.side, st: r.state, hm: r.trigger?.t, name: `🖥️ ${esc(r.name)} · ${r.grade}`,
+        viaQ("desk", r.sym, r.side, q, r.state, { gid: `ripster:desk:${r.kind}`, k: `desk:${r.sym}:${r.side}:${r.kind || r.name}`, hm: hm24(r.trigger?.t), render: () => ripCard({ q, sym: r.sym, side: r.side, st: r.state, hm: r.trigger?.t, name: `🖥️ ${esc(r.name)} · ${r.grade}`,
           sub: `stop ${ripPx(r.stop)}${r.magnet ? ` → ${ripPx(r.magnet.px)} ${esc(r.magnet.kind)}` : ""}`, det: `<div class="cc-more" onclick="event.stopPropagation();setTab('ripster');setRip('sub','desk')">Open on DESK →</div>` }) }); }));
       // 📰 NEWS
       safe(() => { if (typeof fetchNews === "function") fetchNews(); (newsData?.date === hubDay() ? newsData.rows || [] : []).forEach(r => {
@@ -10393,6 +10407,51 @@
       if (b) b.textContent = "DONE ✓";
       renderView();
     }
+    // ---------- v5.85 🗂 MY ALERT LINEUP: your own ★ KEEP / WATCH / ✂ CUT per alert type ----------
+    // Saved on the server (/api/verdicts), so phone and iPad match. CUT: that type never alerts and its cards hide;
+    // KEEP: it always alerts, even in 🔕 no-alerts mode. Both keep being scored. WATCH clears your verdict.
+    const VD = { local: null, at: 0, msg: "" };
+    const vdMap = () => (VD.local && Date.now() - VD.at < 120000) ? VD.local : (liveData?.discord?.verdicts || VD.local || {});
+    const vdOf = id => (id && vdMap()[id]?.v) || "";
+    const vdCut = id => vdOf(id) === "cut";
+    const lineupRows = () => liveData?.discord?.lineup || [];
+    const vdIdByName = n => (lineupRows().find(r => r.name === n) || {}).id || "";
+    async function setVerdict(id, v) {
+      const r = lineupRows().find(x => x.id === id) || {}, m = { ...vdMap() };
+      if (v === "keep" || v === "cut") m[id] = { v, at: Math.floor(Date.now() / 1000), n: r.n, hit: r.hit }; else delete m[id];
+      VD.local = m; VD.at = Date.now(); VD.msg = ""; renderView();
+      try { const j = await pushApi("/api/verdicts", { id, v, n: r.n, hit: r.hit }); if (j.verdicts) { VD.local = j.verdicts; VD.at = Date.now(); } }
+      catch (e) { VD.msg = `Couldn't save on the server: ${e.message || e}`; VD.local = null; }
+      renderView();
+    }
+    const vdBtns = id => { if (!id) return ""; const v = vdOf(id), a = esc(id).replace(/'/g, "&#39;");
+      return `<span class="vd-b" onclick="event.stopPropagation()"><button class="${v === "keep" ? "on k" : ""}" onclick="setVerdict('${a}','keep')">★ KEEP</button>`
+        + `<button class="${!v ? "on" : ""}" onclick="setVerdict('${a}','watch')">WATCH</button><button class="${v === "cut" ? "on c" : ""}" onclick="setVerdict('${a}','cut')">✂ CUT</button></span>`; };
+    // how the type did since your verdict: (hit·n − hit₀·n₀) / (n − n₀)
+    const vdSince = r => { const x = vdMap()[r.id]; if (!x || x.n == null || x.hit == null) return "";
+      const dn = r.n - x.n, d = new Date(x.at * 1000).toLocaleDateString("en-US", { month: "numeric", day: "numeric" });
+      if (dn <= 0) return `since ${d}: no new trades yet`;
+      const h = Math.round((r.hit * r.n - x.hit * x.n) / dn);
+      return `since ${d}: ${h}% vs ${r.base}% base (n ${dn})`; };
+    function renderLineup() {
+      const back = `<button class="gx-more" onclick="setTab('scores')">← BACK TO SCORES</button>`;
+      const head = `<div class="section-head">🗂 MY ALERT LINEUP<span class="sub">★ KEEP always alerts · ✂ CUT never alerts · both stay scored</span></div>`;
+      if (!srvUrl()) return back + head + `<div class="empty-msg">Set up the live server in ⚙ SETTINGS first: your lineup is saved there.</div>`;
+      const L = lineupRows();
+      if (!L.length) return back + head + `<div class="empty-msg">Waiting for the bot's scorecard (it comes with the next update, about a minute).</div>`;
+      const vm = vdMap(), cls = l => l === "KEEP" ? "go" : l === "CUT" ? "cut" : "sk";
+      const row = r => { const v = vm[r.id]?.v, since = v ? vdSince(r) : "";
+        return `<div class="lu-row ${v ? "v-" + v : ""}"><div class="lu-t"><b>${esc(r.name)}</b><span class="vd ${cls(r.label)}">${r.label === "WATCH" ? "TESTING" : r.label}</span></div>`
+          + `<div class="lu-s">${esc(r.grp)} · n ${r.n.toLocaleString()} · ${r.hit}% vs ${r.base}% <em style="color:${r.lift >= 3 ? "#4ade80" : r.lift <= 0 ? "#f87171" : "#facc15"}">${r.lift > 0 ? "+" : ""}${r.lift} pts</em>${since ? ` · <u>${since}</u>` : ""}</div>${vdBtns(r.id)}</div>`; };
+      const mine = v => L.filter(r => vm[r.id]?.v === v);
+      const rest = L.filter(r => !vm[r.id]).sort((a, b) => b.lift - a.lift || b.n - a.n);
+      const sec = (t, xs, empty) => `<div class="tm-h">${t} (${xs.length})</div>` + (xs.map(row).join("") || `<div class="empty-msg" style="padding:8px">${empty}</div>`);
+      const env = (liveData?.discord?.muted_env || []).length ? `<div class="set-note" style="padding:6px 10px">Also muted on the server: ${liveData.discord.muted_env.map(esc).join(", ")}.</div>` : "";
+      return back + head + (VD.msg ? `<div class="rp-old">${esc(VD.msg)}</div>` : "")
+        + sec("★ YOUR KEEPERS", mine("keep"), "None yet. ★ KEEP an alert type to always get it.")
+        + sec("✂ CUT", mine("cut"), "None yet. ✂ CUT an alert type to stop it.")
+        + sec("THE REST · best edge first", rest, "Every alert type has a verdict.") + env;
+    }
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
@@ -10405,6 +10464,7 @@
                  : "Kill switch: stops every buy/sell call and automatic alert, keeps HEATMAP, GHOST, REAPER, RIPSTER baskets, MARTIS, PHOENIX and SCORES. You can still set your own alerts with one button.")}
         ${row("COLOR MODE", `<div class="set-opts">${Object.keys(PALETTES).map(k => opt("palette", k, PALETTES[k].name, `<span class="swatch" style="background:${swatch(k)}"></span>`)).join("")}</div>`,
           "Heat colors on the 0DTE map, HEATMAP tab and SCANNERS. Left = negative, right = positive. The king stays yellow.")}
+        ${row("🗂 MY ALERT LINEUP", `<div class="set-opts"><button onclick="closeSettings();setTab('lineup')">🗂 OPEN MY ALERT LINEUP ›</button></div>`, "★ KEEP or ✂ CUT each alert type in one tap. CUT stops it (it keeps being scored, ↺ WATCH brings it back); KEEP always sends it, even in 🔕 no-alerts mode.")}
         ${row("📋 WATCHLISTS", `<div class="set-opts"><button onclick="closeSettings();setTab('lists')">✎ EDIT WATCHLISTS ›</button></div>`, "Your lists: the ticker pills, the bot's LIGHT tickers, the chart scanner and the 0DTE map.")}
         ${row("🧪 LAB · DRAWING", `<div class="set-lab">
             <div class="set-opts">${[2, 3, 5, 8].map(v => `<button class="${LABS.w === v ? "on" : ""}" onclick="labSet('w',${v})">${v === 2 ? "THIN" : v === 3 ? "NORMAL" : v === 5 ? "THICK" : "MARKER"}</button>`).join("")}</div>
