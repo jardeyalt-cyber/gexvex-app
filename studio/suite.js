@@ -281,7 +281,7 @@ async function dayChart(f) {
   const el = $("#chart"); if (!el || !f) return;
   if (M.data !== "bars" && S.rv === "orbs") {   // v5.83: the real PHOENIX (candles + orbs + rails), paused on the fire's minute
     if (CH) { try { CH.remove(); } catch (e) {} CH = null; }
-    const src = `../orbs/index.html?sym=${encodeURIComponent(f.sym)}&day=${f.day}&at=${f.m}&view=orbs&embed=1`;
+    const src = `../orbs/index.html?sym=${encodeURIComponent(f.sym)}&day=${f.day}&at=${f.m}&view=orbs&embed=1&lab=${encodeURIComponent(String(f.txt || "").split(" (")[0].slice(0, 40))}`;
     if (el.dataset.src !== src) { el.dataset.src = src; el.innerHTML = `<iframe src="${src}" title="PHOENIX replay"></iframe>`; }
     return;
   }
