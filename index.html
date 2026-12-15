@@ -1561,6 +1561,9 @@
     .mt-wl button.on { background: var(--yellow, #facc15); color: #000; border-color: var(--yellow, #facc15); }
     .mt-wl button.no { opacity: .45; }
     .mt-wl i { flex: 0 0 1px; background: #334155; margin: 4px 2px; }
+    .mt-grip { height: 16px; margin: 0 8px; display: flex; align-items: center; justify-content: center; cursor: ns-resize; touch-action: none; }
+    .mt-grip i { width: 56px; height: 5px; border-radius: 3px; background: #334155; }
+    .mt-grip:hover i, .mt-grip:active i { background: var(--yellow, #facc15); }
     .mt-card { display: flex; align-items: stretch; gap: 6px; margin: 6px 8px 4px; padding: 6px; border: 1px solid #1f2a3d; border-radius: 10px; background: #0e1524; }
     .mt-card > button { flex: 0 0 34px; border: 1px solid #334155; border-radius: 8px; background: #131b2b; color: #facc15; font-size: 14px; }
     .mc-m { flex: 1; min-width: 0; } .mc-h { display: flex; align-items: baseline; gap: 8px; } .mc-h b { font-size: 16px; color: #fff; } .mc-h em { font-style: normal; font-size: 13px; color: #cbd5e1; }
@@ -1724,7 +1727,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.78";
+    const APP_VERSION = "v5.79";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -8825,7 +8828,20 @@
     // v5.61: PHOENIX side profile on the MARTIS charts: today's GEX / VEX by strike (0DTE or all expiries) from the server's
     // live map (/api/phoenix?now=1: the latest minute and 15 min before), drawn like REAPER's bars at the right edge.
     let mtPf = pref("gexvex_mt_pf", "0"), mtPfG = pref("gexvex_mt_pfg", "g"), mtHt = pref("gexvex_mt_h", "M");
-    const mtHpx = () => ({ S: 300, M: 440, L: 600 })[mtHt] || 440;
+    const mtHpx = () => ({ S: 300, M: 440, L: 600 })[mtHt] || (+mtHt >= 220 ? +mtHt : 440);
+    // v5.79: drag the ═ grip under the chart to make it taller or shorter (like PHOENIX); S/M/L stay as presets
+    window.mtGrip = ev => {
+      ev.preventDefault();
+      const big = [...DVC.entries()].filter(([k, c]) => c.wrap.isConnected && DVP.get(k)?.h >= 200);
+      if (!big.length) return;
+      const y0 = ev.clientY, h0 = DVP.get(big[0][0]).h, cap = Math.max(320, window.innerHeight - 120);
+      let h = h0;
+      const mv = e => { h = Math.round(Math.max(220, Math.min(cap, h0 + e.clientY - y0)));
+        big.forEach(([k, c]) => { const p = DVP.get(k), el = c.wrap.parentElement; p.h = h; if (el) el.style.height = h + "px"; c.chart.resize(c.wrap.clientWidth || el?.clientWidth || 360, h); c.draw(); }); };
+      const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+        mtHt = String(h); savePref("gexvex_mt_h", mtHt); document.querySelectorAll(".mt-pf .hb").forEach(b => b.classList.remove("on")); };
+      addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+    };
     window.mtSetH = v => { mtHt = v; savePref("gexvex_mt_h", v); renderView(); };
     window.mtFit = () => DVC.forEach((c, key) => { if (c.wrap.isConnected && DVP.get(key)?.h >= 200) { c.chart.priceScale("right").applyOptions({ autoScale: true }); c.chart.timeScale().fitContent(); } });
     const PHN = new Map();  // sym -> {at, d}
@@ -8843,8 +8859,8 @@
       DVC.forEach((c, key) => { if (c.wrap.isConnected) { const p = DVP.get(key); if (p?.h >= 200 && mtPf !== "off") phNow(p.sym).then(() => c.draw()); else c.draw(); } }); };
     function mtPfBar() {
       const b = (k, v, lab) => `<button class="${(k === "x" ? mtPf : mtPfG) === v ? "on" : ""}" onclick="mtSetPf('${k}','${v}')">${lab}</button>`;
-      return `<div class="mt-pfw"><div class="mt-pf"><span>▤ PROFILE</span>${b("x", "0", "0DTE")}${b("x", "A", "ALL")}${b("x", "off", "OFF")}<i></i>${b("g", "g", "GEX")}${b("g", "v", "VEX")}</div>`
-        + `<div class="mt-pf"><span>↕ HEIGHT</span>${["S", "M", "L"].map(v => `<button class="${mtHt === v ? "on" : ""}" onclick="mtSetH('${v}')">${v}</button>`).join("")}<i></i><button onclick="mtFit()">⟲ FIT</button></div></div>`;
+      return `<div class="mt-pfw"><div class="mt-grip" onpointerdown="mtGrip(event)"><i></i></div><div class="mt-pf"><span>▤ PROFILE</span>${b("x", "0", "0DTE")}${b("x", "A", "ALL")}${b("x", "off", "OFF")}<i></i>${b("g", "g", "GEX")}${b("g", "v", "VEX")}</div>`
+        + `<div class="mt-pf"><span>↕ HEIGHT</span>${["S", "M", "L"].map(v => `<button class="hb ${mtHt === v ? "on" : ""}" onclick="mtSetH('${v}')">${v}</button>`).join("")}<i></i><button onclick="mtFit()">⟲ FIT</button></div></div>`;
     }
     setInterval(() => { if (mtPf === "off" || document.hidden) return;
       DVC.forEach((c, key) => { const p = DVP.get(key); if (c.wrap.isConnected && p?.h >= 200) phNow(p.sym).then(() => c.draw()); }); }, 60e3);
@@ -9034,8 +9050,8 @@
         localization: { timeFormatter: proFmt(p.tf) },
         crosshair: { mode: LC.CrosshairMode.Normal },
         watermark: { visible: true, text: `${p.sym} · ${tfName(p.tf)}`, color: "rgba(148,163,184,.14)", fontSize: 20 },
-        handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: p.h >= 200 },
-        handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true } });
+        handleScroll: { mouseWheel: p.h >= 200, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: p.h >= 200 },   // v5.79: wheel/trackpad zoom + scroll like PHOENIX on the big chart
+        handleScale: { mouseWheel: p.h >= 200, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true } });
       const series = chart.addCandlestickSeries({ upColor: "#16a34a", downColor: "#dc2626", borderVisible: false, wickUpColor: "#16a34a", wickDownColor: "#dc2626",
         autoscaleInfoProvider: orig => { const r = orig(); if (r?.priceRange) { r.priceRange.minValue = Math.min(r.priceRange.minValue, lo); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, hi); } return r; } });
       series.setData(ch.t.map((t, i) => ({ time: t, open: ch.o[i], high: ch.h[i], low: ch.l[i], close: ch.c[i] })));
