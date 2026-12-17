@@ -1054,6 +1054,17 @@
     .ivt.ER { background: #78350f; color: #fde68a; } .ivt.ER.hot { background: #9a3412; color: #ffedd5; }
     .ph { font: 800 9.5px system-ui, sans-serif; padding: 1px 6px; border-radius: 5px; margin-right: 3px; }
     .ph-ru { background: #14532d; color: #bbf7d0; } .ph-dz { background: #7f1d1d; color: #fecaca; } .ph-po { background: #1e3a8a; color: #bfdbfe; } .ph-dn { background: #334155; color: #cbd5e1; }
+    /* v5.87 score bars + price ladder on the ticket */
+    .tkc { margin-top: 8px; border-top: 1px solid #1e293b; padding-top: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+    .tkc-h { display: flex; justify-content: space-between; font-size: 12.5px; } .tkc-h b { color: #fff; font: 800 12.5px system-ui, sans-serif; }
+    .tkc .y { color: #86efac; } .tkc .x { color: #f87171; } .tkc .n { color: #94a3b8; } .tkc .c { color: #22d3ee; } .tkc .g { color: #facc15; } .tkc .w { color: #e5e7eb; }
+    .tkc-s { display: grid; gap: 4px; margin-bottom: 4px; } .tkc-s div { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 14px; }
+    .tkc-s i { display: block; height: 8px; width: 100%; border-radius: 3px; background: #334155; } .tkc-s i.y { background: #22c55e; } .tkc-s i.x { background: #ef4444; }
+    .tkc-t { font-size: 10.5px; letter-spacing: .08em; color: #8391a7; }
+    .tkc-l { position: relative; } .tkc-l::before { content: ""; position: absolute; left: 5px; top: 13px; bottom: 13px; width: 2px; background: #1d283b; }
+    .tkc-l div { display: flex; align-items: center; gap: 10px; height: 26px; font-size: 13.5px; position: relative; }
+    .tkc-l u { width: 12px; height: 12px; border-radius: 50%; background: #64748b; flex: none; } .tkc-l .x u { background: #f87171; } .tkc-l .w u { background: #e5e7eb; } .tkc-l .g u { background: #facc15; } .tkc-l .y u { background: #22c55e; }
+    .tkc-l b { width: 74px; font-weight: 700; } .tkc-w { color: #f87171; font-size: 13.5px; } .tkc-f { margin-top: 4px; }
     .tk-iv { margin-top: 8px; border-top: 1px solid #1e293b; padding-top: 6px; font-size: 11px; }
     .tk-iv b { display: block; font: 800 11px system-ui, sans-serif; margin-bottom: 3px; color: #cbd5e1; } .tk-iv.CHEAP b { color: #22d3ee; } .tk-iv.RICH b { color: #f87171; }
     .tk-iv .y { color: #4ade80; } .tk-iv .x { color: #f87171; } .tk-iv .n { color: #94a3b8; } .tk-iv div { margin: 2px 0; }
@@ -1738,7 +1749,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.86";
+    const APP_VERSION = "v5.87";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -6610,6 +6621,7 @@
       const xs = k => +(Math.abs(k - entry) / A).toFixed(1), atrPx = +(entry + sg * A).toFixed(2), far = k => Math.abs(k - entry) >= base.min;
       if (o.fixT && o.tgt != null) return { ...base, px: +o.tgt, kind: "NODE", x: xs(+o.tgt) };  // v5.40: a tapped node is the target as given
       const pin = king && !far(king.k) ? `King ${ripPx(king.k)} is pinning ($${Math.abs(king.k - entry).toFixed(2)} away): not a target` : "";
+      base.pinK = pin ? king.k : null;
       const velOn = velTfs.length > 0 || vel.size > 0;
       const fast = all.filter(r => (r.k - entry) * sg > 0 && vel.has(r.k) && far(r.k) && xs(r.k) <= 1.5).sort((p, c) => vel.get(c.k) - vel.get(p.k));
       if (velOn && !fast.length) {
@@ -6621,7 +6633,7 @@
       const path = n ? nodes.filter(r => Math.abs(r.k - entry) < Math.abs(n.k - entry)).map(r => r.k).sort((p, c) => (p - c) * sg) : [];
       const pathTxt = path.length ? `Path: ${path.map(ripPx).join(" → ")} → 🎯 ${ripPx(n.k)}` : "";
       const vTxt = n && vel.has(n.k) ? (vel.get(n.k) >= 1e6 ? "🚀 ramping today" : `⚡ building +${Math.round(vel.get(n.k))}%`) : "";
-      if (n) { const x = xs(n.k); return { ...base, px: n.k, kind: "NODE", x, path, half: x > 1 ? atrPx : null,
+      if (n) { const x = xs(n.k); return { ...base, px: n.k, kind: "NODE", x, path, half: x > 1 ? atrPx : null, vel: vTxt,
         note: [vTxt, x > 1 ? `Stretch: take half at ${ripPx(atrPx)} (1× ATR), runner to the node` : "", pathTxt, pin].filter(Boolean).join(" · ") }; }
       const near = nodes.filter(r => !far(r.k)).sort((p, c) => Math.abs(p.k - entry) - Math.abs(c.k - entry))[0];
       if (near && !nodes.some(r => far(r.k))) return { ...base, px: near.k, kind: "NEAR", x: xs(near.k),
@@ -6671,11 +6683,11 @@
         why.splice(1, 0, ["★ your list", mine, 1]);
         if (L.tier === 1) ag.push("thin options");
         const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0);
-        return { pts, of: 9, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 7 ? (pts >= 8 && gOk && L.tier === 3 ? 2 : 1) : 0, T, E, S, own };
+        return { pts, of: 9, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 7 ? (pts >= 8 && gOk && L.tier === 3 ? 2 : 1) : 0, T, E, S, own, t1: o.t1 ?? null, rr1: o.rr1 ?? null, ownL: o.own ? o.own[0] : "trigger" };
       }
       const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0);
       if (L.tier === 1) ag.push("thin options");
-      return { pts, of: 6, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0, T, E, S, own, sym, sg, iv };
+      return { pts, of: 6, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0, T, E, S, own, sym, sg, iv, t1: o.t1 ?? null, rr1: o.rr1 ?? null, ownL: o.own ? o.own[0] : "trigger" };
     }
     // v4.26: confluence level = points minus one for each thing against, in words
     const LVL = ["LOW", "LOW", "LOW", "FAIR", "GOOD", "HIGH", "MAX"];
@@ -6734,8 +6746,7 @@
       const lg = q.sg > 0, d = e => `${+e.slice(5, 7)}/${+e.slice(8, 10)}`;
       const pays = q.iv?.pays || [], bi = q.iv?.best, sel = trkPickI(q), key = trkKeyQ(q);
       return `<div class="tk-ct">${A.map((x, i) => { const px = lg ? x.c : x.p, iv = lg ? x.civ : x.piv;
-        return `<div class="${i === sel ? "best" : ""}" onclick="event.stopPropagation();trkPick('${key}',${i})"><small>${d(x.e)}${i === bi ? " ★ best" : ""}</small><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b><span>$${(+px).toFixed(2)}</span>${pays[i] != null ? `<i>pays ${pays[i]}×</i>` : ""}${iv ? `<i>IV ${Math.round(iv * 100)}%</i>` : ""}</div>`; }).join("")}</div>`
-        + pIvBox(q);
+        return `<div class="${i === sel ? "best" : ""}" onclick="event.stopPropagation();trkPick('${key}',${i})"><small>${d(x.e)}${i === bi ? " ★ best" : ""}</small><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b><span>$${(+px).toFixed(2)}</span>${pays[i] != null ? `<i>pays ${pays[i]}×</i>` : ""}${iv ? `<i>IV ${Math.round(iv * 100)}%</i>` : ""}</div>`; }).join("")}</div>`;
     }
     function pIvBox(q) {
       const v = q.iv;
@@ -6743,6 +6754,44 @@
       const n = v.ck.length, head = v.v === "CHEAP" ? `IV CHEAP · ${v.y} of ${n} with you` : v.v === "RICH" ? "IV RICH · held at WAIT until IV is fair" : `IV FAIR · ${v.y} of ${n} with you`;
       return `<div class="tk-iv ${v.v}"><b>${head}</b>${v.ck.map(([l, st]) => `<div class="${st}">${st === "y" ? "✓" : st === "x" ? "✗" : "·"} ${l}</div>`).join("")}`
         + (v.v === "RICH" ? `<div class="n">Better: shares, a spread, or wait for IV to settle.</div>` : "") + `</div>`;
+    }
+    // v5.87: the ticket's reasons as two score bars (setup checks, IV checks) and one price ladder stop → target.
+    // Tap the block for the full sentences (the IV box, the target note, warnings, the plan line and the ✓ list).
+    const tkFull = new Set();
+    const TK_WHY_IC = (l, q) => /^💧/.test(l) ? "💧" : /your list/.test(l) ? "★" : /^Dealer/.test(l) ? "🌪️" : /^Confluence/.test(l) ? "🔗" : /^Options flow/.test(l) ? "🌊" : l === q.ownL ? "🏅" : "🎯";
+    const TK_IV_IC = c => c[2] === "payoff" || /pays [\d.]+×/.test(c[0]) ? "💰" : /rank/i.test(c[0]) ? "📊" : /real moves|realized/i.test(c[0]) ? "📏" : /event/i.test(c[0]) ? "📅" : /skew/i.test(c[0]) ? "⚖️" : "•";
+    function tkSeg(cells, head, right, rcls) {
+      return `<div class="tkc-h"><b>${head}</b><span class="${rcls}">${right}</span></div><div class="tkc-s" style="grid-template-columns:repeat(${cells.length},minmax(0,1fr))">`
+        + cells.map(([ic, c]) => `<div><i class="${c}"></i><span>${ic}</span></div>`).join("") + `</div>`;
+    }
+    function tkScore(q, sub, name) {
+      const T = q.T, E = q.E, S = q.S, iv = q.iv, key = `${q.sym ?? name ?? ""}|${q.sg ?? ""}|${E ?? ""}`.replace(/['"\\<>]/g, ""), open = tkFull.has(key);
+      const y = q.why.filter(w => w[1]).length;
+      let h = tkSeg(q.why.map(w => [TK_WHY_IC(w[0], q), w[1] ? "y" : w[3] ? "x" : "n"]), "SETUP", `${y === q.why.length ? "✅ " : ""}${y}/${q.why.length}`, y === q.why.length ? "y" : "n");
+      if (iv?.ck?.length) h += tkSeg(iv.ck.map(c => [TK_IV_IC(c), c[1]]), `🌡️ IV ${iv.v}`, `${iv.y}/${iv.ck.length}`, iv.v === "RICH" ? "x" : iv.v === "CHEAP" ? "c" : "n");
+      if (T && E != null) {
+        const rg = [], add = (v, ic, t, c) => { if (v != null && isFinite(v)) rg.push([+v, ic, t, c]); };
+        const gw = q.why.find(w => TK_WHY_IC(w[0], q) === "🎯"), g = (gw && /pays ([\d.]+) to 1/.exec(gw[0])) || null;
+        add(S, "🛑", "stop", "x");
+        if (T.pinK != null) add(T.pinK, "👑📌", "king pins", "n");
+        add(E, "▶", "in", "w");
+        (T.path || []).forEach(k => add(k, "🛤️", "path", "n"));
+        if (q.t1 != null && Math.abs(q.t1 - T.px) > 1e-6) {
+          const r1 = q.rr1 ?? (S != null ? +(Math.abs(q.t1 - E) / Math.max(Math.abs(E - S), E * 0.003)).toFixed(1) : null);
+          add(q.t1, "T1", r1 != null ? `R:R ${r1}` : "", "g");
+        }
+        if (T.half != null) add(T.half, "✂️", "½ off", "g");
+        const ramp = /^🚀/.test(T.vel || "") ? "🚀" : /^⚡/.test(T.vel || "") ? "⚡" : "";
+        add(T.px, "🎯" + ramp, T.kind === "NODE" ? (g ? `${g[1]}:1${gw[2] === 2 && gw[1] ? " ×2" : ""}` : "node") : T.kind === "ATR" ? "1× ATR" : String(T.kind || "").toLowerCase(), gw?.[1] ? "y" : "n");
+        rg.sort((a, c) => c[0] - a[0]);
+        h += `<div class="tkc-t">PRICE LADDER · ${T.px > E ? "LONG ▲" : "SHORT ▼"}</div><div class="tkc-l">`
+          + rg.map(([v, ic, t, c]) => `<div class="${c}"><u></u><b>${ripPx(v)}</b><span>${ic} ${t}</span></div>`).join("") + `</div>`;
+      }
+      if (q.ag.length) h += `<div class="tkc-w">⚠️ ${q.ag.map(a => /thin/.test(a) ? "💧 " + a : a).join(" · ")}</div>`;
+      const full = (iv ? pIvBox(q) : "") + (T?.note ? `<div class="tk-n">${T.note}</div>` : "")
+        + (q.ag.length ? `<div class="tk-w">⚠ ${q.ag.join(" · ")}</div>` : "") + (sub ? `<div class="tk-s">${sub}</div>` : "") + qWhy(q);
+      return `<div class="tkc" onclick="event.stopPropagation();tkFull.has('${key}')?tkFull.delete('${key}'):tkFull.add('${key}');renderView()">${h}`
+        + `<div class="tkc-t">${open ? "▾ HIDE THE FULL SENTENCES" : "▸ TAP FOR THE FULL SENTENCES"}</div></div>` + (open ? `<div class="tkc-f">${full}</div>` : "");
     }
     // v4.26: the ticket (tap open): confluence bar, price line stop → entry → target, then the plain-English reasons
     function pTicket(q, { sub, big, bigLab, det, name }) {
@@ -6764,8 +6813,7 @@
       const line = [T && E != null ? `${T.px > E ? "+" : "−"}${ripPx(Math.abs(T.px - E))}${T.x != null ? ` = ${T.x}× ${T.days > 1 ? `${T.days}-day` : "day"} ATR${T.est ? " (est.)" : ""}` : ""}` : "",
         rr != null ? `${rr} to 1` : "", big != null && big !== "—" && bigLab === "now" ? `now ${big}` : ""].filter(Boolean).join(" · ");
       return `<div class="tk" onclick="event.stopPropagation()"><div class="tk-c ${L}"><span>CONFLUENCE ${L}</span><i><b style="width:${Math.round(net / 6 * 100)}%"></b></i><span>${net}/6</span></div>`
-        + bar + (line ? `<div class="tk-l">${line}</div>` : "") + pContracts(q) + (T?.note ? `<div class="tk-n">${T.note}</div>` : "")
-        + (q.ag.length ? `<div class="tk-w">⚠ ${q.ag.join(" · ")}</div>` : "") + (sub ? `<div class="tk-s">${sub}</div>` : "") + qWhy(q)
+        + bar + (line ? `<div class="tk-l">${line}</div>` : "") + pContracts(q) + tkScore(q, sub, name)
         + (det ? `<div class="rc-det">${det}</div>` : "") + tkBells(q) + trkCandQ(q, name) + `</div>`;
     }
     // v5.52: one tap = a 🎯 MY ALERTS rule "price crosses X" on this ticker (phone only)
@@ -7620,7 +7668,7 @@
       // ☁️ CLOUDS GO + SCORE A / A+
       safe(() => { const yn = v => v === "y" ? 1 : v === "n" ? -1 : 0;
         (R.score?.rows || []).filter(r => !isSpx(r.sym) && (r.grade === "A+" || r.grade === "A")).forEach(r => {
-          const q = ripQ(r.sym, r.side, { entry: r.plan?.entry, stop: r.plan?.stop, tgt: r.plan?.t1, gamma: r.checks?.gamma === "y" ? "-" : r.checks?.gamma === "n" ? "+" : undefined,
+          const q = ripQ(r.sym, r.side, { entry: r.plan?.entry, stop: r.plan?.stop, tgt: r.plan?.t1, t1: r.plan?.t1, rr1: r.plan?.rr, gamma: r.checks?.gamma === "y" ? "-" : r.checks?.gamma === "n" ? "+" : undefined,
             fw: yn(r.checks?.flow), own: [`grade ${r.grade} (${r.pts}/9)`, true] });
           viaQ("clouds", r.sym, r.side, q, "GO", { gid: `ripster:score:${r.grade}`, k: `score:${r.sym}:${r.side}`, render: () => ripCard({ q, sym: r.sym, side: r.side, st: "GO", name: `☁️ score ${r.grade} · ${r.pts}/9 checks`,
             sub: r.plan ? `stop ${ripPx(r.plan.stop)} · T1 ${ripPx(r.plan.t1)} · R:R ${r.plan.rr ?? "—"}` : "", det: `<div class="cc-more" onclick="event.stopPropagation();setTab('ripster');setRip('sub','score');setRip('ssel','${r.sym}')">Open on SCORE →</div>` }) }); });
