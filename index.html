@@ -1738,7 +1738,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.85";
+    const APP_VERSION = "v5.86";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -6387,6 +6387,23 @@
       if (z40Exp === "ALL") return exps.length > 1 ? z40Combine(exps) : exps[0];
       return exps[Math.min(+z40Exp || 0, exps.length - 1)];
     }
+    // v5.86: one compact row for the 0DTE tab's TOP 5 and BUILDING ON MULTIPLE EXPIRIES, the same as 🔥 BUILDING · all stocks
+    // (score, side, IV, ramp time, contract, node target); tap opens the full card. h needs sym, r (k, d, rr, ramp), blk, q, key.
+    function z40Row(z, h, name, info, hm) {
+      const k = +h.r.k, spot = h.blk.spot, sg = k >= spot ? 1 : -1, side = sg > 0 ? "LONG" : "SHORT";
+      h.pct = 100 * (k - spot) / spot; const pl = bldPlan(z, h), on = bldOpen === h.key;
+      const iv = ripIv(h.sym, sg, { px: k }, 1), A = z.blocks[h.sym]?.atm || [], ai = A.findIndex(a => pl.ct && a.e === pl.ct.e && +a.k === pl.ct.k);
+      const c = (liveData?.confluence?.rows || []).find(r => r.sym === h.sym), vs = c && c.dir && c.dir !== sg;
+      const cf = c ? `<span class="zd-cf ${!c.dir ? "" : c.dir > 0 ? "w" : "a"} ${c.label === "STACKED" ? "top" : ""}">🧭 ${c.label}${c.dir ? (c.dir > 0 ? " ▲" : " ▼") : ""}${vs ? " · AGAINST" : ""}</span> ` : "";
+      const why = `<div class="zd-why">${h.q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${h.q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
+      const body = `<div class="tk" onclick="event.stopPropagation()"><div class="tk-s">${cf}${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}% ${h.pct >= 0 ? "above" : "below"} spot · ${info}${h.both ? " · ◆ GEX + VEX" : ""}</div>${why}${bldDetail(z, h)}</div>`;
+      return cRow({ net: h.q.pts, lvl: LVL[h.q.pts], sym: h.sym, on, body, hm: hm || "", iv: iv?.v,
+        chip: (trkFind(h.sym, side) ? `<span class="trk-chip sm">📌</span>` : "") + pBtn(side, pState(h.q.star ? "GO" : "WAIT")),
+        pre: h.q.star ? "" : `<span class="${sg > 0 ? "c" : "p"}">${sg > 0 ? "▲ long" : "▼ short"} idea</span>`,
+        ct: pl.ct ? { ...pl.ct, pays: ai >= 0 ? iv?.pays?.[ai] ?? null : null } : null,
+        name: `${h.q.vs ? "🧭 against · " : ""}${k}${sg > 0 ? "C" : "P"}${k === h.blk.king ? " ♛" : ""} · ${name}`, warn: h.q.ag.length,
+        tgt: { kind: "NODE", px: k, x: `${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}%` }, spot, click: `bldTap('${h.key}')` });
+    }
     // Expanded BUILDING ON MULTIPLE EXPIRIES panel: ladder, per-expiry heat cells, size vs king, since/streak, read line.
     function z40MultiPanel(multi, tb, z) {
       const exps = (tb?.exps || []).slice(0, 4), spot = exps[0]?.spot;
@@ -6424,13 +6441,9 @@
       const rows = scored.slice(0, 5).map(h => {
         const m = h.mm, g = gAt(m.k), share = Math.round(100 * Math.abs(g) / king), by = Object.fromEntries(m.by.map(x => [x.exp, x]));
         const ramp = exps.map(e => { const i = e.k.indexOf(m.k); return i < 0 ? null : e.ramp?.[i]; }).find(Boolean);
-        const best = m.by.reduce((a, c) => c.g > a.g ? c : a, m.by[0]), bestE = exps.find(e => e.exp === best?.exp);
         const per = exps.filter(e => by[e.exp]).map(e => `${dte(e)}D +${by[e.exp].g}`).join(" · ");
-        const det = [`${gMoney(+(m.k - spot).toFixed(2))} from spot`, `${g < 0 ? "−" : "+"}${money(Math.abs(g))} (${share}% of king)`, per,
-                     m.since ? `since ${m.since}` : "", ramp ? `⚡ ${ramp.t}` : ""].filter(Boolean).join(" · ");
-        return `<div class="zd-feed" onclick="z40Toggle('${z40Ticker}|${exps[0].exp}|${m.k}')">
-          <div><div class="t">${ptChip(h.q)}<span class="${m.k >= spot ? "c" : "p"}">${m.k} ${m.k >= spot ? "C" : "P"}</span> ×${m.n}${m.k === kingK ? " ♛" : ""}</div><div class="s">${det}</div></div>
-          <div class="g">${best ? `+${best.g}` : "—"}<small style="display:block;font-size:11px;color:#94a3b8">${bestE ? dte(bestE) + "D" : ""}</small></div>${whyLine(h.q)}</div>`;
+        h.key = `${h.sym}|x${m.k}`; h.blk = Object.assign({}, h.blk, { king: kingK });
+        return z40Row(z, h, `×${m.n} expiries`, `${g < 0 ? "−" : "+"}${money(Math.abs(g))} (${share}% of king) · ${per}${m.since ? ` · since ${m.since}` : ""}`, ramp?.t);
       }).join("") + (multi.length > 5 ? `<div class="g-foot">+${multi.length - 5} more building on several expiries (lower score)</div>` : "");
       const hdr = "";
       const lead = multi[0], neg = multi.filter(m => gAt(m.k) < 0).length;
@@ -9704,7 +9717,7 @@
     // v4.57: tapping a BUILDING card opens it in place: the trade it implies (strike = target, the biggest node on the
     // other side = stop), the ATM contract, the price ladder and the 📌 track button. Tap again to close.
     let bldOpen = null;
-    function bldTap(sym) { bldOpen = bldOpen === sym ? null : sym; setZ40("ticker", sym); }
+    function bldTap(key) { bldOpen = bldOpen === key ? null : key; setZ40("ticker", String(key).split("|")[0]); }  // v5.86: key = SYM or SYM|strike
     function bldPlan(z, h) {
       const b = h.blk, r = h.r, sg = r.d >= 0 ? 1 : -1, spot = b.spot;
       const ad = Math.abs(r.d), risk = typeof r.rr === "number" && r.rr > 0 ? Math.max(ad / r.rr, spot * 0.003) : null;
@@ -9724,7 +9737,7 @@
         lines.unshift(`<span class="p"><b>⚠ CONFLICT:</b> the gamma build points ${up ? "▲ up" : "▼ down"} (${p.tgt}${up ? "C" : "P"}), but 🧭 confluence (${(c?.aligned || []).join(", ") || "the other tabs"}) leans ${up ? "▼ down" : "▲ up"}. Wait until they agree.</span>`); }
       if (h.q.ag.length) lines.push(`<span class="p">✗ against: ${h.q.ag.join(" · ")}${h.q.raw !== h.q.pts ? ` · build ${h.q.raw}/6 → ${h.q.pts}/6` : ""}</span>`);
       return `<div class="zd-det" onclick="event.stopPropagation()">${lines.map(l => `<div>${l}</div>`).join("")}
-        ${trkCand(p)}${zdLadder(z, h.sym)}<div class="zd-tap" onclick="bldTap('${h.sym}')">close ▴</div></div>`;
+        ${trkCand(p)}${zdLadder(z, h.sym)}<div class="zd-tap" onclick="bldTap('${h.key || h.sym}')">close ▴</div></div>`;
     }
     function setZ40Full() { z40Full = !z40Full; savePref("gexvex_z40_full", z40Full ? "1" : ""); renderView(); }
     function zdFeed(z) {
@@ -9811,14 +9824,11 @@
       const hs = rows.slice(0, 25).map(r => { const h = { sym: z40Ticker, m, r, blk: b, both: gT.has(r.k) && vT.has(r.k) }; h.q = bldScore(h, cfBy); return h; })
         .sort(bldSort === "FAST" ? (a, c) => (c.r.g - a.r.g) || (c.r.s - a.r.s)   // ⚡ FASTEST: biggest growth in the window first
           : (a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length) || (c.r.s - a.r.s)).slice(0, 5);
-      const ptChip = q => `<span class="zd-pt ${q.star === 2 ? "s2" : q.star ? "s1" : q.ag.length ? "ag" : ""}"${q.raw != null && q.raw !== q.pts ? ` title="build ${q.raw}/6 minus conflicts"` : ""}>${q.star ? "⭐".repeat(q.star) + " " : q.vs ? "⚠ " : ""}${q.pts}/6</span>`;
-      const whyLine = q => `<div class="zd-why">${q.why.map(([l, ok, w]) => `<span class="${ok ? "y" : "n"}">${ok ? "✓" : "·"} ${l}${w === 2 ? " ×2" : ""}</span>`).join("")}${q.ag.map(a => `<span class="x">✗ ${a}</span>`).join("")}</div>`;
-      const mvT = r => r.mv === "NEW" ? "<i>NEW</i>" : typeof r.mv === "number" && r.mv ? `<i>${r.mv > 0 ? "▲" : "▼"}${Math.abs(r.mv)} places</i>` : "held";
-      return hs.map(h => { const r = h.r, pc = (100 * r.d / b.spot).toFixed(1), king = r.k === b.king;
-        const det = [`${r.d >= 0 ? "+" : ""}${pc}% ${r.d >= 0 ? "above" : "below"} spot`, gMoney(r.d), `№${r.rank} ${mvT(r)}`, `OI ${r.wk}`, r.ramp ? `ramp ${typeof r.ramp === "object" ? `${r.ramp.t || ""}${r.ramp.vx ? ` ${r.ramp.vx}× vol` : ""}` : r.ramp}` : ""].filter(Boolean).join(" · ");
-        return `<div class="zd-feed" onclick="setZ40Cards()">
-          <div><div class="t">${ptChip(h.q)}<span class="${r.d >= 0 ? "c" : "p"}">${r.k} ${r.d >= 0 ? "C" : "P"}</span>${king ? " ♛" : ""}</div><div class="s">${det}</div></div>
-          <div class="g">${r.g != null ? gPct(r.g) : "—"}<small style="display:block;font-size:11px;color:#94a3b8">${z40Tf}</small></div>${whyLine(h.q)}</div>`; }).join("")
+      const mvT = r => r.mv === "NEW" ? "NEW in top 10" : typeof r.mv === "number" && r.mv ? `${r.mv > 0 ? "▲" : "▼"}${Math.abs(r.mv)} places` : "held";
+      const z = liveData.zero40;
+      return hs.map(h => { const r = h.r; h.key = `${h.sym}|${r.k}`;
+        const hm = r.ramp ? (typeof r.ramp === "object" ? r.ramp.t || "" : String(r.ramp)) : "";
+        return z40Row(z, h, `№${r.rank} · ${mvT(r)}`, `${gMoney(r.d)} · ${z40Tf} ${r.g != null ? gPct(r.g) : "—"} · OI ${r.wk}`, hm); }).join("")
         || `<div class="empty-msg">No nodes yet.</div>`;
     }
     function renderZ40() {  // v3.96: back to the per-ticker tracker (pills pick the ticker; 0DTE/1DTE/2DTE/3DTE/ALL chips)
