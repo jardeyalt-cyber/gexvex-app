@@ -561,6 +561,7 @@ async function draw(resetView) {
     ladder(P); P.prim.req && P.prim.req();
   }
   dock();
+  if (OB.day !== S.day || isLive("SPY", S.day)) obRefresh();
 }
 
 const seg = (opts, cur, set) => `<span class="seg">${opts.map(([v, l]) => `<button class="${String(v) === String(cur) ? "on" : ""}" onclick="${set}(${JSON.stringify(v).replace(/"/g, "'")})">${l}</button>`).join("")}</span>`;
@@ -596,6 +597,63 @@ function wl() {
     + [...extra, ...mine].map(t => chip(t, t)).join("")
     + `<button class="wl-btn" onclick="wlAll()">${WL.all ? "LESS ◂" : "ALL ▸"}</button>` + every.map(t => chip(t, t, "dim")).join("");
   const on = el.querySelector(".wc.on"); if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+// v5.87 🧭 OPEN BIAS (Skylit-style open read): at 9:33 ET, where each index's all-expiry King sits (bias), whether the
+// front expiry's King agrees (confirm), 3/3 when SPX, SPY and QQQ all point the same way; then what happened, plus a
+// record over every day PHOENIX has. Test so far (Dec 2-16): no edge beyond drift on the indices; it is scored here to learn.
+const OB = { open: (() => { try { return localStorage.getItem("ph_ob") === "1"; } catch (e) { return false; } })(), rec: null, busy: false, day: null, cs: null };
+const OB_IX = ["SPX", "SPY", "QQQ"];
+function obCase(d) {
+  if (!d || !d.T?.length) return null;
+  const mins = d.T.map(x => Math.floor((x % 86400) / 60)), i = mins.findIndex(m => m >= 573);
+  if (i < 0 || mins[i] > 583) return null;
+  const s0 = d.P[i], ks = d.k;
+  const kg = (row, side) => { let b = null; (row || []).forEach((g, j) => { if (!g) return; const k = ks[j];
+    if ((side > 0 && k <= s0) || (side < 0 && k >= s0)) return; if (!b || Math.abs(g) > Math.abs(b.g)) b = { k, g }; }); return b ? b.k : null; };
+  const KA = kg(d.gA[i], 0), K0 = kg(d.g0[i], 0); if (KA == null || K0 == null) return null;
+  const sA = KA > s0 ? 1 : -1, ok = (K0 > s0 ? 1 : -1) === sA, last = d.P.length - 1, px = d.P[last];
+  let hit = null; for (let j = i; j <= last; j++) if ((d.P[j] - KA) * sA >= 0) { hit = j; break; }
+  const mir = s0 - (KA - s0); let mh = false; for (let j = i; j <= last; j++) if ((d.P[j] - mir) * -sA >= 0) { mh = true; break; }
+  return { s0, KA, K0, sA, ok, opp: kg(d.gA[i], -sA), hit: hit == null ? null : hm(d.T[hit]), mh, px,
+           ret: (px - s0) / s0 * 100, held: hit == null ? null : (px - KA) * sA >= 0, done: mins[last] >= 955 };
+}
+const obThree = cs => { const c = OB_IX.map(s => cs[s]).filter(Boolean); return c.length === 3 && c.every(x => x.ok) && new Set(c.map(x => x.sA)).size === 1 ? c[0].sA : 0; };
+async function obDay(day) {
+  const cs = {}; await Promise.all(OB_IX.map(async s => { if (!daysOf(s).includes(day)) return; try { cs[s] = obCase(await load(s, day)); } catch (e) {} })); return cs;
+}
+async function obRecord() {
+  if (OB.rec || OB.busy) return; OB.busy = true; obPaint();
+  const days = daysOf("SPY").filter(x => OB_IX.every(s => daysOf(s).includes(x)));
+  const C = [], three = [];
+  for (const day of days) { const cs = await obDay(day), t = obThree(cs);
+    OB_IX.forEach(s => { const c = cs[s]; if (c && c.done) { C.push(c); if (t) three.push(c); } }); }
+  const st = A => { if (!A.length) return null; const tr = A.map(c => c.ret * c.sA), lg = A.map(c => c.ret), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+    const m = avg(lg), dr = A.map(c => c.sA * (c.ret - m)), sd = Math.sqrt(avg(dr.map(x => (x - avg(dr)) ** 2))) || 1, tg = A.filter(c => c.hit);
+    return { n: A.length, hit: Math.round(100 * tr.filter(x => x > 0).length / A.length), avg: avg(tr), lhit: Math.round(100 * lg.filter(x => x > 0).length / A.length), lavg: m,
+      kr: Math.round(100 * tg.length / A.length), mr: Math.round(100 * A.filter(c => c.mh).length / A.length), held: tg.filter(c => c.held).length, tg: tg.length,
+      dr: avg(dr), t: avg(dr) / sd * Math.sqrt(A.length) }; };
+  OB.rec = { days: days.length, all: st(C), ok: st(C.filter(c => c.ok)), three: st(three), n3: three.length / 3 };
+  OB.busy = false; obPaint();
+}
+window.obTog = () => { OB.open = !OB.open; try { localStorage.setItem("ph_ob", OB.open ? "1" : "0"); } catch (e) {} if (OB.open) obRecord(); obPaint(); res(); };
+async function obRefresh() { const day = S.day; if (!day) return; const cs = await obDay(day); if (day !== S.day) return; OB.day = day; OB.cs = cs; obPaint(); }
+function obPaint() {
+  const el = $("ob"); if (!el) return;
+  const cs = OB.cs || {}, t = obThree(cs), f = v => Number.isInteger(v) ? v : +v.toFixed(2), pc = v => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
+  const one = s => { const c = cs[s]; if (!c) return `<span class="ob-x">${s} —</span>`;
+    return `<span class="ob-x ${c.sA > 0 ? "u" : "d"}">${s} ${c.sA > 0 ? "▲" : "▼"}<em>${f(c.KA)}</em><i class="${c.ok ? "y" : "n"}">${c.ok ? "✓" : "✗"}</i></span>`; };
+  const any = OB_IX.some(s => cs[s]);
+  const badge = !any ? `<span class="ob-b">waits for 9:33</span>` : t ? `<span class="ob-b ${t > 0 ? "u" : "d"}">3/3 ${t > 0 ? "▲" : "▼"}</span>` : `<span class="ob-b">MIXED</span>`;
+  let body = "";
+  if (OB.open) {
+    body = `<div class="ob-d">` + OB_IX.map(s => { const c = cs[s]; if (!c) return `<div><b>${s}</b> no map at 9:33</div>`;
+      return `<div><b class="${c.sA > 0 ? "u" : "d"}">${s}</b> 9:33 ${f(c.s0)} · King (all exp) <b>${f(c.KA)}</b> ${c.sA > 0 ? "above" : "below"} · ${c.sA > 0 ? "floor" : "ceiling"} ${c.opp ?? "—"} · front King ${f(c.K0)} ${c.ok ? "✓ agrees" : "✗ disagrees"}`
+        + ` · ${c.hit ? `King tagged ${c.hit}${c.done ? ` · ${c.held ? "held past it at the close" : "back through at the close"}` : ""}` : "King not tagged"} · ${c.done ? "close" : "now"} ${pc(c.ret)} from 9:33</div>`; }).join("");
+    const R = OB.rec, row = (l, x) => !x ? "" : `<div><b>${l}</b> n ${x.n} · toward King to close ${x.hit}% hit, ${pc(x.avg)} vs just long ${x.lhit}%, ${pc(x.lavg)} · King reached ${x.kr}% vs mirror ${x.mr}%${x.tg ? ` · held after tag ${x.held}/${x.tg}` : ""}<br><s>drift removed ${pc(x.dr)} a trade, t ${x.t.toFixed(2)}</s></div>`;
+    body += `<div class="ob-r"><div class="ob-h">RECORD · ${R ? `${R.days} days, every index at 9:33` : OB.busy ? "loading every stored day…" : ""}</div>`
+      + (R ? row("ALL", R.all) + row("FRONT AGREES", R.ok) + row(`3/3 DAYS (${R.n3})`, R.three) : "") + `</div></div>`;
+  }
+  el.innerHTML = `<button class="fold ob ${OB.open ? "open" : ""}" onclick="obTog()"><b>🧭 OPEN</b>${badge}<span>${OB_IX.map(one).join("")}</span><i class="fb">${OB.open ? "HIDE ▴" : "SHOW ▾"}</i></button>${body}`;
 }
 function rows() {
   wl();
