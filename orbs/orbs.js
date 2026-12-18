@@ -4,6 +4,8 @@
 "use strict";
 const S = { steady: (() => { try { return localStorage.getItem("ph_steady") !== "0"; } catch (e) { return true; } })(), delta: false, view: (() => { try { return localStorage.getItem("ph_view") || "orbs"; } catch (e) { return "orbs"; } })(), sym: "SPY", tri: false, day: null, nodes: 5, exp: "0", greek: "g", clamp: 0.1, tf: 3, pops: true,
             rp: false, cur: null, play: false, speed: 5 };
+// v5.89 SPX ♛ ON SPY: the chip on the SPY chart shows or hides the SPX King line (remembered, off at first)
+S.spxLine = (() => { try { return localStorage.getItem("ph_spx_line") === "1"; } catch (e) { return false; } })();
 const EST = 5 * 3600;            // December: ET = UTC-5, so the time axis reads ET
 const POP = { x: 2, w: 15, share: 0.10, lo: 0.15, hi: 1.5 };  // the rule tested in the research
 const DATA = {}, PANES = [];
@@ -139,6 +141,7 @@ async function fastTick() {
       else P.se.setData(nb);
       P.bars = nb; P.sent = nb.length; P.lastT = nb[nb.length - 1].time;
       const px = P.el.querySelector(".ph .px"); if (px) px.textContent = j.px.toFixed(2);
+      if (P.sk) spxChip(P);
       P.prim.req && P.prim.req();
     } catch (e) {}
   }));
@@ -154,7 +157,7 @@ function nodesAt(d, i) {
 
 function makePane(sym) {
   const el = document.createElement("div"); el.className = "pane";
-  el.innerHTML = `<div class="ph"></div><div class="ch"></div><div class="lad"></div>`;
+  el.innerHTML = `<div class="ph"></div><div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div><div class="lad"></div>`;
   $("panes").appendChild(el);
   const ch = LightweightCharts.createChart(el.querySelector(".ch"), {
     autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono", fontSize: 11 },
@@ -168,6 +171,9 @@ function makePane(sym) {
     req: null,
     attached(p) { this.req = p.requestUpdate; }, detached() { this.req = null; },
     updateAllViews() {},
+    // v5.89: the SPX King's SPY price on the price scale (SPY pane only, while the chip shows)
+    priceAxisViews() { const k = P.sk; if (!k) return [];
+      return [{ coordinate: () => P.se.priceToCoordinate(k.v) ?? -100, text: () => `♛${k.v.toFixed(2)}`, textColor: () => "#fde68a", backColor: () => "#1c1606", visible: () => P.se.priceToCoordinate(k.v) != null, tickVisible: () => true }]; },
     paneViews() { return [{ zOrder: () => "bottom", renderer: () => ({ draw: tgt => tgt.useMediaCoordinateSpace(({ context: c, mediaSize: m }) => paint(P, c, m)) }) }]; },
   };
   se.attachPrimitive(prim); P.prim = prim;
@@ -322,6 +328,7 @@ function paint(P, c, m) {
     }
   }
   flipLine(P, c, m, from, to, barW);
+  if (S.spxLine) spxLine(P, c, m, from, to, barW);
   if (S.pops && V !== "profile") {
     const last = P.bars[P.bars.length - 1].last;
     c.font = "700 12px Roboto Mono, monospace"; c.textAlign = "center"; c.textBaseline = "middle";
@@ -500,6 +507,50 @@ function rails(P, c, m, from, to, barW, o) {
     if (r.F !== p.F && r.F >= 0 && p.F >= 0 && room("F", x)) { const y = Y(d.k[r.F]); y != null && tag(x, y + 12, `floor ${d.k[r.F] > d.k[p.F] ? "▲" : "▼"} ${fmtK(d.k[r.F])}`, "#4ade80"); }
   }
 }
+// v5.89 SPX ♛ ON SPY: SPX often has a different King than SPY. The SPX King here is PHOENIX's own King rule (railsOf:
+// STEADY, 3-candle hold, the GEX/VEX and 0DTE/ALL picked) run on SPX's map, matched to the SPY candles by time, and
+// put in SPY dollars with that minute's ratio (SPX level × SPY ÷ SPX, the same live ratio Trinity uses in the app).
+function spxKing(P) {
+  const d = P.d, dx = P.dx; if (P.sym !== "SPY" || !d || !dx || !P.bars.length) return null;
+  const tEnd = d.T[P.bars[P.bars.length - 1].last]; let n = -1;
+  for (let i = 0; i < dx.T.length && dx.T[i] <= tEnd; i++) n = i;
+  if (n < 0) return null;
+  const xb = candles(dx, n, null), R = railsOf({ d: dx, bars: xb }), at = new Map(xb.map((b, i) => [b.time, i]));
+  const pts = P.bars.map(b => { const i = at.get(b.time); if (i == null || R[i].K < 0) return null;
+    const spx = dx.P[xb[i].last], spy = d.P[b.last]; if (!spx || !spy) return null;
+    const k = dx.k[R[i].K]; return { k, v: +(k * spy / spx).toFixed(2) }; });
+  let e = pts.length - 1; while (e >= 0 && !pts[e]) e--;
+  if (e < 0) return null;
+  let s = e; while (s > 0 && pts[s - 1] && pts[s - 1].k === pts[e].k) s--;
+  return { pts, k: pts[e].k, v: pts[e].v, since: P.bars[s].time };
+}
+function spxChip(P) {
+  const b = P.el.querySelector(".spxk"), k = P.sk; if (!b) return;
+  if (!k) { b.hidden = true; return; }
+  const px = P.bars[P.bars.length - 1].close, gap = k.v - px, up = gap >= 0;
+  b.hidden = false; b.classList.toggle("on", !!S.spxLine);
+  b.innerHTML = `<b>SPX ♛${fmtK(k.k)} = ${k.v.toFixed(2)}</b><i>${up ? "▲ +" : "▼ −"}${Math.abs(gap).toFixed(2)} ${up ? "over" : "under"} price · since ${hm(k.since)}</i>`;
+}
+// the line: where the SPX King sat each candle, in SPY dollars; stepped like the rails, dashed pale gold on a dark halo
+function spxLine(P, c, m, from, to, barW) {
+  const k = P.sk; if (!k) return;
+  const ts = P.ch.timeScale(), seg = [];
+  let cur = null;
+  for (let b = from; b <= Math.min(to, k.pts.length - 1); b++) {
+    const p = k.pts[b], x = ts.timeToCoordinate(P.bars[b].time), y = p ? P.se.priceToCoordinate(p.v) : null;
+    if (x == null || y == null) { cur = null; continue; }
+    if (!cur) { cur = [[x - barW / 2, y]]; seg.push(cur); } else if (cur[cur.length - 1][1] !== y) cur.push([x - barW / 2, y]);
+    cur.push([x + barW / 2, y]);
+  }
+  c.save(); c.lineJoin = "round";
+  for (const [w, col, dash] of [[4.5, "rgba(0,0,0,.75)", []], [2, "#fde68a", [6, 4]]]) {
+    c.lineWidth = w; c.strokeStyle = col; c.setLineDash(dash);
+    for (const s of seg) { c.beginPath(); s.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke(); }
+  }
+  c.restore();
+}
+window.togSpx = () => { S.spxLine = !S.spxLine; try { localStorage.setItem("ph_spx_line", S.spxLine ? "1" : "0"); } catch (e) {}
+  PANES.forEach(P => { spxChip(P); P.prim.req && P.prim.req(); }); legend(); };
 function ladder(P) {
   const d = P.d; if (!d) return;
   const i = Math.min(S.rp && S.cur != null ? S.cur : d.T.length - 1, d.T.length - 1);
@@ -537,7 +588,8 @@ async function draw(resetView) {
     syms.forEach(makePane); resetView = true;
   }
   const tok = (draw.tok = (draw.tok || 0) + 1), panes = PANES.slice();
-  await Promise.all(panes.map(async P => { try { P.d = await load(P.sym, S.day); } catch (e) { if (!P.d || P.d.date !== S.day) P.d = null; } await fastBars(P); }));
+  await Promise.all(panes.map(async P => { try { P.d = await load(P.sym, S.day); } catch (e) { if (!P.d || P.d.date !== S.day) P.d = null; } await fastBars(P); }).concat(
+    panes.filter(P => P.sym === "SPY").map(async P => { P.dx = await load("SPX", S.day).catch(() => null); })));   // v5.89 SPX ♛ ON SPY
   if (tok !== draw.tok || panes[0] !== PANES[0]) return;   // a newer tap already redrew
   if (!PANES[0].d) { flash(`No map for ${PANES[0].sym} on ${S.day} yet.`); return; }
   const n = PANES[0].d.T.length;
@@ -558,6 +610,7 @@ async function draw(resetView) {
       P.ch.priceScale("right").applyOptions({ autoScale: true });   // v5.77: a drag on one day no longer leaves the next day's candles off-screen
       if (!S.rp) P.ch.timeScale().fitContent(); else P.ch.timeScale().scrollToRealTime();
     }
+    P.sk = spxKing(P); spxChip(P);
     ladder(P); P.prim.req && P.prim.req();
   }
   dock();
@@ -697,7 +750,7 @@ function legend() {
     profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`,
     combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span><span style="color:#fb923c">┅ γ FLIP</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`),
     orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span><span>▤ bars = the map now · | 15 min ago</span><span style="color:#fb923c">┅ γ FLIP</span>` }[S.view];
-  $("leg").innerHTML = L + `<span>⚡ pop: a strike's gamma doubled in 15 min</span><span style="color:#4ade80">+% / −% = bar's 15-min change</span>`;
+  $("leg").innerHTML = L + (S.spxLine && (S.tri || S.sym === "SPY") ? `<span style="color:#fde68a">┅ SPX ♛</span>` : "") + `<span>⚡ pop: a strike's gamma doubled in 15 min</span><span style="color:#4ade80">+% / −% = bar's 15-min change</span>`;
   const l2 = document.querySelector(".leg2"); if (l2) l2.innerHTML = $("leg").innerHTML;
 }
 function res() {
@@ -760,6 +813,7 @@ $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" },
   // live: new rows every 30 s (the chart keeps your zoom), new tickers every 2 min
   setInterval(() => { if (!LIVE || S.day !== LIVE.date || document.hidden) return;
     for (const P of PANES) delete DATA[P.sym + S.day];
+    if (PANES.some(P => P.sym === "SPY")) delete DATA["SPX" + S.day];   // v5.89: the SPX King chip stays live
     draw().catch(() => {}); }, 30000);
   setInterval(() => { liveIdx(); }, 120000);
   setInterval(() => { fastTick(); }, 5000);   // v5.72: live edge every 5 s from option quotes

@@ -48,6 +48,11 @@ button { font: inherit; cursor: pointer; }
 .ch { flex: 1; min-height: 220px; position: relative; }
 .lad { display: flex; gap: 4px; padding: 5px 6px; overflow-x: auto; border-top: 1px solid #111827; scrollbar-width: none; }
 .lad::-webkit-scrollbar { display: none; }
+/* v5.89 SPX ♛ ON SPY: the SPX King in SPY dollars, top left of the SPY chart; one press shows or hides its line */
+.spxk { position: absolute; left: 6px; top: 6px; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 8px; border-radius: 7px; border: 1px solid #fde68a; background: rgba(12,10,3,.9); color: #fde68a; font: 800 11.5px "Roboto Mono", monospace; text-align: left; }
+.spxk i { font-style: normal; font-weight: 600; font-size: 10px; color: #e7d9a2; }
+.spxk.on { background: #fde68a; color: #000; } .spxk.on i { color: #3f3a1a; }
+.spxk[hidden] { display: none; }
 .bells { display: flex; gap: 4px; flex: 0 0 auto; }
 .bl { flex: 0 0 auto; background: #0b1220; border: 1px solid #1e3a5f; border-radius: 6px; color: #e2e8f0; font: 700 11.5px var(--mono, "Roboto Mono", monospace); padding: 4px 8px; cursor: pointer; }
 .bl.k { border-color: var(--yellow); color: var(--yellow); } .bl.c { border-color: #7f1d1d; color: #fca5a5; } .bl.f { border-color: #14532d; color: #86efac; } .bl.x { border-color: #9a3412; color: #fb923c; }
