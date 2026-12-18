@@ -1761,7 +1761,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.91";
+    const APP_VERSION = "v5.92";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -3618,7 +3618,7 @@
       const labBtn = !on("lab") ? "" : `<button class="ns-open" onclick="setTab('lab')">🧪 LAB · boards · draw · ask · test <span>OPEN ›</span></button>`;
       const stBtn = LEAN() || !on("studio") ? "" : `<button class="ns-open" onclick="openStudio()">🧪 ALERT STUDIO · build · replay · backtest an alert <span>FULL SCREEN ›</span></button>`;
       const luBtn = `<button class="gx-more" onclick="setTab('lineup')">🗂 MY ALERT LINEUP · ★ KEEP / ✂ CUT</button>`;
-      const head = luBtn + labBtn + stBtn + nsBtn + (on("paper") ? renderPaper() : "") + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
+      const head = luBtn + scanBtn() + labBtn + stBtn + nsBtn + (on("paper") ? renderPaper() : "") + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
       const feed = !on("claude") ? "" : `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
       if (!rows.length) return head + (!on("board") ? "" : `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>`) + feed;
       const cnt = l => rows.filter(r => r.label === l).length;
@@ -7826,7 +7826,7 @@
       const act = [f.go ? "GO" : "", f.side !== "ALL" ? (f.side === "LONG" ? "▲" : "▼") : "", f.tf !== "ALL" ? f.tf : "", f.iv ? "IV ok" : "", f.pays ? "2×" : "", f.px ? `≤$${f.px}` : "", f.nw ? "new" : "", f.sym].filter(Boolean);
       // v4.75: score filter on top, across every category (lists already hide under 4/6)
       const qn = v => all.filter(it => !v || Math.min(6, it.net) === v).length;
-      const bar = `<div class="hub-q"><small>SCORE</small><span class="seg">${[[0, "ALL 5–6"], [5, "5 HIGH"], [6, "6 MAX"]].map(([v, l]) => ch("qx", v, `${l} <i>${qn(v)}</i>`)).join("")}</span></div>`
+      const bar = scanBtn() + `<div class="hub-q"><small>SCORE</small><span class="seg">${[[0, "ALL 5–6"], [5, "5 HIGH"], [6, "6 MAX"]].map(([v, l]) => ch("qx", v, `${l} <i>${qn(v)}</i>`)).join("")}</span></div>`
         + `<div class="hub-bar"><span class="seg">${ch("view", "PANELS", "PANELS")}${ch("view", "ALL", "ALL")}</span>`
         + `<span class="seg">${ch("sort", "SCORE", "BEST")}${ch("sort", "NEW", "NEW")}${ch("sort", "TIME", "TIME")}${ch("sort", "AZ", "A–Z")}</span>`
         + `<button class="hub-fb ${act.length ? "on" : ""}" onclick="HUB.filt=!HUB.filt;renderView()">FILTER${act.length ? ` · ${act.join(" ")}` : ""} ${HUB.filt ? "▴" : "▾"}</button></div>`
@@ -10529,6 +10529,8 @@
     // 🧪 v5.31 ALERT STUDIO: build an alert from any block in the app, replay it on a real day, and see its 2024-25 backfill
     // hit rate against just being long. It lives in studio/ and runs on the bars bundled there (no live data, no server needed).
     // The frame is loaded once and kept, so closing and reopening keeps your alert. Back (Android) or ← GEXVEX closes it.
+    // v5.92 🎞 DAY SCAN (scan/): every play alert of a day, top; the picked one's chart with its 25% ATR steps, below
+    const scanBtn = () => `<button class="ns-open" onclick="openStudio('scan/index.html')">🎞 DAY SCAN · every alert of a day · ATR steps hit <span>FULL SCREEN ›</span></button>`;
     function openStudio(page) {
       if (LEAN() && !page) { qaToast("🧪 Alert Studio is off in 🔕 no-alerts mode."); if (location.hash === "#studio") try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} return; }
       closeSettings();
