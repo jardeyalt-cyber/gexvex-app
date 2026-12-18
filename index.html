@@ -1700,7 +1700,7 @@
 .lu-t { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .lu-s { font-size: 11px; color: #94a3b8; margin-top: 3px; } .lu-s em { font-style: normal; font-weight: 700; } .lu-s u { text-decoration: none; color: #e2e8f0; }
 .sc-vd { font-size: 10px; font-weight: 700; margin-left: 6px; } .sc-vd.keep { color: #4ade80; } .sc-vd.cut { color: #f87171; }
-/* v5.89 REAPER clean-up: filter row fits without a sideways scroll; alert tiles; 4-column Trinity table */
+/* v5.90 REAPER clean-up: filter row fits without a sideways scroll; alert tiles; 4-column Trinity table */
 .rk-fil { overflow-x: visible; gap: 5px; } .rk-fil button { flex: 1 1 auto; min-width: 0; padding: 9px 4px; font-size: 12px; white-space: nowrap; }
 .rk-al { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin: 6px 12px 2px; }
 .rk-al button { min-width: 0; text-align: left; background: #0a0e13; border: 1px solid #1d283b; border-radius: 10px; padding: 7px 8px; font: 12px "Roboto Mono", monospace; color: #cbd5e1; cursor: pointer; }
@@ -3044,7 +3044,7 @@
       return `<div class="rk-vix rk-flipc ${t ? "on" : ""}" onclick="rkFlipSheet()"><div class="rk-ch2"><b>⚡ GAMMA FLIP ALERT</b><span class="${t ? "rk-fl" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "up" ? "up crosses" : "down crosses"} · ${t.syms?.length ? "my list" : "all"}` : "OFF"}</span></div>`
         + `<div class="rk-l">${z.length ? `near a flip now: ${z.slice(0, 6).map(x => `<b class="rk-w">${x.s}</b> <span class="rk-fl">${rkK(x.f)}</span> <small class="${x.d >= 0 ? "rk-up" : "rk-dn"}">${x.d >= 0 ? "▲" : "▼"}${Math.abs(x.d).toFixed(2)}</small>`).join(" · ")}` : `<span class="rk-mu">no ticker within 0.5% of its γ flip</span>`}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
-    // v5.89: VIX / CYAN WALL / γ FLIP as one row of three tiles (each opens its sheet, which lists the tickers in the zone)
+    // v5.90: VIX / CYAN WALL / γ FLIP as one row of three tiles (each opens its sheet, which lists the tickers in the zone)
     function rkAlerts() {
       const st = t => t ? liveData?.reaper?.st?.[t.id] || {} : {};
       const last = t => { const f = (st(t).fired || []).slice(-1)[0]; return f ? ` · last ${esc(f.hm)}` : ""; };
@@ -3219,7 +3219,7 @@
       const tri = rkTriCard();
       const rlB = `<button class="rl-on ${REAP.f === "roll" ? "on" : ""}" onclick="rkFil('roll')">⇣ ROLL${rlLive() ? " ●" : ""}</button>`;
       const filRow = `<div class="rk-fil">${rlInWin() ? rlB : ""}<button class="${REAP.f === "grow" ? "on" : ""}" onclick="rkFil('grow')">🔥 GROWING</button><button class="${REAP.f === "near" ? "on" : ""}" onclick="rkFil('near')">NEAR KING</button><button class="rk-trk ${REAP.f === "trk" ? "on" : ""}" onclick="rkFil('trk')">🔔 ${rkTr().length}</button><button class="${REAP.f === "moves" ? "on" : ""}" onclick="rkFil('moves')">📊 MOVES</button>${rlInWin() ? "" : rlB}</div>`;
-      const fil = tri + filRow;  // v5.89: in list mode the filter row sits right above the list (TOP 5 and the alert tiles go above it)
+      const fil = tri + filRow;  // v5.90: in list mode the filter row sits right above the list (TOP 5 and the alert tiles go above it)
       const msg = REAP.msg ? `<div class="rk-msg">${esc(REAP.msg)}</div>` : "";
       if (REAP.f === "moves") return fil + rkMoves();
       if (REAP.f === "roll") return fil + msg + rkRoll();
@@ -3699,7 +3699,7 @@
         + `<div class="s">Long ${up ? "calls" : "puts"} while <b class="y">${triTrig(t, th, up)}</b>${th.destination ? ` → <b class="${up ? "c" : "p"}">${n(S(th.destination) ?? th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)</b>` : ""}`
         + `${th.invalidation ? ` · out if SPY ${up ? "loses" : "reclaims"} <b class="p">${n(S(th.invalidation) ?? th.invalidation)}</b>` : ""}</div></div>`;
     }
-    function trinityPanel(t, slim) {  // v5.89: slim = REAPER, no repeats (the TRINITY tab keeps the full panel)
+    function trinityPanel(t, slim) {  // v5.90: slim = REAPER, no repeats (the TRINITY tab keeps the full panel)
       if (!t || !t.env) return "";
       const envCls = e => e === "ON FLOOR" ? "fl" : e === "AT CEILING" ? "ce" : e === "AIR POCKET" ? "ap" : "tp";
       const has = v => v !== null && v !== undefined;
@@ -3737,7 +3737,7 @@
       const f = o => o ? `${o.hit}% vs ${o.base}% (n ${o.n})` : "—";
       const scl = sc.n ? `Scorecard since ${(sc.since || "").slice(5)}: SPX's next 60 min went the graded way · A ${f(sc.A)} · B ${f(sc.B)} · NO TRADE avg move ${sc.none_move ?? "—"}% vs graded ${sc.graded_move ?? "—"}%` : "Scorecard: logging every 5 min from Dec 3; grades show after the first full hour.";
       const prev = tlA.length > 1 ? tlA[tlA.length - 2] : null;
-      if (slim) {  // v5.89 REAPER: no title / chips / GRADE · SPX SITS · CHANGED cards (the bar, table and timeline show them), no watchlist line
+      if (slim) {  // v5.90 REAPER: no title / chips / GRADE · SPX SITS · CHANGED cards (the bar, table and timeline show them), no watchlist line
         const thS = !(th.action && th.action !== "NONE") ? `<div class="tr-th1"><b>THESIS · Do nothing.</b> ${t.veto ? "SPX vetoes it." : /\$4/.test(th.why || "") ? "Nearest SPX node is under $4 away in SPY terms: a scalp." : "The maps don't agree."}</div>` : thesis.replace(/<div class="tr-wl[^"]*">[\s\S]*?<\/div>/, "").replace("THESIS · ALL FOUR OR IT ISN'T FINISHED", `THESIS${g === "B" ? " · B = HALF SIZE" : ""}`);
         const sc1 = sc.n ? `Scorecard since ${(sc.since || "").slice(5)} · SPX next 60 min went the graded way · A ${sc.A ? `${sc.A.hit}% vs ${sc.A.base}%` : "—"} · B ${sc.B ? `${sc.B.hit}% vs ${sc.B.base}%` : "—"}` : "";
         return `<div class="tr-hdr s4"><span>MAP</span><span>PRICE SITS</span><span>LEVELS · vs 1h</span><span>READ</span></div>
