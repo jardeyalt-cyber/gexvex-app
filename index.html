@@ -801,6 +801,18 @@
     .set-done { background: var(--yellow); color: #000; border: none; font: inherit; font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 5px; cursor: pointer; }
     .set-row { padding: 10px 12px; border-bottom: 1px solid #111827; }
     .set-lbl { font-size: 11px; font-weight: 700; color: var(--yellow); margin-bottom: 6px; letter-spacing: 0.3px; }
+    .ab-sum { font-size: 10px; color: #94a3b8; margin: 8px 0 4px; } .ab-sum b { color: #f8fafc; }
+    .ab-row { padding: 7px 0; border-bottom: 1px solid #1e293b; } .ab-row.off .ab-n, .ab-row.off .ab-in { opacity: .45; }
+    .ab-top { display: flex; align-items: center; gap: 8px; } .ab-n { flex: 1; font-size: 11px; color: #f8fafc; font-weight: 700; }
+    .ab-sw { display: inline-flex; flex: none; } .ab-sw button { font: 700 10px "Roboto Mono", monospace; padding: 5px 9px; background: #0f172a; color: #64748b; border: 1px solid #334155; margin: 0; min-width: 0; width: auto; cursor: pointer; }
+    .ab-sw button:first-child { border-radius: 5px 0 0 5px; } .ab-sw button:last-child { border-radius: 0 5px 5px 0; border-left: none; }
+    .ab-sw button.on.y { background: #14532d; color: #86efac; border-color: #22c55e; } .ab-sw button.on.n { background: #334155; color: #e2e8f0; border-color: #64748b; }
+    .ab-c { flex: none; font-size: 10px; color: #64748b; text-align: right; } .ab-c b { color: #facc15; }
+    .ab-in { font-size: 9.5px; color: #94a3b8; margin: 3px 0 0 2px; line-height: 1.45; } .ab-in i { font-style: normal; color: #cbd5e1; } .ab-in em { font-style: normal; color: #facc15; }
+    .ab-in .w { color: #fbbf24; }
+    .ab-g { display: flex; justify-content: space-between; margin: 8px 0 2px; font-size: 10px; font-weight: 700; color: var(--yellow); letter-spacing: .3px; } .ab-g span { color: #64748b; font-weight: 400; }
+    .ab-t { padding: 5px 0 6px 8px; border-left: 2px solid #1e293b; margin-bottom: 2px; } .ab-t .vd-b { margin-top: 4px; } .ab-t .vd-b button { padding: 4px 8px; font-size: 10px; }
+    .ab-ts { font-size: 9px; color: #64748b; }
     .set-pu { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 10px; color: #cbd5e1; } .set-pu label { display: flex; align-items: center; gap: 4px; }
     .al-row { display: grid; grid-template-columns: 40px 1fr; gap: 6px; padding: 7px 10px; border-bottom: 1px solid #0d1320; font-size: 10px; color: #cbd5e1; cursor: pointer; } .al-row b { color: #f8fafc; } .al-row .hm { color: #64748b; } .al-row small { display: block; color: #94a3b8; white-space: pre-line; margin-top: 2px; }
     .ru-row { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 10.5px; color: #e2e8f0; } .ru-row.off { opacity: .45; } .ru-row span { flex: 1; } .ru-row small { display: block; color: #64748b; font-size: 9px; } .ru-row button { padding: 2px 8px; min-height: 26px; }
@@ -1761,7 +1773,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.95";
+    const APP_VERSION = "v5.96";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -10527,7 +10539,7 @@
       }
       return `<span class="conn ${c}">● ${t}</span>`;
     }
-    function openSettings() { pushRefresh(); ruLoad(); renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
+    function openSettings() { pushRefresh(); ruLoad(); if (REAP.tracks === null) rkLoad().then(pushDraw); renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
     function openManual() { closeSettings(); activeTab = "manual"; ["0dte", "ghost", "ripster", "darvas", "scores", "lists"].forEach(t => document.getElementById(`tab-${t}`)?.classList.remove("active")); renderView(); window.scrollTo(0, 0); }
     function closeSettings() { document.getElementById("settingsSheet").classList.remove("open"); }
     // 🧪 v5.31 ALERT STUDIO: build an alert from any block in the app, replay it on a real day, and see its 2024-25 backfill
@@ -10673,7 +10685,7 @@
         ${row(`LIVE SERVER (PUSH) ${connDot("srv")}`, `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
           <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
           `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
-        ${row("📲 PHONE NOTIFICATIONS", pushRow(), "The same alerts that pass the Discord gate, on this phone's lock screen. Needs the live server above, and the app opened from its home-screen icon. A notification opens the app on that tab. SCORES › DISCORD lists today's alerts.")}
+        ${row("📲 PHONE NOTIFICATIONS", pushRow(), "Every source that can reach this phone's lock screen, with ON / OFF for this phone and what each sent today. Board alerts only go out for types that pass the Discord gate. Needs the live server above, and the app opened from its home-screen icon. A notification opens the app on that tab. SCORES › DISCORD lists today's alerts.")}
         ${row("🔥 PHOENIX", `<div class="set-opts"><button onclick="closeSettings&&closeSettings();setTab('phoenix')">🔨 OPEN THE FORGE ›</button></div>`, "The gamma map on the candles: King, ceiling and floor rails with the profile on the right edge, plus replay. Runs on the bot's stored 1-minute maps (Dec 2–11), not live yet. Hide or show the tab in TABS above.")}
         ${LEAN() ? "" : row("🧪 ALERT STUDIO", `<div class="set-opts"><button onclick="openStudio()">🧪 OPEN ALERT STUDIO ›</button></div>`, "Build an alert from any block in the app, replay it on a real day and see its 2024-25 hit rate against just being long. Every option is one button. Runs on the bars bundled with the app (Jan 2024 to Dec 11 2026), not on live data, and saves nothing.")}
         ${row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
@@ -10684,7 +10696,7 @@
         <div class="set-foot">GexVex ${APP_VERSION} · settings are saved on this phone only.</div>`;
     }
     // PHONE NOTIFICATIONS (v3.95): Web Push from our own server (bot push.py, API /api/push/*). No third-party service.
-    const PUSH = { on: false, cats: null, list: [], msg: "", busy: false, gen: 0 };
+    const PUSH = { on: false, cats: null, extra: [], list: [], msg: "", busy: false, gen: 0 };
     const pushOk = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
     async function pushApi(path, body) {
       const r = await fetch(apiUrl(path), body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
@@ -10726,7 +10738,7 @@
           st = { on: true, cats: r.cats };
         }
         if (g !== PUSH.gen || PUSH.busy) return;
-        PUSH.on = !!st.on; PUSH.cats = st.cats;
+        PUSH.on = !!st.on; PUSH.cats = st.cats; PUSH.extra = st.extra || [];
         if (LEAN() && st.on && st.cats.some(c => !LEAN_CATS.includes(c))) leanPush(true);
       } catch (e) { if (g === PUSH.gen) PUSH.msg = `Couldn't reach the server: ${e.message}`; }
       pushDraw();
@@ -10753,16 +10765,82 @@
     const pushCats = () => PUSH.cats || PUSH.list.map(c => c[0]);
     function pushCat(c, on) {
       PUSH.cats = pushCats();
+      const was = PUSH.cats;
       PUSH.cats = on ? [...new Set([...(PUSH.cats || []), c])] : (PUSH.cats || []).filter(x => x !== c);
-      if (PUSH.on) pushStep(async () => { const [, sub] = await pushSub(); await pushApi("/api/push/sub", { sub: sub.toJSON(), cats: PUSH.cats }); PUSH.msg = "Saved."; });
+      // v5.96: the saved list comes back from the server, so the ON / OFF shown is what the server has (a failed save puts it back)
+      if (PUSH.on) pushStep(async () => { const [, sub] = await pushSub();
+        try { const r = await pushApi("/api/push/sub", { sub: sub.toJSON(), cats: PUSH.cats }); PUSH.cats = r.cats || PUSH.cats; PUSH.extra = []; PUSH.msg = "Saved."; }
+        catch (e) { PUSH.cats = was; throw e; } });
+      else pushDraw();
     }
     function pushRow() {
       if (!pushOk()) return `<div class="set-note">This browser can't take web notifications. On Android, open GEX/VEX in Chrome and add it to the home screen.</div>`;
       if (!srvUrl()) return `<div class="set-note">Set up the live server above first: phone notifications come from it.</div>`;
       const perm = Notification.permission === "denied" ? `<div class="set-note dn">Notifications are blocked for this app in Android settings.</div>` : "";
       const btns = PUSH.on ? `<button class="set-btn" onclick="pushTest()">SEND TEST</button><button class="set-btn" onclick="pushOff()">TURN OFF</button>` : `<button class="set-btn" onclick="pushOn()">TURN ON</button>`;
-      const cats = PUSH.list.length ? `<div class="set-pu">${PUSH.list.filter(([k]) => !LEAN() || LEAN_CATS.includes(k)).map(([k, l]) => `<label><input type="checkbox" ${pushCats().includes(k) ? "checked" : ""} onchange="pushCat('${k}',this.checked)">${l}</label>`).join("")}</div>` : "";
+      const cats = PUSH.list.length ? pushBoard() : "";
       return `<div class="set-opts"><b style="align-self:center;color:${PUSH.on ? "#86efac" : "#94a3b8"}">${PUSH.on ? "ON" : "OFF"}</b>${btns}</div>${cats}${perm}${PUSH.msg ? `<div class="set-note">${esc(PUSH.msg)}</div>` : ""}`;
+    }
+    // 📡 ACTIVE ALERTS (v5.96): every source that can push to this phone, one row per category with ON / OFF, today's count
+    // (bot PUSH_DAY via liveData.discord.pushlog, every job that pushes) and what is inside it right now. Bot: push.py CATS.
+    const AB_GATE = ["conf", "news", "ripster", "zero", "trend", "darvas", "martis", "whales"];  // board alerts: only types that pass the gate
+    const abCat = id => { const r = id || "";  // = bot push.cat_of
+      if (r.startsWith("conf:")) return "conf";
+      if (r.startsWith("ripster:news") || r.startsWith("ripster:desk:news")) return "news";
+      for (const [p, c] of [["ripster:", "ripster"], ["trinity:", "zero"], ["cross:", "zero"], ["signals:", "zero"], ["z40:", "zero"], ["trend:", "trend"], ["darvas:", "darvas"], ["martis:", "martis"], ["whale", "whales"]]) if (r.startsWith(p)) return c;
+      return "zero"; };
+    // ☁️ Ripster by type of play (v5.96): every Ripster alert type with what it does now and ★ KEEP / WATCH / ✂ CUT.
+    // These verdicts are the server's (bot alert_gate.allowed), so they hold for every device and for Discord.
+    const AB_RIP = [["ripster:gap:", "🕳 GAPS"], ["ripster:score:", "🅰 RIPSTER SCORE"], ["ripster:days:", "📆 DAY 1–3"], ["ripster:desk:", "☁️ DESK SETUPS"]];
+    function abRipster() {
+      const D = liveData?.discord || {}, by = D.by || {}, live = new Set(D.live || []), prov = new Set(D.provisional || []), vm = vdMap();
+      const L = lineupRows().filter(r => abCat(r.id) === "ripster");
+      if (!L.length) return "Waiting for the bot's scorecard.";
+      const state = r => vm[r.id]?.v === "cut" ? `<span class="w">✂ CUT: never sends</span>`
+        : live.has(r.id) ? `<em>sending</em> · ${vm[r.id]?.v === "keep" ? "★ KEEP" : prov.has(r.id) ? "warm-up pass" : "record passes the gate"}`
+        : (D.muted_env || []).includes(r.id) ? "muted on the server" : "not sending: record not good enough yet";
+      const one = r => `<div class="ab-t"><div><i>${esc(r.name.replace(/^Desk /, ""))}</i>${by[r.id] ? ` · <em>${by[r.id]} today</em>` : ""}</div>`
+        + `<div class="ab-ts">${state(r)} · n ${r.n} · ${r.hit}% vs ${r.base}%</div>${vdBtns(r.id)}</div>`;
+      return AB_RIP.map(([pre, nm]) => { const xs = L.filter(r => r.id.startsWith(pre)); if (!xs.length) return "";
+        const n = xs.filter(r => live.has(r.id)).length, t = xs.reduce((a, r) => a + (by[r.id] || 0), 0);
+        return `<div class="ab-g">${nm}<span>${n} of ${xs.length} sending${t ? ` · ${t} today` : ""}</span></div>` + xs.map(one).join(""); }).join("")
+        + `<div class="ab-ts" style="margin-top:4px">★ KEEP always sends · WATCH lets the scorecard decide · ✂ CUT never sends. Same on every device and Discord.</div>`;
+    }
+    function abInside(k) {
+      const D = liveData?.discord || {}, by = D.by || {}, names = D.names || {}, prov = new Set(D.provisional || []), vm = vdMap();
+      if (k === "ripster") return abRipster();
+      if (AB_GATE.includes(k)) {
+        const ids = (D.live || []).filter(id => abCat(id) === k).sort((a, b) => (by[b] || 0) - (by[a] || 0) || (names[a] || a).localeCompare(names[b] || b));
+        const extra = k === "zero" ? `<br>🔥 Hot node report every 30 min, 10:00–3:30 ET` : "";
+        if (!D.live) return "Waiting for the bot's scorecard." + extra;
+        if (!ids.length) return "No alert type in here passes the gate right now, so nothing goes out." + extra;
+        const one = id => `<i>${esc(names[id] || id)}</i> · ${vm[id]?.v === "keep" ? "★ KEEP" : prov.has(id) ? "warm-up" : "KEEP"}${by[id] ? ` · <em>${by[id]} today</em>` : ""}`;
+        return `${ids.length} alert type${ids.length > 1 ? "s pass" : " passes"} the gate: ` + ids.slice(0, 6).map(one).join(" · ") + (ids.length > 6 ? ` · +${ids.length - 6} more` : "") + extra;
+      }
+      if (k === "mine") { const on = (RULES.list || []).filter(r => r.on); return RULES.list === null ? "Loading your rules…" : on.length ? `${on.length} rule${on.length > 1 ? "s" : ""} on: ` + on.slice(0, 4).map(r => `<i>${esc(r.sym === "LIST" ? "☰ " + (r.p?.list || "") : r.sym)} ${esc(ruDesc(r))}</i>`).join(" · ") + (on.length > 4 ? ` · +${on.length - 4} more` : "") : "No rules on, so nothing goes out."; }
+      if (k === "reaper") { const t = REAP.tracks; return (t === null ? "Loading your tracked nodes…" : `${t.length} tracked node${t.length === 1 ? "" : "s"} and alarms`) + " · 🕙 10:00 ET top-5 King report · SPY/QQQ King-roll plays 3:00–3:45 ET"; }
+      if (k === "trades") { const n = (liveData?.trades?.rows || []).filter(r => TRK_LIVE.includes(r.st)).length; return `${n} open trade${n === 1 ? "" : "s"} you took (target, stop and evening wrap)`; }
+      if (k === "claude") return "Desk briefs 9:30, 10:00, 10:30, then 11:30–3:30 ET on the half hour, when something changed · 🌙 nightly review after 4:20 ET";
+      if (k === "earn") { const n = (liveData?.earnings?.plays || []).filter(p => p.liq?.grade !== "R" && p.phase !== "DONE").length; return `${n} earnings play${n === 1 ? "" : "s"} on the board (run-ups and post-report)`; }
+      return "";
+    }
+    function pushBoard() {
+      const D = liveData?.discord || {}, lg = D.pushlog?.cats || {}, on = PUSH.on, mine = pushCats(), ex = PUSH.extra || [];
+      const live = k => on && (mine.includes(k) || ex.includes(k)) && (!LEAN() || LEAN_CATS.includes(k));
+      const quietHeld = k => LEAN() && !LEAN_CATS.includes(k);
+      const rows = PUSH.list.map(([k, l]) => {
+        const a = live(k), g = lg[k] || {}, isOn = mine.includes(k) || ex.includes(k);
+        const cnt = !g.n ? "0 today" : a ? `<b>${g.n}</b> today${g.hm ? `<br>last ${g.hm} ET` : ""}` : `${g.n} today<br>none to this phone`;
+        const note = quietHeld(k) ? `<br><span class="w">🔕 No-alerts mode holds these back${g.held ? ` (${g.held} held today)` : ""}.</span>`
+          : ex.includes(k) && !mine.includes(k) ? `<br><span class="w">On from an older setup of this phone. Press OFF to stop it.</span>` : "";
+        const sw = on ? `<span class="ab-sw"><button class="${isOn ? "on y" : ""}" onclick="pushCat('${k}',true)">ON</button><button class="${isOn ? "" : "on n"}" onclick="pushCat('${k}',false)">OFF</button></span>` : "";
+        return `<div class="ab-row ${a ? "" : "off"}"><div class="ab-top">${sw}<span class="ab-n">${l}</span><span class="ab-c">${cnt}</span></div>`
+          + `<div class="ab-in">${abInside(k)}${note}${g.last && a ? `<br>Last: ${esc(g.last)}` : ""}</div></div>`;
+      });
+      const nOn = PUSH.list.filter(([k]) => live(k)).length, sent = Object.values(lg).reduce((t, g) => t + (g.n || 0), 0);
+      const head = on ? `<div class="ab-sum">📡 ACTIVE ALERTS · <b>${nOn} of ${PUSH.list.length}</b> on for this phone · <b>${sent}</b> sent today from all sources${D.pushlog ? "" : " (count starts after the next bot update)"}</div>`
+        : `<div class="ab-sum">📡 ACTIVE ALERTS · phone notifications are <b>OFF</b> on this phone, so nothing below reaches it.</div>`;
+      return head + rows.join("") + `<div class="set-note">Each device keeps its own ON / OFF. Board alert types can also be ★ KEPT or ✂ CUT one by one in 🗂 MY ALERT LINEUP.</div>`;
     }
     // 🎯 MY ALERTS (v3.97): rules saved on the server (/api/rules), checked by the bot (rules.py), pushed to phones.
     const RULES = { list: null, msg: "", b: { sym: "", kind: "king_dist" } };
