@@ -18,22 +18,43 @@ const hm = sec => { const d = new Date((sec) * 1000); return `${d.getUTCHours() 
 
 // v5.56 🔴 LIVE: today's maps from the app's own server (/api/phoenix, built from the snapshots the bot stores), same
 // format as the stored days. Uses the server address and key the app saved (same site, same storage).
-const SRV = (() => { try { const u = (localStorage.getItem("gexvex_server") || "").trim().replace(/\s+/g, "").replace(/^(?:https?:\/*)+/i, "").replace(/[\/?#].*$/, "").toLowerCase().replace(/^(?=.)/, "https://"); return u ? { u, k: (localStorage.getItem("gexvex_server_key") || "").trim() } : null; } catch (e) { return null; } })();
-const api = (p, q = "") => `${SRV.u}${p}?key=${encodeURIComponent(SRV.k)}${q}`;
+// v5.94: read on every call, so a server address or key saved after FORGE opened is used without a reload
+const SRV = () => { try { const u = (localStorage.getItem("gexvex_server") || "").trim().replace(/\s+/g, "").replace(/^(?:https?:\/*)+/i, "").replace(/[\/?#].*$/, "").toLowerCase().replace(/^(?=.)/, "https://"); return u ? { u, k: (localStorage.getItem("gexvex_server_key") || "").trim() } : null; } catch (e) { return null; } };
+const api = (p, q = "") => { const s = SRV() || { u: "", k: "" }; return `${s.u}${p}?key=${encodeURIComponent(s.k)}${q}`; };
+// v5.94: a request that hangs (a tablet that slept, a network switch) gives up after 10 s, so the next check can run
+const fetchT = (u, o = {}, ms = 10000) => { const c = typeof AbortController !== "undefined" ? new AbortController() : null, t = c && setTimeout(() => c.abort(), ms);
+  return fetch(u, c ? { ...o, signal: c.signal } : o).finally(() => { if (t) clearTimeout(t); }); };
 let LIVE = null;   // {date, syms: Set}
+const LV = { err: "" };   // v5.94: why today's maps aren't here (shown on the chart while it sits on a stored day)
 async function liveIdx() {
-  if (!SRV) return;
-  const was = LIVE;
-  try { const j = await fetch(api("/api/phoenix/index"), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
-    if (j && j.date && j.syms?.length) LIVE = { date: j.date, syms: new Set(j.syms) };
-    else if (!LIVE) { clearTimeout(liveIdx.t); liveIdx.t = setTimeout(liveIdx, j?.building ? 5000 : 20000); }   // v5.73: server still building (e.g. just restarted): ask again soon
-  } catch (e) { if (!LIVE) { clearTimeout(liveIdx.t); liveIdx.t = setTimeout(liveIdx, 20000); } }
-  // v5.73: live data arrived after PHOENIX opened on a stored day: jump to today unless a day was picked by hand
-  if (LIVE && (!was || was.date !== LIVE.date) && IDX && S.day && !S.dayPicked && S.day !== LIVE.date && (LIVE.syms.has(S.tri ? "SPY" : S.sym))) {
+  const was = LIVE; let building = false;
+  if (!SRV()) LV.err = "no server set in the app";
+  else try { const r = await fetchT(api("/api/phoenix/index"), { cache: "no-store" }), j = r.ok ? await r.json() : null;
+    if (j && j.date && j.syms?.length) { LIVE = { date: j.date, syms: new Set(j.syms) }; LV.err = ""; }
+    else { building = !!j?.building; LV.err = r.status === 401 ? "server refused the key" : building ? "server is building today" : r.ok ? "no maps yet today" : `server error ${r.status}`; }
+  } catch (e) { LV.err = "server unreachable"; }
+  // v5.73: server still building (e.g. just restarted): ask again soon. v5.94: also with no server set (it may be saved later)
+  if (!LIVE) { clearTimeout(liveIdx.t); liveIdx.t = setTimeout(liveIdx, building ? 5000 : 20000); }
+  // v5.73 / v5.94: PHOENIX sits on a stored day it fell back to (no live data when it opened, or the date rolled):
+  // go to today as soon as today's maps answer, unless a day was picked by hand
+  if (LIVE && IDX && S.day && !S.dayPicked && !LINK.day && S.day !== LIVE.date && (LIVE.syms.has(S.tri ? "SPY" : S.sym))) {
     S.day = LIVE.date; S.cur = null; S.play = false; S.rp = false;
     try { rows(); wl(); draw(true); } catch (e) {}
   } else if (LIVE && !was) { try { wl(); } catch (e) {} }
+  else { try { PANES.forEach(P => P.d && ladder(P)); } catch (e) {} }   // repaint the NOT LIVE chip with the latest reason
 }
+// v5.94: ⚠ NOT LIVE chip: one press checks the server again
+window.liveRetry = async () => { flash("Checking the server for today's maps…"); await liveIdx();
+  if (!LIVE) flash(`Still no live maps: ${LV.err}. TERMINAL keeps working from the Gist.`); };
+// v5.94: back from the background (iPad asleep, app switched) or back online: check again; a day picked by hand
+// more than 10 minutes ago lets go, so FORGE can't stay on an old day after you come back
+const VIS = { hid: 0 };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { VIS.hid = Date.now(); return; }
+  if (VIS.hid && Date.now() - VIS.hid > 600000 && !LINK.day && !S.rp) S.dayPicked = false;
+  VIS.hid = 0; if (IDX) liveIdx();
+});
+addEventListener("online", () => { if (IDX) liveIdx(); });
 const isLive = (sym, day) => !!(LIVE && day === LIVE.date && LIVE.syms.has(sym));
 // v5.83 opened from a 🧪 Studio backtest: ?sym=&day=&at=<ET minute of day>&view=  (paused in replay at that minute)
 const LINK = (() => { const q = new URLSearchParams(location.search); return { sym: (q.get("sym") || "").toUpperCase(), day: q.get("day") || "", at: +q.get("at") || 0, lab: q.get("lab") || "", view: q.get("view") || "", embed: q.get("embed") === "1" }; })();
@@ -53,7 +74,7 @@ async function load(sym, day) {
   const key = sym + day;
   if (!DATA[key]) DATA[key] = (isLive(sym, day)
     ? fetch(api("/api/phoenix", `&sym=${encodeURIComponent(sym)}`), { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    : (IDX[sym] || []).includes(day) || !SRV ? fetch(`data/${sym}/${day}.json`).then(r => r.json()) : pastDay(sym, day)).then(prep).catch(e => { delete DATA[key]; throw e; });
+    : (IDX[sym] || []).includes(day) || !SRV() ? fetch(`data/${sym}/${day}.json`).then(r => r.json()) : pastDay(sym, day)).then(prep).catch(e => { delete DATA[key]; throw e; });
   return DATA[key];
 }
 // ET offset for a timestamp (EST or EDT), so the time axis reads ET in any month
@@ -90,7 +111,7 @@ function popsOf(d) {
 const RB = {};   // sym+day -> {at, m: {chart minute: {o,h,l,c}}}
 const chartT = ts => ts - etOff(ts);
 async function fastBars(P) {
-  if (!SRV || !P?.sym) return;
+  if (!SRV() || !P?.sym) return;
   const key = P.sym + S.day, hit = RB[key], today = LIVE && S.day === LIVE.date;
   if (hit && (!today || Date.now() - hit.at < 60000)) return;
   RB[key] = { at: Date.now(), m: hit ? hit.m : {} };
@@ -124,7 +145,7 @@ function candles(d, upto, P) {
 }
 // every 5 s on a live day: one option-quote price per open pane, then only the last candle is touched
 async function fastTick() {
-  if (!SRV || S.rp || document.hidden) return;
+  if (!SRV() || S.rp || document.hidden) return;
   const panes = PANES.filter(P => P.d && isLive(P.sym, S.day));
   await Promise.all(panes.map(async P => {
     const key = P.sym + S.day; if (P.tkKey !== key) { P.tkKey = key; P.tk = []; }
@@ -558,7 +579,8 @@ function ladder(P) {
   const tot = row.reduce((a, x) => a + Math.abs(x), 0) || 1;
   const popSet = new Set(popsOf(d).filter(p => p.i <= i && p.i > i - 30).map(p => p.j));
   const ns = nodesAt(d, i).sort((a, b) => b.k - a.k);
-  P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${d.live ? `<span class="lv">● LIVE</span>` : ""}<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>${P === PANES[0] ? `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? "✕ REPLAY" : "⏪ REPLAY"}</button>` : ""}`;
+  const notLive = P === PANES[0] && !d.live && !LIVE && !S.dayPicked && !LINK.day && !S.rp;   // v5.94: fell back to a stored day
+  P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${d.live ? `<span class="lv">● LIVE</span>` : ""}${notLive ? `<button class="ph-nl" onclick="liveRetry()" title="${LV.err || "no live data"}">⚠ NOT LIVE · ${d.date.slice(5)} · ${LV.err || "no live data"} ↻</button>` : ""}<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>${P === PANES[0] ? `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? "✕ REPLAY" : "⏪ REPLAY"}</button>` : ""}`;
   // v5.52: one tap = an alert. The bell row holds the King and the ceiling / floor rails at this moment; every node card is a bell too.
   const rl = P.bars.length ? railsOf(P)[P.bars.length - 1] : {}, at = j => j != null && j >= 0 ? d.k[j] : null;
   const fq = flipAt(d, i), fk = fq == null ? null : Math.round(fq * 100) / 100;
@@ -762,7 +784,7 @@ function res() {
 // one-tap setters
 // v5.55: any ticker with a stored map; in THE FORGE the app is told so REAPER follows, and REAPER taps come back here
 function pickSym(v, quiet) {
-  if (v !== "TRI" && !hasSym(v)) { flash(`No map for ${v}: it isn't in the bot's 0DTE 40 scan${SRV ? "" : " (and no live server is set in the app)"}.`); return false; }
+  if (v !== "TRI" && !hasSym(v)) { flash(`No map for ${v}: it isn't in the bot's 0DTE 40 scan${SRV() ? "" : " (and no live server is set in the app)"}.`); return false; }
   S.tri = v === "TRI"; if (!S.tri) S.sym = v;
   const days = daysOf(S.tri ? "SPY" : S.sym); if (!days.includes(S.day)) { S.day = days[days.length - 1]; S.cur = null; }
   if (!quiet && !S.tri && window.parent !== window) window.parent.postMessage({ gexvex: "ph-sym", sym: S.sym }, location.origin);
