@@ -32,7 +32,17 @@ async function load(day, quiet) {
   if (!quiet) $("#top").innerHTML = `<div class="msg">Loading ${esc(day ? dd(day) : "the latest day")}…</div>`;
   let r, j;
   try { r = await fetch(api("/api/dayscan", day ? `&date=${day}` : ""), { cache: "no-store" }); j = await r.json(); }
-  catch (e) { $("#top").innerHTML = `<div class="msg">Can't reach the server (${esc(e.message || e)}).</div>`; return; }
+  catch (e) {
+    // The server answers an unknown route with a bare 404 the browser can't read, so a server that is up but
+    // not yet on the day-scan build looks like a network error. Ask /api/ping to tell the two apart.
+    let up = false;
+    try { up = (await fetch(api("/api/ping"), { cache: "no-store" })).ok; } catch (e2) {}
+    $("#top").innerHTML = up
+      ? `<div class="msg">DAY SCAN is on the server's next update. It goes live after the 4:20 PM ET server restart (1:20 PM your time); nothing to do on your side.</div>`
+      : `<div class="msg">Can't reach the server (${esc(e.message || e)}).</div>`;
+    S.timer = setTimeout(() => load(day, true), 60000);
+    return;
+  }
   if (j.days) S.days = j.days;
   S.day = j.date || day;
   if (r.status === 202) {
