@@ -1761,7 +1761,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.91";
+    const APP_VERSION = "v5.92";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -9286,7 +9286,9 @@
         const pd = big && mtPf !== "off" ? PHN.get(p.sym)?.d : null;
         if (pd?.k?.length) {
           const f = (mtPfG === "v" ? "v" : "g") + (mtPf === "A" ? "A" : "0"), now = pd[f] || [], ago = pd[f + "_ago"] || [];
-          let mx = 0, kMax = 0; for (let j = 0; j < now.length; j++) { mx = Math.max(mx, Math.abs(now[j]), Math.abs(ago[j] || 0)); kMax = Math.max(kMax, Math.abs(now[j])); }
+          // v5.92: the King is the single biggest strike on the whole map (same rule as TERMINAL / REAPER / the bot), not the
+          // biggest merged row on screen, so scrolling or zooming the chart can't move the crown.
+          let mx = 0, kMax = 0, kj = -1; for (let j = 0; j < now.length; j++) { mx = Math.max(mx, Math.abs(now[j]), Math.abs(ago[j] || 0)); if (Math.abs(now[j] || 0) > kMax) { kMax = Math.abs(now[j]); kj = j; } }
           const ks = pd.k;
           const Z = mtPfz(); pfW = Math.round(Math.min(W * Z.f, Z.max));
           // v5.62: only strikes on screen, merged into rows at least 7px tall, scaled to the biggest row on screen,
@@ -9295,11 +9297,13 @@
           for (let j = 0; j < ks.length; j++) { const yc = Y(ks[j]); if (!ok(yc) || yc < 0 || yc > H) continue;
             const r = Math.floor(yc / pxStep); let e = rows.get(r); if (!e) rows.set(r, e = { r, n: 0, a: 0, j, big: -1 });
             e.n += now[j] || 0; e.a += ago[j] || 0; if (Math.abs(now[j] || 0) > e.big) { e.big = Math.abs(now[j] || 0); e.j = j; } }
-          const R = [...rows.values()]; let rmx = 0, rk = null;
-          R.forEach(e => { rmx = Math.max(rmx, Math.abs(e.n), Math.abs(e.a)); if (!rk || Math.abs(e.n) > Math.abs(rk.n)) rk = e; });
+          const R = [...rows.values()]; let rmx = 0;
+          R.forEach(e => { rmx = Math.max(rmx, Math.abs(e.n), Math.abs(e.a)); });
+          const yK = kj >= 0 ? Y(ks[kj]) : null, rk = ok(yK) && yK >= 0 && yK <= H ? rows.get(Math.floor(yK / pxStep)) || null : null;   // null = King off screen
+          if (rk) rk.j = kj;
           if (rmx > 0) {
             const x0 = W - 2, used = [], lab = new Set();
-            [...R].sort((p, q) => Math.abs(q.n) - Math.abs(p.n)).slice(0, 4).forEach(e => { const yc = (e.r + 0.5) * pxStep; if (!used.some(u => Math.abs(u - yc) < Z.font + 4)) { used.push(yc); lab.add(e); } });
+            [...(rk ? [rk] : []), ...[...R].sort((p, q) => Math.abs(q.n) - Math.abs(p.n))].filter((e, i, a) => a.indexOf(e) === i).slice(0, 4).forEach(e => { const yc = (e.r + 0.5) * pxStep; if (!used.some(u => Math.abs(u - yc) < Z.font + 4)) { used.push(yc); lab.add(e); } });
             R.forEach(e => {
               const y = e.r * pxStep + 0.5, h = pxStep - 1.5, yc = y + h / 2;
               const wN = pfW * Math.abs(e.n) / rmx, wA = pfW * Math.abs(e.a) / rmx;
