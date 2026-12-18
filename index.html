@@ -1761,7 +1761,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.90";
+    const APP_VERSION = "v5.91";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -6802,7 +6802,7 @@
     function pIvBox(q) {
       const v = q.iv;
       if (!v) return "";
-      const n = v.ck.length, head = v.v === "CHEAP" ? `IV CHEAP · ${v.y} of ${n} with you` : v.v === "RICH" ? "IV RICH · held at WAIT until IV is fair" : `IV FAIR · ${v.y} of ${n} with you`;
+      const n = v.ck.length, head = v.v === "CHEAP" ? `IV CHEAP · ${v.y} of ${n} with you` : v.v === "RICH" ? "IV RICH · options are pricey, size down or use a spread" : `IV FAIR · ${v.y} of ${n} with you`;
       return `<div class="tk-iv ${v.v}"><b>${head}</b>${v.ck.map(([l, st]) => `<div class="${st}">${st === "y" ? "✓" : st === "x" ? "✗" : "·"} ${l}</div>`).join("")}`
         + (v.v === "RICH" ? `<div class="n">Better: shares, a spread, or wait for IV to settle.</div>` : "") + `</div>`;
     }
@@ -7727,10 +7727,11 @@
     function hubSeenAll(c) { (HUB.last || []).filter(it => !c || it.cat === c).forEach(it => HUB.seen.add(hubNk(it))); hubSaveSeen(); renderView(); }
     function hubItems() {
       const R = liveData?.ripster || {}, out = [], tfOf = Object.fromEntries(HUB_CATS.map(c => [c[0], c[2]]));
-      const add = it => { if (it.side && (it.net ?? 0) < Q_MIN) return;  // v4.74: under 4/6 never shows (v4.80: 📌 tracked too)
+      const add = it => { if (it.side && (it.net ?? 0) < Q_MIN) return;  // v4.74: under the minimum never shows (v4.80: 📌 tracked too; v5.91: 5/6)
+        if (it.side && !it.go && !it.dead) return;  // v5.91: WAITs never show in the hub, any lane
         out.push({ tf: tfOf[it.cat], hm: "", iv: "", pays: null, dead: false, ...it, k: (it.k || `${it.cat}:${it.sym}:${it.side}`).replace(/[^\w:.|-]/g, "") }); };
       const viaQ = (cat, sym, side, q, st, x) => { const ps = pState(st); if (qHide(q, sym, side) || (x?.gid && vdCut(x.gid))) return;
-        add({ cat, sym, side, net: q ? qNet(q) : 0, go: ps.k === "GO" && q?.iv?.v !== "RICH", dead: ps.k === "DEAD", iv: q?.iv?.v || "", pays: qCt(q)?.pays ?? null, ...x }); };
+        add({ cat, sym, side, net: q ? qNet(q) : 0, go: ps.k === "GO", dead: ps.k === "DEAD", iv: q?.iv?.v || "", pays: qCt(q)?.pays ?? null, ...x }); };
       const safe = (f) => { try { f(); } catch (e) { console.warn("hub", e); } };
       // 🔥 BUILDING · all stocks
       safe(() => { const z = liveData?.zero40; if (!z?.blocks) return; zdFeed(z);
@@ -7794,7 +7795,7 @@
     const hubIsNew = it => !HUB.seen.has(hubNk(it));
     function hubPass(it) {
       const f = HUB.f;
-      if (f.qx && Math.min(6, it.net) !== f.qx) return false;
+      if (f.qx >= Q_MIN && Math.min(6, it.net) !== f.qx) return false;  // v5.91: an old saved 4 filter reads as ALL
       if (f.go && (!it.go || it.dead)) return false;
       if (f.side !== "ALL" && it.side !== f.side) return false;
       if (f.tf !== "ALL" && it.tf !== f.tf) return false;
@@ -7825,7 +7826,7 @@
       const act = [f.go ? "GO" : "", f.side !== "ALL" ? (f.side === "LONG" ? "▲" : "▼") : "", f.tf !== "ALL" ? f.tf : "", f.iv ? "IV ok" : "", f.pays ? "2×" : "", f.px ? `≤$${f.px}` : "", f.nw ? "new" : "", f.sym].filter(Boolean);
       // v4.75: score filter on top, across every category (lists already hide under 4/6)
       const qn = v => all.filter(it => !v || Math.min(6, it.net) === v).length;
-      const bar = `<div class="hub-q"><small>SCORE</small><span class="seg">${[[0, "ALL 4–6"], [4, "4 GOOD"], [5, "5 HIGH"], [6, "6 MAX"]].map(([v, l]) => ch("qx", v, `${l} <i>${qn(v)}</i>`)).join("")}</span></div>`
+      const bar = `<div class="hub-q"><small>SCORE</small><span class="seg">${[[0, "ALL 5–6"], [5, "5 HIGH"], [6, "6 MAX"]].map(([v, l]) => ch("qx", v, `${l} <i>${qn(v)}</i>`)).join("")}</span></div>`
         + `<div class="hub-bar"><span class="seg">${ch("view", "PANELS", "PANELS")}${ch("view", "ALL", "ALL")}</span>`
         + `<span class="seg">${ch("sort", "SCORE", "BEST")}${ch("sort", "NEW", "NEW")}${ch("sort", "TIME", "TIME")}${ch("sort", "AZ", "A–Z")}</span>`
         + `<button class="hub-fb ${act.length ? "on" : ""}" onclick="HUB.filt=!HUB.filt;renderView()">FILTER${act.length ? ` · ${act.join(" ")}` : ""} ${HUB.filt ? "▴" : "▾"}</button></div>`
@@ -8045,7 +8046,10 @@
     // v4.74 (the user's rule): lists never show a play scoring under 4/6 or with a target under $4. Single reads
     // (the heatmap ticker card, BULL / BEAR theses) always show. v4.80: a 📌 tracked play under 4/6 is hidden from the lists
     // too (the user's call); it stays in 📌 MY TRADES at the top.
-    const Q_MIN = 4;
+    // v5.91 (the user's rule, 12-18): scanners show only 5-6/6 and no WAITs (single reads still show). IV RICH is a tag now,
+    // not a gate: a GO with rich IV shows as GO with its IV RICH tag (it still costs its point in the score).
+    const Q_MIN = 5;
+    const qIsWait = (q, st) => pState(st).k === "WAIT";
     function qHide(q, sym, side) {
       if (!q) return false;
       if (qNet(q) < Q_MIN) return true;
@@ -8054,9 +8058,9 @@
     }
     function ripCard({ q, sym, side, name, sub, big, bigLab, click, on, det, st, hm, ct, keep }) {
       if (!keep && qHide(q, sym, side)) return "";
+      if (!keep && side && qIsWait(q, st ?? (q?.own ? "GO" : "WAIT"))) return "";  // v5.91: no WAIT rows in the scanners
       if (HUBK) on = HUB.open.has(HUBK);
       let ps = pState(st ?? (q?.own ? "GO" : "WAIT"));
-      if (q?.iv?.v === "RICH" && ps.k === "GO") ps = { k: "WAIT", tag: "" };
       const net = q ? qNet(q) : null, T = q?.T;
       return cRow({ net, lvl: net == null ? "" : LVL[net], sym, on, click, dead: ps.k === "DEAD", hm,
         chip: (side && trkFind(sym, side) ? `<span class="trk-chip sm">📌</span>` : "") + pBtn(side, ps),
@@ -8315,7 +8319,7 @@
         if (m && MC_LIVE_MT.includes(m.state) && mtSide(m)) { const sd = mtSide(m) > 0 ? "LONG" : "SHORT"; (by[r.sym + sd] = by[r.sym + sd] || { sym: r.sym, side: sd, xs: [] }).xs.push({ ic: "📐", w: `${m.pattern} ${tf2(tf)} ${m.state}`, w2: `${m.why || ""}${m.target ? ` · target ${m.target}` : ""}`, tf, sub: "martis", st: m.state }); }
       }));
       const G = Object.values(by).map(g => ({ ...g, q: ripQ(g.sym, g.side, { own: [`${g.xs.length} Martis read${g.xs.length > 1 ? "s" : ""}`, true], days: g.xs.some(x => x.tf === "1d") ? 5 : 2 }) }))
-        .filter(g => g.q.L?.tier !== 1 && !qHide(g.q, g.sym, g.side)).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.xs.length - a.xs.length));
+        .filter(g => g.q.L?.tier !== 1 && !qHide(g.q, g.sym, g.side) && !qIsWait(g.q, "GO")).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.xs.length - a.xs.length));
       return G;
     }
     function mcCardFn(D) {
@@ -8356,6 +8360,7 @@
       return head + old + `<div class="ov-g">${T.map(glTile).join("")}</div>` + top;
     }
     const ccOpen = new Set();
+    const cmdSt = g => { const x = g.xs[0]; return g.xs.some(y => y.p < 3) && pState(x.st).k !== "GO" && pState(x.st).k !== "DEAD" ? "GO" : x.st; };
     function renderRipCommand() {
       const R = liveData?.ripster, v = liveData?.trend?.vix || R?.gaps?.vix_dir && { dir: R.gaps.vix_dir } || {};
       const items = ripCmdItems(), live = items.filter(x => x.p < 3).length, armed = items.length - live;
@@ -8367,10 +8372,10 @@
       const by = {};
       items.forEach(x => { const sd = /short|fade/i.test(x.w) ? "SHORT" : "LONG"; (by[x.sym + sd] = by[x.sym + sd] || { sym: x.sym, side: sd, xs: [] }).xs.push(x); });
       const T = Object.values(by).map(g => ({ ...g, q: ripQ(g.sym, g.side, { own: [`${g.xs.length} Ripster play${g.xs.length > 1 ? "s" : ""}`, g.xs.some(x => x.p < 3)] }) }))
-        .filter(g => g.q.L.tier !== 1 && !qHide(g.q, g.sym, g.side)).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (c.xs.length - a.xs.length));
+        .filter(g => g.q.L.tier !== 1 && !qHide(g.q, g.sym, g.side) && !qIsWait(g.q, cmdSt(g))).sort((a, c) => (qNet(c.q) - qNet(a.q)) || (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (c.xs.length - a.xs.length));
       const card = g => { const x = g.xs[0], k = g.sym + g.side, on = ccOpen.has(k);
         const det = g.xs.map(y => `<div>${y.ic} <b>${y.sym}</b> ${y.w} · ${y.st}${y.w2 ? ` · ${y.w2}` : ""}</div>`).join("") + `<div class="cc-more" style="margin:6px 0 0" onclick="event.stopPropagation();${x.go}">Open on RIPSTER →</div>`;
-        const st = g.xs.some(y => y.p < 3) && pState(x.st).k !== "GO" && pState(x.st).k !== "DEAD" ? "GO" : x.st;
+        const st = cmdSt(g);
         return ripCard({ q: g.q, sym: g.sym, side: g.side, st, hm: (g.xs.find(y => y.hm) || {}).hm, name: `${x.ic} ${x.w}${g.xs.length > 1 ? ` +${g.xs.length - 1}` : ""}`, sub: x.w2 || "", on, det, click: `ccOpen.has('${k}')?ccOpen.delete('${k}'):ccOpen.add('${k}');renderView()` }); };
       const rows = T.slice(0, 10).map(card).join("")
         || `<div class="empty-msg" style="padding:10px">${R ? "Nothing live: no triggered gap, day play or clouds GO right now." : "Fills in when the bot runs: gap plays, 1·2·3 day plays and clouds GO in one list."}</div>`;
@@ -8546,8 +8551,8 @@
         const cfFirst = xs => dkSide === "NEWS" ? [...xs].sort((a, b) => (b.conf?.pass ? 1 : 0) - (a.conf?.pass ? 1 : 0) || (b.conf ? cfPts(b.conf) : 0) - (a.conf ? cfPts(a.conf) : 0)) : xs;
         const sc = xs => xs.map(r => ({ ...r, q: dkQ(r) })).sort(qSort);
         const go = sc(rows.filter(r => r.state === "GO" && keep(r))), wt = sc(rows.filter(r => r.state !== "GO" && keep(r)));
-        body = `<div class="section-head" style="font-size:13px">GO NOW (${go.filter(x => x.q?.L?.tier !== 1).length}) · BEST SCORE FIRST</div>` + (ripLanes(go, row) || `<div class="empty-msg">No GO right now in this filter.</div>`)
-          + ripMore("dkwait", `WATCH / WAIT (${wt.filter(x => x.q?.L?.tier !== 1).length})`, ripLanes(wt, row));
+        const goN = go.filter(x => x.q?.L?.tier !== 1 && !qHide(x.q) && !qIsWait(x.q, "GO")).length;  // v5.91: 5-6 GO only, no WATCH / WAIT fold
+        body = `<div class="section-head" style="font-size:13px">GO NOW (${goN}) · BEST SCORE FIRST</div>` + (ripLanes(go, row) || `<div class="empty-msg">No GO right now in this filter.</div>`);
       }
       const st = D.stats || {}, pc = x => x == null ? "—" : `${x}%`;
       const tab = st.all ? `<div class="rs-tab dk-tab"><span></span><b>n</b><b>magnet</b><b>random</b><b>avg R</b>${DK_KINDS.filter(([k]) => k !== "ALL" && st[k]).map(([k, l]) => `<b>${l}</b><span>${st[k].n}</span><span>${pc(st[k].hit)}</span><span>${pc(st[k].b_hit)}</span><span>${ripR(st[k].avg_r)}</span>`).join("")}<b>ALL</b><span>${st.all.n}</span><span>${pc(st.all.hit)}</span><span>${pc(st.all.b_hit)}</span><span>${ripR(st.all.avg_r)}</span></div>`
@@ -8634,7 +8639,7 @@
       const trades = list.filter(r => !waitF.includes(r)), cap = nwFil === "WAIT" ? trades.length : 10;
       const body = ripLanes(trades.slice(0, cap), card)
         + ripMore("nwmore", `+${trades.length - cap} more trade${trades.length - cap > 1 ? "s" : ""}`, trades.length > cap ? ripLanes(trades.slice(cap), card) : "")
-        + ripMore("nwwait", `WAIT · ${waitF.length}: ${waitF.map(r => r.sym).join(" · ")}`, waitF.length ? ripLanes(waitF, card) : "");
+        ;  // v5.91: WAIT plans no longer fold in here (scanners show 5-6 GO only)
       return head + old + st + fil + ((trades.length || waitF.length ? body : "") || `<div class="empty-msg">${rows.length ? "Nothing in this filter." : "No catalysts on liquid names yet. Earnings, guidance, up/downgrades, offerings, deals and FDA news show up here."}</div>`) + ripMore("nwscore", "SCORECARD", tab)
         + ripMore("nwrules", "RULES", `<div class="g-foot">Only names with liquid options: ≥100k contracts open and ≥$1B open interest. News = Massive's feed since yesterday's 3:30 PM (Zacks earnings headlines, press releases, Motley Fool), the headline's own ticker only; recaps, law-firm alerts and "is it a buy" pieces dropped. No Benzinga on our plan, so analyst calls and guidance can be missed or late. Levels: yesterday's high/low/close, premarket high/low (bars are 15 min delayed), the 1h 34/50 cloud, round numbers, call/put wall and γ flip. Gold levels = the plan's trigger and target. Claude must use these levels; if it names any other price the rule plan stands. At the bell up to 8 of these names join the 🖥️ DESK (📰 NEWS filter there), and every desk setup is marked with or against the plan. ⭐ CONFLUENCE = 5 of 6 points with the setup and nothing against; ⭐⭐ = 6 of 6. Points: news plan 1, desk GO 1, gamma node 2, today's call vs put premium 1, 1h 34/50 cloud 1. The gamma node only counts when a strong node sits within about 1 ATR on the trade's side and pays at least 2:1 against the stop, with more gamma ahead than behind; more gamma behind counts against. Added names only reach Discord with ⭐.</div>`);
     }
@@ -9466,7 +9471,7 @@
     const dvConfLine = (sym, ref) => { const c = dvConf(sym, ref); return c ? `<div class="dv-cfl">confluence ${dvConfBadge(sym, ref)} · ${c.who}</div>` : ""; };
     function dvCards(key, rows, sel, sideOf, why, sub, st, rowFn) {
       const it = rows.map(r => { const sd = sideOf(r) > 0 ? "LONG" : sideOf(r) < 0 ? "SHORT" : ""; return { r, sd, q: ripQ(r.sym, sd, { own: [st(r)[0], !!sd], days: dvTf === "1d" ? 5 : 2 }) }; });
-      const live = it.filter(x => x.sd && x.q.L?.tier !== 1 && !qHide(x.q, x.r.sym, x.sd)).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length)), wait = it.filter(x => !x.sd);
+      const live = it.filter(x => x.sd && x.q.L?.tier !== 1 && !qHide(x.q, x.r.sym, x.sd) && !qIsWait(x.q, st(x.r)[0])).sort((a, c) => (c.q.star - a.q.star) || (c.q.pts - a.q.pts) || (a.q.ag.length - c.q.ag.length)), wait = it.filter(x => !x.sd);
       const card = x => { const r = x.r; return ripCard({ q: x.q, sym: r.sym, side: x.sd, st: st(r)[0], hm: dvHm(r.sym), name: why(r), sub: sub(r), on: r === sel, click: `setDv('sel','${r.sym}')` }); };
       return `<div class="tm-h">${LEAN() ? "BREAKING" : "🎯 ACTIVE · best score first"} (${live.length})</div>` + (ripLanes(live, card) || `<div class="empty-msg">Nothing breaking right now.</div>`)
         + ripMore(key + "w", `WATCH · ${wait.length} forming${wait.length ? ": " + wait.slice(0, 6).map(x => x.r.sym).join(" · ") + (wait.length > 6 ? " …" : "") : ""}`, wait.map(x => rowFn(x.r)).join(""));
