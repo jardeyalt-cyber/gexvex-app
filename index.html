@@ -494,7 +494,7 @@
     #qaToast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #0f172a; border: 1px solid #facc15; color: #fef9c3; font: 700 13px "Roboto Mono", monospace; padding: 10px 14px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99999; max-width: 92vw; text-align: center; }
     #qaToast.on { opacity: 1; }
     body.lean .lean-hide, body.lean .zd-pt, body.lean :not(.tk) > .zd-why, body.lean :not(.tk) > .tkb, body.lean :not(.tk) > .tkb + .tkc-f, body.lean .dv-cfl { display: none !important; }
-    body.lean .dg-strip, body.lean .rk-vix, body.lean #paneHead-alerts, body.lean #alertsWrap { display: none !important; }
+    body.lean .dg-strip, body.lean .rk-vix, body.lean .rk-al, body.lean #paneHead-alerts, body.lean #alertsWrap { display: none !important; }
     body.lean.desk #deskPanel, body.lean.desk #panShow { display: none !important; } body.lean.desk { padding-right: 0; } body.lean.desk #pageScroll { right: 0; } body.lean.desk #toTop { right: 22px; }
     body.desk #navFold { display: flex; } body.desk.nav-off nav { display: none; } body.desk.nav-off { padding-left: 0; }
     body.desk.pan-off #deskPanel { display: none; } body.desk.pan-off { padding-right: 0; } body.desk.pan-off #toTop { right: 22px; } body.desk.pan-off #pageScroll { right: 0; }
@@ -1700,6 +1700,18 @@
 .lu-t { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
 .lu-s { font-size: 11px; color: #94a3b8; margin-top: 3px; } .lu-s em { font-style: normal; font-weight: 700; } .lu-s u { text-decoration: none; color: #e2e8f0; }
 .sc-vd { font-size: 10px; font-weight: 700; margin-left: 6px; } .sc-vd.keep { color: #4ade80; } .sc-vd.cut { color: #f87171; }
+/* v5.90 REAPER clean-up: filter row fits without a sideways scroll; alert tiles; 4-column Trinity table */
+.rk-fil { overflow-x: visible; gap: 5px; } .rk-fil button { flex: 1 1 auto; min-width: 0; padding: 9px 4px; font-size: 12px; white-space: nowrap; }
+.rk-al { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin: 6px 12px 2px; }
+.rk-al button { min-width: 0; text-align: left; background: #0a0e13; border: 1px solid #1d283b; border-radius: 10px; padding: 7px 8px; font: 12px "Roboto Mono", monospace; color: #cbd5e1; cursor: pointer; }
+.rk-al button.on { border-color: #854d0e; } .rk-al button.wl.on { border-color: #22d3ee; } .rk-al button.fl.on { border-color: #fb923c; }
+.rk-al b { color: #fff; } .rk-al > button > b { display: flex; justify-content: space-between; gap: 4px; font-size: 12px; white-space: nowrap; } .rk-al b em { font-style: normal; font-size: 11px; }
+.rk-al span { display: block; margin-top: 3px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-ladw > .g-aw { margin-top: 4px; }
+.tr-hdr.s4, .tr-row.s4 { grid-template-columns: 52px 76px 1fr 66px; gap: 6px; }
+.tr-row.s4 .tr-lv small { font-size: 10.5px; } .tr-row.s4 .tr-lv small.up { color: #4ade80; } .tr-row.s4 .tr-lv small.dn { color: #f87171; }
+.tr-th1 { margin: 6px 12px; padding: 8px 10px; border: 1px solid #1d283b; border-radius: 8px; font-size: 12px; color: #94a3b8; line-height: 1.4; } .tr-th1 b { color: #fff; }
+.tr-sc1 { padding: 2px 12px 10px; font-size: 11px; color: #64748b; line-height: 1.4; }
 </style>
 </head>
 <body>
@@ -1749,7 +1761,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v5.89";
+    const APP_VERSION = "v5.90";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -3032,6 +3044,20 @@
       return `<div class="rk-vix rk-flipc ${t ? "on" : ""}" onclick="rkFlipSheet()"><div class="rk-ch2"><b>⚡ GAMMA FLIP ALERT</b><span class="${t ? "rk-fl" : "rk-mu"}">${t ? `🔔 ON · ${t.side === "both" ? "both ways" : t.side === "up" ? "up crosses" : "down crosses"} · ${t.syms?.length ? "my list" : "all"}` : "OFF"}</span></div>`
         + `<div class="rk-l">${z.length ? `near a flip now: ${z.slice(0, 6).map(x => `<b class="rk-w">${x.s}</b> <span class="rk-fl">${rkK(x.f)}</span> <small class="${x.d >= 0 ? "rk-up" : "rk-dn"}">${x.d >= 0 ? "▲" : "▼"}${Math.abs(x.d).toFixed(2)}</small>`).join(" · ")}` : `<span class="rk-mu">no ticker within 0.5% of its γ flip</span>`}</div>${last ? `<div class="rk-mu rk-s">last: ${esc(last.hm)} ${esc(last.txt)}</div>` : ""}</div>`;
     }
+    // v5.90: VIX / CYAN WALL / γ FLIP as one row of three tiles (each opens its sheet, which lists the tickers in the zone)
+    function rkAlerts() {
+      const st = t => t ? liveData?.reaper?.st?.[t.id] || {} : {};
+      const last = t => { const f = (st(t).fired || []).slice(-1)[0]; return f ? ` · last ${esc(f.hm)}` : ""; };
+      const vt = rkVix(), wt = rkWall(), ft = rkFlipT(), vn = rkVixNow(), wz = st(wt).zone || rkWallNow(wt?.pct || 0.25), fz = rkFlipNow();
+      const on = (t, cls) => `<em class="${t ? cls : "rk-mu"}">${t ? "ON" : "OFF"}</em>`;
+      const names = a => a.slice(0, 2).join(" ") + (a.length > 2 ? ` +${a.length - 2}` : "");
+      const tile = (cls, t, onc, name, onCls, read) => `<button class="${cls} ${t ? "on" : ""}" onclick="${onc}"><b>${name}${on(t, onCls)}</b><span>${read}${last(t)}</span></button>`;
+      return `<div class="rk-al">`
+        + tile("", vt, "rkVixSheet()", "📉 VIX", "rk-gd", vn ? `king ${rkK(vn.k)} ${vn.side === "above" ? "<b class='rk-dn'>SPY ▼</b>" : "<b class='rk-up'>SPY ▲</b>"}` : "no data")
+        + tile("wl", wt, "rkWallSheet()", "🧱 WALL", "rk-cy", wz.length ? `<b class="rk-w">${names(wz)}</b>` : "none now")
+        + tile("fl", ft, "rkFlipSheet()", "⚡ γ FLIP", "rk-fl", fz.length ? `<b class="rk-w">${names(fz.map(x => x.s))}</b>` : "none near")
+        + `</div>`;
+    }
     function rkFlipSheet() {
       if (!REAP.tracks) rkLoad();
       const t = rkFlipT();
@@ -3046,7 +3072,7 @@
       const chip = g && th.action && th.action !== "NONE" ? `<span class="g-chip ${up ? "pg" : "ng"}">${g} ${up ? "▲" : "▼"} ${t.agree}/3</span>` : `<span class="g-chip ng">NO TRADE</span>`;
       const dots = ["SPX", "SPY", "QQQ"].map(x => `<span class="${mp[x] === "bull" ? "rk-up" : mp[x] === "bear" ? "rk-dn" : "rk-mu"}">${x}${mp[x] === "bull" ? "▲" : mp[x] === "bear" ? "▼" : "·"}</span>`).join(" ");
       const bar = `<div class="rk-trib ${open ? "on" : ""}" onclick="REAP.tri=!REAP.tri;savePref('gexvex_rp_tri',REAP.tri?'1':'0');renderView()"><b>🔱 TRINITY</b>${chip}<span class="rk-trid">${dots}</span><i>${open ? "▾" : "▸"}</i></div>`;
-      return bar + (open ? `<div class="rk-tri">${trinityCompact(t).replace(/onclick="[^"]*"/, "").replace(/ [▾▸](<\/span><\/div>)/, "$1")}${trinityPanel(t)}</div>` : "");
+      return bar + (open ? `<div class="rk-tri">${trinityPanel(t, true)}</div>` : "");
     }
     function rkWallSheet() {
       if (!REAP.tracks) rkLoad();
@@ -3108,10 +3134,9 @@
         `<div class="rk-t5r ${r.k === e.king ? "king" : ""}" onclick="rkSheet('${s}',${r.k},'${e.exp}')"><div class="rk-t5h"><b class="rk-t5n">${n + 1}</b><span class="rk-st">${r.k === e.king ? "<i>★</i>" : ""}${rkK(r.k)}${rkOn(s, r.k) ? ` <span class="rk-bell t">🔔</span>` : ""}</span><span class="rk-mv">${rkMv(r)}</span></div>${rkGbar(r, G.tf)}</div>`).join("");
       return `<div class="rk-ladw" onclick="event.stopPropagation()"><div class="rk-dte">${bar}</div>`
         + `<div class="rk-lh"><span>${s} · ${rkDte(e)} ${String(e.exp).slice(5, 10)} · ${main != null ? `<b class="rk-fl">γ flip ${rkK(main)}</b>` : nFlips ? "γ flips marked" : "no γ flip"}</span><span class="seg"><button class="${key === "g" ? "on" : ""}" onclick="REAP.mode='g';renderView()">GEX</button><button class="${key === "v" ? "on" : ""}" onclick="REAP.mode='v';renderView()">VEX</button></span></div>`
-        + rkAwards(s, e, G)
         + `<div class="rk-split"><div class="rk-sl"><div class="rk-cols"><span>STRIKE</span><span>${key === "g" ? "GEX" : "VEX"} · king ${(arr[e.k.indexOf(e.king)] || 0) < 0 ? "−" : "+"}${rkM(kg)}</span></div>`
         + `<div class="rk-lad" id="rkLad">${rows}${spotDone ? "" : rkSpotMk(e)}</div></div>`
-        + `<div class="rk-sr"><div class="rk-cols rk-t5c"><span>GHOST TOP 5 · ${G.tf === "TODAY" ? "today" : G.tf || "size"}</span><span>MOVE</span></div><div class="rk-t5" id="rkTop5">${top5 || `<div class="rk-t5e">No change data yet</div>`}</div></div></div></div>`;
+        + `<div class="rk-sr"><div class="rk-cols rk-t5c"><span>GHOST TOP 5 · ${G.tf === "TODAY" ? "today" : G.tf || "size"}</span><span>MOVE</span></div><div class="rk-t5" id="rkTop5">${top5 || `<div class="rk-t5e">No change data yet</div>`}</div></div></div>${rkAwards(s, e, G)}</div>`;
     }
     // v5.39: spot and γ flip markers in the app's chip style. Each takes its own thin row, so labels never sit on a strike's bar.
     // Flip: an orange chip, then which side is +γ (cyan) and −γ (purple), then a fading rule. The bot's flip (nearest spot) is solid;
@@ -3193,7 +3218,8 @@
       const b = rkBlocks();
       const tri = rkTriCard();
       const rlB = `<button class="rl-on ${REAP.f === "roll" ? "on" : ""}" onclick="rkFil('roll')">⇣ ROLL${rlLive() ? " ●" : ""}</button>`;
-      const fil = tri + `<div class="rk-fil">${rlInWin() ? rlB : ""}<button class="${REAP.f === "grow" ? "on" : ""}" onclick="rkFil('grow')">🔥 GROWING</button><button class="${REAP.f === "near" ? "on" : ""}" onclick="rkFil('near')">NEAR KING</button><button class="rk-trk ${REAP.f === "trk" ? "on" : ""}" onclick="rkFil('trk')">🔔 ${rkTr().length}</button><button class="${REAP.f === "moves" ? "on" : ""}" onclick="rkFil('moves')">📊 MOVES</button>${rlInWin() ? "" : rlB}</div>`;
+      const filRow = `<div class="rk-fil">${rlInWin() ? rlB : ""}<button class="${REAP.f === "grow" ? "on" : ""}" onclick="rkFil('grow')">🔥 GROWING</button><button class="${REAP.f === "near" ? "on" : ""}" onclick="rkFil('near')">NEAR KING</button><button class="rk-trk ${REAP.f === "trk" ? "on" : ""}" onclick="rkFil('trk')">🔔 ${rkTr().length}</button><button class="${REAP.f === "moves" ? "on" : ""}" onclick="rkFil('moves')">📊 MOVES</button>${rlInWin() ? "" : rlB}</div>`;
+      const fil = tri + filRow;  // v5.90: in list mode the filter row sits right above the list (TOP 5 and the alert tiles go above it)
       const msg = REAP.msg ? `<div class="rk-msg">${esc(REAP.msg)}</div>` : "";
       if (REAP.f === "moves") return fil + rkMoves();
       if (REAP.f === "roll") return fil + msg + rkRoll();
@@ -3206,7 +3232,7 @@
       const key = s => { const e = z40Exps(b[s])[0]; return REAP.f === "near" ? Math.abs(e.king - e.spot) / e.spot : -(rkToday(e, e.king)?.p ?? -1e9); };
       const srt = a => [...a].sort((x, y) => key(x) - key(y));
       const cols = l => `<div class="rk-cols rk-tkc"><span>${l}</span><span>KING</span><span>${REAP.f === "near" ? "KING vs SPOT · READ" : "KING · GHOST SCORE · GROWTH"}</span><span></span></div>`;
-      return fil + msg + rkReport() + rkVixCard() + rkWallCard() + rkFlipCard() + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
+      return tri + rkReport() + rkAlerts() + filRow + msg + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
         + (rest.length ? cols("ALL") + srt(rest).map(rkRow).join("") : "")
         + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king. Cyan king = +γ: a wall above (fade) or floor below (bounce). Purple king = −γ: a magnet that pulls price to it, can overshoot. Check the GHOST bar that the king isn't shrinking." : "Sorted by the king's growth since the first read today."} Bars = GHOST score (60% size, 40% growth rank) with the growth % under it; MOVE = places a strike climbed (▲) or dropped (▼) in size over that window. Nearest expiry per ticker (0DTE when listed).</div>`;
     }
@@ -3673,7 +3699,7 @@
         + `<div class="s">Long ${up ? "calls" : "puts"} while <b class="y">${triTrig(t, th, up)}</b>${th.destination ? ` → <b class="${up ? "c" : "p"}">${n(S(th.destination) ?? th.destination)} (${th.dest_pct > 0 ? "+" : ""}${th.dest_pct}%)</b>` : ""}`
         + `${th.invalidation ? ` · out if SPY ${up ? "loses" : "reclaims"} <b class="p">${n(S(th.invalidation) ?? th.invalidation)}</b>` : ""}</div></div>`;
     }
-    function trinityPanel(t) {
+    function trinityPanel(t, slim) {  // v5.90: slim = REAPER, no repeats (the TRINITY tab keeps the full panel)
       if (!t || !t.env) return "";
       const envCls = e => e === "ON FLOOR" ? "fl" : e === "AT CEILING" ? "ce" : e === "AIR POCKET" ? "ap" : "tp";
       const has = v => v !== null && v !== undefined;
@@ -3687,6 +3713,12 @@
         const was = [has(e.floor_was) && e.floor_was !== e.floor ? `floor was ${n(e.floor_was)}` : "", has(e.ceiling_was) && e.ceiling_was !== e.ceiling ? `ceil was ${n(e.ceiling_was)}` : ""].filter(Boolean).join(" · ");
         const sp = e.spot ?? trkSpot(s), cv = s === "SPX" ? (v => triToSpy(t)(v) ?? v) : (v => v);  // v4.99: the SPX map in SPY dollars
         const was2 = [has(e.floor_was) && e.floor_was !== e.floor ? `floor was ${n(cv(e.floor_was))}` : "", has(e.ceiling_was) && e.ceiling_was !== e.ceiling ? `ceil was ${n(cv(e.ceiling_was))}` : ""].filter(Boolean).join(" · ");
+        if (slim) {  // 4 columns: the 1h change sits beside its own level
+          const lv = (w, v, was, c) => `<span>${w} ${n(cv(v))}${mv(v, was)}${has(c) ? ` <small class="${c >= 0 ? "up" : "dn"}">${pc(c).trim()}</small>` : ""}</span>`;
+          return `<div class="tr-row s4 ${i === 0 ? "one" : ""}"><b>${s}${has(sp) ? `<small class="tr-sp">${s === "SPX" ? "in SPY $" : n(sp)}</small>` : ""}</b><span class="tr-env ${envCls(e.env)}">${e.env}</span>`
+            + `<span class="tr-lv">${lv("floor", e.floor, e.floor_was, e.floor_chg)}${lv("ceil", e.ceiling, e.ceiling_was, e.ceiling_chg)}<i>king ${n(cv(e.king))}</i></span>`
+            + `<span class="tr-bs ${b === "bull" ? "bu" : b === "bear" ? "be" : "ne"}">${b === "bull" ? "LONG ▲" : b === "bear" ? "SHORT ▼" : "NO LEAN"}</span></div>`;
+        }
         return `<div class="tr-row ${i === 0 ? "one" : ""}"><b>${s}${has(sp) ? `<small class="tr-sp">${s === "SPX" ? "in SPY $" : n(sp)}</small>` : ""}</b><span class="tr-env ${envCls(e.env)}">${e.env}</span>
           <span class="tr-lv"><span>floor ${n(cv(e.floor))}${mv(e.floor, e.floor_was)}</span><span>ceil ${n(cv(e.ceiling))}${mv(e.ceiling, e.ceiling_was)}</span><i>king ${n(cv(e.king))}${was2 ? " · " + was2 : ""}</i></span>
           <span class="tr-ch">${ch}</span><span class="tr-bs ${b === "bull" ? "bu" : b === "bear" ? "be" : "ne"}">${b === "bull" ? "LONG ▲" : b === "bear" ? "SHORT ▼" : "NO LEAN"}</span></div>`;
@@ -3705,6 +3737,14 @@
       const f = o => o ? `${o.hit}% vs ${o.base}% (n ${o.n})` : "—";
       const scl = sc.n ? `Scorecard since ${(sc.since || "").slice(5)}: SPX's next 60 min went the graded way · A ${f(sc.A)} · B ${f(sc.B)} · NO TRADE avg move ${sc.none_move ?? "—"}% vs graded ${sc.graded_move ?? "—"}%` : "Scorecard: logging every 5 min from Dec 3; grades show after the first full hour.";
       const prev = tlA.length > 1 ? tlA[tlA.length - 2] : null;
+      if (slim) {  // v5.90 REAPER: no title / chips / GRADE · SPX SITS · CHANGED cards (the bar, table and timeline show them), no watchlist line
+        const thS = !(th.action && th.action !== "NONE") ? `<div class="tr-th1"><b>THESIS · Do nothing.</b> ${t.veto ? "SPX vetoes it." : /\$4/.test(th.why || "") ? "Nearest SPX node is under $4 away in SPY terms: a scalp." : "The maps don't agree."}</div>` : thesis.replace(/<div class="tr-wl[^"]*">[\s\S]*?<\/div>/, "").replace("THESIS · ALL FOUR OR IT ISN'T FINISHED", `THESIS${g === "B" ? " · B = HALF SIZE" : ""}`);
+        const sc1 = sc.n ? `Scorecard since ${(sc.since || "").slice(5)} · SPX next 60 min went the graded way · A ${sc.A ? `${sc.A.hit}% vs ${sc.A.base}%` : "—"} · B ${sc.B ? `${sc.B.hit}% vs ${sc.B.base}%` : "—"}` : "";
+        return `<div class="tr-hdr s4"><span>MAP</span><span>PRICE SITS</span><span>LEVELS · vs 1h</span><span>READ</span></div>
+        ${["SPX", "SPY", "QQQ"].map(row).join("")}
+        ${tl ? `<div class="tr-tl-h">GRADE TODAY${t.chop_spy ? ` · <span class="rk-gd">SPY CHOP GUARD ON</span>` : ""}</div><div class="tr-tl">${tl}</div>` : ""}
+        ${thS}${sc1 ? `<div class="tr-sc1">${sc1}</div>` : ""}`;
+      }
       return `<div class="section-head">🔱 TRINITY · SPX FIRST</div>
         <div class="g-sub">${chip}<span class="g-chip fl">${t.veto ? "SPX veto" : `SPX ${mp.SPX || "—"}`}</span><span>${agree}/3 agree${t.chop_spy ? " · SPY chop guard on" : ""}</span></div>
         <div class="g-aw"><div class="gold"><div class="t">GRADE</div><div class="v">${g ? `${g} ${up ? "▲" : "▼"} ${agree}/3` : "— no trade"}</div><div class="d">${["SPX", "SPY", "QQQ"].map(s => `${s} ${(mp[s] || "—").replace("neutral", "flat")}`).join(" · ")}</div></div>
