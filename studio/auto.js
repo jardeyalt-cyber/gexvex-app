@@ -13,12 +13,28 @@ const atHM = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 6
 
 /* ---------------- filters: one test at the alert bar, grouped (a combo takes at most one per group) ---------------- */
 const AT_TIMES = [["t1", "9:30–10:30", 570, 630], ["t2", "10:30–12:00", 630, 720], ["t3", "12:00–2:00", 720, 840], ["t4", "2:00–4:00", 840, 961]];
+/* v6.07 two switches (GammaGirlLab, X sweep 12-19): the nearest-expiry ("0DTE") net gamma sign and the all-expiry ("board")
+   sign read together, from the 2024-26 map pack (studio/maps). At a bar: the newest 10:00 / 12:00 / 3:00 print; before 10:00,
+   the day before's 3:00 print. On the backfill, both −γ came with the widest rest-of-day range (x1.16) and both +γ the
+   tightest (x0.94); direction was flat. */
+const AT_FSW = [{ id: "wPP", g: "sw", nm: "Both switches +γ (0DTE and all)" }, { id: "wNN", g: "sw", nm: "Both switches −γ (0DTE and all)" },
+  { id: "wPN", g: "sw", nm: "0DTE +γ, all expiries −γ" }, { id: "wNP", g: "sw", nm: "0DTE −γ, all expiries +γ" }];
 const AT_FBAR = [
   { id: "kF3", g: "king", nm: "King behind ≤0.3% (floor / ceiling)" }, { id: "kF5", g: "king", nm: "King behind ≤0.5%" },
   { id: "kM3", g: "king", nm: "King ahead ≤0.3% (magnet)" }, { id: "kM5", g: "king", nm: "King ahead ≤0.5%" },
   { id: "gP", g: "gam", nm: "Net gamma +γ" }, { id: "gN", g: "gam", nm: "Net gamma −γ" },
   { id: "tW", g: "trend", nm: "With the 1H 34/50 trend" }, { id: "tA", g: "trend", nm: "Against the 1H trend" },
   { id: "cW", g: "cloud", nm: "With the 5m 5/12 cloud" }, { id: "vW", g: "vwap", nm: "With the VWAP side" }, { id: "vo", g: "vol", nm: "Volume ≥2× average" },
+  ...AT_FSW, ...AT_TIMES.map(([id, nm]) => ({ id, g: "time", nm })), { id: "sL", g: "side", nm: "Longs only" }, { id: "sS", g: "side", nm: "Shorts only" }];
+/* 🎯 EM BAND (v6.07): the bar filters plus before / after 11:30 (most of the day's range is in by then) */
+const AT_FEM = [...AT_FBAR, { id: "b11", g: "c1130", nm: "Before 11:30" }, { id: "a11", g: "c1130", nm: "11:30 on" }];
+/* 🪜 LADDER (v6.07): the crossed strike's own facts (a fake strike takes the facts of the heavy strike just above it) */
+const AT_FLAD = [...AT_FSW,
+  { id: "lr1", g: "lrank", nm: "Strike is №1 by GEX" }, { id: "lr3", g: "lrank", nm: "Strike in the top 3" },
+  { id: "lzD", g: "lexp", nm: "Strike mostly 0DTE (≥50%)" }, { id: "lzL", g: "lexp", nm: "Strike mostly later expiries" },
+  { id: "lnW", g: "lnext", nm: "Next heavy strike within ½ ATR" }, { id: "lnF", g: "lnext", nm: "Next heavy strike ½ ATR+ away (or none)" },
+  { id: "lsP", g: "lsign", nm: "+GEX strike" }, { id: "lsN", g: "lsign", nm: "−GEX strike" },
+  { id: "tW", g: "trend", nm: "With the 1H 34/50 trend" }, { id: "tA", g: "trend", nm: "Against the 1H trend" },
   ...AT_TIMES.map(([id, nm]) => ({ id, g: "time", nm })), { id: "sL", g: "side", nm: "Longs only" }, { id: "sS", g: "side", nm: "Shorts only" }];
 const AT_FMAP = [
   { id: "kT", g: "king", nm: "Toward the map's King" }, { id: "kA", g: "king", nm: "Away from the King" },
@@ -80,10 +96,26 @@ const GH_TF = [["15m", "15m"], ["1h", "1h"], ["TODAY", "TODAY"], ["1D", "1D"]];
 const GH_SIG = [["no1", "new №1"], ["deb", "debuts in the top 10"], ["clb", "climbs 5+ ranks"], ["far", "node 3%+ away climbs 5+"]];
 const GH_ENT = GH_TF.flatMap(([tf, tn]) => GH_SIG.map(([sg, sn]) => [`GHOST ${tn} · ${sn}`, { kind: "gh", p: { tf, sg } }]));
 /* map alerts have a level, not a side: each one is tested both ways (toward the level, away from it) */
+/* 🎯 EM BAND (v6.07, azrael_options on X): shelves at the prior close ± ½ expected move (EM = prior close × ATM IV / √252, from
+   the map pack). A 5-min close through a shelf that stays through 6 more closes (30 min) = go with it; one that closes back inside
+   within those 30 min = fade it. The day's first break each side only. 0.3 and 0.7 EM shelves are placebos: if they score the
+   same, the ½ EM line isn't what's working. Backfill (1-min): held break 50.5% (coin toss); full band reached 62% before 11:30. */
+const EM_Q = [0.5, 0.3, 0.7];
+const EM_ENT = EM_Q.flatMap(q => { const nm = q === 0.5 ? "½ EM shelf" : `${q} EM shelf (placebo)`;
+  return [[`${nm} break, held 30 min · go with it`], [`${nm} break fails within 30 min · fade it`]]; });
+/* 🪜 LADDER (v6.07, the most common rule on X): heavy strikes = the top 5 by |net GEX| (4 expiries, newest print; before 10:00
+   the day before's 3:00 print). A 15-min close below a heavy strike after a 15-min close at or above it = lost (short, to the next
+   strike down); the reverse = reclaimed (long). Fake strikes sit halfway between neighbouring heavy strikes: the control. */
+const LAD_ENT = [["Heavy strike lost (15-min close) · short", 0, -1, 1], ["Heavy strike reclaimed (15-min close) · long", 0, 1, 1],
+  ["Fake strike (halfway) lost · short", 1, -1, 1], ["Fake strike (halfway) reclaimed · long", 1, 1, 1],
+  ["Heavy strike lost · fade it (long)", 0, -1, -1], ["Heavy strike reclaimed · fade it (short)", 0, 1, -1],
+  ["Fake strike lost · fade it (long)", 1, -1, -1], ["Fake strike reclaimed · fade it (short)", 1, 1, -1]];
 const atMapEntries = list => list.flatMap(([nm, rule]) => [[nm + " · toward", rule, 1], [nm + " · away", rule, -1]]);
 const AT_MODS = {
   ripster: { kind: "bars", ents: RIP_ENT.map(([nm]) => nm), F: AT_FBAR },
   martis: { kind: "bars", ents: MT_ENT.map(([nm]) => nm), F: AT_FBAR },
+  ladder: { kind: "bars", ents: LAD_ENT.map(([nm]) => nm), F: AT_FLAD, maps: true },
+  emband: { kind: "bars", ents: EM_ENT.map(([nm]) => nm), F: AT_FEM, maps: true },
   phoenix: { kind: "maps", ents: atMapEntries(PH_ENT).map(([nm]) => nm), F: AT_FMAP, raw: atMapEntries(PH_ENT), replay: (d, r, s) => phReplay(d, r, s) },
   reaper: { kind: "maps", ents: atMapEntries(RK_ENT).map(([nm]) => nm), F: AT_FMAP, raw: atMapEntries(RK_ENT), replay: (d, r, s) => rkReplay(d, r, s) },
   ghost: { kind: "ghost", ents: atMapEntries(GH_ENT).map(([nm]) => nm), F: AT_FGHOST },
@@ -91,9 +123,98 @@ const AT_MODS = {
   vixk: { kind: "vix", ents: VK_ENT.map(([nm]) => nm), F: AT_FVIX } };
 
 /* ---------------- events from the bars (one per raw entry fire, before any filter or cool-down) ---------------- */
+/* v6.07 random-entry control: a coin-flip entry at any 5-min bar (or minute) of the same time window (AT_TIMES), same side,
+   in the same gamma-switch state at that bar (bars modules: both +γ, both −γ, split either way, or no print), on any day of
+   the same ticker and period (2024 / 2025 / 2026, or the half of the recorded days), with the same TP unit and the same exits.
+   So a filter that only picks wide-range (−γ) days doesn't look like an edge. It never knows which days the alert fired on (picking those days would peek at the move that made the
+   alert). Each day adds its entries to its ticker-period pool (atRandTab); atRandDone turns the pools into rates; an alert
+   carries its pool's row for its window and side (x.r: same day [0-5], 2 days [6-11]). The review of 12-19 used the same
+   coin flip: the MARTIS first-hour short beat it by about 4 points in 2024 and 2025. */
+let AT_RAGG = new Map();
+function atRandReset() { AT_RAGG = new Map(); }
+const atWin = m => AT_TIMES.findIndex(t => m >= t[2] && m < t[3]);
+const AT_NST = 5;   // switch states: 0 none, 1 both +, 2 both −, 3 0DTE + / all −, 4 0DTE − / all +
+function atRandTab(key, n, mAt, cAt, sH, sL, unit, nh, nl, stAt = () => 0) {
+  const K = AT_LV.length, z = f => [0, 1].map(() => AT_TIMES.flatMap(() => Array.from({ length: AT_NST }, f)));
+  let A = AT_RAGG.get(key);
+  if (!A) { A = { s: z(() => new Float64Array(2 * K)), c1: z(() => 0), c2: z(() => 0), out: z(() => new Float32Array(2 * K)) }; AT_RAGG.set(key, A); }
+  for (let j = 0; j < n; j++) {
+    const w0 = atWin(mAt(j)); if (w0 < 0) continue;
+    const w = w0 * AT_NST + stAt(j), c = cAt(j), last = sH[j] < -1e11;
+    for (let s = 0; s < 2; s++) {
+      const dir = s ? -1 : 1, up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / unit);
+      const f2 = nh != null ? Math.max(f1, (dir > 0 ? nh - c : c - nl) / unit) : null, t = A.s[s][w];
+      A.c1[s][w]++; if (f2 != null) A.c2[s][w]++;
+      for (let k = 0; k < K; k++) { if (f1 >= AT_LV[k]) t[k]++; if (f2 != null && f2 >= AT_LV[k]) t[K + k]++; }
+    }
+  }
+  return A.out;
+}
+function atRandDone() {
+  const K = AT_LV.length;
+  for (const A of AT_RAGG.values()) for (let s = 0; s < 2; s++) for (let w = 0; w < AT_TIMES.length * AT_NST; w++) {
+    const o = A.out[s][w], t = A.s[s][w], a = A.c1[s][w], b = A.c2[s][w];
+    for (let k = 0; k < K; k++) { o[k] = a ? t[k] / a : 0; o[K + k] = b ? t[K + k] / b : 0; }
+  }
+}
+const atRnd = (T, dir, m, st = 0) => { const w = atWin(m); return w < 0 || !T ? null : T[dir > 0 ? 0 : 1][w * AT_NST + st]; };
+/* filter bits by id for a filter list (an id the list doesn't have gives 0) */
+const AT_BITS = new Map();
+function atBits(F) { let o = AT_BITS.get(F); if (!o) { o = {}; F.forEach((f, i) => { o[f.id] = 1 << i; }); AT_BITS.set(F, o); } return o; }
+/* v6.07 TP unit: "atr" = the 14-session daily ATR (default), "em" = the day's expected move from the map pack (bars modules) */
+let AT_UNIT = "atr";
+/* the map print in force at bar b: the newest 10:00 / 12:00 / 3:00 print, before 10:00 the day before's 3:00 print */
+function atPrint(B, D, b) { const si = D.snapAt[b]; return si >= 0 ? [D, si] : [B.days[D.di - 1], 2]; }
+function atSwState(B, D, b) {
+  const [P, q] = atPrint(B, D, b), g = P && P.mp && P.mp.g; if (!g) return 0;
+  const a = g[q * 2], c = g[q * 2 + 1]; return !a || !c ? 0 : a > 0 ? (c > 0 ? 1 : 3) : (c > 0 ? 4 : 2);
+}
+const AT_SWID = [null, "wPP", "wNN", "wPN", "wNP"];
+const atSwBits = (F, st) => st ? atBits(F)[AT_SWID[st]] || 0 : 0;
+function atEmDay(D, add) {
+  const em = D.mp && D.mp.em, pc = D.pc; if (!em || !pc) return;
+  EM_Q.forEach((q, qi) => {
+    for (const side of [1, -1]) {
+      const lvl = pc + side * q * em, out = x => side > 0 ? x > lvl : x < lvl;
+      let prev = pc;
+      for (let b = 0; b < D.N; b++) {
+        if (out(D.c[b]) && !out(prev)) {   // the first close through this shelf
+          let fail = -1; for (let j = b + 1; j <= b + 6 && j < D.N; j++) if (!out(D.c[j])) { fail = j; break; }
+          if (fail >= 0) add(qi * 2 + 1, fail, -side); else if (b + 6 < D.N) add(qi * 2, b + 6, side);
+          break;
+        }
+        prev = D.c[b];
+      }
+    }
+  });
+}
+function atLadDay(F, B, D, add) {
+  const bits = atBits(F), N = D.N;
+  for (let b = 2; b < N; b += 3) {   // 15-min closes: 9:45, 10:00, ... (the third 5-min bar of each)
+    const [P, q] = atPrint(B, D, b), S = P && P.mp && P.mp.s && P.mp.s[q];
+    if (!S || !S.length) continue;
+    const heavy = S.slice(0, 5).map((x, r) => ({ ...x, r })).sort((x, y) => x.k - y.k);
+    const fake = heavy.slice(1).map((x, i) => ({ ...x, k: (x.k + heavy[i].k) / 2 }));
+    const prev = b >= 5 ? D.c[b - 3] : D.pc, c = D.c[b];
+    if (!prev) continue;
+    [heavy, fake].forEach((L, kind) => {
+      for (const s of L) {
+        const cross = prev >= s.k && c < s.k ? -1 : prev < s.k && c >= s.k ? 1 : 0;
+        if (!cross) continue;
+        LAD_ENT.forEach(([, kd, cr, way], e) => {
+          if (kd !== kind || cr !== cross) return;
+          const dir = cross * way, nx = heavy.filter(h => h.k !== s.k && (dir > 0 ? h.k > c : h.k < c)).map(h => Math.abs(h.k - c));
+          let x = (bits[s.r === 0 ? "lr1" : ""] || 0) | (s.r < 3 ? bits.lr3 || 0 : 0) | (s.z >= 500 ? bits.lzD || 0 : bits.lzL || 0) | (s.w > 0 ? bits.lsP || 0 : bits.lsN || 0);
+          x |= nx.length && Math.min(...nx) <= 0.5 * D.atr ? bits.lnW || 0 : bits.lnF || 0;
+          add(e, b, dir, x);
+        });
+      }
+    });
+  }
+}
 function atBarDay(mod, B, D, out) {
-  const F = AT_FBAR, N = D.N, bit = id => 1 << F.findIndex(f => f.id === id);
-  const D1 = B.days[D.di + 1] || null, atr = D.atr;
+  const F = AT_MODS[mod].F, N = D.N, BI = atBits(F), bit = id => BI[id] || 0;
+  const D1 = B.days[D.di + 1] || null, atr = AT_UNIT === "em" ? D.mp && D.mp.em : D.atr;
   if (!atr || !(atr > 0)) return;
   // best high / low after each bar (same day), for the move from the entry
   const sH = new Float64Array(N), sL = new Float64Array(N); let H = -1e12, L = 1e12;
@@ -101,7 +222,9 @@ function atBarDay(mod, B, D, out) {
   let nH = -1e12, nL = 1e12; if (D1) for (let i = 0; i < D1.N; i++) { nH = Math.max(nH, D1.h[i]); nL = Math.min(nL, D1.l[i]); }
   const cl = D.c[N - 1], ncl = D1 ? D1.c[D1.N - 1] : null;   // the closes each hold exits at
   const T60 = tfOver(B, D, "60"), yr = D.yr, p = yr <= 2024 ? 0 : yr === 2025 ? 1 : 2;
-  const add = (e, b, dir) => {
+  const ST = Array.from({ length: N }, (_, b) => atSwState(B, D, b));
+  const RT = atRandTab(B.tk + "|" + p, N, b => 570 + 5 * b, b => D.c[b], sH, sL, atr, D1 ? nH : null, D1 ? nL : null, b => ST[b]);
+  const add = (e, b, dir, extra = 0) => {
     if (!dir) return;
     const c = D.c[b], si = D.snapAt[b], s = si >= 0 ? D.snaps[si] : null, m = 570 + 5 * b;
     let mask = 0;
@@ -113,14 +236,17 @@ function atBarDay(mod, B, D, out) {
     if (atSg(D.e5[b] - D.e12[b]) === dir) mask |= bit("cW");
     if (atSg(c - D.vw[b]) === dir) mask |= bit("vW");
     if (D.va[b] > 0 && D.v[b] >= 2 * D.va[b]) mask |= bit("vo");
+    mask |= atSwBits(F, ST[b]) | extra | bit(m < 690 ? "b11" : "a11");
     mask |= atTimeBits(F, m); mask |= bit(dir > 0 ? "sL" : "sS");
     const last = sH[b] < -1e11, up = dir > 0 ? sH[b] - c : c - sL[b], f1 = Math.max(0, (last ? 0 : up) / atr);
     const f2 = D1 ? Math.max(f1, (dir > 0 ? nH - c : c - nL) / atr) : null;
     // prices: exit = the close the hold runs to, best = the best price reached before it
     const b1 = last ? c : dir > 0 ? Math.max(c, sH[b]) : Math.min(c, sL[b]), b2 = D1 ? (dir > 0 ? Math.max(b1, nH) : Math.min(b1, nL)) : null;
-    out.push({ e, tk: B.tk, date: D.date, p, m, dir, px: c, f1, f2, x1: cl, x2: ncl, b1, b2, mask });
+    out.push({ e, tk: B.tk, date: D.date, p, m, dir, px: c, f1, f2, x1: cl, x2: ncl, b1, b2, mask, r: atRnd(RT, dir, m, ST[b]) });
   };
-  if (mod === "ripster") {
+  if (mod === "emband") atEmDay(D, add);
+  else if (mod === "ladder") atLadDay(F, B, D, add);
+  else if (mod === "ripster") {
     const rules = RIP_ENT.map(([, r]) => ({ ...r, p: { ...r.p }, cool: 0 }));
     for (const f of ripReplay({ B, D }, rules, B.tk).fires) add(f.ri, f.i, f.dir);
   } else {
@@ -131,15 +257,16 @@ function atBarDay(mod, B, D, out) {
   }
 }
 async function atCollectBars(mod, tks, prog, stop) {
-  const ev = [];
+  const ev = []; atRandReset();
   for (let t = 0; t < tks.length; t++) {
     const B = await loadBars(tks[t]);
+    attachMaps(B, await loadMaps(tks[t]));   // v6.07: two switches, EM, strikes (missing pack = those filters / modules stay empty)
     for (let i = 0; i < B.days.length; i++) {
       atBarDay(mod, B, B.days[i], ev);
       if (i % 40 === 39) { prog(t + i / B.days.length, tks.length); await new Promise(r => setTimeout(r)); if (stop()) return null; }
     }
   }
-  prog(tks.length, tks.length);
+  prog(tks.length, tks.length); atRandDone();
   return ev;
 }
 
@@ -162,6 +289,7 @@ function atMapDay(mod, d, sym, day, dm, half, out) {
   const R = A.replay(d, rules, sym), rows = R.rows, byI = new Map(rows.map((r, j) => [r.i, j]));
   const sH = new Float64Array(rows.length), sL = new Float64Array(rows.length); let H = -1e12, L = 1e12;
   for (let j = rows.length - 1; j >= 0; j--) { sH[j] = H; sL[j] = L; H = Math.max(H, rows[j].spot); L = Math.min(L, rows[j].spot); }
+  const RT = atRandTab(sym + "|" + half, rows.length, j => rows[j].m, j => rows[j].spot, sH, sL, x.atr, x.nh, x.nl);
   for (const f of R.fires) {
     if (f.k == null || f.k === f.spot) continue;
     const j = byI.get(f.i); if (j == null) continue;
@@ -176,7 +304,7 @@ function atMapDay(mod, d, sym, day, dm, half, out) {
       const c = f.spot, last = sH[j] < -1e11, up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / x.atr);
       const f2 = x.nh != null ? Math.max(f1, (dir > 0 ? x.nh - c : c - x.nl) / x.atr) : null;
       const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
-      out.push({ e, tk: sym, date: day, p: half, m: f.m, dir, px: c, f1, f2, x1: rows[rows.length - 1].spot, x2: x.nc ?? null, b1, b2, mask });
+      out.push({ e, tk: sym, date: day, p: half, m: f.m, dir, px: c, f1, f2, x1: rows[rows.length - 1].spot, x2: x.nc ?? null, b1, b2, mask, r: atRnd(RT, dir, f.m) });
     }
   }
   return true;
@@ -194,6 +322,7 @@ function atGhostDay(sym, day, runs, bars, dm, half, out) {
   if (B.length < 30) return false;
   const n = B.length, sH = new Float64Array(n), sL = new Float64Array(n); let H = -1e12, L = 1e12;
   for (let j = n - 1; j >= 0; j--) { sH[j] = H; sL[j] = L; H = Math.max(H, B[j].h); L = Math.min(L, B[j].l); }
+  const RT = atRandTab(sym + "|" + half, n, j => B[j].m, j => B[j].c, sH, sL, x.atr, x.nh, x.nl);
   const top = (r, k, nn) => r && r[k] != null && r[k] <= nn;
   let prev = null, j = 0;
   for (const [ts, spot, ranks] of runs) {
@@ -222,7 +351,7 @@ function atGhostDay(sym, day, runs, bars, dm, half, out) {
           const up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / x.atr);
           const f2 = x.nh != null ? Math.max(f1, (dir > 0 ? x.nh - c : c - x.nl) / x.atr) : null;
           const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
-          out.push({ e, tk: sym, date: day, p: half, m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask, k: K });
+          out.push({ e, tk: sym, date: day, p: half, m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask, k: K, r: atRnd(RT, dir, m) });
         }
       }
     });
@@ -240,6 +369,7 @@ function atTrinityDay(day, eps, bars, dm, half, out) {
   if (B.length < 30) return false;
   const n = B.length, sH = new Float64Array(n), sL = new Float64Array(n); let H = -1e12, L = 1e12;
   for (let j = n - 1; j >= 0; j--) { sH[j] = H; sL[j] = L; H = Math.max(H, B[j].h); L = Math.min(L, B[j].l); }
+  const RT = atRandTab("SPY|" + half, n, j => B[j].m, j => B[j].c, sH, sL, x.atr, x.nh, x.nl);
   for (const ep of eps) {
     const [hh, mm] = String(ep.t_et || "").split(":").map(Number), m = hh * 60 + mm, dir = ep.bias === "bull" ? 1 : ep.bias === "bear" ? -1 : 0;
     if (!dir || !(m >= 570 && m < 960) || (ep.grade !== "A" && ep.grade !== "B")) continue;
@@ -256,7 +386,7 @@ function atTrinityDay(day, eps, bars, dm, half, out) {
     const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
     TRI_ENT.forEach(([, r], e) => {
       if (!(r.g === "AB" || r.g === ep.grade) || !(r.env === "any" || r.env === ep.env)) return;
-      out.push({ e, tk: "SPY", date: day, p: half, m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask });
+      out.push({ e, tk: "SPY", date: day, p: half, m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask, r: atRnd(RT, dir, m) });
     });
   }
   return true;
@@ -288,6 +418,7 @@ function atVixDay(sym, day, fires, bars, dm, half, out) {
   if (B.length < 30) return false;
   const n = B.length, sH = new Float64Array(n), sL = new Float64Array(n); let H = -1e12, L = 1e12;
   for (let j = n - 1; j >= 0; j--) { sH[j] = H; sL[j] = L; H = Math.max(H, B[j].h); L = Math.min(L, B[j].l); }
+  const RT = atRandTab(sym + "|" + half, n, j => B[j].m, j => B[j].c, sH, sL, x.atr, x.nh, x.nl);
   for (const f of fires) {
     if (!(f.m >= 570 && f.m < 960) || f.k === f.spot) continue;
     let j = -1; for (let q = 0; q < n && B[q].m <= f.m; q++) j = q;
@@ -300,7 +431,7 @@ function atVixDay(sym, day, fires, bars, dm, half, out) {
       const c = B[j].c, last = sH[j] < -1e11, up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / x.atr);
       const f2 = x.nh != null ? Math.max(f1, (dir > 0 ? x.nh - c : c - x.nl) / x.atr) : null;
       const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
-      out.push({ e, tk: sym, date: day, p: half, m: f.m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask });
+      out.push({ e, tk: sym, date: day, p: half, m: f.m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask, r: atRnd(RT, dir, f.m) });
     }
   }
   return true;
@@ -314,21 +445,24 @@ function atSets(F, maxF) {
   if (maxF >= 2) F.forEach((f, i) => F.forEach((g, j) => { if (j > i && g.g !== f.g) sets.push([i, j]); }));
   return sets;
 }
-const atAcc = () => ({ n: 0, nd: 0, c1: new Array(AT_LV.length).fill(0), c2: new Array(AT_LV.length).fill(0), n2: 0, s1: 0, s2: 0, ld: "" });
+const atAcc = () => ({ n: 0, nd: 0, c1: new Array(AT_LV.length).fill(0), c2: new Array(AT_LV.length).fill(0), n2: 0, s1: 0, s2: 0, ld: "",
+  r1: new Array(AT_LV.length).fill(0), r2: new Array(AT_LV.length).fill(0) });   // r1 / r2: random-entry hit sums (v6.07)
 /* several accumulators added up (the day count isn't known for a sum, so it reads as null) */
 function atSum(as) {
   if (as.length === 1) return as[0];
   const t = atAcc(); t.nd = null;
-  for (const a of as) { t.n += a.n; t.n2 += a.n2; t.s1 += a.s1; t.s2 += a.s2; for (let k = 0; k < AT_LV.length; k++) { t.c1[k] += a.c1[k]; t.c2[k] += a.c2[k]; } }
+  for (const a of as) { t.n += a.n; t.n2 += a.n2; t.s1 += a.s1; t.s2 += a.s2; for (let k = 0; k < AT_LV.length; k++) { t.c1[k] += a.c1[k]; t.c2[k] += a.c2[k]; t.r1[k] += a.r1[k]; t.r2[k] += a.r2[k]; } }
   return t;
 }
 function atAdd(a, x) {
   a.n++; const dk = x.tk + x.date; if (dk !== a.ld) { a.nd++; a.ld = dk; }
   a.s1 += x.f1; for (let k = 0; k < AT_LV.length; k++) if (x.f1 >= AT_LV[k]) a.c1[k]++;
   if (x.f2 != null) { a.n2++; a.s2 += x.f2; for (let k = 0; k < AT_LV.length; k++) if (x.f2 >= AT_LV[k]) a.c2[k]++; }
+  if (x.r) { const K = AT_LV.length; for (let k = 0; k < K; k++) { a.r1[k] += x.r[k]; if (x.f2 != null) a.r2[k] += x.r[K + k]; } }
 }
 const atFin = a => ({ n: a.n, nd: a.nd, n2: a.n2, tp1: a.c1.map(c => a.n ? c / a.n * 100 : null), tp2: a.c2.map(c => a.n2 ? c / a.n2 * 100 : null),
-  m1: a.n ? a.s1 / a.n : null, m2: a.n2 ? a.s2 / a.n2 : null });
+  m1: a.n ? a.s1 / a.n : null, m2: a.n2 ? a.s2 / a.n2 : null,
+  rp1: a.r1.map(c => a.n ? c / a.n * 100 : null), rp2: a.r2.map(c => a.n2 ? c / a.n2 * 100 : null) });
 /* events of one entry (sorted by ticker, day, minute) through one filter set, then the cool-down, like a live alert */
 function atPass(evs, need, cool, each) {
   let lk = "", lm = -1e9;
@@ -390,12 +524,17 @@ function atRank(R, opt) {
   const k = opt.lv, h = opt.hold === 2 ? "tp2" : "tp1", nk = opt.hold === 2 ? "n2" : "n";
   const val = (c, p) => c.P[p][h][k];
   const rows = R.combos.filter(c => c.P[0][nk] >= opt.min && val(c, 0) != null);
-  rows.forEach(c => { const a = val(c, 0), b = c.P[1][nk] >= Math.max(5, opt.min / 2) ? val(c, 1) : null; c.tune = a; c.chk = b; c.held = b != null && a > 0 && b >= a - Math.min(5, a / 2); });
+  const rk = opt.hold === 2 ? "rp2" : "rp1", rv = (c, p) => c.P[p][rk] ? c.P[p][rk][k] : null;
+  rows.forEach(c => { const a = val(c, 0), b = c.P[1][nk] >= Math.max(5, opt.min / 2) ? val(c, 1) : null; c.tune = a; c.chk = b; c.held = b != null && a > 0 && b >= a - Math.min(5, a / 2);
+    // v6.07: the same TP step for a random entry in each alert's window, side and day; edge = the combo minus that
+    c.rt = rv(c, 0); c.rc = b == null ? null : rv(c, 1); c.et = c.rt == null ? null : a - c.rt; c.ec = c.rc == null ? null : b - c.rc;
+    c.beat = c.et != null && c.ec != null && c.et > 0 && c.ec > 0; });
   // a filter that drops nothing gives the same alerts as the shorter combo: keep the shorter one only
   const seen = new Map();
   for (const c of rows) { const sig = c.e + "|" + c.P.map(p => p.n + ":" + p.n2 + ":" + p.tp1.join(",")).join("|"), o = seen.get(sig); if (!o || c.fs.length < o.fs.length) seen.set(sig, c); }
   const out = [...seen.values()];
-  const sk = { tune: c => c.tune, chk: c => c.chk == null ? -1 : c.chk, n: c => c.P[0][nk] + c.P[1][nk], best: c => (opt.hold === 2 ? c.P[0].m2 : c.P[0].m1) || 0 }[opt.sort || "tune"];
+  const sk = { tune: c => c.tune, chk: c => c.chk == null ? -1 : c.chk, n: c => c.P[0][nk] + c.P[1][nk], best: c => (opt.hold === 2 ? c.P[0].m2 : c.P[0].m1) || 0,
+    edge: c => c.et == null ? -1e9 : Math.min(c.et, c.ec == null ? -1e9 : c.ec) }[opt.sort || "tune"];
   out.sort((x, y) => sk(y) - sk(x) || y.P[0][nk] - x.P[0][nk]);
   return out;
 }
@@ -403,11 +542,12 @@ function atRank(R, opt) {
    and the alerts (entry, exits, best prices) of the top combos at each hold */
 function atPack(mod, R, meta, cool, nTop = 20) {
   const r1 = x => x == null ? null : Math.round(x * 10) / 10, r2 = x => x == null ? null : Math.round(x * 100) / 100;
-  const pk = P => P.map(p => ({ n: p.n, nd: p.nd, n2: p.n2, tp1: p.tp1.map(r1), tp2: p.tp2.map(r1), m1: r2(p.m1), m2: r2(p.m2) }));
+  const pk = P => P.map(p => ({ n: p.n, nd: p.nd, n2: p.n2, tp1: p.tp1.map(r1), tp2: p.tp2.map(r1), m1: r2(p.m1), m2: r2(p.m2), rp1: p.rp1.map(r1), rp2: p.rp2.map(r1) }));
   // v6.01 C: raw counts of the 4 side × session cells (longs AM, longs PM, shorts AM, shorts PM), each period
   // [n, n2, 6 same-day TP counts, 6 two-day TP counts, sum best ATR same day, sum best ATR 2 days]; any view is a sum of cells
   const cnt = p => [p.n, p.n2, ...p.tp1.map(r => r == null ? 0 : Math.round(r * p.n / 100)), ...p.tp2.map(r => r == null ? 0 : Math.round(r * p.n2 / 100)),
-    p.m1 == null ? 0 : r2(p.m1 * p.n), p.m2 == null ? 0 : r2(p.m2 * p.n2)];
+    p.m1 == null ? 0 : r2(p.m1 * p.n), p.m2 == null ? 0 : r2(p.m2 * p.n2),
+    ...p.rp1.map(r => r == null ? 0 : r2(r * p.n / 100)), ...p.rp2.map(r => r == null ? 0 : r2(r * p.n2 / 100))];   // v6.07: + 12 random-entry sums
   const combos = R.combos.map(c => c.PX ? { e: c.e, fs: c.fs, P: pk(c.PX["B|A"]), C: ["L|M", "L|P", "S|M", "S|P"].map(k => c.PX[k].map(cnt)) } : { e: c.e, fs: c.fs, P: pk(c.P) });
   // alerts for the top combos at each hold: 20 on everything, plus the top 6 of each side and of each session (v6.01)
   const pick = new Set(), alerts = {}, was = R.view.split("|");
@@ -422,6 +562,6 @@ function atPack(mod, R, meta, cool, nTop = 20) {
     .map(x => [x.date, x.m, x.tk, x.dir, r2(x.px), r2(x.f1), r2(x.f2), x.p, r2(x.x1), r2(x.b1), r2(x.x2), r2(x.b2)]);
   const A = AT_MODS[mod];
   return { module: mod, kind: A.kind, periods: meta.periods, tickers: meta.tickers, days: meta.days, halves: meta.halves, events: meta.events, app: meta.app,
-    settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
+    settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true, unit: meta.unit || "atr" }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
 }
-if (typeof module !== "undefined") module.exports = { atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
+if (typeof module !== "undefined") module.exports = { atRandReset, atRandDone, atRandTab, atEmDay, atLadDay, EM_ENT, LAD_ENT, AT_FLAD, AT_FEM, AT_FSW, atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };

@@ -48,6 +48,11 @@ MODS.ripster = { nm: "☁️ RIPSTER", title: "☁️ RIPSTER BACKTEST", kinds: 
 /* 📐 MARTIS (v5.98): ⚡ AUTO TEST only for now (Darvas breakouts on the Studio's bars); its backtest page is still to come */
 MODS.martis = { nm: "📐 MARTIS", title: "📐 MARTIS AUTO TEST", kinds: {}, presets: [{ id: "dv", nm: "📐 DARVAS", ds: "", rules: [] }], def: {}, desc: () => "",
   replay: () => ({ fires: [], rows: [], rails: [] }), pre: "dv", data: "bars", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };
+/* 🪜 LADDER and 🎯 EM BAND (v6.07, from the 12-19 X sweep): ⚡ AUTO TEST only, on the Studio's bars + the 2024-26 map pack */
+MODS.ladder = { nm: "🪜 LADDER", title: "🪜 STRIKE LADDER AUTO TEST", kinds: {}, presets: [{ id: "ld", nm: "🪜 LADDER", ds: "", rules: [] }], def: {}, desc: () => "",
+  replay: () => ({ fires: [], rows: [], rails: [] }), pre: "ld", data: "bars", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };
+MODS.emband = { nm: "🎯 EM BAND", title: "🎯 EXPECTED-MOVE BAND AUTO TEST", kinds: {}, presets: [{ id: "em", nm: "🎯 EM BAND", ds: "", rules: [] }], def: {}, desc: () => "",
+  replay: () => ({ fires: [], rows: [], rails: [] }), pre: "em", data: "bars", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };
 /* 👻 GHOST (v6.03): ⚡ AUTO TEST only, on GHOST's saved runs (server /api/ghost/*) */
 MODS.ghost = { nm: "👻 GHOST", title: "👻 GHOST AUTO TEST", kinds: {}, presets: [{ id: "gh", nm: "👻 GHOST", ds: "", rules: [] }], def: {}, desc: () => "",
   replay: () => ({ fires: [], rows: [], rails: [] }), pre: "gh", data: "ghost", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };

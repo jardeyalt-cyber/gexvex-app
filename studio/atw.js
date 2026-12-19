@@ -15,10 +15,11 @@ onmessage = async e => {
   try {
     let out;
     if (op === "bars") {   // ☁️ RIPSTER / 📐 MARTIS: find every alert on the bundled bars, then test every combination
-      R = null;
+      R = null; AT_UNIT = a.unit === "em" ? "em" : "atr";   // v6.07 TP unit
       const ev = await atCollectBars(a.mod, a.tks, (x, y) => prog(x, y, "Finding every alert"), () => false);
       const nDays = RB[a.tks[0]] ? RB[a.tks[0]].days.length : 0;
       for (const k in RB) delete RB[k];
+      for (const k in RM) delete RM[k];
       out = await sweep(ev, a, prog); out.nDays = nDays;
     } else if (op === "sweep") {   // map modules: the page found the alerts (server data), the worker tests the combinations
       R = null; out = await sweep(a.ev, a, prog);

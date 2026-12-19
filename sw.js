@@ -3,11 +3,11 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, Google Fonts) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v337";
+const CACHE_VERSION = "gexvex-v338";
 // v6.06: the bundled history (Studio 5-min bars, PHOENIX stored days) goes in its own cache that a release doesn't clear.
 // It opens from the phone's copy at once and is re-checked in the background, so a changed file shows on the next open.
 const DATA_CACHE = "gexvex-data-v1";
-const DATA_RE = /\/(studio\/bars\/[^/]+\.json|orbs\/data\/[^/]+\/[^/]+\.json)$/;
+const DATA_RE = /\/(studio\/(?:bars|maps)\/[^/]+\.json|orbs\/data\/[^/]+\/[^/]+\.json)$/;   // v6.07: + studio/maps (2024-26 map pack)
 const SHELL = [
   "./",
   "./index.html",
