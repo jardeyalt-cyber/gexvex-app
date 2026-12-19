@@ -228,9 +228,13 @@ function atPack(mod, R, meta, cool, nTop = 20) {
   const pick = new Set(), alerts = {};
   for (const hold of [1, 2]) atRank(R, { lv: 1, hold, min: meta.min, sort: "tune" }).slice(0, nTop).forEach(c => pick.add(c));
   if (meta.sel) pick.add(meta.sel);
-  for (const c of pick) alerts[c.e + "|" + c.fs.join(",")] = atList(R.by, c, cool, 200).map(x => [x.date, x.m, x.tk, x.dir, r2(x.px), r2(x.f1), r2(x.f2), x.p, r2(x.x1), r2(x.b1), r2(x.x2), r2(x.b2)]);
+  // v6.00: up to 200 alerts from each period (newest first), so a bars run carries 2024 and 2025, not only the newest year.
+  // 2026 stays out while it is locked in the app (🔒 SHOW 2026), the same as the NEWEST ALERTS table.
+  const A0 = AT_MODS[mod], nP = A0.kind === "bars" ? (meta.reveal ? 3 : 2) : 2;
+  for (const c of pick) alerts[c.e + "|" + c.fs.join(",")] = Array.from({ length: nP }, (_, i) => nP - 1 - i).flatMap(p => atList(R.by, c, cool, 200, x => x.p === p))
+    .map(x => [x.date, x.m, x.tk, x.dir, r2(x.px), r2(x.f1), r2(x.f2), x.p, r2(x.x1), r2(x.b1), r2(x.x2), r2(x.b2)]);
   const A = AT_MODS[mod];
   return { module: mod, kind: A.kind, periods: meta.periods, tickers: meta.tickers, days: meta.days, halves: meta.halves, events: meta.events, app: meta.app,
-    settings: { cool, maxF: meta.maxF, min: meta.min }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
+    settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
 }
 if (typeof module !== "undefined") module.exports = { atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
