@@ -159,6 +159,13 @@ function atSets(F, maxF) {
   return sets;
 }
 const atAcc = () => ({ n: 0, nd: 0, c1: new Array(AT_LV.length).fill(0), c2: new Array(AT_LV.length).fill(0), n2: 0, s1: 0, s2: 0, ld: "" });
+/* several accumulators added up (the day count isn't known for a sum, so it reads as null) */
+function atSum(as) {
+  if (as.length === 1) return as[0];
+  const t = atAcc(); t.nd = null;
+  for (const a of as) { t.n += a.n; t.n2 += a.n2; t.s1 += a.s1; t.s2 += a.s2; for (let k = 0; k < AT_LV.length; k++) { t.c1[k] += a.c1[k]; t.c2[k] += a.c2[k]; } }
+  return t;
+}
 function atAdd(a, x) {
   a.n++; const dk = x.tk + x.date; if (dk !== a.ld) { a.nd++; a.ld = dk; }
   a.s1 += x.f1; for (let k = 0; k < AT_LV.length; k++) if (x.f1 >= AT_LV[k]) a.c1[k]++;
@@ -185,13 +192,13 @@ async function atSweep(ev, nEnt, F, opt, prog, stop) {
     if (!by[e].length) continue;
     for (const s of sets) {
       // v6.01: every combo is also counted per side (B both / L longs / S shorts) and session (A all day / M morning, before
-      // 12:00 ET / P afternoon), so the results can be ranked on any of the 9 views; key "side|session", "B|A" = everything
-      const need = s.reduce((m, i) => m | 1 << i, 0), V = {};
-      const acc = k => V[k] || (V[k] = [atAcc(), atAcc(), atAcc()]);
-      atPass(by[e], need, opt.cool, x => { const d = x.dir > 0 ? "L" : "S", t = atSess(x);
-        atAdd(acc("B|A")[x.p], x); atAdd(acc(d + "|A")[x.p], x); atAdd(acc("B|" + t)[x.p], x); atAdd(acc(d + "|" + t)[x.p], x); });
-      if (!V["B|A"] || (!V["B|A"][0].n && !V["B|A"][1].n)) continue;
-      const PX = {}; for (const sd of "BLS") for (const ss of "AMP") PX[sd + "|" + ss] = (V[sd + "|" + ss] || [atAcc(), atAcc(), atAcc()]).map(atFin);
+      // 12:00 ET / P afternoon), so the results can be ranked on any of the 9 views; key "side|session", "B|A" = everything.
+      // Each alert goes to the whole (B|A) and to one of 4 cells (LM LP SM SP); the other views are sums of cells.
+      const need = s.reduce((m, i) => m | 1 << i, 0), all = [atAcc(), atAcc(), atAcc()], cell = [0, 1, 2, 3].map(() => [atAcc(), atAcc(), atAcc()]);
+      atPass(by[e], need, opt.cool, x => { atAdd(all[x.p], x); atAdd(cell[(x.dir > 0 ? 0 : 2) + (x.m < AT_NOON ? 0 : 1)][x.p], x); });
+      if (!all[0].n && !all[1].n) continue;
+      const PX = { "B|A": all.map(atFin) }, cells = { "L|M": [0], "L|P": [1], "S|M": [2], "S|P": [3], "L|A": [0, 1], "S|A": [2, 3], "B|M": [0, 2], "B|P": [1, 3] };
+      for (const k in cells) PX[k] = [0, 1, 2].map(p => atFin(atSum(cells[k].map(i => cell[i][p]))));
       out.push({ e, fs: s, P: PX["B|A"], PX });
     }
     prog(e + 1, nEnt); if (e % 2) { await new Promise(r => setTimeout(r)); if (stop()) return null; }
