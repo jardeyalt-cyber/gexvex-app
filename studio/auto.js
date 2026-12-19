@@ -138,6 +138,17 @@ const RIP_ENT = [
    reached TP 50% on 55.2% vs 48.2% for a random entry at the same minute; the same day was a coin toss. */
 const RIP_X = [["10:40 algo time · go with the 10:00–10:40 move (≥0.2 ATR)", 1], ["10:40 algo time · fade the 10:00–10:40 move (≥0.2 ATR)", -1]];
 const RIP_1040 = 13, RIP_1000 = 5;   // 5-min bars: bar 13 closes at 10:40, bar 5 at 10:00
+/* v6.13 counter-trend runner (Claude's challenge entry, 12-19): at a 5-min close from 9:40 to 10:30, price has moved 0.6+ daily ATR
+   from the open, sits at the day's high (top 20% of the range so far) or low (bottom 20%), and the 1H 34/50 trend points the other
+   way: go with the move, once a day per ticker. Picked on 2024-25 (1-min bars, no stop, TP 50% ATR, same day): +0.084 / +0.072 ATR a
+   trade, PF 1.52 / 1.43; 2026, never used to pick it: +0.077, PF 1.55, ~175 alerts a year; random entries about 0. Appended last so
+   saved runs keep their entry numbers.
+   v6.13 "wide" (12-19): the same rule from 9:40 to 11:00 in the top / bottom 30% of the range, for more alerts. Picked from 18
+   variants on 2024-25 only (+0.052 / +0.078 ATR a trade, PF 1.31 / 1.48, ~120 days a year); 2026 +0.066, PF 1.47, 127 days.
+   It is a sibling of the first entry, so its 2026 is not a clean test. Each entry: [name, last 5-min bar, range position]. */
+const RIP_CT = [["Counter-trend runner · 0.6+ ATR from the open at the day's high / low, against the 1H trend (9:40–10:30)", 11, 0.8],
+  ["Counter-trend runner, wide · 0.6+ ATR from the open in the top / bottom 30% of the range, against the 1H trend (9:40–11:00)", 17, 0.7]];
+const RIP_CT_B0 = 1, RIP_CT_MV = 0.6;   // 5-min bar 1 closes at 9:40, bar 11 at 10:30, bar 17 at 11:00
 /* v6.08 (@great_martis's "breach and hold", 12-19): "held 1 bar" fires at the next candle's close if it is still past the box,
    the box's edge being the level he says must not be reclaimed. Appended at the end so saved runs keep their entry numbers. */
 const MT_ENT = [["Darvas break 5m (3)", "d", 3], ["Darvas break 5m (6)", "d", 6], ["Darvas break 10m (3)", "10", 3], ["Darvas break 30m (3)", "30", 3],
@@ -183,7 +194,7 @@ const LAD_ENT = [["Heavy strike lost (15-min close) · short", 0, -1, 1], ["Heav
   ["Fake strike lost · fade it (long)", 1, -1, -1], ["Fake strike reclaimed · fade it (short)", 1, 1, -1]];
 const atMapEntries = list => list.flatMap(([nm, rule]) => [[nm + " · toward", rule, 1], [nm + " · away", rule, -1]]);
 const AT_MODS = {
-  ripster: { kind: "bars", ents: [...RIP_ENT, ...RIP_X].map(([nm]) => nm), F: AT_FBAR },
+  ripster: { kind: "bars", ents: [...RIP_ENT, ...RIP_X, ...RIP_CT].map(([nm]) => nm), F: AT_FBAR },
   martis: { kind: "bars", ents: MT_ENT.map(([nm]) => nm), F: AT_FMT },
   ladder: { kind: "bars", ents: LAD_ENT.map(([nm]) => nm), F: AT_FLAD, maps: true },
   emband: { kind: "bars", ents: EM_ENT.map(([nm]) => nm), F: AT_FEM, maps: true },
@@ -348,6 +359,17 @@ function atBarDay(mod, B, D, out) {
       const mv = (D.c[RIP_1040] - D.c[RIP_1000]) / D.atr;
       if (Math.abs(mv) >= 0.2) RIP_X.forEach(([, way], k) => add(RIP_ENT.length + k, RIP_1040, way * atSg(mv)));
     }
+    if (D.atr > 0) RIP_CT.forEach(([, last, POS], k) => {   // v6.13 counter-trend runners: the first 5-min close that qualifies, once a day
+      let hi = -1e12, lo = 1e12;
+      for (let b = 0; b <= last && b < N; b++) {
+        hi = Math.max(hi, D.h[b]); lo = Math.min(lo, D.l[b]);
+        if (b < RIP_CT_B0) continue;
+        const c = D.c[b], mv = (c - D.o[0]) / D.atr, dir = atSg(mv), pos = (c - lo) / Math.max(hi - lo, 1e-9);
+        if (Math.abs(mv) < RIP_CT_MV || (dir > 0 ? pos < POS : pos > 1 - POS)) continue;
+        if (atSg(T60.e34[b] - T60.e50[b]) !== -dir) continue;
+        add(RIP_ENT.length + RIP_X.length + k, b, dir); break;
+      }
+    });
   } else {
     // v6.08: each break carries its box (size bits) and "held 1 bar" waits for the next candle's close past the box
     const bxBits = bx => { if (!D.atr) return 0; const r = (bx.top - bx.bot) / D.atr;
@@ -713,4 +735,4 @@ function atPack(mod, R, meta, cool, nTop = 20) {
   return { module: mod, kind: A.kind, periods: meta.periods, tickers: meta.tickers, days: meta.days, halves: meta.halves, events: meta.events, app: meta.app,
     settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true, unit: meta.unit || "atr", stop: meta.stop ?? AT_STOP }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
 }
-if (typeof module !== "undefined") module.exports = { atTrade, AT_STOPS, atRandReset, atRandDone, AT_FMT, atRandTab, atEmDay, atLadDay, EM_ENT, LAD_ENT, AT_FLAD, AT_FEM, AT_FSW, atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMTF, RIP_X, atDailyMtf, atCloudBits, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
+if (typeof module !== "undefined") module.exports = { RIP_CT, atTrade, AT_STOPS, atRandReset, atRandDone, AT_FMT, atRandTab, atEmDay, atLadDay, EM_ENT, LAD_ENT, AT_FLAD, AT_FEM, AT_FSW, atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMTF, RIP_X, atDailyMtf, atCloudBits, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
