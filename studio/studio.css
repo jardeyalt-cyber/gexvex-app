@@ -141,12 +141,12 @@ body.rp .dock{display:flex}
 .cnt{display:flex;gap:6px;flex-wrap:wrap;padding:6px 10px}
 
 /* ===== Layout A: TERMINAL panes (desktop) ===== */
-#L-A{display:grid;grid-template-columns:300px 1fr 370px;height:calc(100vh - 42px - 31px - 50px - var(--how));min-height:0}
+#L-A{display:grid;grid-template-columns:300px 1fr 370px;height:100%;min-height:0}
 #L-A>section{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--border)}
 #L-A .scroll{overflow-y:auto;min-height:0;flex:1}
 #L-A .right{overflow-y:auto}
 /* ===== Layout B: one column + bottom nav (iPad side screen) ===== */
-#L-B{max-width:860px;margin:0 auto;height:calc(100vh - 42px - 31px - 50px - var(--how));display:flex;flex-direction:column;border-left:1px solid var(--border);border-right:1px solid var(--border)}
+#L-B{max-width:860px;margin:0 auto;height:100%;display:flex;flex-direction:column;border-left:1px solid var(--border);border-right:1px solid var(--border)}
 #L-B .top{height:44vh;display:flex;flex-direction:column;flex:none;min-height:240px}
 #L-B .scroll{flex:1;overflow-y:auto;min-height:0;padding-bottom:calc(var(--navh) + 12px)}
 #L-B .chipbar{display:flex;gap:5px;flex-wrap:wrap;padding:7px 10px;border-bottom:1px solid #111827;align-items:center}
@@ -162,7 +162,7 @@ nav button.active{color:var(--yellow)}
 nav button.active::before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:2px;background:var(--yellow);border-radius:0 0 2px 2px}
 nav button em{position:absolute;top:3px;right:18%;font-style:normal;font-size:8px;background:#1f2937;color:#cbd5e1;border-radius:6px;padding:0 4px}
 /* ===== Layout C: ALERTS HUB board ===== */
-#L-C{display:grid;grid-template-columns:1fr 460px;height:calc(100vh - 42px - 31px - 50px - var(--how));min-height:0}
+#L-C{display:grid;grid-template-columns:1fr 460px;height:100%;min-height:0}
 #L-C .board{overflow-y:auto;min-height:0;border-right:1px solid var(--border)}
 #L-C .side{display:flex;flex-direction:column;min-height:0}
 #L-C .side .top{height:46vh;display:flex;flex-direction:column;flex:none;min-height:250px}
@@ -181,7 +181,7 @@ nav button em{position:absolute;top:3px;right:18%;font-style:normal;font-size:8p
 .crash{padding:16px;color:#fca5a5;font-size:12px;line-height:1.5}
 @media(max-width:700px){.stamp{display:none}.title span{display:none}}
 @media(max-width:900px){
- body{overflow-y:auto}
+ body{overflow-y:auto;display:block}
  #L-A,#L-C{display:block;height:auto}
  #L-A>section{border-right:none;border-bottom:1px solid var(--border)}
  #L-A>section:first-child .scroll{max-height:60vh}
@@ -244,3 +244,50 @@ body.cfull nav{display:none}
 /* v5.81: 🔥 PHOENIX ALERTS entry in the top switch */
 .mtabs button.phx{border-color:#7c2d12;color:#fdba74}
 .mtabs button.phx small{color:#c2410c}
+
+/* v6.10: ▴ MINIMIZE. Each menu bar and side panel folds with one tap; the chart takes the room. Folded bars come back
+   from the yellow ▾ buttons in the header, folded panels from their yellow rail. Folds stay on this device. */
+body{display:flex;flex-direction:column}
+header,.mtabs,.howto,.pills{flex:none}
+#app{flex:1;min-height:0}
+/* the mode bar: all four buttons on one even row, full height (v6.10 fix: the 4th used to wrap half-height under the 1st) */
+.mtabs{grid-template-columns:repeat(4,minmax(0,1fr)) auto;height:56px;gap:8px}
+.mtabs button{font-size:13px;letter-spacing:.02em;padding:4px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;white-space:nowrap}
+.mtabs button small{font-size:10px;max-width:100%}
+body.f-mt .mtabs,body.f-tk .pills{display:none}
+.mtabs .minb,.howto .minb,.pills .minb,.section-head .minb{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:72px;min-height:36px;
+  padding:2px 10px;background:#1e293b;border:1.5px solid var(--yellow);border-radius:6px;color:var(--yellow);font-size:16px;font-weight:800;line-height:1;text-align:center;white-space:nowrap}
+.mtabs .minb small,.howto .minb small,.pills .minb small,.section-head .minb small{display:block;font-size:9.5px;font-weight:700;letter-spacing:.06em;color:#fde68a;overflow:visible}
+.mtabs .minb:hover,.howto .minb:hover,.pills .minb:hover,.section-head .minb:hover{background:#334155}
+.pills .minb{position:sticky;right:0;margin-left:auto;flex-direction:row;gap:6px;min-height:28px;font-size:14px;box-shadow:-10px 0 10px #05070a}
+.section-head .minb{flex-direction:row;gap:6px;min-height:32px;font-size:14px;padding:2px 10px}
+.section-head .minb.un{background:var(--yellow);color:#000}
+.section-head .minb.un small{color:#000}
+.shr{display:flex;align-items:center;gap:8px}
+.unf{display:flex;gap:6px;flex:none}
+.hbtn.un{background:var(--yellow);color:#000;border-color:var(--yellow);font-size:12px;padding:7px 12px}
+header{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+header::-webkit-scrollbar{display:none}
+header .hbtn{flex:none}
+/* folded library / build column: a tall yellow rail, one tap opens it again */
+#L-A.libfold{grid-template-columns:54px 1fr 370px}
+#L-A.rfold{grid-template-columns:300px 1fr 54px}
+#L-A.libfold.rfold{grid-template-columns:54px 1fr 54px}
+#L-A>section.rail{background:#05070a;padding:6px;border-right:1px solid var(--border)}
+#L-A>section.rail:last-child{border-right:none;border-left:1px solid var(--border)}
+.railb{flex:1;width:100%;writing-mode:vertical-rl;background:#0a0e13;border:1.5px solid var(--yellow);border-radius:6px;color:var(--yellow);font-size:13px;font-weight:800;letter-spacing:.08em;padding:12px 0;white-space:nowrap}
+.railb:hover{background:#1e293b}
+@media(max-width:900px){
+ #L-A>section.rail{padding:6px 8px;border:none;border-bottom:1px solid var(--border)}
+ .railb{writing-mode:horizontal-tb;min-height:46px;padding:0 12px}
+ .howto .minb{grid-column:1/-1;flex-direction:row;gap:8px;min-height:36px}
+}
+@media(max-width:700px){
+ .mtabs{grid-template-columns:repeat(2,minmax(0,1fr)) auto;height:auto}
+ .mtabs button:not(.minb){min-height:46px}
+ .mtabs button:not(.minb){font-size:12px}
+ .mtabs button:not(.minb) small{display:none}
+ header{height:auto;min-height:42px;flex-wrap:wrap;padding:5px 8px;overflow:visible}
+ .mtabs .minb{grid-row:1/3;grid-column:3}
+ body.f-mt .title,body.f-tk .title{display:none}
+}
