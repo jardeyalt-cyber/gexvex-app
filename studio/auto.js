@@ -75,8 +75,16 @@ const RIP_ENT = [
   ["1H cloud touch, fade", { kind: "rp_mtf", p: { play: "reject", side: "both" } }], ["1H cloud touch, go through", { kind: "rp_mtf", p: { play: "break", side: "both" } }],
   ["Gap fill (>0.3%)", { kind: "rp_gap", p: { play: "fill", min: 0.3 } }], ["Gap & go (>0.3%)", { kind: "rp_gap", p: { play: "go", min: 0.3 } }],
   ["Opening range break", { kind: "rp_orb", p: { side: "both" } }]];
+/* v6.08 (@great_martis's "breach and hold", 12-19): "held 1 bar" fires at the next candle's close if it is still past the box,
+   the box's edge being the level he says must not be reclaimed. Appended at the end so saved runs keep their entry numbers. */
 const MT_ENT = [["Darvas break 5m (3)", "d", 3], ["Darvas break 5m (6)", "d", 6], ["Darvas break 10m (3)", "10", 3], ["Darvas break 30m (3)", "30", 3],
-  ["Darvas break 1H (3)", "60", 3], ["Darvas break 1H (5)", "60", 5]];
+  ["Darvas break 1H (3)", "60", 3], ["Darvas break 1H (5)", "60", 5], ["Darvas break 10m (3), held 1 bar", "10", 3, 1]];
+/* v6.08 box size (@great_martis: "the more pronounced the pattern, the more violent the move"): the broken box's height
+   (top - bottom) over the 14-session daily ATR, known at the break. On the 2024-26 bars the 10m first-hour short beat a
+   random short on an equally busy morning by about 6-8 points with a box ≥ ½ ATR, and not at all under 0.35 ATR. */
+const AT_FMT = [...AT_FBAR, { id: "bxL", g: "box", nm: "Box ≥ ½ daily ATR tall" }, { id: "bxM", g: "box", nm: "Box ≥ 0.35 daily ATR tall" },
+  { id: "bxS", g: "box", nm: "Box under 0.35 daily ATR" }];
+const atBoxMap = dv => dv.bm || (dv.bm = new Map(dv.boxes.filter(x => x.dir).map(x => [x.e, x])));
 const PH_ENT = [["Node grows 50% / 15 min", { kind: "ph_grow", p: { pct: 50, mins: 15, share: 25 } }], ["Node grows 30% / 5 min", { kind: "ph_grow", p: { pct: 30, mins: 5, share: 25 } }],
   ["Node grows 100% / 15 min", { kind: "ph_grow", p: { pct: 100, mins: 15, share: 25 } }], ["⚡ Pop", { kind: "ph_pop", p: {} }],
   ["King moves", { kind: "ph_rail", p: { which: "king" } }], ["Ceiling moves", { kind: "ph_rail", p: { which: "ceiling" } }], ["Floor moves", { kind: "ph_rail", p: { which: "floor" } }],
@@ -113,7 +121,7 @@ const LAD_ENT = [["Heavy strike lost (15-min close) · short", 0, -1, 1], ["Heav
 const atMapEntries = list => list.flatMap(([nm, rule]) => [[nm + " · toward", rule, 1], [nm + " · away", rule, -1]]);
 const AT_MODS = {
   ripster: { kind: "bars", ents: RIP_ENT.map(([nm]) => nm), F: AT_FBAR },
-  martis: { kind: "bars", ents: MT_ENT.map(([nm]) => nm), F: AT_FBAR },
+  martis: { kind: "bars", ents: MT_ENT.map(([nm]) => nm), F: AT_FMT },
   ladder: { kind: "bars", ents: LAD_ENT.map(([nm]) => nm), F: AT_FLAD, maps: true },
   emband: { kind: "bars", ents: EM_ENT.map(([nm]) => nm), F: AT_FEM, maps: true },
   phoenix: { kind: "maps", ents: atMapEntries(PH_ENT).map(([nm]) => nm), F: AT_FMAP, raw: atMapEntries(PH_ENT), replay: (d, r, s) => phReplay(d, r, s) },
@@ -250,9 +258,24 @@ function atBarDay(mod, B, D, out) {
     const rules = RIP_ENT.map(([, r]) => ({ ...r, p: { ...r.p }, cool: 0 }));
     for (const f of ripReplay({ B, D }, rules, B.tk).fires) add(f.ri, f.i, f.dir);
   } else {
-    MT_ENT.forEach(([, tf, n], e) => {
-      const brk = tf === "d" ? darvas(D, n).brk : tfOver(B, D, tf).brk(n);
-      for (let b = 1; b < N; b++) if (brk[b]) add(e, b, brk[b]);
+    // v6.08: each break carries its box (size bits) and "held 1 bar" waits for the next candle's close past the box
+    const bxBits = bx => { if (!D.atr) return 0; const r = (bx.top - bx.bot) / D.atr;
+      return r >= 0.5 ? bit("bxL") | bit("bxM") : r >= 0.35 ? bit("bxM") : bit("bxS"); };
+    MT_ENT.forEach(([, tf, n, hold], e) => {
+      if (tf === "d") {
+        const dv = darvas(D, n), M = atBoxMap(dv);
+        for (let b = 1; b < N; b++) { if (!dv.brk[b]) continue; const bx = M.get(b), dir = dv.brk[b];
+          if (!hold) { add(e, b, dir, bx ? bxBits(bx) : 0); continue; }
+          const q = b + 1; if (bx && q < N && (dir < 0 ? D.c[q] < bx.bot : D.c[q] > bx.top)) add(e, q, dir, bxBits(bx)); }
+        return;
+      }
+      const T = tfOver(B, D, tf), X = T.X, M = atBoxMap(X.dv(n));
+      for (let b = 1; b < N; b++) {
+        const j = T.cj[b], bx = j >= 0 ? M.get(j) : null; if (!bx) continue;
+        if (!hold) { add(e, b, bx.dir, bxBits(bx)); continue; }
+        const q = j + 1; if (q >= X.N || X.day[q] !== D.di) continue;
+        if (bx.dir < 0 ? X.c[q] < bx.bot : X.c[q] > bx.top) { const b2 = X.l5[q]; if (b2 < N) add(e, b2, bx.dir, bxBits(bx)); }
+      }
     });
   }
 }
@@ -564,4 +587,4 @@ function atPack(mod, R, meta, cool, nTop = 20) {
   return { module: mod, kind: A.kind, periods: meta.periods, tickers: meta.tickers, days: meta.days, halves: meta.halves, events: meta.events, app: meta.app,
     settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true, unit: meta.unit || "atr" }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
 }
-if (typeof module !== "undefined") module.exports = { atRandReset, atRandDone, atRandTab, atEmDay, atLadDay, EM_ENT, LAD_ENT, AT_FLAD, AT_FEM, AT_FSW, atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
+if (typeof module !== "undefined") module.exports = { atRandReset, atRandDone, AT_FMT, atRandTab, atEmDay, atLadDay, EM_ENT, LAD_ENT, AT_FLAD, AT_FEM, AT_FSW, atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
