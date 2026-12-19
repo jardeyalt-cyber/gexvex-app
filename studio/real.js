@@ -9,7 +9,7 @@ const REAL_SIDE=new Set(['dv5','c512','dk','gap','lh','to','away','band','long',
 const KING_USE=new Set(['king','king_dist','rk_kd','trend']);
 const RB={};
 function packToDays(J){
-  const days=[],nd=J.d.length;let p=0,cum=0,a5=null,a12,a34,a50,prev=null;const trs=[];
+  const days=[],nd=J.d.length;let p=0,cum=0,a5=null,a12,a34,a50,prev=null,rma=null;const trs=[];
   const mean={is:new Float64Array(80*2),oos:new Float64Array(80*2)};
   for(let di=0;di<nd;di++){
     const n=J.n[di];let N=0;for(let j=p;j<p+n;j++)N=Math.max(N,J.k[j]+1);
@@ -23,7 +23,9 @@ function packToDays(J){
     let dh=-1e9,dl=1e9;for(let k=0;k<N;k++){dh=Math.max(dh,h[k]);dl=Math.min(dl,l[k])}
     const ds=J.d[di],yr=+ds.slice(0,4);
     if(prev){
-      const atr=trs.slice(-14).reduce((s,x)=>s+x,0)/Math.min(14,trs.length);
+      // v6.17 daily ATR = Ripster's (TradingView ta.rma(ta.tr(true),14) on daily bars) through the day before: Wilder RMA,
+      // seeded with the plain average of the first 14 ranges (fewer: their average)
+      const atr=rma!=null?rma:trs.reduce((s,x)=>s+x,0)/trs.length;
       const t0=Date.UTC(+ds.slice(0,4),+ds.slice(5,7)-1,+ds.slice(8,10))/1000;
       const D={nm:ds,date:ds,yr,di:days.length,N,t:Array.from({length:N},(_,k)=>t0+(570+5*k)*60),o,h,l,c,v,e5,e12,e34,e50,
         pc:prev.c,atr,pdh:prev.h,pdl:prev.l,real:true,tk:J.t};
@@ -35,7 +37,9 @@ function packToDays(J){
       // average move to the close from each bar, by period, for the drift-removed line
       const M=yr>=2026?mean.oos:mean.is;for(let k=0;k<N;k++){M[k*2]+=(c[N-1]/c[k]-1)*100;M[k*2+1]++}
     }
-    const pcl=prev?prev.c:o[0];trs.push(Math.max(dh,pcl)-Math.min(dl,pcl));prev={c:c[N-1],h:dh,l:dl};
+    const pcl=prev?prev.c:o[0],tr=Math.max(dh,pcl)-Math.min(dl,pcl);trs.push(tr);
+    if(rma!=null)rma=(rma*13+tr)/14;else if(trs.length===14)rma=trs.reduce((s,x)=>s+x,0)/14;
+    prev={c:c[N-1],h:dh,l:dl};
   }
   return {tk:J.t,days,mean,split:J.split,byDate:Object.fromEntries(days.map((D,i)=>[D.date,i]))};
 }

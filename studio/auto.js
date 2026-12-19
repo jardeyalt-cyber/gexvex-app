@@ -424,14 +424,17 @@ async function atCollectBars(mod, tks, prog, stop) {
 }
 
 /* ---------------- events from the recorded maps ---------------- */
-/* daily bars -> {date: {atr, nh, nl}}: the ATR from the 14 sessions before that day, and the next session's high / low */
+/* daily bars -> {date: {atr, nh, nl}}: the ATR through the day before (v6.17: Ripster's Wilder RMA 14, as studio/real.js), and the next session's high / low */
 function atDailyMap(bars) {
   const xs = bars.map(b => { const t = b.t > 1e12 ? b.t / 1000 : b.t; return { d: new Date((t + 43200) * 1000).toISOString().slice(0, 10), h: b.h, l: b.l, c: b.c }; }).sort((a, b) => a.d < b.d ? -1 : 1);
   const out = {}, trs = [];
+  let rma = null;
   for (let i = 0; i < xs.length; i++) {
     const x = xs[i], pc = i ? xs[i - 1].c : x.c, nx = xs[i + 1];
-    out[x.d] = { atr: trs.length >= 5 ? trs.slice(-14).reduce((s, v) => s + v, 0) / Math.min(14, trs.length) : null, nh: nx ? nx.h : null, nl: nx ? nx.l : null, nc: nx ? nx.c : null };
-    trs.push(Math.max(x.h, pc) - Math.min(x.l, pc));
+    out[x.d] = { atr: trs.length >= 5 ? (rma != null ? rma : trs.reduce((s, v) => s + v, 0) / trs.length) : null, nh: nx ? nx.h : null, nl: nx ? nx.l : null, nc: nx ? nx.c : null };
+    const tr = Math.max(x.h, pc) - Math.min(x.l, pc);
+    trs.push(tr);
+    if (rma != null) rma = (rma * 13 + tr) / 14; else if (trs.length === 14) rma = trs.reduce((s, v) => s + v, 0) / 14;
   }
   return out;
 }
