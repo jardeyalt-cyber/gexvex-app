@@ -142,9 +142,13 @@ const RIP_1040 = 13, RIP_1000 = 5;   // 5-min bars: bar 13 closes at 10:40, bar 
    from the open, sits at the day's high (top 20% of the range so far) or low (bottom 20%), and the 1H 34/50 trend points the other
    way: go with the move, once a day per ticker. Picked on 2024-25 (1-min bars, no stop, TP 50% ATR, same day): +0.084 / +0.072 ATR a
    trade, PF 1.52 / 1.43; 2026, never used to pick it: +0.077, PF 1.55, ~175 alerts a year; random entries about 0. Appended last so
-   saved runs keep their entry numbers. */
-const RIP_CT = [["Counter-trend runner · 0.6+ ATR from the open at the day's high / low, against the 1H trend (9:40–10:30)"]];
-const RIP_CT_B = [1, 11], RIP_CT_MV = 0.6, RIP_CT_POS = 0.8;   // 5-min bars 1-11 close at 9:40-10:30
+   saved runs keep their entry numbers.
+   v6.13 "wide" (12-19): the same rule from 9:40 to 11:00 in the top / bottom 30% of the range, for more alerts. Picked from 18
+   variants on 2024-25 only (+0.052 / +0.078 ATR a trade, PF 1.31 / 1.48, ~120 days a year); 2026 +0.066, PF 1.47, 127 days.
+   It is a sibling of the first entry, so its 2026 is not a clean test. Each entry: [name, last 5-min bar, range position]. */
+const RIP_CT = [["Counter-trend runner · 0.6+ ATR from the open at the day's high / low, against the 1H trend (9:40–10:30)", 11, 0.8],
+  ["Counter-trend runner, wide · 0.6+ ATR from the open in the top / bottom 30% of the range, against the 1H trend (9:40–11:00)", 17, 0.7]];
+const RIP_CT_B0 = 1, RIP_CT_MV = 0.6;   // 5-min bar 1 closes at 9:40, bar 11 at 10:30, bar 17 at 11:00
 /* v6.08 (@great_martis's "breach and hold", 12-19): "held 1 bar" fires at the next candle's close if it is still past the box,
    the box's edge being the level he says must not be reclaimed. Appended at the end so saved runs keep their entry numbers. */
 const MT_ENT = [["Darvas break 5m (3)", "d", 3], ["Darvas break 5m (6)", "d", 6], ["Darvas break 10m (3)", "10", 3], ["Darvas break 30m (3)", "30", 3],
@@ -355,17 +359,17 @@ function atBarDay(mod, B, D, out) {
       const mv = (D.c[RIP_1040] - D.c[RIP_1000]) / D.atr;
       if (Math.abs(mv) >= 0.2) RIP_X.forEach(([, way], k) => add(RIP_ENT.length + k, RIP_1040, way * atSg(mv)));
     }
-    if (D.atr > 0) {   // v6.13 counter-trend runner: the first 5-min close that qualifies, once a day
+    if (D.atr > 0) RIP_CT.forEach(([, last, POS], k) => {   // v6.13 counter-trend runners: the first 5-min close that qualifies, once a day
       let hi = -1e12, lo = 1e12;
-      for (let b = 0; b <= RIP_CT_B[1] && b < N; b++) {
+      for (let b = 0; b <= last && b < N; b++) {
         hi = Math.max(hi, D.h[b]); lo = Math.min(lo, D.l[b]);
-        if (b < RIP_CT_B[0]) continue;
+        if (b < RIP_CT_B0) continue;
         const c = D.c[b], mv = (c - D.o[0]) / D.atr, dir = atSg(mv), pos = (c - lo) / Math.max(hi - lo, 1e-9);
-        if (Math.abs(mv) < RIP_CT_MV || (dir > 0 ? pos < RIP_CT_POS : pos > 1 - RIP_CT_POS)) continue;
+        if (Math.abs(mv) < RIP_CT_MV || (dir > 0 ? pos < POS : pos > 1 - POS)) continue;
         if (atSg(T60.e34[b] - T60.e50[b]) !== -dir) continue;
-        add(RIP_ENT.length + RIP_X.length, b, dir); break;
+        add(RIP_ENT.length + RIP_X.length + k, b, dir); break;
       }
-    }
+    });
   } else {
     // v6.08: each break carries its box (size bits) and "held 1 bar" waits for the next candle's close past the box
     const bxBits = bx => { if (!D.atr) return 0; const r = (bx.top - bx.bot) / D.atr;
