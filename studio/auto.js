@@ -2,6 +2,9 @@
    combination as a buy and hold in the alert's direction, no stop: the share of alerts whose best move from the entry
    reached each take-profit step (25% to 150% of the daily ATR), held to the same day's close and to the next session's close.
    Raw numbers only: no market drift, no buy-and-hold comparison.
+   v6.12: every alert is also scored as a trade with a stop (AT_STOP, picked before the run) and the TP step: TP first, stop first
+   (same bar = stop) or out at the hold's close. The results rank on ATR / TRADE (average result per trade), with PF (won ÷ lost),
+   BEST / WORST (average best and worst move to the close) and the same trade for the random entry. TP% stays as a column.
    Bars modules (☁️ RIPSTER, 📐 MARTIS) run on the Studio's 5-min bars (real.js, 8 tickers, 2024-01-03 to 2026-12-11):
    ranked on 2024, checked on 2025, 2026 kept locked until revealed. Map modules (🔥 PHOENIX, ☠ REAPER) run on the
    recorded minute maps only (orbs/data + the server's days): ranked on the first half of the days, checked on the second.
@@ -10,6 +13,49 @@
    and his 10:40 "algo time" as two RIPSTER entries (go with / fade the 10:00-10:40 move). */
 "use strict";
 const AT_LV = [0.25, 0.5, 0.75, 1, 1.25, 1.5];   // TP steps in daily ATR
+/* v6.12 trade scoring: every alert is also a trade with a stop. AT_STOP = the stop in the TP unit (0 = no stop); set before a run.
+   Each alert carries its result in the TP unit at every TP step (o: [0-5] same day, [6-11] 2 days, NaN = not closed yet) and its worst move against (a1, a2). */
+const AT_STOPS = [0.25, 0.5, 1, 0];
+let AT_STOP = 0.5;
+/* one trade: entry c at bar j of n (H / L = the day's highs / lows), exits x1 (the day's close) and x2 (the next session's close).
+   The path runs from the bar after the entry. TP first = +TP; stop first = −stop; a stop and a TP touched in the same bar count
+   as the stop (conservative); neither by the close = the close. The next session's bars (D2: {h, l, N}) when known, else only its
+   high / low (nh / nl): then a stop and a TP both inside it also count as the stop. The worst move against (to each close, stop or
+   not) comes from the highs / lows after the entry: sHj / sLj this day, nh / nl the next. */
+function atTrade(dir, c, u, n, H, L, j, x1, sHj, sLj, D2, nh, nl, x2) {
+  const K = AT_LV.length, st = AT_STOP, sp = st > 0 ? st * u : Infinity, tk = [-1, -1, -1, -1, -1, -1];
+  let fav = 0, kk = 0, hit = false;
+  const walk = (Hs, Ls, a, b) => {
+    for (let i = a; i < b; i++) {
+      const h = Hs[i], l = Ls[i];
+      if ((dir > 0 ? c - l : h - c) >= sp) { hit = true; return; }
+      const f = dir > 0 ? h - c : c - l;
+      if (f > fav) { fav = f; while (kk < K && fav >= AT_LV[kk] * u) tk[kk++] = 1; if (kk === K) return; }
+    }
+  };
+  const res = (x, k) => tk[k] > 0 ? AT_LV[k] : hit ? -st : dir * (x - c) / u;
+  walk(H, L, j + 1, n);
+  const o = new Float32Array(2 * K).fill(NaN); for (let k = 0; k < K; k++) o[k] = res(x1, k);
+  const a1 = Math.max(0, (dir > 0 ? c - sLj : sHj - c) / u);
+  if (x2 == null) return { o, a1, a2: null };
+  if (!hit && kk < K) { if (D2) walk(D2.h, D2.l, 0, D2.N); else if (nh != null) walk([nh], [nl], 0, 1); }
+  for (let k = 0; k < K; k++) o[K + k] = res(x2, k);
+  return { o, a1, a2: nh == null ? a1 : Math.max(a1, (dir > 0 ? c - nl : nh - c) / u) };
+}
+/* an alert's trade as one flat row, so a sweep adds it in one pass: [0-5] result same day, [6-11] 2 days, [12-23] the winning
+   part of each (0 when it lost), [24] worst move same day, [25] 2 days. The 2-day cells are 0 while the next session hasn't
+   closed (that alert isn't counted in n2 either). The random entry's mean result is read from x.r when the alert is added
+   (its pool is only complete once every day is in). */
+const AT_NV = 26;
+function atV(T) {
+  const K = AT_LV.length, v = new Float32Array(AT_NV), o = T.o, two = !isNaN(o[K]);
+  for (let k = 0; k < K; k++) {
+    v[k] = o[k]; v[2 * K + k] = o[k] > 0 ? o[k] : 0;
+    if (two) { v[K + k] = o[K + k]; v[3 * K + k] = o[K + k] > 0 ? o[K + k] : 0; }
+  }
+  v[24] = T.a1; v[25] = two ? T.a2 : 0;
+  return v;
+}
 const atSg = x => x > 0 ? 1 : x < 0 ? -1 : 0;
 const atHM = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;   // 24-hour ET
 
@@ -159,10 +205,13 @@ let AT_RAGG = new Map();
 function atRandReset() { AT_RAGG = new Map(); }
 const atWin = m => AT_TIMES.findIndex(t => m >= t[2] && m < t[3]);
 const AT_NST = 5;   // switch states: 0 none, 1 both +, 2 both −, 3 0DTE + / all −, 4 0DTE − / all +
-function atRandTab(key, n, mAt, cAt, sH, sL, unit, nh, nl, stAt = () => 0) {
+/* v6.12: tr(j, dir) = the trade at bar j (atTrade); the pool also keeps the mean trade result per TP step (out [12-17] same day,
+   [18-23] 2 days), from about 40 bars a day (every other 5-min bar, every 10th minute) (each trade walks the rest of the day) */
+function atRandTab(key, n, mAt, cAt, sH, sL, unit, nh, nl, stAt = () => 0, tr = null) {
   const K = AT_LV.length, z = f => [0, 1].map(() => AT_TIMES.flatMap(() => Array.from({ length: AT_NST }, f)));
   let A = AT_RAGG.get(key);
-  if (!A) { A = { s: z(() => new Float64Array(2 * K)), c1: z(() => 0), c2: z(() => 0), out: z(() => new Float32Array(2 * K)) }; AT_RAGG.set(key, A); }
+  if (!A) { A = { s: z(() => new Float64Array(4 * K)), c1: z(() => 0), c2: z(() => 0), k1: z(() => 0), k2: z(() => 0), out: z(() => new Float32Array(4 * K)) }; AT_RAGG.set(key, A); }
+  const every = Math.max(1, Math.round(n / 40));
   for (let j = 0; j < n; j++) {
     const w0 = atWin(mAt(j)); if (w0 < 0) continue;
     const w = w0 * AT_NST + stAt(j), c = cAt(j), last = sH[j] < -1e11;
@@ -171,6 +220,10 @@ function atRandTab(key, n, mAt, cAt, sH, sL, unit, nh, nl, stAt = () => 0) {
       const f2 = nh != null ? Math.max(f1, (dir > 0 ? nh - c : c - nl) / unit) : null, t = A.s[s][w];
       A.c1[s][w]++; if (f2 != null) A.c2[s][w]++;
       for (let k = 0; k < K; k++) { if (f1 >= AT_LV[k]) t[k]++; if (f2 != null && f2 >= AT_LV[k]) t[K + k]++; }
+      if (tr && j % every === 0) {
+        const T = tr(j, dir).o; A.k1[s][w]++; for (let k = 0; k < K; k++) t[2 * K + k] += T[k];
+        if (!isNaN(T[K])) { A.k2[s][w]++; for (let k = 0; k < K; k++) t[3 * K + k] += T[K + k]; }
+      }
     }
   }
   return A.out;
@@ -179,7 +232,8 @@ function atRandDone() {
   const K = AT_LV.length;
   for (const A of AT_RAGG.values()) for (let s = 0; s < 2; s++) for (let w = 0; w < AT_TIMES.length * AT_NST; w++) {
     const o = A.out[s][w], t = A.s[s][w], a = A.c1[s][w], b = A.c2[s][w];
-    for (let k = 0; k < K; k++) { o[k] = a ? t[k] / a : 0; o[K + k] = b ? t[K + k] / b : 0; }
+    const q1 = A.k1[s][w], q2 = A.k2[s][w];
+    for (let k = 0; k < K; k++) { o[k] = a ? t[k] / a : 0; o[K + k] = b ? t[K + k] / b : 0; o[2 * K + k] = q1 ? t[2 * K + k] / q1 : 0; o[3 * K + k] = q2 ? t[3 * K + k] / q2 : 0; }
   }
 }
 const atRnd = (T, dir, m, st = 0) => { const w = atWin(m); return w < 0 || !T ? null : T[dir > 0 ? 0 : 1][w * AT_NST + st]; };
@@ -260,7 +314,8 @@ function atBarDay(mod, B, D, out) {
   const cl = D.c[N - 1], ncl = D1 ? D1.c[D1.N - 1] : null;   // the closes each hold exits at
   const T60 = tfOver(B, D, "60"), T10 = tfOver(B, D, "10"), DM = atDailyMtf(B)[D.di], yr = D.yr, p = yr <= 2024 ? 0 : yr === 2025 ? 1 : 2;
   const ST = Array.from({ length: N }, (_, b) => atSwState(B, D, b));
-  const RT = atRandTab(B.tk + "|" + p, N, b => 570 + 5 * b, b => D.c[b], sH, sL, atr, D1 ? nH : null, D1 ? nL : null, b => ST[b]);
+  const TR = (b, dir) => atTrade(dir, D.c[b], atr, N, D.h, D.l, b, cl, sH[b], sL[b], D1, D1 ? nH : null, D1 ? nL : null, D1 ? ncl : null);
+  const RT = atRandTab(B.tk + "|" + p, N, b => 570 + 5 * b, b => D.c[b], sH, sL, atr, D1 ? nH : null, D1 ? nL : null, b => ST[b], TR);
   const add = (e, b, dir, extra = 0) => {
     if (!dir) return;
     const c = D.c[b], si = D.snapAt[b], s = si >= 0 ? D.snaps[si] : null, m = 570 + 5 * b;
@@ -282,7 +337,7 @@ function atBarDay(mod, B, D, out) {
     const f2 = D1 ? Math.max(f1, (dir > 0 ? nH - c : c - nL) / atr) : null;
     // prices: exit = the close the hold runs to, best = the best price reached before it
     const b1 = last ? c : dir > 0 ? Math.max(c, sH[b]) : Math.min(c, sL[b]), b2 = D1 ? (dir > 0 ? Math.max(b1, nH) : Math.min(b1, nL)) : null;
-    out.push({ e, tk: B.tk, date: D.date, p, m, dir, px: c, f1, f2, x1: cl, x2: ncl, b1, b2, mask, r: atRnd(RT, dir, m, ST[b]) });
+    out.push({ e, tk: B.tk, date: D.date, p, m, dir, px: c, f1, f2, x1: cl, x2: ncl, b1, b2, mask, r: atRnd(RT, dir, m, ST[b]), v: atV(TR(b, dir)) });
   };
   if (mod === "emband") atEmDay(D, add);
   else if (mod === "ladder") atLadDay(F, B, D, add);
@@ -348,7 +403,9 @@ function atMapDay(mod, d, sym, day, dm, half, out) {
   const R = A.replay(d, rules, sym), rows = R.rows, byI = new Map(rows.map((r, j) => [r.i, j]));
   const sH = new Float64Array(rows.length), sL = new Float64Array(rows.length); let H = -1e12, L = 1e12;
   for (let j = rows.length - 1; j >= 0; j--) { sH[j] = H; sL[j] = L; H = Math.max(H, rows[j].spot); L = Math.min(L, rows[j].spot); }
-  const RT = atRandTab(sym + "|" + half, rows.length, j => rows[j].m, j => rows[j].spot, sH, sL, x.atr, x.nh, x.nl);
+  const SP = rows.map(r => r.spot), X1 = SP[SP.length - 1], X2 = x.nh != null ? x.nc ?? null : null;
+  const TR = (j, dir) => atTrade(dir, SP[j], x.atr, SP.length, SP, SP, j, X1, sH[j], sL[j], null, x.nh, x.nl, X2);
+  const RT = atRandTab(sym + "|" + half, rows.length, j => rows[j].m, j => rows[j].spot, sH, sL, x.atr, x.nh, x.nl, () => 0, TR);
   for (const f of R.fires) {
     if (f.k == null || f.k === f.spot) continue;
     const j = byI.get(f.i); if (j == null) continue;
@@ -363,7 +420,7 @@ function atMapDay(mod, d, sym, day, dm, half, out) {
       const c = f.spot, last = sH[j] < -1e11, up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / x.atr);
       const f2 = x.nh != null ? Math.max(f1, (dir > 0 ? x.nh - c : c - x.nl) / x.atr) : null;
       const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
-      out.push({ e, tk: sym, date: day, p: half, m: f.m, dir, px: c, f1, f2, x1: rows[rows.length - 1].spot, x2: x.nc ?? null, b1, b2, mask, r: atRnd(RT, dir, f.m) });
+      out.push({ e, tk: sym, date: day, p: half, m: f.m, dir, px: c, f1, f2, x1: rows[rows.length - 1].spot, x2: x.nc ?? null, b1, b2, mask, r: atRnd(RT, dir, f.m), v: atV(TR(j, dir)) });
     }
   }
   return true;
@@ -381,7 +438,9 @@ function atGhostDay(sym, day, runs, bars, dm, half, out) {
   if (B.length < 30) return false;
   const n = B.length, sH = new Float64Array(n), sL = new Float64Array(n); let H = -1e12, L = 1e12;
   for (let j = n - 1; j >= 0; j--) { sH[j] = H; sL[j] = L; H = Math.max(H, B[j].h); L = Math.min(L, B[j].l); }
-  const RT = atRandTab(sym + "|" + half, n, j => B[j].m, j => B[j].c, sH, sL, x.atr, x.nh, x.nl);
+  const HB = B.map(b => b.h), LB = B.map(b => b.l), X2 = x.nh != null ? x.nc ?? null : null;
+  const TR = (j, dir) => atTrade(dir, B[j].c, x.atr, n, HB, LB, j, B[n - 1].c, sH[j], sL[j], null, x.nh, x.nl, X2);
+  const RT = atRandTab(sym + "|" + half, n, j => B[j].m, j => B[j].c, sH, sL, x.atr, x.nh, x.nl, () => 0, TR);
   const top = (r, k, nn) => r && r[k] != null && r[k] <= nn;
   let prev = null, j = 0;
   for (const [ts, spot, ranks] of runs) {
@@ -410,7 +469,7 @@ function atGhostDay(sym, day, runs, bars, dm, half, out) {
           const up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / x.atr);
           const f2 = x.nh != null ? Math.max(f1, (dir > 0 ? x.nh - c : c - x.nl) / x.atr) : null;
           const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
-          out.push({ e, tk: sym, date: day, p: half, m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask, k: K, r: atRnd(RT, dir, m) });
+          out.push({ e, tk: sym, date: day, p: half, m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask, k: K, r: atRnd(RT, dir, m), v: atV(TR(j, dir)) });
         }
       }
     });
@@ -428,7 +487,9 @@ function atTrinityDay(day, eps, bars, dm, half, out) {
   if (B.length < 30) return false;
   const n = B.length, sH = new Float64Array(n), sL = new Float64Array(n); let H = -1e12, L = 1e12;
   for (let j = n - 1; j >= 0; j--) { sH[j] = H; sL[j] = L; H = Math.max(H, B[j].h); L = Math.min(L, B[j].l); }
-  const RT = atRandTab("SPY|" + half, n, j => B[j].m, j => B[j].c, sH, sL, x.atr, x.nh, x.nl);
+  const HB = B.map(b => b.h), LB = B.map(b => b.l), X2 = x.nh != null ? x.nc ?? null : null;
+  const TR = (j, dir) => atTrade(dir, B[j].c, x.atr, n, HB, LB, j, B[n - 1].c, sH[j], sL[j], null, x.nh, x.nl, X2);
+  const RT = atRandTab("SPY|" + half, n, j => B[j].m, j => B[j].c, sH, sL, x.atr, x.nh, x.nl, () => 0, TR);
   for (const ep of eps) {
     const [hh, mm] = String(ep.t_et || "").split(":").map(Number), m = hh * 60 + mm, dir = ep.bias === "bull" ? 1 : ep.bias === "bear" ? -1 : 0;
     if (!dir || !(m >= 570 && m < 960) || (ep.grade !== "A" && ep.grade !== "B")) continue;
@@ -443,9 +504,10 @@ function atTrinityDay(day, eps, bars, dm, half, out) {
     const c = B[j].c, last = sH[j] < -1e11, up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / x.atr);
     const f2 = x.nh != null ? Math.max(f1, (dir > 0 ? x.nh - c : c - x.nl) / x.atr) : null;
     const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
+    const TRv = atV(TR(j, dir));
     TRI_ENT.forEach(([, r], e) => {
       if (!(r.g === "AB" || r.g === ep.grade) || !(r.env === "any" || r.env === ep.env)) return;
-      out.push({ e, tk: "SPY", date: day, p: half, m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask, r: atRnd(RT, dir, m) });
+      out.push({ e, tk: "SPY", date: day, p: half, m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask, r: atRnd(RT, dir, m), v: TRv });
     });
   }
   return true;
@@ -477,7 +539,9 @@ function atVixDay(sym, day, fires, bars, dm, half, out) {
   if (B.length < 30) return false;
   const n = B.length, sH = new Float64Array(n), sL = new Float64Array(n); let H = -1e12, L = 1e12;
   for (let j = n - 1; j >= 0; j--) { sH[j] = H; sL[j] = L; H = Math.max(H, B[j].h); L = Math.min(L, B[j].l); }
-  const RT = atRandTab(sym + "|" + half, n, j => B[j].m, j => B[j].c, sH, sL, x.atr, x.nh, x.nl);
+  const HB = B.map(b => b.h), LB = B.map(b => b.l), X2 = x.nh != null ? x.nc ?? null : null;
+  const TR = (j, dir) => atTrade(dir, B[j].c, x.atr, n, HB, LB, j, B[n - 1].c, sH[j], sL[j], null, x.nh, x.nl, X2);
+  const RT = atRandTab(sym + "|" + half, n, j => B[j].m, j => B[j].c, sH, sL, x.atr, x.nh, x.nl, () => 0, TR);
   for (const f of fires) {
     if (!(f.m >= 570 && f.m < 960) || f.k === f.spot) continue;
     let j = -1; for (let q = 0; q < n && B[q].m <= f.m; q++) j = q;
@@ -490,7 +554,7 @@ function atVixDay(sym, day, fires, bars, dm, half, out) {
       const c = B[j].c, last = sH[j] < -1e11, up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / x.atr);
       const f2 = x.nh != null ? Math.max(f1, (dir > 0 ? x.nh - c : c - x.nl) / x.atr) : null;
       const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
-      out.push({ e, tk: sym, date: day, p: half, m: f.m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask, r: atRnd(RT, dir, f.m) });
+      out.push({ e, tk: sym, date: day, p: half, m: f.m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask, r: atRnd(RT, dir, f.m), v: atV(TR(j, dir)) });
     }
   }
   return true;
@@ -504,13 +568,16 @@ function atSets(F, maxF) {
   if (maxF >= 2) F.forEach((f, i) => F.forEach((g, j) => { if (j > i && g.g !== f.g) sets.push([i, j]); }));
   return sets;
 }
-const atAcc = () => ({ n: 0, nd: 0, c1: new Array(AT_LV.length).fill(0), c2: new Array(AT_LV.length).fill(0), n2: 0, s1: 0, s2: 0, ld: "",
-  r1: new Array(AT_LV.length).fill(0), r2: new Array(AT_LV.length).fill(0) });   // r1 / r2: random-entry hit sums (v6.07)
+const atZ = () => new Array(AT_LV.length).fill(0);
+const atAcc = () => ({ n: 0, nd: 0, c1: atZ(), c2: atZ(), n2: 0, s1: 0, s2: 0, ld: "",
+  r1: atZ(), r2: atZ(),   // r1 / r2: random-entry hit sums (v6.07)
+  v: new Float64Array(38) });   // v6.12: the alerts' trade rows (atV) [0-23], random mean results [24-35], worst moves [36-37]
 /* several accumulators added up (the day count isn't known for a sum, so it reads as null) */
 function atSum(as) {
   if (as.length === 1) return as[0];
   const t = atAcc(); t.nd = null;
-  for (const a of as) { t.n += a.n; t.n2 += a.n2; t.s1 += a.s1; t.s2 += a.s2; for (let k = 0; k < AT_LV.length; k++) { t.c1[k] += a.c1[k]; t.c2[k] += a.c2[k]; t.r1[k] += a.r1[k]; t.r2[k] += a.r2[k]; } }
+  for (const a of as) { t.n += a.n; t.n2 += a.n2; t.s1 += a.s1; t.s2 += a.s2; for (let k = 0; k < AT_LV.length; k++) { t.c1[k] += a.c1[k]; t.c2[k] += a.c2[k]; t.r1[k] += a.r1[k]; t.r2[k] += a.r2[k]; }
+    for (let i = 0; i < 38; i++) t.v[i] += a.v[i]; }
   return t;
 }
 function atAdd(a, x) {
@@ -518,10 +585,23 @@ function atAdd(a, x) {
   a.s1 += x.f1; for (let k = 0; k < AT_LV.length; k++) if (x.f1 >= AT_LV[k]) a.c1[k]++;
   if (x.f2 != null) { a.n2++; a.s2 += x.f2; for (let k = 0; k < AT_LV.length; k++) if (x.f2 >= AT_LV[k]) a.c2[k]++; }
   if (x.r) { const K = AT_LV.length; for (let k = 0; k < K; k++) { a.r1[k] += x.r[k]; if (x.f2 != null) a.r2[k] += x.r[K + k]; } }
+  if (x.v) {   // v6.12
+    const v = x.v, q = a.v, r = x.r, K = AT_LV.length;
+    for (let i = 0; i < 24; i++) q[i] += v[i];
+    q[36] += v[24]; q[37] += v[25];
+    if (r && r.length >= 4 * K) { for (let k = 0; k < K; k++) q[24 + k] += r[2 * K + k]; if (x.f2 != null) for (let k = 0; k < K; k++) q[30 + k] += r[3 * K + k]; }
+  }
 }
 const atFin = a => ({ n: a.n, nd: a.nd, n2: a.n2, tp1: a.c1.map(c => a.n ? c / a.n * 100 : null), tp2: a.c2.map(c => a.n2 ? c / a.n2 * 100 : null),
   m1: a.n ? a.s1 / a.n : null, m2: a.n2 ? a.s2 / a.n2 : null,
-  rp1: a.r1.map(c => a.n ? c / a.n * 100 : null), rp2: a.r2.map(c => a.n2 ? c / a.n2 * 100 : null) });
+  rp1: a.r1.map(c => a.n ? c / a.n * 100 : null), rp2: a.r2.map(c => a.n2 ? c / a.n2 * 100 : null),
+  // v6.12: x = average result per trade, pf = won ÷ lost (null = nothing lost), wr = worst move against, rx = random's average result
+  ...atFinT(a) });
+function atFinT(a) {
+  const K = AT_LV.length, v = a.v, n = a.n, n2 = a.n2, L = (o, d) => Array.from({ length: K }, (_, k) => d ? v[o + k] / d : null);
+  const pf = (q, w, d) => Array.from({ length: K }, (_, k) => !d ? null : v[w + k] - v[q + k] > 1e-9 ? v[w + k] / (v[w + k] - v[q + k]) : null);
+  return { x1: L(0, n), x2: L(K, n2), pf1: pf(0, 2 * K, n), pf2: pf(K, 3 * K, n2), wr1: n ? v[36] / n : null, wr2: n2 ? v[37] / n2 : null, rx1: L(4 * K, n), rx2: L(5 * K, n2) };
+}
 /* events of one entry (sorted by ticker, day, minute) through one filter set, then the cool-down, like a live alert */
 function atPass(evs, need, cool, each) {
   let lk = "", lm = -1e9;
@@ -543,8 +623,10 @@ async function atSweep(ev, nEnt, F, opt, prog, stop) {
       // v6.01: every combo is also counted per side (B both / L longs / S shorts) and session (A all day / M morning, before
       // 12:00 ET / P afternoon), so the results can be ranked on any of the 9 views; key "side|session", "B|A" = everything.
       // Each alert goes to the whole (B|A) and to one of 4 cells (LM LP SM SP); the other views are sums of cells.
-      const need = s.reduce((m, i) => m | 1 << i, 0), all = [atAcc(), atAcc(), atAcc()], cell = [0, 1, 2, 3].map(() => [atAcc(), atAcc(), atAcc()]);
-      atPass(by[e], need, opt.cool, x => { atAdd(all[x.p], x); atAdd(cell[(x.dir > 0 ? 0 : 2) + (x.m < AT_NOON ? 0 : 1)][x.p], x); });
+      // v6.12: each alert is added once, to its cell; the whole is the sum of the 4 cells plus its own count of days
+      const need = s.reduce((m, i) => m | 1 << i, 0), dy = [0, 1, 2].map(() => ({ nd: 0, ld: "" })), cell = [0, 1, 2, 3].map(() => [atAcc(), atAcc(), atAcc()]);
+      atPass(by[e], need, opt.cool, x => { const d = dy[x.p], dk = x.tk + x.date; if (dk !== d.ld) { d.nd++; d.ld = dk; } atAdd(cell[(x.dir > 0 ? 0 : 2) + (x.m < AT_NOON ? 0 : 1)][x.p], x); });
+      const all = [0, 1, 2].map(p => { const t = atSum(cell.map(c => c[p])); t.nd = dy[p].nd; return t; });
       if (!all[0].n && !all[1].n) continue;
       const PX = { "B|A": all.map(atFin) }, cells = { "L|M": [0], "L|P": [1], "S|M": [2], "S|P": [3], "L|A": [0, 1], "S|A": [2, 3], "B|M": [0, 2], "B|P": [1, 3] };
       for (const k in cells) PX[k] = [0, 1, 2].map(p => atFin(atSum(cells[k].map(i => cell[i][p]))));
@@ -580,20 +662,26 @@ function atList(by, c, cool, max = 60, keep = () => true) {
    5 points lower and keeps at least half of the tune rate, so a 2% that drops to 1% doesn't count as held */
 function atRank(R, opt) {
   atSetView(R, opt);
-  const k = opt.lv, h = opt.hold === 2 ? "tp2" : "tp1", nk = opt.hold === 2 ? "n2" : "n";
-  const val = (c, p) => c.P[p][h][k];
+  const k = opt.lv, two = opt.hold === 2, h = two ? "tp2" : "tp1", nk = two ? "n2" : "n", xk = two ? "x2" : "x1", pk = two ? "pf2" : "pf1", rk = two ? "rx2" : "rx1";
+  const val = (c, p) => c.P[p][h][k], g = (c, p, f) => c.P[p][f] ? c.P[p][f][k] : null;
   const rows = R.combos.filter(c => c.P[0][nk] >= opt.min && val(c, 0) != null);
-  const rk = opt.hold === 2 ? "rp2" : "rp1", rv = (c, p) => c.P[p][rk] ? c.P[p][rk][k] : null;
-  rows.forEach(c => { const a = val(c, 0), b = c.P[1][nk] >= Math.max(5, opt.min / 2) ? val(c, 1) : null; c.tune = a; c.chk = b; c.held = b != null && a > 0 && b >= a - Math.min(5, a / 2);
-    // v6.07: the same TP step for a random entry in each alert's window, side and day; edge = the combo minus that
-    c.rt = rv(c, 0); c.rc = b == null ? null : rv(c, 1); c.et = c.rt == null ? null : a - c.rt; c.ec = c.rc == null ? null : b - c.rc;
+  // v6.12: ranked on the trade result (ATR / TRADE: stop, TP step, hold), not the TP hit rate. tune / chk = ATR per trade in the
+  // two periods, pt / pc = profit factor, rt / rc = a random entry's ATR per trade, et / ec = the lead over it.
+  // HELD = made money (above 0 per trade) in both periods; BEATS RANDOM = ahead of the random entry in both.
+  rows.forEach(c => { const ok1 = c.P[1][nk] >= Math.max(5, opt.min / 2);
+    c.tpt = val(c, 0); c.tpc = ok1 ? val(c, 1) : null;
+    c.tune = g(c, 0, xk); c.chk = ok1 ? g(c, 1, xk) : null; c.pt = g(c, 0, pk); c.pc = ok1 ? g(c, 1, pk) : null;
+    c.held = c.tune != null && c.chk != null && c.tune > 0 && c.chk > 0;
+    c.rt = g(c, 0, rk); c.rc = ok1 ? g(c, 1, rk) : null;
+    c.et = c.tune == null || c.rt == null ? null : c.tune - c.rt; c.ec = c.chk == null || c.rc == null ? null : c.chk - c.rc;
     c.beat = c.et != null && c.ec != null && c.et > 0 && c.ec > 0; });
   // a filter that drops nothing gives the same alerts as the shorter combo: keep the shorter one only
   const seen = new Map();
   for (const c of rows) { const sig = c.e + "|" + c.P.map(p => p.n + ":" + p.n2 + ":" + p.tp1.join(",")).join("|"), o = seen.get(sig); if (!o || c.fs.length < o.fs.length) seen.set(sig, c); }
-  const out = [...seen.values()];
-  const sk = { tune: c => c.tune, chk: c => c.chk == null ? -1 : c.chk, n: c => c.P[0][nk] + c.P[1][nk], best: c => (opt.hold === 2 ? c.P[0].m2 : c.P[0].m1) || 0,
-    edge: c => c.et == null ? -1e9 : Math.min(c.et, c.ec == null ? -1e9 : c.ec) }[opt.sort || "tune"];
+  const out = [...seen.values()], nz = x => x == null ? -1e9 : x, pfv = x => x == null ? 99 : x;
+  const sk = { tune: c => nz(c.tune), chk: c => nz(c.chk), n: c => c.P[0][nk] + c.P[1][nk], best: c => (two ? c.P[0].m2 : c.P[0].m1) || 0,
+    tp: c => nz(c.tpt), pf: c => c.chk == null ? -1e9 : Math.min(pfv(c.pt), pfv(c.pc)),
+    edge: c => c.et == null || c.ec == null ? -1e9 : Math.min(c.et, c.ec) }[opt.sort || "tune"] || (c => nz(c.tune));
   out.sort((x, y) => sk(y) - sk(x) || y.P[0][nk] - x.P[0][nk]);
   return out;
 }
@@ -601,7 +689,9 @@ function atRank(R, opt) {
    and the alerts (entry, exits, best prices) of the top combos at each hold */
 function atPack(mod, R, meta, cool, nTop = 20) {
   const r1 = x => x == null ? null : Math.round(x * 10) / 10, r2 = x => x == null ? null : Math.round(x * 100) / 100;
-  const pk = P => P.map(p => ({ n: p.n, nd: p.nd, n2: p.n2, tp1: p.tp1.map(r1), tp2: p.tp2.map(r1), m1: r2(p.m1), m2: r2(p.m2), rp1: p.rp1.map(r1), rp2: p.rp2.map(r1) }));
+  const r3 = x => x == null ? null : Math.round(x * 1000) / 1000, L3 = a => (a || []).map(r3);
+  const pk = P => P.map(p => ({ n: p.n, nd: p.nd, n2: p.n2, tp1: p.tp1.map(r1), tp2: p.tp2.map(r1), m1: r2(p.m1), m2: r2(p.m2), rp1: p.rp1.map(r1), rp2: p.rp2.map(r1),
+    x1: L3(p.x1), x2: L3(p.x2), pf1: (p.pf1 || []).map(r2), pf2: (p.pf2 || []).map(r2), wr1: r2(p.wr1), wr2: r2(p.wr2), rx1: L3(p.rx1), rx2: L3(p.rx2) }));   // v6.12 trades
   // v6.01 C: raw counts of the 4 side × session cells (longs AM, longs PM, shorts AM, shorts PM), each period
   // [n, n2, 6 same-day TP counts, 6 two-day TP counts, sum best ATR same day, sum best ATR 2 days]; any view is a sum of cells
   const cnt = p => [p.n, p.n2, ...p.tp1.map(r => r == null ? 0 : Math.round(r * p.n / 100)), ...p.tp2.map(r => r == null ? 0 : Math.round(r * p.n2 / 100)),
@@ -621,6 +711,6 @@ function atPack(mod, R, meta, cool, nTop = 20) {
     .map(x => [x.date, x.m, x.tk, x.dir, r2(x.px), r2(x.f1), r2(x.f2), x.p, r2(x.x1), r2(x.b1), r2(x.x2), r2(x.b2)]);
   const A = AT_MODS[mod];
   return { module: mod, kind: A.kind, periods: meta.periods, tickers: meta.tickers, days: meta.days, halves: meta.halves, events: meta.events, app: meta.app,
-    settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true, unit: meta.unit || "atr" }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
+    settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true, unit: meta.unit || "atr", stop: meta.stop ?? AT_STOP }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
 }
-if (typeof module !== "undefined") module.exports = { atRandReset, atRandDone, AT_FMT, atRandTab, atEmDay, atLadDay, EM_ENT, LAD_ENT, AT_FLAD, AT_FEM, AT_FSW, atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMTF, RIP_X, atDailyMtf, atCloudBits, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
+if (typeof module !== "undefined") module.exports = { atTrade, AT_STOPS, atRandReset, atRandDone, AT_FMT, atRandTab, atEmDay, atLadDay, EM_ENT, LAD_ENT, AT_FLAD, AT_FEM, AT_FSW, atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMTF, RIP_X, atDailyMtf, atCloudBits, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };

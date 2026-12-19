@@ -1,9 +1,9 @@
 /* ⚡ AUTO TEST mode of the module pages (v5.98, v5.99 saves each run). Loaded before suite.js; uses its state (S, M, MID, SRV, api, LISTS, QUICK,
    loadDay, allDays, symsFor, scopeSyms) only inside functions. One press per option, large buttons, raw numbers only. */
 "use strict";
-const APPV = "v6.07";   // saved with each run
+const APPV = "v6.12";   // saved with each run
 const AS = { running: false, phase: "", prog: [0, 0], stop: false, R: null, ev: 0, nTk: 0, nDays: 0, err: "", sel: null, skipped: [],
-  opt: { maxF: 2, lv: 1, hold: 1, min: null, sort: "tune", held: false, beat: false, reveal: false, tks: "ALL", side: "B", sess: "A", unit: "atr" } };
+  opt: { maxF: 2, lv: 1, hold: 1, min: null, sort: "tune", held: false, beat: false, reveal: false, tks: "ALL", side: "B", sess: "A", unit: "atr", stop: 0.5 } };
 const atKind = () => AT_MODS[MID].kind;
 const atMinOpts = () => atKind() === "bars" ? [40, 100, 250, 500] : [5, 10, 20, 40];
 const atPer = () => atKind() === "bars" ? ["2024", "2025", "2026"] : ["1ST HALF", "2ND HALF"];
@@ -13,6 +13,11 @@ const atEd = x => x == null ? "–" : `<b class="${x > 0 ? "pos" : x < 0 ? "neg"
 const atUnitOn = () => atKind() === "bars" && AS.opt.unit === "em";
 const atUnitTxt = () => atUnitOn() ? "the day's expected move (prior close × ATM IV / √252)" : "the daily ATR (14 sessions before the day)";
 const atUnitShort = () => atUnitOn() ? "EXPECTED MOVE" : "DAILY ATR";
+/* v6.12 trade scores: ATR (or EM) per trade, signed; profit factor; the stop in words */
+const atU = () => atUnitOn() ? "EM" : "ATR";
+const atX = x => x == null ? "–" : `<b class="${x > 0 ? "pos" : x < 0 ? "neg" : ""}">${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}</b>`;
+const atPf = (x, n) => !n ? "–" : x == null ? '<b class="pos">NO LOSS</b>' : `<b class="${x >= 1.2 ? "pos" : x < 1 ? "neg" : ""}">${x.toFixed(2)}</b>`;
+const atStopTxt = () => AS.opt.stop > 0 ? `${AS.opt.stop} ${atU()} stop` : "no stop";
 /* what the v6.07 modules test, in a line each */
 const AT_ABOUT = {
   ladder: "<p><b>🪜 LADDER</b> (the most common rule on X): heavy strikes = the top 5 by net GEX over 4 expiries (2024-26 backfill, 10:00 / 12:00 / 3:00 prints; before 10:00 the day before's 3:00 print). A 15-min close below one = lost (short to the next strike down); back above = reclaimed (long). <b>Fake strikes</b> halfway between heavy strikes run the same rule: if they score the same, the strikes aren't what's working. Fades are tested too.</p>",
@@ -84,13 +89,14 @@ async function atRun() {
   const wprog = (a, b, ph) => { if (ph) AS.phase = ph; prog(a, b); }, useW = atwOk();
   let R = null;
   atRandReset(); AT_UNIT = A.kind === "bars" && AS.opt.unit === "em" ? "em" : "atr";   // v6.07
+  AT_STOP = AS.opt.stop;   // v6.12 each alert is scored as a trade with this stop
   try {
     let ev;
     if (A.kind === "bars") {
       const tks = AS.opt.tks === "ALL" ? TKS : [AS.opt.tks];
       AS.phase = "Finding every alert"; AS.nTk = tks.length;
       if (useW) {
-        const out = await atwCall("bars", { mod: MID, tks, nEnt: A.ents.length, F: A.F, maxF: AS.opt.maxF, cool: S.cool, unit: AT_UNIT }, wprog);
+        const out = await atwCall("bars", { mod: MID, tks, nEnt: A.ents.length, F: A.F, maxF: AS.opt.maxF, cool: S.cool, unit: AT_UNIT, stop: AT_STOP }, wprog);
         AS.nDays = out.nDays; AS.ev = out.ev; R = { combos: out.combos, sets: out.sets, view: out.view };
       } else {
         ev = await atCollectBars(MID, tks, prog, stop); if (!ev) throw new Error("stopped");
@@ -210,7 +216,7 @@ async function atSave() {
     const bars = atKind() === "bars", days = bars ? null : [...(AS.halves || [[], []])[0], ...(AS.halves || [[], []])[1]];
     const meta = { periods: atPer(), tickers: bars ? (AS.opt.tks === "ALL" ? TKS : [AS.opt.tks]) : AS.R.by ? [...new Set(AS.R.by.flat().map(x => x.tk))].sort() : null,
       days: bars ? ["2024-01-03", "2026-12-11"] : [days[0], days[days.length - 1]], halves: bars ? [] : AS.halves, events: AS.ev, app: APPV,
-      maxF: AS.opt.maxF, min: AS.opt.min || (bars ? 100 : 10), reveal: !!AS.opt.reveal, sel: AS.sel, unit: bars ? AS.opt.unit : "atr" };
+      maxF: AS.opt.maxF, min: AS.opt.min || (bars ? 100 : 10), reveal: !!AS.opt.reveal, sel: AS.sel, unit: bars ? AS.opt.unit : "atr", stop: AS.opt.stop };
     const body = AS.R.by ? JSON.stringify(atPack(MID, AS.R, meta, S.cool))
       : await atwCall("pack", { mod: MID, meta: { ...meta, sel: AS.sel ? { e: AS.sel.e, fs: AS.sel.fs } : null }, cool: S.cool });
     const r = await fetch(api("/api/autotest/save"), { method: "POST", headers: { "Content-Type": "application/json" }, body });
@@ -223,22 +229,23 @@ async function atSave() {
 
 /* ---------------- the written summary ---------------- */
 function atSummary(rows) {
-  const A = AT_MODS[MID], o = AS.opt, P = atPer(), tp = `TP ${AT_LV[o.lv] * 100}%`, hd = o.hold === 2 ? "within 2 days" : "the same day", nk = o.hold === 2 ? "n2" : "n";
-  const R = AS.R, top = rows.slice(0, 10), held = rows.filter(c => c.held), best = held[0];
+  const A = AT_MODS[MID], o = AS.opt, P = atPer(), tp = `TP ${AT_LV[o.lv] * 100}%`, hd = o.hold === 2 ? "held up to 2 days" : "same day", nk = o.hold === 2 ? "n2" : "n";
+  const R = AS.R, top = rows.slice(0, 10), held = rows.filter(c => c.held), best = held[0], u = atU();
+  const xs = x => x == null ? "–" : (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2), pf = x => x == null ? "no loss" : x.toFixed(2);
   const L = [];
-  L.push(`Tested <b>${R.combos.length.toLocaleString()}</b> combinations on <b>${AS.ev.toLocaleString()}</b> raw alerts (${AS.nTk} ticker${AS.nTk === 1 ? "" : "s"}, ${atKind() === "bars" ? "2024–25, 2026 locked" : AS.nDays + " recorded days"}). Ranked on ${P[0].toLowerCase()}, checked on ${P[1].toLowerCase()}.${atViewOn() ? ` Every number counts <b>${atSideTxt()}</b>.` : ""}`);
-  if (best) L.push(`<b>Best that held up:</b> ${esc(atNmTxt(best))}. It reached ${tp} ${hd} on <b>${atPc(best.tune)}</b> of ${best.P[0][nk]} alerts in ${P[0].toLowerCase()} and <b>${atPc(best.chk)}</b> of ${best.P[1][nk]} in ${P[1].toLowerCase()}.`);
-  else L.push(`<b>None of the ranked combinations held up</b> in ${P[1].toLowerCase()} at ${tp} ${hd}.`);
-  if (top.length) L.push(`<b>${top.filter(c => c.held).length} of the top ${top.length}</b> held up (no more than 5 points lower on the check, and at least half the rate).`);
+  L.push(`Tested <b>${R.combos.length.toLocaleString()}</b> combinations on <b>${AS.ev.toLocaleString()}</b> raw alerts (${AS.nTk} ticker${AS.nTk === 1 ? "" : "s"}, ${atKind() === "bars" ? "2024–25, 2026 locked" : AS.nDays + " recorded days"}), each traded with a <b>${atStopTxt()}</b> and ${tp}, ${hd}. Ranked on ${P[0].toLowerCase()}, checked on ${P[1].toLowerCase()}.${atViewOn() ? ` Every number counts <b>${atSideTxt()}</b>.` : ""}`);
+  if (best) L.push(`<b>Best that made money in both:</b> ${esc(atNmTxt(best))}. <b>${xs(best.tune)} ${u}</b> a trade (PF ${pf(best.pt)}) on ${best.P[0][nk]} alerts in ${P[0].toLowerCase()}, then <b>${xs(best.chk)} ${u}</b> (PF ${pf(best.pc)}) on ${best.P[1][nk]} in ${P[1].toLowerCase()}.`);
+  else L.push(`<b>None of the ranked combinations made money in both</b> ${P[0].toLowerCase()} and ${P[1].toLowerCase()} with this stop and TP.`);
+  if (top.length) L.push(`<b>${top.filter(c => c.held).length} of the top ${top.length}</b> made money in both.`);
   const cnt = {}; held.slice(0, 20).forEach(c => c.fs.forEach(i => { cnt[i] = (cnt[i] || 0) + 1; }));
   const fav = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3);
-  if (fav.length) L.push(`Filters seen most in the top 20 that held: ${fav.map(([i, n]) => `${esc(A.F[i].nm)} (${n})`).join(", ")}.`);
-  // v6.07: against a coin-flip entry in the same window, side and γ-switch state
+  if (fav.length) L.push(`Filters seen most in the top 20 that made money in both: ${fav.map(([i, n]) => `${esc(A.F[i].nm)} (${n})`).join(", ")}.`);
+  // against a coin-flip entry in the same window, side and γ-switch state, traded the same way
   const beat = rows.filter(c => c.beat), bb = beat.slice().sort((a, b) => Math.min(b.et, b.ec) - Math.min(a.et, a.ec))[0];
   if (top.length && top[0].rt != null) L.push(`<b>${top.filter(c => c.beat).length} of the top ${top.length}</b> beat a random entry in both ${P[0].toLowerCase()} and ${P[1].toLowerCase()}.` +
-    (bb ? ` Biggest lead in both: ${esc(atNmTxt(bb))}, ${atPc(bb.tune)} vs ${atPc(bb.rt)} random, then ${atPc(bb.chk)} vs ${atPc(bb.rc)}.` : " None did."));
-  const plain = rows.filter(c => !c.fs.length).sort((a, b) => b.tune - a.tune)[0];
-  if (plain) L.push(`Best entry with no filter: ${esc(A.ents[plain.e])}, ${atPc(plain.tune)} then ${atPc(plain.chk)}.`);
+    (bb ? ` Biggest lead in both: ${esc(atNmTxt(bb))}, ${xs(bb.tune)} vs ${xs(bb.rt)} random, then ${xs(bb.chk)} vs ${xs(bb.rc)} (${u} a trade).` : " None did."));
+  const plain = rows.filter(c => !c.fs.length).sort((a, b) => (b.tune ?? -9) - (a.tune ?? -9))[0];
+  if (plain) L.push(`Best entry with no filter: ${esc(A.ents[plain.e])}, ${xs(plain.tune)} then ${xs(plain.chk)} ${u} a trade.`);
   if (atKind() === "maps") L.push(`Only ${AS.nDays} recorded days: read these as leads, not rules.`);
   return L.map(x => `<p>${x}</p>`).join("");
 }
@@ -259,14 +266,16 @@ function atLeft() {
   }
   return `<div class="sh">① WHAT IT TESTS</div>
   <div class="box atxt"><p><b>${A.ents.length} entries</b> × ${nSets} filter sets (none, one, or ${o.maxF === 2 ? "two" : "one"} of ${A.F.length}).</p>
-   <p>Each alert is a <b>buy and hold</b> in its direction, <b>no stop</b>. Score = share of alerts whose best move reached each TP step: 25% to 150% of ${atUnitTxt()}.</p>
+   <p>Each alert is a <b>trade</b> in its direction with the <b>STOP</b> picked below and the TP step picked in the results (25% to 150% of ${atUnitTxt()}). It exits at the TP, at the stop, or at the hold's close. A bar that touches both counts as the stop.</p>
+   <p><b>${atU()} / TRADE</b> = the average result per trade in ${atU()}: what the combo makes, wins and losses together. <b>PF</b> = everything won ÷ everything lost: under 1 loses money, 1.2 or more is worth a paper log. <b>BEST / WORST</b> = the average best and worst move from the entry to the close. <b>TP%</b> (the old score) = share of alerts that touched the TP at any point.</p>
    <p>Two holds: to the <b>same day's close</b>, and to the <b>next session's close</b>. Raw numbers only.</p>
-   <p><b>VS RANDOM</b>: every combo is also scored as a coin-flip entry in the same time window and side${bars ? ", in the same γ-switch state," : ""} on any day of that ticker and ${bars ? "year" : "half"}. A combo that can't beat it adds nothing beyond the time of day.</p>
+   <p><b>VS RANDOM</b>: every combo is also traded as a coin-flip entry in the same time window and side${bars ? ", in the same γ-switch state," : ""} on any day of that ticker and ${bars ? "year" : "half"}, with the same stop and TP. A combo that can't beat it adds nothing beyond the time of day.</p>
    ${AT_ABOUT[MID] || ""}
    ${bars || atKind() === "trinity" ? "" : atKind() === "vix" ? "<p>Each VIX king alert is tested as the alert says (king above VIX = short the ticker, below = long) and the other way.</p>" : atKind() === "ghost" ? "<p>Each GHOST signal points at a node, not a side, so each is tested both ways: toward the node and away from it. A signal is what changed since GHOST's run before (about 5 minutes).</p>" : "<p>Map alerts have a level, not a side, so each is tested both ways: toward the level and away from it.</p>"}</div>
   <div class="sh">② FILTERS PER COMBINATION</div><div class="box"><div class="abs">${[0, 1, 2].map(n => atB(o.maxF === n, `data-a="maxF|${n}"`, n ? `UP TO ${n}` : "NONE")).join("")}</div></div>
   <div class="sh">③ TICKERS</div><div class="box">${tk}</div>
   ${bars ? `<div class="sh">TP UNIT <small>sets the TP steps; runs again</small></div><div class="box"><div class="abs">${atB(o.unit !== "em", `data-a="unit|atr"`, "DAILY ATR")}${atB(o.unit === "em", `data-a="unit|em"`, "EXPECTED MOVE")}</div></div>` : ""}
+  <div class="sh">STOP <small>every trade uses it; runs again</small></div><div class="box"><div class="abs">${AT_STOPS.map(v => atB(o.stop === v, `data-a="stp|${v}"`, v ? `${v} ${atU()}` : "NO STOP")).join("")}</div></div>
   <div class="sh">④ COOL-DOWN <small>same as live</small></div><div class="box"><div class="abs">${OPT.cool.map(c => atB(S.cool === c, `data-cool="${c}"`, c ? c + " MIN" : "OFF")).join("")}</div></div>
   <div class="box">${AS.running ? `<button class="ab go2 stop" data-a="stop|1">■ STOP</button><div class="note big">${esc(AS.phase)} ${AS.prog[1] ? `${AS.prog[0] | 0}/${AS.prog[1]}` : "…"}</div>${AS.prog[1] ? `<div class="bar big"><i style="width:${(AS.prog[0] / AS.prog[1] * 100).toFixed(0)}%"></i></div>` : ""}`
     : `<button class="ab go2" data-a="run|1">⚡ RUN AUTO TEST</button>`}
@@ -278,11 +287,14 @@ function atRight() {
   const o = AS.opt, P = atPer(), bars = atKind() === "bars";
   if (!AS.R) return `<div class="sh">⑤ RESULTS</div><div class="msg big">${AS.running ? "Working… results show here when it's done." : "Press ⚡ RUN AUTO TEST. Every entry is tried with every filter set, then ranked."}</div>`;
   const rows = atRank(AS.R, o), show = rows.filter(c => (!o.held || c.held) && (!o.beat || c.beat)).slice(0, 60), nk = o.hold === 2 ? "n2" : "n", h = o.hold === 2 ? "tp2" : "tp1";
-  const rv = bars && o.reveal, mcol = o.hold === 2 ? "m2" : "m1";
-  // data-l labels each number on a phone, where every row shows as a card
+  const rv = bars && o.reveal, two = o.hold === 2, mcol = two ? "m2" : "m1", wcol = two ? "wr2" : "wr1", xk = two ? "x2" : "x1", pk = two ? "pf2" : "pf1", u = atU();
+  // v6.12: per period N · ATR / TRADE · PF · TP% (the old score); data-l labels each number on a phone, where every row shows as a card
+  const per = (c, p) => `<td class="n" data-l="${P[p]} N">${c.P[p][nk]}</td><td class="n hi" data-l="${P[p]} ${u}/TRADE">${atX(c.P[p][xk] && c.P[p][xk][o.lv])}</td>
+    <td class="n" data-l="${P[p]} PF">${atPf(c.P[p][pk] && c.P[p][pk][o.lv], c.P[p][nk])}</td><td class="n" data-l="${P[p]} TP%">${atPc(c.P[p][h][o.lv])}</td>`;
   const tr = show.map((c, i) => `<tr class="at${AS.sel === c ? " sel" : ""}" data-ac="${rows.indexOf(c)}"><td class="n rk">${i + 1}</td><td class="cmb">${atNm(c)}</td>
-    <td class="n" data-l="${P[0]} N">${c.P[0][nk]}</td><td class="n hi" data-l="${P[0]} TP">${atPc(c.tune)}</td><td class="n" data-l="${P[1]} N">${c.P[1][nk]}</td><td class="n hi" data-l="${P[1]} TP">${atPc(c.chk)}</td>
-    ${rv ? `<td class="n" data-l="2026 N">${c.P[2][nk]}</td><td class="n hi" data-l="2026 TP">${atPc(c.P[2][h][o.lv])}</td>` : ""}<td class="n" data-l="HELD">${c.held ? '<b class="pos">✓ YES</b>' : '<b class="neg">✗ NO</b>'}</td><td class="n" data-l="VS RANDOM">${atEd(c.et)} / ${atEd(c.ec)}</td><td class="n" data-l="AVG BEST">${c.P[0][mcol] == null ? "–" : c.P[0][mcol].toFixed(2)}</td></tr>`).join("");
+    ${per(c, 0)}${per(c, 1)}${rv ? per(c, 2) : ""}<td class="n" data-l="HELD">${c.held ? '<b class="pos">✓ YES</b>' : '<b class="neg">✗ NO</b>'}</td><td class="n" data-l="VS RANDOM">${atX(c.et)} / ${atX(c.ec)}</td>
+    <td class="n" data-l="BEST / WORST">${c.P[0][mcol] == null ? "–" : c.P[0][mcol].toFixed(2)} / ${c.P[0][wcol] == null ? "–" : c.P[0][wcol].toFixed(2)}</td></tr>`).join("");
+  const hp = p => `<th>${p} N</th><th>${u} / TRADE</th><th>PF</th><th>TP%</th>`;
   return `<div class="sh">⑤ RESULTS <small>${rows.length} ranked · ${atSideTxt()} · min ${o.min} alerts in ${P[0].toLowerCase()}</small></div>
   <div class="box"><div class="atsum">${atSummary(rows)}</div>
    <div class="lbl2">SIDE</div><div class="abs">${atB(o.side === "B", `data-a="side|B"`, "BOTH")}${atB(o.side === "L", `data-a="side|L"`, "▲ LONGS")}${atB(o.side === "S", `data-a="side|S"`, "▼ SHORTS")}</div>
@@ -290,11 +302,11 @@ function atRight() {
    <div class="lbl2">HOLD</div><div class="abs">${atB(o.hold === 1, `data-a="hold|1"`, "SAME DAY")}${atB(o.hold === 2, `data-a="hold|2"`, "2 DAYS")}</div>
    <div class="lbl2">TP STEP (${atUnitShort()})</div><div class="abs">${AT_LV.map((l, k) => atB(o.lv === k, `data-a="lv|${k}"`, l * 100 + "%")).join("")}</div>
    <div class="lbl2">MIN ALERTS IN ${P[0]}</div><div class="abs">${atMinOpts().map(m => atB(o.min === m, `data-a="min|${m}"`, m)).join("")}</div>
-   <div class="lbl2">SORT</div><div class="abs">${[["tune", P[0]], ["chk", P[1]], ["edge", "BEATS RANDOM"], ["n", "MOST ALERTS"], ["best", "AVG BEST"]].map(([k, l]) => atB(o.sort === k, `data-a="sort|${k}"`, l)).join("")}</div>
+   <div class="lbl2">SORT</div><div class="abs">${[["tune", P[0] + " " + atU() + "/TRADE"], ["chk", P[1] + " " + atU() + "/TRADE"], ["edge", "BEATS RANDOM"], ["pf", "PROFIT FACTOR"], ["tp", "TP% " + P[0]], ["n", "MOST ALERTS"]].map(([k, l]) => atB(o.sort === k, `data-a="sort|${k}"`, l)).join("")}</div>
    <div class="lbl2">SHOW</div><div class="abs">${atB(o.held, `data-a="held|${o.held ? 0 : 1}"`, "HELD ONLY", "y")}${atB(o.beat, `data-a="beat|${o.beat ? 0 : 1}"`, "BEATS RANDOM ONLY", "y")}${bars ? atB(o.reveal, `data-a="reveal|${o.reveal ? 0 : 1}"`, o.reveal ? "🔓 2026 SHOWN" : "🔒 SHOW 2026", "y") : ""}</div>
-   ${show.length ? `<div class="tw attw"><table class="atb main"><tr><th>#</th><th>COMBINATION</th><th>${P[0]} N</th><th>TP%</th><th>${P[1]} N</th><th>TP%</th>${rv ? `<th>2026 N</th><th>TP%</th>` : ""}<th>HELD</th><th>VS RANDOM</th><th>AVG BEST ${atUnitOn() ? "EM" : "ATR"}</th></tr>${tr}</table></div>`
-     : `<div class="msg big">No combination has ${o.min}+ alerts${o.held ? " and held up" : ""}${o.beat ? " and beat a random entry" : ""}. Lower MIN ALERTS${o.held || o.beat ? " or turn off the ONLY buttons" : ""}.</div>`}
-   <div class="note big">TP% = share of alerts whose best move from the entry reached the step, ${o.hold === 2 ? "by the next session's close" : "by the close"}. AVG BEST = average best move in ATR (${P[0].toLowerCase()}). HELD = ${P[1].toLowerCase()} no more than 5 points lower and at least half the ${P[0].toLowerCase()} rate.${bars ? "" : atKind() === "vix" ? " Each ticker's move is read on its 1-minute bars from the alert's minute; the 2-day hold uses the next session's high and low. BY TICKER in the detail shows which tickers react most." : atKind() === "trinity" ? " TRINITY episodes are measured on SPY's 1-minute bars from the episode's minute; the 2-day hold uses the next session's high and low." : atKind() === "ghost" ? " GHOST moves use 1-minute bars from the alert's minute; the 2-day hold uses the next session's high and low." : " Map moves use the map's price each minute; the 2-day hold uses the next session's high and low."}${AS.skipped.length ? ` Skipped: ${esc(AS.skipped.slice(0, 8).join(", "))}${AS.skipped.length > 8 ? "…" : ""}.` : ""}</div></div>
+   ${show.length ? `<div class="tw attw"><table class="atb main"><tr><th>#</th><th>COMBINATION</th>${hp(P[0])}${hp(P[1])}${rv ? hp(P[2]) : ""}<th>HELD</th><th>VS RANDOM ${u}</th><th>BEST / WORST ${u}</th></tr>${tr}</table></div>`
+     : `<div class="msg big">No combination has ${o.min}+ alerts${o.held ? " and made money in both" : ""}${o.beat ? " and beat a random entry" : ""}. Lower MIN ALERTS${o.held || o.beat ? " or turn off the ONLY buttons" : ""}.</div>`}
+   <div class="note big">Every alert is a trade with a ${atStopTxt()} and TP ${AT_LV[o.lv] * 100}%, ${o.hold === 2 ? "out by the next session's close" : "out by the close"}. ${u} / TRADE = the average result per trade. PF = won ÷ lost. TP% = share of alerts that touched the TP (the old score; it ignores the losers). HELD = made money (above 0 per trade) in both ${P[0].toLowerCase()} and ${P[1].toLowerCase()}. VS RANDOM = the lead in ${u} per trade over a coin-flip entry traded the same way. BEST / WORST = average best and worst move from the entry to the close, in ${u} (${P[0].toLowerCase()}).${bars ? "" : atKind() === "vix" ? " Each ticker's move is read on its 1-minute bars from the alert's minute; the 2-day hold uses the next session's high and low. BY TICKER in the detail shows which tickers react most." : atKind() === "trinity" ? " TRINITY episodes are measured on SPY's 1-minute bars from the episode's minute; the 2-day hold uses the next session's high and low." : atKind() === "ghost" ? " GHOST moves use 1-minute bars from the alert's minute; the 2-day hold uses the next session's high and low." : " Map moves use the map's price each minute; the 2-day hold uses the next session's high and low."}${AS.skipped.length ? ` Skipped: ${esc(AS.skipped.slice(0, 8).join(", "))}${AS.skipped.length > 8 ? "…" : ""}.` : ""}</div></div>
   ${AS.sel ? atDetail(AS.sel) : ""}`;
 }
 function atDetail(c) {
@@ -302,12 +314,18 @@ function atDetail(c) {
   const lad = (h, n) => `<tr><th>${h === "tp1" ? "SAME DAY" : "2 DAYS"}</th>${per.map((_, p) => `<th>${P[p]} (${c.P[p][n]})</th>`).join("")}</tr>` +
     AT_LV.map((l, k) => `<tr><td>TP ${l * 100}%</td>${per.map((_, p) => { const r = c.P[p][h === "tp1" ? "rp1" : "rp2"];
       return `<td class="n${k === o.lv ? " hi" : ""}">${atPc(c.P[p][h][k])}${r && r[k] != null ? ` <span class="atf">rnd ${r[k].toFixed(1)}</span>` : ""}</td>`; }).join("")}</tr>`).join("");
+  // v6.12: the trade at every TP step with the run's stop, for the hold picked: ATR per trade, PF and a random entry's ATR per trade
+  const two = o.hold === 2, u = atU(), xk = two ? "x2" : "x1", pk = two ? "pf2" : "pf1", rk = two ? "rx2" : "rx1", nn = two ? "n2" : "n";
+  const trd = `<tr><th>${two ? "2 DAYS" : "SAME DAY"} · ${atStopTxt().toUpperCase()}</th>${per.map((_, p) => `<th>${P[p]} (${c.P[p][nn]})</th>`).join("")}</tr>` +
+    AT_LV.map((l, k) => `<tr><td>TP ${l * 100}%</td>${per.map((_, p) => { const q = c.P[p];
+      return `<td class="n${k === o.lv ? " hi" : ""}">${atX(q[xk] && q[xk][k])} <span class="atf">PF</span> ${atPf(q[pk] && q[pk][k], q[nn])}${q[rk] && q[rk][k] != null ? ` <span class="atf">rnd ${q[rk][k] >= 0 ? "+" : "−"}${Math.abs(q[rk][k]).toFixed(2)}</span>` : ""}</td>`; }).join("")}</tr>`).join("");
   const DT = atDet(c), T = DT ? DT.T : {}, h = o.hold === 2 ? "tp2" : "tp1", nk = o.hold === 2 ? "n2" : "n";
-  const tk = Object.entries(T).sort((a, b) => (b[1][0][nk] + b[1][1][nk]) - (a[1][0][nk] + a[1][1][nk])).map(([t, v]) => `<tr><td><b>${t}</b></td>${per.map((_, p) => `<td class="n">${v[p][nk]}</td><td class="n hi">${atPc(v[p][h][o.lv])}</td>`).join("")}</tr>`).join("");
+  const tk = Object.entries(T).sort((a, b) => (b[1][0][nk] + b[1][1][nk]) - (a[1][0][nk] + a[1][1][nk])).map(([t, v]) => `<tr><td><b>${t}</b></td>${per.map((_, p) => `<td class="n">${v[p][nk]}</td><td class="n hi">${atX(v[p][xk] && v[p][xk][o.lv])}</td><td class="n">${atPc(v[p][h][o.lv])}</td>`).join("")}</tr>`).join("");
   // entry, the close each hold exits at, the best price before it and that move in ATR; "open" = the next session hasn't closed yet
   const px = v => v == null ? '<span class="atf">open</span>' : v.toFixed(2), mv = (x, v) => v == null ? "" : ` <span class="${x.dir * (v - x.px) > 0 ? "pos" : x.dir * (v - x.px) < 0 ? "neg" : ""}">${x.dir * (v - x.px) >= 0 ? "+" : ""}${(x.dir * (v - x.px) / x.px * 100).toFixed(2)}%</span>`;
   const lst = (DT ? DT.L : []).map(x => `<tr class="at2"><td class="cmb" data-l="ET">${x.date.slice(2)} ${atHM(x.m)} · <b>${x.tk}</b> ${x.dir > 0 ? '<b class="pos">▲ LONG</b>' : '<b class="neg">▼ SHORT</b>'}</td>
     <td class="n hi en" data-l="ENTRY">${x.px.toFixed(2)}</td>
+    <td class="n hi" data-l="TRADE SAME DAY">${x.v ? atX(x.v[o.lv]) : "–"}</td><td class="n hi" data-l="TRADE 2 DAYS">${x.v && x.f2 != null ? atX(x.v[AT_LV.length + o.lv]) : '<span class="atf">open</span>'}</td>
     <td class="n" data-l="EXIT AT CLOSE">${px(x.x1)}${mv(x, x.x1)}</td><td class="n" data-l="BEST SAME DAY">${px(x.b1)}</td><td class="n hi" data-l="BEST ${atUnitOn() ? "EM" : "ATR"}">${x.f1.toFixed(2)}</td>
     <td class="n" data-l="EXIT 2 DAYS">${px(x.x2)}${mv(x, x.x2)}</td><td class="n" data-l="BEST 2 DAYS">${px(x.b2)}</td><td class="n hi" data-l="BEST ${atUnitOn() ? "EM" : "ATR"} 2D">${x.f2 == null ? '<span class="atf">open</span>' : x.f2.toFixed(2)}</td></tr>`).join("");
   // the same combination with the King filter on the other side: a fake-level check
@@ -317,10 +335,11 @@ function atDetail(c) {
     fake = `<div class="note big"><b>King on the other side</b> (${esc(A.F[j].nm)}): ${m ? `${atPc(m.P[0][h][o.lv])} (${m.P[0][nk]}) then ${atPc(m.P[1][h][o.lv])} (${m.P[1][nk]})` : "no alerts"}. If it's about the same, the King isn't what's working.</div>`; }
   return `<div class="sh" id="atdh"><div>⑥ ${atNm(c)}${atViewOn() ? ` <span class="atf">· ${atSideTxt()}</span>` : ""}</div></div><div class="box">
    <button class="ab" data-a="close|1">✕ CLOSE</button>
-   <div class="atg"><div><div class="lbl2">TP LADDER</div><table class="atb">${lad("tp1", "n")}${lad("tp2", "n2")}</table></div>
-   <div><div class="lbl2">BY TICKER (TP ${AT_LV[o.lv] * 100}%, ${o.hold === 2 ? "2 DAYS" : "SAME DAY"})</div><table class="atb"><tr><th>TICKER</th>${per.map(p => `<th>${p} N</th><th>TP%</th>`).join("")}</tr>${tk}</table>${DT ? (DT.err ? `<div class="note big">Problem: ${esc(DT.err)}</div>` : "") : `<div class="note big">Loading…</div>`}</div></div>
+   <div class="atg"><div><div class="lbl2">${u} PER TRADE BY TP STEP</div><table class="atb">${trd}</table>
+   <div class="lbl2">TP LADDER <small>(share that touched each step)</small></div><table class="atb">${lad("tp1", "n")}${lad("tp2", "n2")}</table></div>
+   <div><div class="lbl2">BY TICKER (TP ${AT_LV[o.lv] * 100}%, ${o.hold === 2 ? "2 DAYS" : "SAME DAY"}, ${atStopTxt()})</div><table class="atb"><tr><th>TICKER</th>${per.map(p => `<th>${p} N</th><th>${u}/TRADE</th><th>TP%</th>`).join("")}</tr>${tk}</table>${DT ? (DT.err ? `<div class="note big">Problem: ${esc(DT.err)}</div>` : "") : `<div class="note big">Loading…</div>`}</div></div>
    ${fake}
-   <div class="lbl2">NEWEST ALERTS · times ET, 24-hour</div><div class="tw attw"><table class="atb main al"><tr><th>DAY TIME · TICKER · SIDE</th><th>ENTRY</th><th>EXIT AT CLOSE</th><th>BEST SAME DAY</th><th>BEST ${atUnitOn() ? "EM" : "ATR"}</th><th>EXIT 2 DAYS</th><th>BEST 2 DAYS</th><th>BEST ${atUnitOn() ? "EM" : "ATR"}</th></tr>${lst}</table></div></div>`;
+   <div class="lbl2">NEWEST ALERTS · times ET, 24-hour</div><div class="tw attw"><table class="atb main al"><tr><th>DAY TIME · TICKER · SIDE</th><th>ENTRY</th><th>TRADE SAME DAY ${u}</th><th>TRADE 2 DAYS ${u}</th><th>EXIT AT CLOSE</th><th>BEST SAME DAY</th><th>BEST ${atUnitOn() ? "EM" : "ATR"}</th><th>EXIT 2 DAYS</th><th>BEST 2 DAYS</th><th>BEST ${atUnitOn() ? "EM" : "ATR"}</th></tr>${lst}</table></div></div>`;
 }
 function atDraw() {
   if (S.mode !== "auto") return;
@@ -343,7 +362,8 @@ function atClick(t) {
   if (k === "tks") AS.opt.tks = v;
   else if (k === "held" || k === "reveal" || k === "beat") AS.opt[k] = v === "1";
   else if (k === "sort" || k === "side" || k === "sess" || k === "unit") AS.opt[k] = v;
+  else if (k === "stp") AS.opt.stop = +v;   // v6.12
   else AS.opt[k] = +v;
-  if (k === "maxF" || k === "tks" || k === "unit") { AS.R = null; AS.sel = null; }
+  if (k === "maxF" || k === "tks" || k === "unit" || k === "stp") { AS.R = null; AS.sel = null; }
   atDraw(); return true;
 }
