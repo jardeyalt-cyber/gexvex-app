@@ -1,4 +1,4 @@
-/* 🧪 Alert Studio (v5.31, v6.10 ▴ MINIMIZE folds): two layouts (1 terminal panes, 2 iPad tabs) over one engine. Network: the chart library and this folder's bar files only. */
+/* 🧪 Alert Studio (v5.31, v6.10-6.11 ▴ MINIMIZE folds): two layouts (1 terminal panes, 2 iPad tabs) over one engine. Network: the chart library and this folder's bar files only. */
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -69,15 +69,26 @@ function libRow(b){
    <button class="add${inCfg(b.id)?' in':''}" data-add="${b.id}" title="${inCfg(b.id)?'In the alert':'Add to the alert'}">${inCfg(b.id)?'✓':'+'}</button></div>`+
    (o?`<div class="lr-d">${esc(b.ds)}${b.need?`<br><b>Needs:</b> ${esc(b.need)}`:''}${REF[b.id]?`<br><b>Stored:</b> ${esc(REF[b.id])}`:''}<br><span class="note">${STS[b.st][2]}</span></div>`:'');
 }
+/* v6.11: every library tab (TERMINAL, REAPER…) and every group under it (0DTE MAP · LEVELS…) folds with one tap; a search shows all matches */
+const fb=(k,f)=>`<button class="minb fb${f?' un':''}" data-min="${k}" title="${f?'Show':'Minimize'}">${f?'▾':'▴'}<small>${f?'SHOW':'MINIMIZE'}</small></button>`;
+const fOn=k=>!S.q&&!!S.fold[k];
 function libTab(tab,withHead){
   const bs=CAT.filter(b=>b.tab===tab&&filt(b));if(!bs.length)return withHead?'':'<div class="empty-msg">Nothing here matches the filters.</div>';
-  let h=withHead?`<div class="section-head"><span>${svg(TABI[tab])}${tab}</span><span class="sub">${bs.length}</span></div>`:'',g=null;
-  for(const b of bs){if(b.grp!==g){g=b.grp;h+=`<div class="grp">${esc(g)}</div>`}h+=libRow(b)}return h}
+  const tk='t:'+tab,tf=withHead&&fOn(tk);
+  let h=withHead?`<div class="section-head lth${tf?' folded':''}" data-min="${esc(tk)}"><span>${svg(TABI[tab])}${tab}</span><span class="shr"><span class="sub">${bs.length}</span>${fb(tk,tf)}</span></div>`:'',g=null;
+  if(tf)return h;
+  let gf=false;
+  for(const b of bs){if(b.grp!==g){g=b.grp;const gk='g:'+tab+'|'+g;gf=fOn(gk);const n=bs.filter(x=>x.grp===g).length;
+      h+=`<div class="grp${gf?' folded':''}" data-min="${esc(gk)}"><span>${gf?'▸':'▾'} ${esc(g)} <em>${n}</em></span>${fb(gk,gf)}</div>`}
+    if(!gf)h+=libRow(b)}return h}
+/* fold or open every library tab at once (layout 1) */
+function foldAllTabs(on){TABS.forEach(([t])=>{S.fold['t:'+t]=on;if(!on)Object.keys(S.fold).forEach(k=>{if(k.startsWith('g:'+t+'|'))S.fold[k]=false})})}
 function filters(opts){
   const sb=(k,l)=>`<button class="${S.fst===k?'on':''}" data-fst="${k}">${l}</button>`;
   let h=`<div class="g-fil">${sb('all','ALL')}${sb('test','✓ BACKFILL')}${sb('pull','⬇ PULL')}${sb('live','📡 LIVE')}${sb('pine','✎ PINE')}
    <button class="${S.paint?'on':''}" data-paint="1">${isReal()?'◉ RUNS':'◉ PAINTS'}</button>`;
   if(opts&&opts.tf){h+='<small>TF</small>'+['all','0DTE','DAY','SWING'].map(t=>`<button class="${S.ftf===t?'on':''}" data-ftf="${t}">${t==='all'?'ALL':t}</button>`).join('')}
+  if(opts&&opts.tf)h+=`<span class="fall"><button class="fa" data-fall="1">▴ FOLD ALL</button><button class="fa" data-fall="0">▾ OPEN ALL</button></span>`;
   return h+`<input id="q" placeholder="search blocks" value="${esc(S.q)}"></div>`}
 function ruleCard(){
   const on=S.cfg.blocks.filter(b=>b.on),j=S.cfg.logic==='all'?' <b>AND</b> ':' <b>OR</b> ';
@@ -380,13 +391,14 @@ function offScreen(){if(document.hidden)return true;try{for(let w=window;w.frame
 function custom(){S.preset='custom'}
 /* ---------------- events ---------------- */
 document.addEventListener('click',e=>{
-  let t=e.target.closest('button,[data-open],[data-sel],[data-fold],[data-go],tr[data-tog]');if(!t)return;if(t.classList.contains('fold'))t=t.closest('[data-fold]');const d=t.dataset;
+  let t=e.target.closest('button,[data-open],[data-sel],[data-fold],[data-go],tr[data-tog],[data-min]');if(!t)return;if(t.classList.contains('fold'))t=t.closest('[data-fold]');const d=t.dataset;
   if(d.phx){stopPlay();location.href=d.phx==='auto'?'suite.html?m=ripster&mode=auto':'suite.html?m=phoenix';return}  // v5.81/5.82 module backtest pages
   if(d.full){setFull(!S.full);return}
   if(d.tf){S.tf=d.tf;render(1);return}
   if(d.span){S.span=d.span;stopPlay();fixDate();render(1);return}
   if(d.how!=null){S.how=d.how==='1';saveFold();render();return}
   if(d.min){S.fold[d.min]=!S.fold[d.min];saveFold();render();return}
+  if(d.fall!=null){foldAllTabs(d.fall==='1');saveFold();render();return}
   if(d.step){const n=+d.step;if(n===1&&S.fold.lib){S.fold.lib=false;saveFold();render()}if((n===2||n===4)&&(S.fold.rc||S.fold[n===2?'alert':'res'])){S.fold.rc=false;S.fold[n===2?'alert':'res']=false;saveFold();render()}if(n===3&&!S.rp){S.rp=true;stopPlay();S.cur=12;render(1)}const el=document.getElementById('step'+n);if(el){el.scrollIntoView({block:'start',behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return}
   if(d.lay){S.lay=d.lay;try{history.replaceState(null,'','#layout-'+d.lay.toLowerCase())}catch(_){}render(1);window.scrollTo(0,0);return}
   if(d.add){if(inCfg(d.add))S.cfg.blocks=S.cfg.blocks.filter(b=>b.id!==d.add);else{S.cfg.blocks.push({id:d.add,on:true,p:defP(d.add)});S.sel=d.add}custom();render();return}
