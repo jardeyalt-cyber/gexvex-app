@@ -54,6 +54,9 @@ MODS.ghost = { nm: "👻 GHOST", title: "👻 GHOST AUTO TEST", kinds: {}, prese
 /* 🔺 TRINITY (v6.04): ⚡ AUTO TEST only, on TRINITY's logged episodes (server /api/trinity/episodes) */
 MODS.trinity = { nm: "🔺 TRINITY", title: "🔺 TRINITY AUTO TEST", kinds: {}, presets: [{ id: "tr", nm: "🔺 TRINITY", ds: "", rules: [] }], def: {}, desc: () => "",
   replay: () => ({ fires: [], rows: [], rails: [] }), pre: "tr", data: "trinity", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };
+/* ☠ VIX KING (v6.05): ⚡ AUTO TEST only: the REAPER VIX king alert scored on any ticker */
+MODS.vixk = { nm: "☠ VIX KING", title: "☠ VIX KING AUTO TEST", kinds: {}, presets: [{ id: "vk", nm: "☠ VIX KING", ds: "", rules: [] }], def: {}, desc: () => "",
+  replay: () => ({ fires: [], rows: [], rails: [] }), pre: "vk", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };
 const RANGES = [["all", "ALL 2024-26"], ["2024", "2024"], ["2025", "2025"], ["2026", "2026"], ["l60", "LAST 60"], ["l20", "LAST 20"]];
 const MID = (() => { const m = new URLSearchParams(location.search).get("m"); return MODS[m] ? m : "phoenix"; })(), M = MODS[MID];
 const S = { mode: M.autoOnly || new URLSearchParams(location.search).get("mode") === "auto" ? "auto" : "bt", rv: "orbs", range: "all", pre: M.pre, rules: [], cool: 15, scope: { t: "SPY" }, days: new Set(), res: null, sel: null, running: false, prog: [0, 0], err: "", armed: null, armMsg: "", building: "" };
