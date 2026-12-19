@@ -1799,7 +1799,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.15";
+    const APP_VERSION = "v6.16";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -10893,7 +10893,8 @@
       return "zero"; };
     // ☁️ Ripster by type of play (v5.96): every Ripster alert type with what it does now and ★ KEEP / WATCH / ✂ CUT.
     // These verdicts are the server's (bot alert_gate.allowed), so they hold for every device and for Discord.
-    const AB_RIP = [["ripster:gap:", "🕳 GAPS"], ["ripster:score:", "🅰 RIPSTER SCORE"], ["ripster:days:", "📆 DAY 1–3"], ["ripster:desk:", "☁️ DESK SETUPS"]];
+    const AB_RIP = [["ripster:gap:", "🕳 GAPS"], ["ripster:score:", "🅰 RIPSTER SCORE"], ["ripster:days:", "📆 DAY 1–3"], ["ripster:desk:", "☁️ DESK SETUPS"],
+      ["ripster:ct:", "🏃 COUNTER-TREND RUNNER"]];   // v6.16: live alerts for the v6.13 AUTO TEST entries (bot ct_runner.py)
     function abRipster() {
       const D = liveData?.discord || {}, by = D.by || {}, live = new Set(D.live || []), prov = new Set(D.provisional || []), vm = vdMap();
       const L = lineupRows().filter(r => abCat(r.id) === "ripster");
