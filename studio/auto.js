@@ -24,6 +24,12 @@ const AT_FMAP = [
   { id: "kT", g: "king", nm: "Toward the map's King" }, { id: "kA", g: "king", nm: "Away from the King" },
   { id: "gP", g: "gam", nm: "Map net gamma +γ" }, { id: "gN", g: "gam", nm: "Map net gamma −γ" },
   ...AT_TIMES.map(([id, nm]) => ({ id, g: "time", nm })), { id: "sL", g: "side", nm: "Longs only" }, { id: "sS", g: "side", nm: "Shorts only" }];
+/* 👻 GHOST (v6.03): a node's level is the alert, so each is tested toward and away from it like the maps; filters at that run */
+const AT_FGHOST = [
+  { id: "dN", g: "dist", nm: "Node within 1%" }, { id: "dM", g: "dist", nm: "Node 1–3% away" }, { id: "dF", g: "dist", nm: "Node 3%+ away" },
+  { id: "r1", g: "rank", nm: "Node is №1" }, { id: "r3", g: "rank", nm: "Node in the top 3" },
+  { id: "cD", g: "conf", nm: "Also top 5 on the 1D list" }, { id: "cT", g: "conf", nm: "Also top 5 on TODAY's list" },
+  ...AT_TIMES.map(([id, nm]) => ({ id, g: "time", nm })), { id: "sL", g: "side", nm: "Longs only" }, { id: "sS", g: "side", nm: "Shorts only" }];
 function atTimeBits(F, m) { let x = 0; AT_TIMES.forEach(([id, , a, b]) => { if (m >= a && m < b) x |= 1 << F.findIndex(f => f.id === id); }); return x; }
 
 /* ---------------- entries per module ---------------- */
@@ -50,13 +56,18 @@ const RK_ENT = [["King ≥ $2 from spot", { kind: "rk_kdist", p: { dist: 2, rep:
   ["γ flip cross", { kind: "rk_flip", p: { side: "both" } }], ["Rolling ceiling / floor", { kind: "rk_roll", p: { need: "chain", from: "all" } }],
   ["Any King roll", { kind: "rk_roll", p: { need: "any", from: "all" } }], ["Would-be King 70%", { kind: "rk_wbk", p: { share: 70 } }],
   ["King doubles", { kind: "rk_kgrow", p: { pct: 100 } }], ["Track the 10:00 King", { kind: "rk_track", p: { at: "10:00", grow: 50, near: 0.5, shrink: 50 } }]];
+/* GHOST entries: a list (timeframe) × a signal, read run to run (GHOST runs about every 5 min, all expiries, ALL list) */
+const GH_TF = [["15m", "15m"], ["1h", "1h"], ["TODAY", "TODAY"], ["1D", "1D"]];
+const GH_SIG = [["no1", "new №1"], ["deb", "debuts in the top 10"], ["clb", "climbs 5+ ranks"], ["far", "node 3%+ away climbs 5+"]];
+const GH_ENT = GH_TF.flatMap(([tf, tn]) => GH_SIG.map(([sg, sn]) => [`GHOST ${tn} · ${sn}`, { kind: "gh", p: { tf, sg } }]));
 /* map alerts have a level, not a side: each one is tested both ways (toward the level, away from it) */
 const atMapEntries = list => list.flatMap(([nm, rule]) => [[nm + " · toward", rule, 1], [nm + " · away", rule, -1]]);
 const AT_MODS = {
   ripster: { kind: "bars", ents: RIP_ENT.map(([nm]) => nm), F: AT_FBAR },
   martis: { kind: "bars", ents: MT_ENT.map(([nm]) => nm), F: AT_FBAR },
   phoenix: { kind: "maps", ents: atMapEntries(PH_ENT).map(([nm]) => nm), F: AT_FMAP, raw: atMapEntries(PH_ENT), replay: (d, r, s) => phReplay(d, r, s) },
-  reaper: { kind: "maps", ents: atMapEntries(RK_ENT).map(([nm]) => nm), F: AT_FMAP, raw: atMapEntries(RK_ENT), replay: (d, r, s) => rkReplay(d, r, s) } };
+  reaper: { kind: "maps", ents: atMapEntries(RK_ENT).map(([nm]) => nm), F: AT_FMAP, raw: atMapEntries(RK_ENT), replay: (d, r, s) => rkReplay(d, r, s) },
+  ghost: { kind: "ghost", ents: atMapEntries(GH_ENT).map(([nm]) => nm), F: AT_FGHOST } };
 
 /* ---------------- events from the bars (one per raw entry fire, before any filter or cool-down) ---------------- */
 function atBarDay(mod, B, D, out) {
@@ -146,6 +157,54 @@ function atMapDay(mod, d, sym, day, dm, half, out) {
       const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
       out.push({ e, tk: sym, date: day, p: half, m: f.m, dir, px: c, f1, f2, x1: rows[rows.length - 1].spot, x2: x.nc ?? null, b1, b2, mask });
     }
+  }
+  return true;
+}
+
+/* ---------------- events from GHOST's saved runs (v6.03) ---------------- */
+const AT_ETF = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const atEtMin = ts => { const [h, m] = AT_ETF.format(new Date(ts * 1000)).split(":").map(Number); return h * 60 + m; };
+/* runs: [[ts, spot, {list: {strike: rank}}], ...] for one ticker and day; bars: 1-minute [{t, o, h, l, c}] (t in seconds);
+   dm: the ticker's daily ATR and next session's high / low / close. A signal = what changed since the run before. */
+function atGhostDay(sym, day, runs, bars, dm, half, out) {
+  const F = AT_FGHOST, bit = id => 1 << F.findIndex(f => f.id === id), x = dm && dm[day];
+  if (!x || !x.atr) return false;
+  const B = (bars || []).map(b => ({ m: atEtMin(b.t > 1e12 ? b.t / 1000 : b.t), h: b.h, l: b.l, c: b.c })).filter(b => b.m >= 570 && b.m < 960).sort((a, b) => a.m - b.m);
+  if (B.length < 30) return false;
+  const n = B.length, sH = new Float64Array(n), sL = new Float64Array(n); let H = -1e12, L = 1e12;
+  for (let j = n - 1; j >= 0; j--) { sH[j] = H; sL[j] = L; H = Math.max(H, B[j].h); L = Math.min(L, B[j].l); }
+  const top = (r, k, nn) => r && r[k] != null && r[k] <= nn;
+  let prev = null, j = 0;
+  for (const [ts, spot, ranks] of runs) {
+    const m = atEtMin(ts);
+    if (m < 570 || m >= 960 || !spot || !ranks) { continue; }
+    const pr = prev; prev = ranks;
+    if (!pr) continue;   // the day's first run has nothing to compare with
+    while (j + 1 < n && B[j + 1].m <= m) j++;
+    if (B[j].m > m) continue;
+    const c = B[j].c, last = sH[j] < -1e11;
+    GH_ENT.forEach(([, r], ri) => {
+      const { tf, sg } = r.p, cur = ranks[tf] || {}, old = pr[tf] || {};
+      const no1Old = Object.keys(old).find(k => old[k] === 1);
+      for (const k in cur) {
+        const rk = cur[k], was = old[k], K = +k, dist = Math.abs(K - spot) / spot;
+        if (!(K > 0) || K === spot) continue;
+        const fire = sg === "no1" ? rk === 1 && no1Old !== k : sg === "deb" ? rk <= 10 && (was == null || was > 10)
+          : (was != null && was - rk >= 5 && (sg === "clb" || dist >= 0.03));
+        if (!fire) continue;
+        for (const way of [1, -1]) {
+          const dir = way * atSg(K - spot), e = ri * 2 + (way > 0 ? 0 : 1);
+          let mask = bit(dist < 0.01 ? "dN" : dist < 0.03 ? "dM" : "dF");
+          if (rk === 1) mask |= bit("r1"); if (rk <= 3) mask |= bit("r3");
+          if (top(ranks["1D"], k, 5)) mask |= bit("cD"); if (top(ranks.TODAY, k, 5)) mask |= bit("cT");
+          mask |= atTimeBits(F, m); mask |= bit(dir > 0 ? "sL" : "sS");
+          const up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / x.atr);
+          const f2 = x.nh != null ? Math.max(f1, (dir > 0 ? x.nh - c : c - x.nl) / x.atr) : null;
+          const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
+          out.push({ e, tk: sym, date: day, p: half, m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask, k: K });
+        }
+      }
+    });
   }
   return true;
 }
@@ -268,4 +327,4 @@ function atPack(mod, R, meta, cool, nTop = 20) {
   return { module: mod, kind: A.kind, periods: meta.periods, tickers: meta.tickers, days: meta.days, halves: meta.halves, events: meta.events, app: meta.app,
     settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
 }
-if (typeof module !== "undefined") module.exports = { atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
+if (typeof module !== "undefined") module.exports = { atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };

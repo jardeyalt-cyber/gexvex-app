@@ -48,6 +48,9 @@ MODS.ripster = { nm: "☁️ RIPSTER", title: "☁️ RIPSTER BACKTEST", kinds: 
 /* 📐 MARTIS (v5.98): ⚡ AUTO TEST only for now (Darvas breakouts on the Studio's bars); its backtest page is still to come */
 MODS.martis = { nm: "📐 MARTIS", title: "📐 MARTIS AUTO TEST", kinds: {}, presets: [{ id: "dv", nm: "📐 DARVAS", ds: "", rules: [] }], def: {}, desc: () => "",
   replay: () => ({ fires: [], rows: [], rails: [] }), pre: "dv", data: "bars", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };
+/* 👻 GHOST (v6.03): ⚡ AUTO TEST only, on GHOST's saved runs (server /api/ghost/*) */
+MODS.ghost = { nm: "👻 GHOST", title: "👻 GHOST AUTO TEST", kinds: {}, presets: [{ id: "gh", nm: "👻 GHOST", ds: "", rules: [] }], def: {}, desc: () => "",
+  replay: () => ({ fires: [], rows: [], rails: [] }), pre: "gh", data: "ghost", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };
 const RANGES = [["all", "ALL 2024-26"], ["2024", "2024"], ["2025", "2025"], ["2026", "2026"], ["l60", "LAST 60"], ["l20", "LAST 20"]];
 const MID = (() => { const m = new URLSearchParams(location.search).get("m"); return MODS[m] ? m : "phoenix"; })(), M = MODS[MID];
 const S = { mode: M.autoOnly || new URLSearchParams(location.search).get("mode") === "auto" ? "auto" : "bt", rv: "orbs", range: "all", pre: M.pre, rules: [], cool: 15, scope: { t: "SPY" }, days: new Set(), res: null, sel: null, running: false, prog: [0, 0], err: "", armed: null, armMsg: "", building: "" };
