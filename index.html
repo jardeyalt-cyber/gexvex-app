@@ -1409,6 +1409,32 @@
     .rk-rr { display: grid; grid-template-columns: 14px 50px 72px 64px 1fr 60px 24px; gap: 4px; align-items: center; padding: 8px 0; border-bottom: 1px solid #111827; font-size: 12px; cursor: pointer; }
     .rk-rr small { display: block; font-size: 10px; color: #64748b; } .rk-rr small.rk-pull { color: #c084fc; font-weight: 700; }
     .rk-cy { color: #22d3ee; }
+    /* v6.14 SCORES head: the launchers as one row of small tiles, then PAPER RULES / NIGHTLY REVIEW / MY TRADES as compact
+       score-bar cards (side by side on a wide screen). Each card's full text is behind one tap. */
+    .scl { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 6px; margin: 8px 10px 4px; }
+    .scl-t { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 3px 6px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 10px; color: #facc15; font: 700 10.5px "Roboto Mono", monospace; cursor: pointer; }
+    .scl-t i { font-style: normal; font-size: 20px; line-height: 1.15; } .scl-t b { white-space: nowrap; }
+    .scl-t small { max-width: 100%; font-size: 9px; font-weight: 600; color: #8391a7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .scl-t.fs::after { content: "⛶"; position: absolute; top: 3px; right: 5px; font-size: 9px; color: #c084fc; }
+    .scl-t:hover, .scl-t:active { border-color: #7e22ce; }
+    .scg { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; margin: 6px 10px 8px; align-items: start; }
+    .scc { min-width: 0; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 8px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+    .scc.op { grid-column: 1 / -1; } .scc.rvc { border-color: #312e81; background: #0d0f24; }
+    .scc-h { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: #94a3b8; } .scc-h b { color: #facc15; font-weight: 700; white-space: nowrap; } .scc-h span { white-space: nowrap; }
+    .rvc .scc-h b { color: #c7d2fe; }
+    .scc-hl { font: 700 13px system-ui, sans-serif; color: #fff; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .scc.op .scc-hl { display: block; }
+    .scc-m { font-size: 11.5px; color: #cbd5e1; line-height: 1.4; }
+    .scc-p { position: relative; height: 8px; border-radius: 3px; background: #334155; } .scc-p i { display: block; height: 8px; border-radius: 3px; background: #22c55e; }
+    .scc-p u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #facc15; }
+    .scc-r { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: #cbd5e1; } .scc-r b { color: #facc15; } .scc-r em { font-style: normal; }
+    .scc-r .up { color: #4ade80; } .scc-r .dn { color: #f87171; } .scc-r .mu { color: #94a3b8; }
+    .scc-n { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; } .scc-n div { min-width: 0; text-align: center; border: 1px solid #1e293b; border-radius: 8px; padding: 4px 2px; background: #03141a; }
+    .scc-n b { display: block; font-size: 16px; color: #fff; } .scc-n small { display: block; font-size: 9.5px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .scc .tkc { margin-top: 0; padding-top: 6px; cursor: inherit; }
+    .scc-f { cursor: default; border-top: 1px solid #1e293b; padding-top: 6px; } .scc-f .pp-box { margin: 0; border: 0; padding: 0; background: none; }
+    .scc-f.rv { margin: 0; padding: 6px 0 0; border: 0; border-top: 1px solid #312e81; border-radius: 0; background: none; cursor: default; font-size: 11.5px; }
+    .scc-f .trk-dn { padding: 3px 0; } .scc-f .trk-sub { padding: 0 0 4px; font-size: 11px; color: #94a3b8; }
     .pp-box { margin: 6px 12px 10px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 4px 12px 10px; } .pp-r { padding: 8px 0; border-bottom: 1px solid #111827; font-size: 12px; } .pp-t { margin-bottom: 4px; } .pp-t b { color: #facc15; } .pp-g { display: grid; grid-template-columns: 64px 74px 70px 1fr; gap: 4px; font-size: 11px; padding: 1px 0; } .pp-v { font-size: 11px; margin-top: 3px; } .pp-n { font-size: 10px; margin-top: 8px; line-height: 1.4; }
 
     .rl-clk { display: flex; justify-content: space-between; margin: 8px 12px 0; padding: 8px 10px; border: 1px solid #9a3412; background: #1c0d05; border-radius: 10px; font-size: 12px; color: #cbd5e1; } .rl-clk b { color: #fb923c; }
@@ -1773,7 +1799,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.12";
+    const APP_VERSION = "v6.14";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -3604,33 +3630,50 @@
 
     // 🧪 v5.30: paper-trade log of three candidate rules from the King & Nodes grid backtest (bot paper_rules.py)
     let paperOpen = pref("gexvex_paper_open", "0") === "1";
+    function paperTog() { paperOpen = !paperOpen; savePref("gexvex_paper_open", paperOpen ? "1" : "0"); renderView(); }
+    const ppPc = v => v == null ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
+    const ppCl = v => v == null ? "rk-mu" : v > 0 ? "rk-up" : v < 0 ? "rk-dn" : "rk-mu";
+    // v6.14: a compact card. Folded: live days as a bar (the yellow tick = the 10-day verdict) and each rule as one chip
+    // (⏳ under 10 live days · ✅ HOLDING UP · ❌ NOT HOLDING, its live day average). Tap: the full rule box as before.
     function renderPaper() {
       const P = liveData?.paper;
-      const head = `<div class="section-head" style="cursor:pointer" onclick="paperOpen=!paperOpen;savePref('gexvex_paper_open',paperOpen?'1':'0');renderView()">🧪 PAPER RULES · KING &amp; NODES<span class="sub">${P ? `${P.live_days} / ${P.need} live days` : "starts after the next close"} ${paperOpen ? "▾" : "▸"}</span></div>`;
-      if (!P) return head + (paperOpen ? `<div class="empty-msg">The bot scores these after each close (and back-fills the stored days). Nothing yet.</div>` : "");
-      const pc = v => v == null ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
-      const cl = v => v == null ? "rk-mu" : v > 0 ? "rk-up" : v < 0 ? "rk-dn" : "rk-mu";
+      const h = `<div class="scc-h"><b>🧪 PAPER RULES</b><span>${P ? `${P.live_days} / ${P.need} live days` : "starts after the next close"} ${paperOpen ? "▾" : "▸"}</span></div>`;
+      if (!P) return `<div class="scc${paperOpen ? " op" : ""}" onclick="paperTog()">${h}${paperOpen ? `<div class="scc-m">The bot scores these after each close (and back-fills the stored days). Nothing yet.</div>` : ""}</div>`;
+      const need = P.need || 30, pct = Math.min(100, Math.round((P.live_days || 0) / need * 100)), v10 = Math.min(100, 10 / need * 100);
+      const vd = L => (L.days || 0) < 10 ? "⏳" : L.day_avg > 0 && L.days_up >= L.days * 0.6 ? "✅" : "❌";
+      const chips = (P.rules || []).map(r => { const L = r.live || {}; return `<span title="${esc(r.name)}"><b>${esc(r.id)}</b> ${vd(L)} <em class="${ppCl(L.day_avg).replace("rk-", "")}">${ppPc(L.day_avg)}</em></span>`; }).join("");
       const line = (r) => {
         const L = r.live || {}, I = r.in_sample || {};
         const verdict = (L.days || 0) < 10 ? `<span class="rk-mu">${L.days || 0} live day${L.days === 1 ? "" : "s"}</span>` : L.day_avg > 0 && L.days_up >= L.days * 0.6 ? `<b class="rk-up">HOLDING UP</b>` : `<b class="rk-dn">NOT HOLDING</b>`;
-        const strip = (r.recent || []).map(x => `<span class="${cl(x.avg)}" title="${x.day}">${x.avg == null ? "·" : x.avg > 0 ? "▲" : "▼"}</span>`).join(" ");
+        const strip = (r.recent || []).map(x => `<span class="${ppCl(x.avg)}" title="${x.day}">${x.avg == null ? "·" : x.avg > 0 ? "▲" : "▼"}</span>`).join(" ");
         return `<div class="pp-r"><div class="pp-t"><b>${r.id}</b> ${esc(r.name)}</div>`
-          + `<div class="pp-g"><span>LIVE</span><span>${L.n || 0} trades</span><span class="${cl(L.day_avg)}">${pc(L.day_avg)}</span><span>${L.n ? `${L.win}% win · ${L.days_up}/${L.days} up` : "—"}</span></div>`
-          + `<div class="pp-g rk-mu"><span>FOUND ON</span><span>${I.n || 0} trades</span><span>${pc(I.day_avg)}</span><span>${I.n ? `${I.win}% win · ${I.days_up}/${I.days} up` : "—"}</span></div>`
+          + `<div class="pp-g"><span>LIVE</span><span>${L.n || 0} trades</span><span class="${ppCl(L.day_avg)}">${ppPc(L.day_avg)}</span><span>${L.n ? `${L.win}% win · ${L.days_up}/${L.days} up` : "—"}</span></div>`
+          + `<div class="pp-g rk-mu"><span>FOUND ON</span><span>${I.n || 0} trades</span><span>${ppPc(I.day_avg)}</span><span>${I.n ? `${I.win}% win · ${I.days_up}/${I.days} up` : "—"}</span></div>`
           + `<div class="pp-v">${verdict}${strip ? ` · last 5 days ${strip}` : ""}</div></div>`;
       };
-      return head + (!paperOpen ? "" : `<div class="pp-box">${(P.rules || []).map(line).join("")}<div class="rk-mu pp-n">Paper only: the underlying's move in the trade's direction, no options, no costs. "Found on" = the 8 days (to ${esc(P.in_sample_end || "")}) the rules came from, where a random shuffle did as well: only LIVE days count. Verdict after 10 live days; a real answer needs ~${P.need}.${P.last ? ` Last scored ${esc(P.last)}.` : ""}</div></div>`);
+      return `<div class="scc${paperOpen ? " op" : ""}" onclick="paperTog()">${h}<div class="scc-p"><i style="width:${pct}%"></i><u style="left:${v10}%" title="verdict after 10 live days"></u></div>`
+        + (chips ? `<div class="scc-r">${chips}</div>` : "")
+        + `<div class="tkc-t">${paperOpen ? "▾ HIDE THE RULES" : "▸ TAP FOR THE RULES"}</div>`
+        + (!paperOpen ? "" : `<div class="scc-f" onclick="event.stopPropagation()"><div class="pp-box">${(P.rules || []).map(line).join("")}<div class="rk-mu pp-n">Paper only: the underlying's move in the trade's direction, no options, no costs. "Found on" = the 8 days (to ${esc(P.in_sample_end || "")}) the rules came from, where a random shuffle did as well: only LIVE days count. Verdict after 10 live days; a real answer needs ~${P.need}.${P.last ? ` Last scored ${esc(P.last)}.` : ""}</div></div></div>`)
+        + `</div>`;
+    }
+    // v6.14: the five launchers as one row of small tiles (⛶ = opens full screen)
+    function scLaunch(on) {
+      const t = (ic, lab, sub, go, fs, full) => `<button class="scl-t${fs ? " fs" : ""}" onclick="${go}" title="${lab} · ${full || sub}"><i>${ic}</i><b>${lab}</b><small>${sub}</small></button>`;
+      return `<div class="scl">${[t("🗂", "LINEUP", "★ / ✂", "setTab('lineup')", 0, "my alert lineup: ★ keep / ✂ cut"),
+        t("🎞", "DAY SCAN", "ATR steps", "openStudio('scan/index.html')", 1, "every alert of a day · ATR steps hit"),
+        on("lab") ? t("🧪", "LAB", "draw · ask", "setTab('lab')", 0, "boards · draw · ask · test") : "",
+        LEAN() || !on("studio") ? "" : t("🎛️", "STUDIO", "backtest", "openStudio()", 1, "alert studio: build · replay · backtest an alert"),
+        on("sheet") ? t("🧮", "NODES", "king BT", "nsOpen()", 1, "king &amp; nodes sheet: every ticker, every 10 min · king BT") : ""].join("")}</div>`;
     }
     function renderScores() {
       fetchGhost();
       const rows = scoreRows();
       SCT.rows = [];
       const on = k => secShown("scores", k);
-      const nsBtn = !on("sheet") ? "" : `<button class="ns-open" onclick="nsOpen()">🧮 KING &amp; NODES SHEET · every ticker, every 10 min · KING BT <span>FULL SCREEN ›</span></button>`;
-      const labBtn = !on("lab") ? "" : `<button class="ns-open" onclick="setTab('lab')">🧪 LAB · boards · draw · ask · test <span>OPEN ›</span></button>`;
-      const stBtn = LEAN() || !on("studio") ? "" : `<button class="ns-open" onclick="openStudio()">🧪 ALERT STUDIO · build · replay · backtest an alert <span>FULL SCREEN ›</span></button>`;
-      const luBtn = `<button class="gx-more" onclick="setTab('lineup')">🗂 MY ALERT LINEUP · ★ KEEP / ✂ CUT</button>`;
-      const head = luBtn + scanBtn() + labBtn + stBtn + nsBtn + (on("paper") ? renderPaper() : "") + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
+      // v6.14: launchers as tiles, then the three compact cards (one column on a phone, side by side when there's room)
+      const cards = (on("paper") ? renderPaper() : "") + (on("review") ? renderReview() : "") + (on("trades") ? renderTrkScore() : "");
+      const head = scLaunch(on) + (cards ? `<div class="scg">${cards}</div>` : "") + (on("board") ? `<div class="section-head">📊 SCORES · EVERY SIGNAL VS ITS BASELINE</div>` : "");
       const feed = !on("claude") ? "" : `<div class="section-head" style="cursor:pointer" onclick="claudeFeedOpen=!claudeFeedOpen;renderView()">🤖 CLAUDE CALLS${claudeActiveBadge()}<span class="sub">${claudeFeedOpen ? "▾ hide" : "▸ show the feed"}</span></div>` + (claudeFeedOpen ? renderClaude() : "");
       if (!rows.length) return head + (!on("board") ? "" : `<div class="empty-msg">No scores yet. The newer scorers count from Dec 3; the first rows show after Thursday's session.</div>`) + feed;
       const cnt = l => rows.filter(r => r.label === l).length;
@@ -7094,20 +7137,26 @@
     // short report. Folded: headline + summary. Tap: what worked / failed, your 📌 trades, rule suggestions, tomorrow.
     let rvOpen = pref("gexvex_rv_open", "0") === "1";
     function rvTog() { rvOpen = !rvOpen; savePref("gexvex_rv_open", rvOpen ? "1" : "0"); renderView(); }
+    // v6.14: compact card. Folded: headline (2 lines) + one bar per WORKED (green) / FAILED (red) item + 🔧 / 📌 / ➡️ chips.
+    // Tap: the summary paragraph and every section, as before.
     function renderReview() {
       const v = liveData?.review;
       if (!v) return "";
       const r = v.report, when = `${v.date ? v.date.slice(5) : ""}${v.at ? ` · ${v.at}` : ""}`;
-      if (!r) return v.note ? `<div class="rv"><div class="h"><span>🌙 NIGHTLY REVIEW</span><span>${esc(when)}</span></div><div class="sm">${esc(v.note)}</div></div>` : "";
+      if (!r) return v.note ? `<div class="scc rvc"><div class="scc-h"><b>🌙 NIGHTLY REVIEW</b><span>${esc(when)}</span></div><div class="scc-m">${esc(v.note)}</div></div>` : "";
       const list = (t, a, ic) => a?.length ? `<div class="sec"><b>${t}</b>${a.map(x => `<div class="it">${ic} ${esc(x.what)} <small>${esc(x.evidence)}</small></div>`).join("")}</div>` : "";
       const sug = r.suggestions?.length ? `<div class="sec"><b>🔧 RULE SUGGESTIONS (you decide)</b>${r.suggestions.map(x => `<div class="it"><u>${esc(x.rule)}</u>: ${esc(x.change)}<span class="cf ${x.confidence}">${x.confidence}</span><br><small>${esc(x.why)}</small></div>`).join("")}</div>` : "";
       const old = (v.history || []).filter(h => h.date !== v.date).slice(0, 5).map(h => `<div>${esc(h.date.slice(5))} · ${esc(h.headline)}</div>`).join("");
-      return `<div class="rv" onclick="rvTog()"><div class="h"><span>🌙 NIGHTLY REVIEW${r.suggestions?.length ? ` · 🔧 ${r.suggestions.length}` : ""}</span><span>${esc(when)} ${rvOpen ? "▾" : "▸"}</span></div>`
-        + `<div class="hl">${esc(r.headline)}</div><div class="sm">${esc(r.summary)}</div>`
-        + (rvOpen ? list("✅ WORKED", r.working, "•") + list("❌ FAILED", r.failing, "•")
+      const w = r.working || [], f = r.failing || [], ns = r.suggestions?.length || 0;
+      const bars = w.length + f.length ? `<div class="tkc">${tkSeg([...w.map(() => ["✅", "y"]), ...f.map(() => ["❌", "x"])], "WORKED · FAILED", `✅ ${w.length} · ❌ ${f.length}`, f.length > w.length ? "x" : "y")}</div>` : "";
+      const chips = [ns ? `🔧 <b>${ns}</b> rule idea${ns === 1 ? "" : "s"}` : "", r.my_trades ? "📌 your trades" : "", r.tomorrow ? "➡️ tomorrow" : ""].filter(Boolean).map(c => `<span>${c}</span>`).join("");
+      return `<div class="scc rvc${rvOpen ? " op" : ""}" onclick="rvTog()"><div class="scc-h"><b>🌙 NIGHTLY REVIEW${ns ? ` · 🔧 ${ns}` : ""}</b><span>${esc(when)} ${rvOpen ? "▾" : "▸"}</span></div>`
+        + `<div class="scc-hl">${esc(r.headline)}</div>` + bars + (chips ? `<div class="scc-r">${chips}</div>` : "")
+        + `<div class="tkc-t">${rvOpen ? "▾ HIDE THE FULL REVIEW" : "▸ TAP FOR THE FULL REVIEW"}</div>`
+        + (rvOpen ? `<div class="rv scc-f" onclick="event.stopPropagation()"><div class="sm">${esc(r.summary)}</div>` + list("✅ WORKED", r.working, "•") + list("❌ FAILED", r.failing, "•")
           + `<div class="sec"><b>📌 YOUR TRADES</b><div class="it">${esc(r.my_trades)}</div></div>` + sug
           + `<div class="sec"><b>➡️ TOMORROW</b><div class="it">${esc(r.tomorrow)}</div></div>`
-          + (old ? `<div class="old">Earlier:${old}</div>` : "") : "") + `</div>`;
+          + (old ? `<div class="old">Earlier:${old}</div>` : "") + `</div>` : "") + `</div>`;
     }
     // ---------- v4.69: 🧪 LAB. A whiteboard shared with Claude (bot lab.py, API /api/lab). Phone first: ONE drawing surface
     // per screen, sub-screen toggles at the top. 📋 BOARDS (list, new) · ✍️ DRAW (draw on a blank page or a real chart with
@@ -7690,17 +7739,29 @@
       box.innerHTML = renderLab();
       if (document.getElementById("labCv")) requestAnimationFrame(labMount);
     }
+    // v6.14: compact card. Folded: 4 number tiles, one bar per recent trade (green won · red lost, its outcome emoji under it)
+    // and the outcome counts as chips. Tap: the last 10 trades, as before.
+    let trkScOpen = pref("gexvex_trksc_open", "0") === "1";
+    function trkScTog() { trkScOpen = !trkScOpen; savePref("gexvex_trksc_open", trkScOpen ? "1" : "0"); renderView(); }
+    const TRK_IC = { TARGET: "🎯", HALF: "✂️", STOPPED: "🛑", CLOSED: "🕓", EXPIRED: "📆", OPEN: "▶", UNTRACKED: "·" };
     function renderTrkScore() {
       const T = liveData?.trades, S = T?.score;
       if (!S?.n) return "";
       const done = (T.done || []).filter(d => d.out !== "UNTRACKED").slice(0, 10);
       const by = Object.entries(S.by || {}).map(([k, v]) => `${v} ${(TRK_WORD[k] || k).toLowerCase()}`).join(" · ");
-      return `<div class="section-head">📌 MY TRADES · HOW YOUR OWN TRADES DID</div><div class="trk-sc">`
-        + `<div><b>${S.graded ? Math.round(S.wins / S.graded * 100) : "—"}%</b><small>won (${S.wins}/${S.graded})</small></div>`
+      const chips = Object.entries(S.by || {}).map(([k, v]) => `<span title="${(TRK_WORD[k] || k).toLowerCase()}">${TRK_IC[k] || "•"} <b>${v}</b> ${esc((TRK_WORD[k] || k).toLowerCase().replace(/ 4:00$/, ""))}</span>`).join("");
+      const won = S.graded ? Math.round(S.wins / S.graded * 100) : null;
+      const bars = done.length ? `<div class="tkc">${tkSeg([...done].reverse().map(d => [TRK_IC[d.out] || "•", d.win ? "y" : d.win === false ? "x" : "n"]), `LAST ${done.length}`, `${done.filter(d => d.win).length}/${done.length} won`, "n")}</div>` : "";
+      return `<div class="scc${trkScOpen && done.length ? " op" : ""}" onclick="trkScTog()"><div class="scc-h"><b>📌 MY TRADES</b><span>${S.n} trades ${trkScOpen ? "▾" : "▸"}</span></div>`
+        + `<div class="scc-n"><div><b>${won == null ? "—" : `${won}%`}</b><small>won ${S.wins}/${S.graded}</small></div>`
         + `<div><b class="${(S.avg_pct ?? 0) >= 0 ? "rt-g" : "rt-r"}">${S.avg_pct == null ? "—" : `${S.avg_pct >= 0 ? "+" : ""}${S.avg_pct}%`}</b><small>avg contract</small></div>`
-        + `<div><b>${S.n}</b><small>trades · ${S.half} hit ½</small></div></div><div class="trk-sub" style="padding:0 12px 4px">${by}</div>`
-        + done.map(d => `<div class="trk-dn"><span>${d.end_day ? `${+d.end_day.slice(5, 7)}/${+d.end_day.slice(8, 10)}` : ""}</span><b class="${d.side === "LONG" ? "c" : "p"}">${d.sym} ${d.side === "LONG" ? "▲" : "▼"}</b><span>${esc(d.ct || d.kind)} · ${(TRK_WORD[d.out] || d.out).toLowerCase()}${d.src ? ` · ${esc(d.src)}` : ""}</span>`
-          + `<em class="${d.win ? "rt-g" : d.win === false ? "rt-r" : ""}">${d.pct != null ? `${d.pct >= 0 ? "+" : ""}${d.pct}%` : d.r != null ? `${d.r >= 0 ? "+" : ""}${d.r}R` : "—"}</em></div>`).join("");
+        + `<div><b>${S.n}</b><small>trades</small></div><div><b>${S.half}</b><small>hit ½</small></div></div>`
+        + bars + (chips ? `<div class="scc-r">${chips}</div>` : "")
+        + (done.length ? `<div class="tkc-t">${trkScOpen ? "▾ HIDE THE TRADES" : `▸ TAP FOR THE LAST ${done.length} TRADES`}</div>` : "")
+        + (!trkScOpen || !done.length ? "" : `<div class="scc-f" onclick="event.stopPropagation()"><div class="trk-sub">${by}</div>`
+          + done.map(d => `<div class="trk-dn"><span>${d.end_day ? `${+d.end_day.slice(5, 7)}/${+d.end_day.slice(8, 10)}` : ""}</span><b class="${d.side === "LONG" ? "c" : "p"}">${d.sym} ${d.side === "LONG" ? "▲" : "▼"}</b><span>${esc(d.ct || d.kind)} · ${(TRK_WORD[d.out] || d.out).toLowerCase()}${d.src ? ` · ${esc(d.src)}` : ""}</span>`
+            + `<em class="${d.win ? "rt-g" : d.win === false ? "rt-r" : ""}">${d.pct != null ? `${d.pct >= 0 ? "+" : ""}${d.pct}%` : d.r != null ? `${d.r >= 0 ? "+" : ""}${d.r}R` : "—"}</em></div>`).join("") + `</div>`)
+        + `</div>`;
     }
     // v4.55: 🎯 SWING board card (opened): the magnet target, GHOST 25's stop and the card's contract
     function trkSwing(r) {
