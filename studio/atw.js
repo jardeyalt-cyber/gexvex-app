@@ -17,6 +17,7 @@ onmessage = async e => {
     if (op === "bars") {   // ☁️ RIPSTER / 📐 MARTIS: find every alert on the bundled bars, then test every combination
       R = null; AT_UNIT = a.unit === "em" ? "em" : "atr";   // v6.07 TP unit
       if (a.stop != null) AT_STOP = +a.stop;   // v6.12 the stop each alert is scored with
+      AT_EXIT = a.exit === "noon" ? "noon" : "close";   // v6.15 same-day exit
       const ev = await atCollectBars(a.mod, a.tks, (x, y) => prog(x, y, "Finding every alert"), () => false);
       const nDays = RB[a.tks[0]] ? RB[a.tks[0]].days.length : 0;
       for (const k in RB) delete RB[k];
