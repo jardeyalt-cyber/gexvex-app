@@ -1,4 +1,4 @@
-/* 🧪 Alert Studio (v5.31): two layouts (1 terminal panes, 2 iPad tabs) over one engine. Network: the chart library and this folder's bar files only. */
+/* 🧪 Alert Studio (v5.31, v6.10 ▴ MINIMIZE folds): two layouts (1 terminal panes, 2 iPad tabs) over one engine. Network: the chart library and this folder's bar files only. */
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -36,6 +36,12 @@ const S={span:'12m',full:false,how:true,lay:'A',day:5,date:null,loading:'',loadE
 function loadPreset(k){const P=PRESETS[k];S.preset=k;S.cfg={logic:'all',side:P.side,cool:30,cap:3,
   blocks:P.blocks.map(([id,pp])=>({id,on:true,p:Object.assign(defP(id),pp)}))};S.sel=S.cfg.blocks[0]?S.cfg.blocks[0].id:null}
 loadPreset('headline');
+/* v6.10: ▴ MINIMIZE on the top bars (panes, how it works, results on), the block library and the build/results column.
+   Every fold (and each pane's HIDE) stays as you left it on this device. */
+const FOLD_KEY='gexvex.studio.fold';
+try{const o=JSON.parse(localStorage.getItem(FOLD_KEY)||'null');if(o){if(o.fold&&typeof o.fold==='object')Object.assign(S.fold,o.fold);if(typeof o.how==='boolean')S.how=o.how}}catch(_){}
+function saveFold(){try{localStorage.setItem(FOLD_KEY,JSON.stringify({fold:S.fold,how:S.how}))}catch(_){}}
+const minB=(k,a,attr)=>`<button class="minb" ${attr||`data-min="${k}"`} title="Minimize">${a||'▴'}<small>MINIMIZE</small></button>`;
 
 /* ---------------- runs ---------------- */
 let RUN=null,RUNC=null,EVR=null;
@@ -186,18 +192,20 @@ function dock(){const D=curD();return `<div class="dock"><span class="tag">REPLA
 const chartSlot=()=>`<div class="cslot" style="flex:1;display:flex;min-height:0"></div>`;
 
 /* ---------------- layouts ---------------- */
-function layA(){return `<div id="L-A">
- <section><div class="section-head" id="step1"><span>① PICK BLOCKS</span><span class="sub">${CAT.length} blocks · 8 tabs</span></div>${filters({tf:1})}
-  <div class="scroll">${TABS.map(([t])=>libTab(t,true)).join('')}</div></section>
+function layA(){const lf=S.fold.lib,rf=S.fold.rc;return `<div id="L-A" class="${lf?'libfold':''}${rf?' rfold':''}">
+ ${lf?`<section class="rail"><button class="railb" data-min="lib" title="Show the block library">▸ ① PICK BLOCKS · ${CAT.length}</button></section>`
+  :`<section><div class="section-head" id="step1"><span>① PICK BLOCKS</span><span class="shr"><span class="sub">${CAT.length} blocks</span>${minB('lib','◂')}</span></div>${filters({tf:1})}
+  <div class="scroll">${TABS.map(([t])=>libTab(t,true)).join('')}</div></section>`}
  <section class="chartcol" style="min-width:0">${ctool()}${chartSlot()}${dock()}${dayChips()}</section>
- <section class="right">${pane('alert','② BUILD THE ALERT',ruleCard()+builder(),'step2')}${pane('res','④ READ THE RESULT',results(),'step4')}${pane('key','🔑 STATUS KEY',keyPane())}</section></div>`}
+ ${rf?`<section class="rail"><button class="railb" data-min="rc" title="Show the alert builder and results">◂ ② BUILD · ④ RESULT</button></section>`
+  :`<section class="right"><div class="section-head colh"><span>② BUILD · ④ RESULT</span>${minB('rc','▸')}</div>${pane('alert','② BUILD THE ALERT',ruleCard()+builder(),'step2')}${pane('res','④ READ THE RESULT',results(),'step4')}${pane('key','🔑 STATUS KEY',keyPane())}</section>`}</div>`}
 function layB(){
   const sel=S.cfg.blocks.find(b=>b.id===S.sel);
   const chips=S.cfg.blocks.map((b,i)=>(i?`<span class="logic">${S.cfg.logic==='all'?'AND':'OR'}</span>`:'')+`<button class="chipb${S.sel===b.id?' sel':''}${b.on?'':' off'}" data-sel="${b.id}">${STS[CATI[b.id].st][0]} ${esc(CATI[b.id].nm)}</button>`).join('');
   const cnt=t=>CAT.filter(b=>b.tab===t&&inCfg(b.id)).length;
   return `<div id="L-B"><div class="top chartcol">${ctool(1)}${chartSlot()}${dock()}${dayChips()}</div>
   <div class="scroll"><div class="pane-head" id="step2"><b>② BUILD THE ALERT</b><span></span></div>${ruleCard()}${builder()}${pane('bres','④ READ THE RESULT',results(),'step4')}
-   <div class="section-head" id="step1" style="margin-top:6px"><span>① PICK BLOCKS · ${svg(TABI[S.ftab])}${S.ftab}</span><span class="sub">${CAT.filter(b=>b.tab===S.ftab).length}</span></div>${filters()}${libTab(S.ftab,false)}
+   <div class="section-head" id="step1" style="margin-top:6px"><span>① PICK BLOCKS · ${svg(TABI[S.ftab])}${S.ftab}</span><span class="shr"><span class="sub">${CAT.filter(b=>b.tab===S.ftab).length}</span>${S.fold.lib?`<button class="minb un" data-min="lib" title="Show the block library">▾<small>SHOW</small></button>`:minB('lib')}</span></div>${S.fold.lib?'':filters()+libTab(S.ftab,false)}
    ${pane('bkey','🔑 STATUS KEY',keyPane())}</div>
   <nav>${TABS.map(([t,p])=>`<button class="${S.ftab===t?'active':''}" data-ftab="${t}">${svg(p)}${t}${cnt(t)?`<em>${cnt(t)}</em>`:''}</button>`).join('')}</nav></div>`}
 /* ---------------- chart ---------------- */
@@ -343,14 +351,16 @@ function render(fit){
   runAll();
   document.body.classList.toggle('rp',S.rp);
   $('#mtabs').innerHTML=LAYS.map(([k,l,sub])=>`<button class="${S.lay===k?'on':''}" data-lay="${k}">${l}<small>${sub}</small></button>`).join('')+'<button class="phx" data-phx="1">🧪 MODULE BACKTESTS<small>🔥 PHOENIX · ☠ REAPER · ☁️ RIPSTER · backtest any day · arm live</small></button>'
-  +'<button class="phx" data-phx="auto">⚡ AUTO TEST<small>every entry + up to 2 filters · TP steps hit · same day and 2 days</small></button>';
+  +'<button class="phx" data-phx="auto">⚡ AUTO TEST<small>every entry + up to 2 filters · TP steps hit · same day and 2 days</small></button>'+minB('mt');
+  document.body.classList.toggle('f-mt',!!S.fold.mt);document.body.classList.toggle('f-tk',!!S.fold.tk);
+  $('#unf').innerHTML=(S.fold.mt?'<button class="hbtn un" data-min="mt" title="Show the panes bar">▾ PANES</button>':'')+(S.fold.tk?`<button class="hbtn un" data-min="tk" title="Show the results-on bar">▾ RESULTS · ${esc(S.tk)}</button>`:'');
   $('#rpbtn').classList.toggle('on',S.rp);
-  $('#tkpills').innerHTML='<span class="lbl">RESULTS ON</span>'+['ALL',...EV.tk].map(t=>`<button class="pill${S.tk===t?' active':''}" data-tk="${t}">${t}</button>`).join('')+`<span class="lbl">BACKTEST</span>`+[['12m','12 MONTHS'],['2y','2 YEARS']].map(([k,l])=>`<button class="pill${S.span===k?' active':''}" data-span="${k}">${l}</button>`).join('')+(S.loading?`<span class="lbl">loading ${esc(S.loading)}…</span>`:isReal()?`<span class="lbl">chart: ${ctk()}</span>`:'');
+  $('#tkpills').innerHTML='<span class="lbl">RESULTS ON</span>'+['ALL',...EV.tk].map(t=>`<button class="pill${S.tk===t?' active':''}" data-tk="${t}">${t}</button>`).join('')+`<span class="lbl">BACKTEST</span>`+[['12m','12 MONTHS'],['2y','2 YEARS']].map(([k,l])=>`<button class="pill${S.span===k?' active':''}" data-span="${k}">${l}</button>`).join('')+(S.loading?`<span class="lbl">loading ${esc(S.loading)}…</span>`:isReal()?`<span class="lbl">chart: ${ctk()}</span>`:'')+minB('tk');
   const qf=document.activeElement&&document.activeElement.id==='q',qs=qf?document.activeElement.selectionStart:0;
   const sc={};document.querySelectorAll('#app .scroll,#app .right,#app .board').forEach((e,i)=>sc[i]=e.scrollTop);
   document.body.classList.toggle('nohow',!S.how);
-  $('#howto').innerHTML=S.how?'<span class="howlbl">HOW IT WORKS</span>'+STEPS.map(([t,x],i)=>`<button data-step="${i+1}"><b>${'①②③④'[i]} ${t}</b><small>${x}</small></button>`).join('')+'<button class="howx" data-how="0" title="Hide">✕</button>':'';
-  $('#howbtn').classList.toggle('on',S.how);
+  $('#howto').innerHTML=S.how?'<span class="howlbl">HOW IT WORKS</span>'+STEPS.map(([t,x],i)=>`<button data-step="${i+1}"><b>${'①②③④'[i]} ${t}</b><small>${x}</small></button>`).join('')+minB('how','▴','data-how="0"'):'';
+  const hb=$('#howbtn');hb.classList.toggle('on',S.how);hb.classList.toggle('un',!S.how);hb.textContent=S.how?'? HOW':'▾ HOW';
   $('#app').innerHTML=S.lay==='A'?layA():layB();
   document.querySelectorAll('#app .scroll,#app .right,#app .board').forEach((e,i)=>{if(sc[i])e.scrollTop=sc[i]});
   $('#app .cslot').appendChild(CH.el);
@@ -375,8 +385,9 @@ document.addEventListener('click',e=>{
   if(d.full){setFull(!S.full);return}
   if(d.tf){S.tf=d.tf;render(1);return}
   if(d.span){S.span=d.span;stopPlay();fixDate();render(1);return}
-  if(d.how!=null){S.how=d.how==='1';render();return}
-  if(d.step){const n=+d.step;if(n===3&&!S.rp){S.rp=true;stopPlay();S.cur=12;render(1)}const el=document.getElementById('step'+n);if(el){el.scrollIntoView({block:'start',behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return}
+  if(d.how!=null){S.how=d.how==='1';saveFold();render();return}
+  if(d.min){S.fold[d.min]=!S.fold[d.min];saveFold();render();return}
+  if(d.step){const n=+d.step;if(n===1&&S.fold.lib){S.fold.lib=false;saveFold();render()}if((n===2||n===4)&&(S.fold.rc||S.fold[n===2?'alert':'res'])){S.fold.rc=false;S.fold[n===2?'alert':'res']=false;saveFold();render()}if(n===3&&!S.rp){S.rp=true;stopPlay();S.cur=12;render(1)}const el=document.getElementById('step'+n);if(el){el.scrollIntoView({block:'start',behavior:'smooth'});el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')}return}
   if(d.lay){S.lay=d.lay;try{history.replaceState(null,'','#layout-'+d.lay.toLowerCase())}catch(_){}render(1);window.scrollTo(0,0);return}
   if(d.add){if(inCfg(d.add))S.cfg.blocks=S.cfg.blocks.filter(b=>b.id!==d.add);else{S.cfg.blocks.push({id:d.add,on:true,p:defP(d.add)});S.sel=d.add}custom();render();return}
   if(d.solo){const only=S.cfg.blocks.every(x=>x.on===(x.id===d.solo));S.cfg.blocks.forEach(x=>x.on=only?true:x.id===d.solo);custom();render();return}
@@ -386,7 +397,7 @@ document.addEventListener('click',e=>{
   if(d.blk&&d.v!=null){const b=S.cfg.blocks.find(x=>x.id===d.blk);b.p[d.k]=d.n?+d.v:d.v;custom();render();return}
   if(d.cfg){S.cfg[d.cfg]=isNaN(+d.v)?d.v:+d.v;custom();render();return}
   if(d.fst){S.fst=d.fst;render();return}if(d.ftf){S.ftf=d.ftf;render();return}if(d.paint){S.paint=!S.paint;render();return}
-  if(d.ftab){S.ftab=d.ftab;render();const s=$('#L-B .scroll');if(s){const h=s.querySelectorAll('.section-head');if(h.length)h[h.length-1].scrollIntoView({block:'start'})}return}
+  if(d.ftab){S.ftab=d.ftab;if(S.fold.lib){S.fold.lib=false;saveFold()}render();const s=$('#L-B .scroll');if(s){const h=s.querySelectorAll('.section-head');if(h.length)h[h.length-1].scrollIntoView({block:'start'})}return}
   if(d.tk){S.tk=d.tk;if(isReal())ensure(S.tk==='ALL'?TKS:[S.tk]).then(()=>{fixDate();render(1)});render();return}
   if(d.date){S.date=d.date;stopPlay();if(S.rp)S.cur=0;render(1);return}if(d.pre){loadPreset(d.pre);render();return}
   if(d.day){S.day=+d.day;stopPlay();if(S.rp)S.cur=0;render(1);return}
@@ -397,7 +408,7 @@ document.addEventListener('click',e=>{
     else if(d.rp==='play'){if(S.play)stopPlay();else{if(S.cur>=D.N-1)S.cur=0;S.play=setInterval(()=>{if(offScreen())return;if(S.cur>=curD().N-1){stopPlay();soft();return}setCur(S.cur+1)},S.spd===1?350:90)}soft()}return}
   if(d.act==='reveal'){S.reveal=true;render();return}
   if(d.act==='clear'){S.cfg.blocks=[];S.sel=null;custom();render();return}
-  if(d.fold){if(e.target.closest('.sec-ctl')||t.classList.contains('pane-head')||t.classList.contains('hub-h')){S.fold[d.fold]=!S.fold[d.fold];render()}return}
+  if(d.fold){if(e.target.closest('.sec-ctl')||t.classList.contains('pane-head')||t.classList.contains('hub-h')){S.fold[d.fold]=!S.fold[d.fold];saveFold();render()}return}
   if(d.open&&!e.target.closest('[data-add]')){S.open[d.open]=!S.open[d.open];render();return}
   if(d.sel&&!e.target.closest('button[data-tog],button[data-rm],button[data-blk],input')){if(S.sel!==d.sel){S.sel=d.sel;render()}return}
 });
