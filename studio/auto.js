@@ -5,7 +5,9 @@
    Bars modules (☁️ RIPSTER, 📐 MARTIS) run on the Studio's 5-min bars (real.js, 8 tickers, 2024-01-03 to 2026-12-11):
    ranked on 2024, checked on 2025, 2026 kept locked until revealed. Map modules (🔥 PHOENIX, ☠ REAPER) run on the
    recorded minute maps only (orbs/data + the server's days): ranked on the first half of the days, checked on the second.
-   Every value at an alert uses data up to that bar only; the ATR is the 14 sessions before the alert's day. */
+   Every value at an alert uses data up to that bar only; the ATR is the 14 sessions before the alert's day.
+   v6.08: Ripster's cloud rules as filters on every bars module (1H MTF, daily MTF 20/21 + 34/50, 10m 34/50: with / against)
+   and his 10:40 "algo time" as two RIPSTER entries (go with / fade the 10:00-10:40 move). */
 "use strict";
 const AT_LV = [0.25, 0.5, 0.75, 1, 1.25, 1.5];   // TP steps in daily ATR
 const atSg = x => x > 0 ? 1 : x < 0 ? -1 : 0;
@@ -19,11 +21,21 @@ const AT_TIMES = [["t1", "9:30–10:30", 570, 630], ["t2", "10:30–12:00", 630,
    tightest (x0.94); direction was flat. */
 const AT_FSW = [{ id: "wPP", g: "sw", nm: "Both switches +γ (0DTE and all)" }, { id: "wNN", g: "sw", nm: "Both switches −γ (0DTE and all)" },
   { id: "wPN", g: "sw", nm: "0DTE +γ, all expiries −γ" }, { id: "wNP", g: "sw", nm: "0DTE −γ, all expiries +γ" }];
+/* v6.08 Ripster's cloud rules (@ripster47 on X, deep dive 12-19): price against the clouds, not the EMA order.
+   1H MTF = the last closed 1H 34/50 cloud: with = a long over its top / a short under its bottom, against = the other way
+   (inside the cloud = neither). Daily MTF = the daily 20/21 and 34/50 clouds from the closes before the day (all four
+   EMAs; none until 50 sessions of history). 10m 34/50 = the last closed 10m cloud. "Best longs live over the MTF clouds,
+   best shorts under"; "never buy dips against the clouds". */
+const AT_FMTF = [
+  { id: "hW", g: "mtf1", nm: "With the 1H MTF cloud (long over / short under)" }, { id: "hA", g: "mtf1", nm: "Against the 1H MTF cloud" },
+  { id: "dW", g: "mtfd", nm: "With the daily MTF clouds (20/21 + 34/50)" }, { id: "dA", g: "mtfd", nm: "Against the daily MTF clouds" },
+  { id: "oW", g: "c3450", nm: "With the 10m 34/50 cloud" }, { id: "oA", g: "c3450", nm: "Against the 10m 34/50 cloud" }];
 const AT_FBAR = [
   { id: "kF3", g: "king", nm: "King behind ≤0.3% (floor / ceiling)" }, { id: "kF5", g: "king", nm: "King behind ≤0.5%" },
   { id: "kM3", g: "king", nm: "King ahead ≤0.3% (magnet)" }, { id: "kM5", g: "king", nm: "King ahead ≤0.5%" },
   { id: "gP", g: "gam", nm: "Net gamma +γ" }, { id: "gN", g: "gam", nm: "Net gamma −γ" },
   { id: "tW", g: "trend", nm: "With the 1H 34/50 trend" }, { id: "tA", g: "trend", nm: "Against the 1H trend" },
+  ...AT_FMTF,
   { id: "cW", g: "cloud", nm: "With the 5m 5/12 cloud" }, { id: "vW", g: "vwap", nm: "With the VWAP side" }, { id: "vo", g: "vol", nm: "Volume ≥2× average" },
   ...AT_FSW, ...AT_TIMES.map(([id, nm]) => ({ id, g: "time", nm })), { id: "sL", g: "side", nm: "Longs only" }, { id: "sS", g: "side", nm: "Shorts only" }];
 /* 🎯 EM BAND (v6.07): the bar filters plus before / after 11:30 (most of the day's range is in by then) */
@@ -75,6 +87,11 @@ const RIP_ENT = [
   ["1H cloud touch, fade", { kind: "rp_mtf", p: { play: "reject", side: "both" } }], ["1H cloud touch, go through", { kind: "rp_mtf", p: { play: "break", side: "both" } }],
   ["Gap fill (>0.3%)", { kind: "rp_gap", p: { play: "fill", min: 0.3 } }], ["Gap & go (>0.3%)", { kind: "rp_gap", p: { play: "go", min: 0.3 } }],
   ["Opening range break", { kind: "rp_orb", p: { side: "both" } }]];
+/* v6.08 Ripster's 10:40 "algo time" (bounce or reject at 10:40): at the 10:40 close, when the 10:00–10:40 move is at least
+   0.2 of the daily ATR, go with it or fade it. Once a day per ticker. Deep dive (1-min bars, 2024-26): go with it, 2-day hold,
+   reached TP 50% on 55.2% vs 48.2% for a random entry at the same minute; the same day was a coin toss. */
+const RIP_X = [["10:40 algo time · go with the 10:00–10:40 move (≥0.2 ATR)", 1], ["10:40 algo time · fade the 10:00–10:40 move (≥0.2 ATR)", -1]];
+const RIP_1040 = 13, RIP_1000 = 5;   // 5-min bars: bar 13 closes at 10:40, bar 5 at 10:00
 const MT_ENT = [["Darvas break 5m (3)", "d", 3], ["Darvas break 5m (6)", "d", 6], ["Darvas break 10m (3)", "10", 3], ["Darvas break 30m (3)", "30", 3],
   ["Darvas break 1H (3)", "60", 3], ["Darvas break 1H (5)", "60", 5]];
 const PH_ENT = [["Node grows 50% / 15 min", { kind: "ph_grow", p: { pct: 50, mins: 15, share: 25 } }], ["Node grows 30% / 5 min", { kind: "ph_grow", p: { pct: 30, mins: 5, share: 25 } }],
@@ -112,7 +129,7 @@ const LAD_ENT = [["Heavy strike lost (15-min close) · short", 0, -1, 1], ["Heav
   ["Fake strike lost · fade it (long)", 1, -1, -1], ["Fake strike reclaimed · fade it (short)", 1, 1, -1]];
 const atMapEntries = list => list.flatMap(([nm, rule]) => [[nm + " · toward", rule, 1], [nm + " · away", rule, -1]]);
 const AT_MODS = {
-  ripster: { kind: "bars", ents: RIP_ENT.map(([nm]) => nm), F: AT_FBAR },
+  ripster: { kind: "bars", ents: [...RIP_ENT, ...RIP_X].map(([nm]) => nm), F: AT_FBAR },
   martis: { kind: "bars", ents: MT_ENT.map(([nm]) => nm), F: AT_FBAR },
   ladder: { kind: "bars", ents: LAD_ENT.map(([nm]) => nm), F: AT_FLAD, maps: true },
   emband: { kind: "bars", ents: EM_ENT.map(([nm]) => nm), F: AT_FEM, maps: true },
@@ -212,6 +229,18 @@ function atLadDay(F, B, D, add) {
     });
   }
 }
+/* v6.08 a cloud read for a trade: with = long over the top / short under the bottom, against = the reverse, inside = neither */
+const atCloudBits = (top, bot, c, dir, wB, aB) => !(top > 0) ? 0 : (dir > 0 ? c > top : c < bot) ? wB : (dir > 0 ? c < bot : c > top) ? aB : 0;
+/* v6.08 the daily MTF clouds per day: [top, bottom] of the daily EMA 20 / 21 / 34 / 50 of the closes before that day */
+function atDailyMtf(B) {
+  if (B.dmtf) return B.dmtf;
+  const E = [20, 21, 34, 50].map(n => ({ k: 2 / (n + 1), a: null })), out = [];
+  B.days.forEach((D, i) => {
+    out[D.di] = i >= 50 ? [Math.max(...E.map(e => e.a)), Math.min(...E.map(e => e.a))] : null;
+    const cl = D.c[D.N - 1]; for (const e of E) e.a = e.a == null ? cl : e.a + (cl - e.a) * e.k;
+  });
+  return B.dmtf = out;
+}
 function atBarDay(mod, B, D, out) {
   const F = AT_MODS[mod].F, N = D.N, BI = atBits(F), bit = id => BI[id] || 0;
   const D1 = B.days[D.di + 1] || null, atr = AT_UNIT === "em" ? D.mp && D.mp.em : D.atr;
@@ -221,7 +250,7 @@ function atBarDay(mod, B, D, out) {
   for (let i = N - 1; i >= 0; i--) { sH[i] = H; sL[i] = L; H = Math.max(H, D.h[i]); L = Math.min(L, D.l[i]); }
   let nH = -1e12, nL = 1e12; if (D1) for (let i = 0; i < D1.N; i++) { nH = Math.max(nH, D1.h[i]); nL = Math.min(nL, D1.l[i]); }
   const cl = D.c[N - 1], ncl = D1 ? D1.c[D1.N - 1] : null;   // the closes each hold exits at
-  const T60 = tfOver(B, D, "60"), yr = D.yr, p = yr <= 2024 ? 0 : yr === 2025 ? 1 : 2;
+  const T60 = tfOver(B, D, "60"), T10 = tfOver(B, D, "10"), DM = atDailyMtf(B)[D.di], yr = D.yr, p = yr <= 2024 ? 0 : yr === 2025 ? 1 : 2;
   const ST = Array.from({ length: N }, (_, b) => atSwState(B, D, b));
   const RT = atRandTab(B.tk + "|" + p, N, b => 570 + 5 * b, b => D.c[b], sH, sL, atr, D1 ? nH : null, D1 ? nL : null, b => ST[b]);
   const add = (e, b, dir, extra = 0) => {
@@ -233,6 +262,9 @@ function atBarDay(mod, B, D, out) {
       if (side === dir && d <= 0.3) mask |= bit("kM3"); if (side === dir && d <= 0.5) mask |= bit("kM5");
       if (s.gs > 0) mask |= bit("gP"); if (s.gs < 0) mask |= bit("gN"); }
     const tr = atSg(T60.e34[b] - T60.e50[b]); if (tr && tr === dir) mask |= bit("tW"); if (tr && tr === -dir) mask |= bit("tA");
+    mask |= atCloudBits(Math.max(T60.e34[b], T60.e50[b]), Math.min(T60.e34[b], T60.e50[b]), c, dir, bit("hW"), bit("hA"));
+    if (DM) mask |= atCloudBits(DM[0], DM[1], c, dir, bit("dW"), bit("dA"));
+    mask |= atCloudBits(Math.max(T10.e34[b], T10.e50[b]), Math.min(T10.e34[b], T10.e50[b]), c, dir, bit("oW"), bit("oA"));
     if (atSg(D.e5[b] - D.e12[b]) === dir) mask |= bit("cW");
     if (atSg(c - D.vw[b]) === dir) mask |= bit("vW");
     if (D.va[b] > 0 && D.v[b] >= 2 * D.va[b]) mask |= bit("vo");
@@ -249,6 +281,10 @@ function atBarDay(mod, B, D, out) {
   else if (mod === "ripster") {
     const rules = RIP_ENT.map(([, r]) => ({ ...r, p: { ...r.p }, cool: 0 }));
     for (const f of ripReplay({ B, D }, rules, B.tk).fires) add(f.ri, f.i, f.dir);
+    if (N > RIP_1040 && D.atr > 0) {   // v6.08 10:40 algo time (the move is read in daily ATR whatever the TP unit)
+      const mv = (D.c[RIP_1040] - D.c[RIP_1000]) / D.atr;
+      if (Math.abs(mv) >= 0.2) RIP_X.forEach(([, way], k) => add(RIP_ENT.length + k, RIP_1040, way * atSg(mv)));
+    }
   } else {
     MT_ENT.forEach(([, tf, n], e) => {
       const brk = tf === "d" ? darvas(D, n).brk : tfOver(B, D, tf).brk(n);
@@ -564,4 +600,4 @@ function atPack(mod, R, meta, cool, nTop = 20) {
   return { module: mod, kind: A.kind, periods: meta.periods, tickers: meta.tickers, days: meta.days, halves: meta.halves, events: meta.events, app: meta.app,
     settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true, unit: meta.unit || "atr" }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
 }
-if (typeof module !== "undefined") module.exports = { atRandReset, atRandDone, atRandTab, atEmDay, atLadDay, EM_ENT, LAD_ENT, AT_FLAD, AT_FEM, AT_FSW, atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
+if (typeof module !== "undefined") module.exports = { atRandReset, atRandDone, atRandTab, atEmDay, atLadDay, EM_ENT, LAD_ENT, AT_FLAD, AT_FEM, AT_FSW, atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMTF, RIP_X, atDailyMtf, atCloudBits, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
