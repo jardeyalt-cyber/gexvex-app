@@ -39,6 +39,16 @@ const AT_FTRI = [
   ...AT_TIMES.map(([id, nm]) => ({ id, g: "time", nm })), { id: "sL", g: "side", nm: "Longs only (bull)" }, { id: "sS", g: "side", nm: "Shorts only (bear)" }];
 const TRI_ENT = [["A", "any"], ["B", "any"], ["AB", "any"], ...["A", "B"].flatMap(g => ["ON FLOOR", "AT CEILING", "TRAPPED"].map(e => [g, e]))]
   .map(([g, env]) => [`TRINITY ${g === "AB" ? "A or B" : g}${env === "any" ? "" : " · " + env}`, { g, env }]);
+/* ☠ VIX KING (v6.05): the REAPER VIX alert (the VIX GEX heatmap's king moves to a new strike and holds it), scored on any
+   ticker. New king above VIX spot = VIX pushed up = risk-off (short the ticker); below = VIX crush = risk-on (long) */
+const AT_FVIX = [
+  { id: "kU", g: "kmove", nm: "VIX king moved up" }, { id: "kD", g: "kmove", nm: "VIX king moved down" },
+  { id: "d1", g: "kdist", nm: "New king within 1 pt of VIX" }, { id: "d2", g: "kdist", nm: "New king 1–2 pts away" }, { id: "d3", g: "kdist", nm: "New king 2+ pts away" },
+  { id: "v1", g: "vix", nm: "VIX under 15" }, { id: "v2", g: "vix", nm: "VIX 15–20" }, { id: "v3", g: "vix", nm: "VIX 20+" },
+  { id: "pA", g: "kpos", nm: "New king above VIX spot" }, { id: "pB", g: "kpos", nm: "New king below VIX spot" },
+  ...AT_TIMES.map(([id, nm]) => ({ id, g: "time", nm })), { id: "sL", g: "side", nm: "Longs only" }, { id: "sS", g: "side", nm: "Shorts only" }];
+const VK_HOLD = [1, 5, 10, 15];
+const VK_ENT = VK_HOLD.flatMap(h => [[`VIX king moves, held ${h} min · as the alert says`, { h, way: 1 }], [`VIX king moves, held ${h} min · the other way`, { h, way: -1 }]]);
 function atTimeBits(F, m) { let x = 0; AT_TIMES.forEach(([id, , a, b]) => { if (m >= a && m < b) x |= 1 << F.findIndex(f => f.id === id); }); return x; }
 
 /* ---------------- entries per module ---------------- */
@@ -77,7 +87,8 @@ const AT_MODS = {
   phoenix: { kind: "maps", ents: atMapEntries(PH_ENT).map(([nm]) => nm), F: AT_FMAP, raw: atMapEntries(PH_ENT), replay: (d, r, s) => phReplay(d, r, s) },
   reaper: { kind: "maps", ents: atMapEntries(RK_ENT).map(([nm]) => nm), F: AT_FMAP, raw: atMapEntries(RK_ENT), replay: (d, r, s) => rkReplay(d, r, s) },
   ghost: { kind: "ghost", ents: atMapEntries(GH_ENT).map(([nm]) => nm), F: AT_FGHOST },
-  trinity: { kind: "trinity", ents: TRI_ENT.map(([nm]) => nm), F: AT_FTRI } };
+  trinity: { kind: "trinity", ents: TRI_ENT.map(([nm]) => nm), F: AT_FTRI },
+  vixk: { kind: "vix", ents: VK_ENT.map(([nm]) => nm), F: AT_FVIX } };
 
 /* ---------------- events from the bars (one per raw entry fire, before any filter or cool-down) ---------------- */
 function atBarDay(mod, B, D, out) {
@@ -251,6 +262,50 @@ function atTrinityDay(day, eps, bars, dm, half, out) {
   return true;
 }
 
+/* ---------------- VIX king alerts (v6.05) ---------------- */
+/* rows: the day's VIX levels [[ts, spot, gex_king], ...] (the server's /api/levels, about one a minute). The same rule as the
+   bot's REAPER VIX alert (reaper.vix_check): the first king is the baseline; a different king must hold `hold` minutes, then
+   it fires and becomes the king. -> [{h, m, ts, old, k, spot}] for every hold in VK_HOLD */
+function atVixFires(rows) {
+  const out = [];
+  for (const h of VK_HOLD) {
+    let cur = null, cand = null, ct = 0;
+    for (const [ts, spot, k] of rows || []) {
+      if (k == null || !spot) continue;
+      if (cur == null) { cur = k; continue; }
+      if (k === cur) { cand = null; continue; }
+      if (cand !== k) { cand = k; ct = ts; }
+      if (ts - ct >= h * 60) { out.push({ h, m: atEtMin(ts), ts, old: cur, k, spot }); cur = k; cand = null; }
+    }
+  }
+  return out;
+}
+/* one ticker's day: every fire is an alert on it, at the fire's minute, short when the new king is above VIX spot */
+function atVixDay(sym, day, fires, bars, dm, half, out) {
+  const F = AT_FVIX, bit = id => 1 << F.findIndex(f => f.id === id), x = dm && dm[day];
+  if (!x || !x.atr) return false;
+  const B = (bars || []).map(b => ({ m: atEtMin(b.t > 1e12 ? b.t / 1000 : b.t), h: b.h, l: b.l, c: b.c })).filter(b => b.m >= 570 && b.m < 960).sort((a, b) => a.m - b.m);
+  if (B.length < 30) return false;
+  const n = B.length, sH = new Float64Array(n), sL = new Float64Array(n); let H = -1e12, L = 1e12;
+  for (let j = n - 1; j >= 0; j--) { sH[j] = H; sL[j] = L; H = Math.max(H, B[j].h); L = Math.min(L, B[j].l); }
+  for (const f of fires) {
+    if (!(f.m >= 570 && f.m < 960) || f.k === f.spot) continue;
+    let j = -1; for (let q = 0; q < n && B[q].m <= f.m; q++) j = q;
+    if (j < 0) continue;
+    const say = f.k > f.spot ? -1 : 1, dist = Math.abs(f.k - f.spot), hi = VK_HOLD.indexOf(f.h);
+    for (const way of [1, -1]) {
+      const dir = say * way, e = hi * 2 + (way > 0 ? 0 : 1);
+      let mask = bit(f.k > f.old ? "kU" : "kD") | bit(dist <= 1 ? "d1" : dist <= 2 ? "d2" : "d3") | bit(f.spot < 15 ? "v1" : f.spot < 20 ? "v2" : "v3") | bit(f.k > f.spot ? "pA" : "pB");
+      mask |= atTimeBits(F, f.m); mask |= bit(dir > 0 ? "sL" : "sS");
+      const c = B[j].c, last = sH[j] < -1e11, up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / x.atr);
+      const f2 = x.nh != null ? Math.max(f1, (dir > 0 ? x.nh - c : c - x.nl) / x.atr) : null;
+      const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
+      out.push({ e, tk: sym, date: day, p: half, m: f.m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask });
+    }
+  }
+  return true;
+}
+
 /* ---------------- the sweep ---------------- */
 /* every filter set: none, one, or two from different groups */
 function atSets(F, maxF) {
@@ -369,4 +424,4 @@ function atPack(mod, R, meta, cool, nTop = 20) {
   return { module: mod, kind: A.kind, periods: meta.periods, tickers: meta.tickers, days: meta.days, halves: meta.halves, events: meta.events, app: meta.app,
     settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
 }
-if (typeof module !== "undefined") module.exports = { atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
+if (typeof module !== "undefined") module.exports = { atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
