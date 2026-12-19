@@ -25,8 +25,8 @@ function ripReplay(x, rules, sym) {
     if (r.kind === "rp_trend") { const t = Math.sign(T60.e34[b] - T60.e50[b]); return p.m === "with" ? t === dir : t === -dir; }
     return true;
   });
-  for (const [r, ri] of trig) {
-    const p = r.p, side = d => p.side === "both" || (p.side === "long" ? d > 0 : d < 0), cool = (r.cool ?? 15) / 5;
+  for (const [r, ri] of trig) {   // v6.00: a rule with no side (gap fill / go) fires both ways; it was shorts only
+    const p = r.p, side = d => !p.side || p.side === "both" || (p.side === "long" ? d > 0 : d < 0), cool = (r.cool ?? 15) / 5;
     let last = -1e9; const done = new Set();
     const fire = (b, dir, txt) => { if (!dir || !side(dir) || b - last < cool || !pass(b, dir)) return; last = b;
       fires.push({ ri, m: ripMin(b), i: b, spot: D.c[b], dir, k: null, txt: `${dir > 0 ? "▲ LONG" : "▼ SHORT"} · ${txt}` }); };

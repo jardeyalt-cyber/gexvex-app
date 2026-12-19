@@ -1,7 +1,7 @@
 /* ⚡ AUTO TEST mode of the module pages (v5.98, v5.99 saves each run). Loaded before suite.js; uses its state (S, M, MID, SRV, api, LISTS, QUICK,
    loadDay, allDays, symsFor, scopeSyms) only inside functions. One press per option, large buttons, raw numbers only. */
 "use strict";
-const APPV = "v5.99";   // saved with each run
+const APPV = "v6.00";   // saved with each run
 const AS = { running: false, phase: "", prog: [0, 0], stop: false, R: null, ev: 0, nTk: 0, nDays: 0, err: "", sel: null, skipped: [],
   opt: { maxF: 2, lv: 1, hold: 1, min: null, sort: "tune", held: false, reveal: false, tks: "ALL" } };
 const atKind = () => AT_MODS[MID].kind;
@@ -66,7 +66,7 @@ async function atSave() {
     const bars = atKind() === "bars", days = bars ? null : [...(AS.halves || [[], []])[0], ...(AS.halves || [[], []])[1]];
     const meta = { periods: atPer(), tickers: bars ? (AS.opt.tks === "ALL" ? TKS : [AS.opt.tks]) : [...new Set(AS.R.by.flat().map(x => x.tk))].sort(),
       days: bars ? ["2024-01-03", "2026-12-11"] : [days[0], days[days.length - 1]], halves: bars ? [] : AS.halves, events: AS.ev, app: APPV,
-      maxF: AS.opt.maxF, min: AS.opt.min || (bars ? 100 : 10) };
+      maxF: AS.opt.maxF, min: AS.opt.min || (bars ? 100 : 10), reveal: !!AS.opt.reveal, sel: AS.sel };
     const r = await fetch(api("/api/autotest/save"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(atPack(MID, AS.R, meta, S.cool)) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || `server said ${r.status}`);
