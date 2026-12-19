@@ -131,7 +131,7 @@ function mkChart() {
   if (!window.LightweightCharts) return null;
   const el = $("#chart");
   const ch = LightweightCharts.createChart(el, {
-    autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono, monospace", fontSize: 10 },
+    autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono, monospace", fontSize: 13 },
     grid: { vertLines: { color: "#0b1220" }, horzLines: { color: "#0b1220" } },
     rightPriceScale: { borderColor: "#1d283b", scaleMargins: { top: 0.08, bottom: 0.06 } },
     timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: 4 },
@@ -161,9 +161,11 @@ async function showSel() {
   if (!C) return;
   const want = S.sel, b = await bars(a.sym, S.data.date, S.data.live);
   if (S.sel !== want) return;
-  const off = b.length ? etOff(b[0].t) : -18000;
+  // Massive's bars for a day now start the evening before (overnight session from 8-9 PM ET), so the session
+  // comes from the scan's own date, not from the first bar.
+  const off = etOff(a.ts);
   let data = b.map(x => ({ time: x.t + off, open: x.o, high: x.h, low: x.l, close: x.c }));
-  const open = data.length ? (() => { const d0 = new Date((b[0].t + off) * 1000); return Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate(), 9, 30) / 1000; })() : 0;
+  const D = S.data.date, open = Date.UTC(+D.slice(0, 4), +D.slice(5, 7) - 1, +D.slice(8, 10), 9, 30) / 1000;
   data = data.filter(x => x.time >= open && x.time < open + 390 * 60);
   C.cs.setData(data);
   C.lines.forEach(l => C.cs.removePriceLine(l)); C.lines = [];
