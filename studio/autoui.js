@@ -1,0 +1,167 @@
+/* ⚡ AUTO TEST mode of the module pages (v5.98). Loaded before suite.js; uses its state (S, M, MID, SRV, api, LISTS, QUICK,
+   loadDay, allDays, symsFor, scopeSyms) only inside functions. One press per option, large buttons, raw numbers only. */
+"use strict";
+const AS = { running: false, phase: "", prog: [0, 0], stop: false, R: null, ev: 0, nTk: 0, nDays: 0, err: "", sel: null, skipped: [],
+  opt: { maxF: 2, lv: 1, hold: 1, min: null, sort: "tune", held: false, reveal: false, tks: "ALL" } };
+const atKind = () => AT_MODS[MID].kind;
+const atMinOpts = () => atKind() === "bars" ? [40, 100, 250, 500] : [5, 10, 20, 40];
+const atPer = () => atKind() === "bars" ? ["2024", "2025", "2026"] : ["1ST HALF", "2ND HALF"];
+const atPc = x => x == null ? "–" : x.toFixed(1) + "%";
+const atNm = c => { const A = AT_MODS[MID]; return esc(A.ents[c.e]) + (c.fs.length ? ` <span class="atf">+ ${c.fs.map(i => esc(A.F[i].nm)).join(" + ")}</span>` : ` <span class="atf">· no filter</span>`); };
+const atNmTxt = c => { const A = AT_MODS[MID]; return A.ents[c.e] + (c.fs.length ? " + " + c.fs.map(i => A.F[i].nm).join(" + ") : ""); };
+const atB = (on, attrs, txt, cls = "") => `<button class="ab ${cls}${on ? " on" : ""}" ${attrs}>${txt}</button>`;
+
+/* ---------------- run ---------------- */
+async function atDaily(sym) {
+  if (SRV) { try { const r = await fetch(api("/api/bars", `&symbol=${encodeURIComponent(sym)}&tf=1d`), { cache: "no-store" }); if (r.ok) { const j = await r.json(); if (j.bars && j.bars.length) return atDailyMap(j.bars); } } catch (e) {} }
+  if (TKS.includes(sym)) {   // no server: the Studio's own bars (8 tickers, to 2026-12-11)
+    const B = await loadBars(sym), out = {};
+    B.days.forEach((D, i) => { const n = B.days[i + 1]; let h = -1e12, l = 1e12; if (n) for (let k = 0; k < n.N; k++) { h = Math.max(h, n.h[k]); l = Math.min(l, n.l[k]); }
+      out[D.date] = { atr: D.atr, nh: n ? h : null, nl: n ? l : null }; });
+    return out;
+  }
+  return null;
+}
+async function atRun() {
+  if (AS.running) return;
+  Object.assign(AS, { running: true, stop: false, R: null, sel: null, err: "", skipped: [], prog: [0, 0], phase: "Loading" }); atDraw();
+  const A = AT_MODS[MID], stop = () => AS.stop, prog = (a, b) => { AS.prog = [a, b]; atDraw(); };
+  try {
+    let ev;
+    if (A.kind === "bars") {
+      const tks = AS.opt.tks === "ALL" ? TKS : [AS.opt.tks];
+      AS.phase = "Finding every alert"; AS.nTk = tks.length;
+      ev = await atCollectBars(MID, tks, prog, stop); if (!ev) throw new Error("stopped");
+      AS.nDays = (await loadBars(tks[0])).days.length;
+    } else {
+      const days = (S.days.size ? [...S.days] : allDays()).slice().sort(), jobs = [];
+      AS.phase = "Listing the recorded days";
+      for (const day of days) { const ss = scopeSyms(await symsFor(day)); ss.forEach(s => jobs.push([s, day])); }
+      if (!jobs.length) throw new Error("no recorded maps for these tickers and days");
+      const half = d => days.indexOf(d) < days.length / 2 ? 0 : 1, dm = {}, done = new Set();
+      ev = []; AS.phase = "Replaying the maps"; AS.nDays = days.length; AS.nTk = new Set(jobs.map(j => j[0])).size;
+      for (let i = 0; i < jobs.length; i++) {
+        if (stop()) throw new Error("stopped");
+        const [sym, day] = jobs[i];
+        if (!(sym in dm)) dm[sym] = await atDaily(sym);
+        if (!dm[sym]) { if (!done.has(sym)) AS.skipped.push(sym + " (no daily ATR)"); done.add(sym); }
+        else { try { const d = await loadDay(sym, day); if (!atMapDay(MID, d, sym, day, dm[sym], half(day), ev)) AS.skipped.push(`${sym} ${day.slice(5)} (no ATR)`); } catch (e) { AS.skipped.push(`${sym} ${day.slice(5)} (${e.message})`); } }
+        prog(i + 1, jobs.length);
+      }
+      AS.halves = [days.filter(d => half(d) === 0), days.filter(d => half(d) === 1)];
+    }
+    AS.ev = ev.length; AS.phase = "Testing every combination";
+    const R = await atSweep(ev, A.ents.length, A.F, { maxF: AS.opt.maxF, cool: S.cool }, prog, stop); if (!R) throw new Error("stopped");
+    AS.R = R;
+  } catch (e) { AS.err = e.message; }
+  AS.running = false; AS.phase = ""; atDraw();
+}
+
+/* ---------------- the written summary ---------------- */
+function atSummary(rows) {
+  const A = AT_MODS[MID], o = AS.opt, P = atPer(), tp = `TP ${AT_LV[o.lv] * 100}%`, hd = o.hold === 2 ? "within 2 days" : "the same day", nk = o.hold === 2 ? "n2" : "n";
+  const R = AS.R, top = rows.slice(0, 10), held = rows.filter(c => c.held), best = held[0];
+  const L = [];
+  L.push(`Tested <b>${R.combos.length.toLocaleString()}</b> combinations on <b>${AS.ev.toLocaleString()}</b> raw alerts (${AS.nTk} ticker${AS.nTk === 1 ? "" : "s"}, ${atKind() === "bars" ? "2024–25, 2026 locked" : AS.nDays + " recorded days"}). Ranked on ${P[0].toLowerCase()}, checked on ${P[1].toLowerCase()}.`);
+  if (best) L.push(`<b>Best that held up:</b> ${esc(atNmTxt(best))}. It reached ${tp} ${hd} on <b>${atPc(best.tune)}</b> of ${best.P[0][nk]} alerts in ${P[0].toLowerCase()} and <b>${atPc(best.chk)}</b> of ${best.P[1][nk]} in ${P[1].toLowerCase()}.`);
+  else L.push(`<b>None of the ranked combinations held up</b> in ${P[1].toLowerCase()} at ${tp} ${hd}.`);
+  if (top.length) L.push(`<b>${top.filter(c => c.held).length} of the top ${top.length}</b> held up (no more than 5 points lower on the check, and at least half the rate).`);
+  const cnt = {}; held.slice(0, 20).forEach(c => c.fs.forEach(i => { cnt[i] = (cnt[i] || 0) + 1; }));
+  const fav = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (fav.length) L.push(`Filters seen most in the top 20 that held: ${fav.map(([i, n]) => `${esc(A.F[i].nm)} (${n})`).join(", ")}.`);
+  const plain = rows.filter(c => !c.fs.length).sort((a, b) => b.tune - a.tune)[0];
+  if (plain) L.push(`Best entry with no filter: ${esc(A.ents[plain.e])}, ${atPc(plain.tune)} then ${atPc(plain.chk)}.`);
+  if (atKind() === "maps") L.push(`Only ${AS.nDays} recorded days: read these as leads, not rules.`);
+  return L.map(x => `<p>${x}</p>`).join("");
+}
+
+/* ---------------- drawing ---------------- */
+function atLeft() {
+  const A = AT_MODS[MID], o = AS.opt, bars = atKind() === "bars";
+  if (o.min == null) o.min = bars ? 100 : 10;
+  const nSets = atSets(A.F, o.maxF).length;
+  let tk;
+  if (bars) tk = `<div class="abs">${atB(o.tks === "ALL", `data-a="tks|ALL"`, "ALL 8")}${TKS.map(t => atB(o.tks === t, `data-a="tks|${t}"`, t)).join("")}</div>`;
+  else {
+    const known = new Set([...Object.keys(STORE), ...Object.values(SD.syms).flat()]), quick = QUICK.filter(t => known.has(t) || !known.size);
+    tk = `<div class="abs">${quick.map(t => atB(S.scope.t === t, `data-tk="${t}"`, t)).join("")}${atB(!!S.scope.all, `data-all="1"`, "ALL ▸", "y")}${LISTS.map(l => atB(S.scope.list === l.name, `data-list="${esc(l.name)}"`, "☰ " + esc(l.name), "y")).join("")}</div>
+     <div class="note big">${S.days.size ? S.days.size : allDays().length} recorded days${S.days.size ? " (picked in BACKTEST)" : ""}. ALL loads about 80 tickers a day: slow on a phone.</div>`;
+  }
+  return `<div class="sh">① WHAT IT TESTS</div>
+  <div class="box atxt"><p><b>${A.ents.length} entries</b> × ${nSets} filter sets (none, one, or ${o.maxF === 2 ? "two" : "one"} of ${A.F.length}).</p>
+   <p>Each alert is a <b>buy and hold</b> in its direction, <b>no stop</b>. Score = share of alerts whose best move reached each TP step: 25% to 150% of the daily ATR (14 sessions before the day).</p>
+   <p>Two holds: to the <b>same day's close</b>, and to the <b>next session's close</b>. Raw numbers only.</p>
+   ${bars ? "" : "<p>Map alerts have a level, not a side, so each is tested both ways: toward the level and away from it.</p>"}</div>
+  <div class="sh">② FILTERS PER COMBINATION</div><div class="box"><div class="abs">${[0, 1, 2].map(n => atB(o.maxF === n, `data-a="maxF|${n}"`, n ? `UP TO ${n}` : "NONE")).join("")}</div></div>
+  <div class="sh">③ TICKERS</div><div class="box">${tk}</div>
+  <div class="sh">④ COOL-DOWN <small>same as live</small></div><div class="box"><div class="abs">${OPT.cool.map(c => atB(S.cool === c, `data-cool="${c}"`, c ? c + " MIN" : "OFF")).join("")}</div></div>
+  <div class="box">${AS.running ? `<button class="ab go2 stop" data-a="stop|1">■ STOP</button><div class="note big">${esc(AS.phase)} ${AS.prog[1] ? `${AS.prog[0] | 0}/${AS.prog[1]}` : "…"}</div>${AS.prog[1] ? `<div class="bar big"><i style="width:${(AS.prog[0] / AS.prog[1] * 100).toFixed(0)}%"></i></div>` : ""}`
+    : `<button class="ab go2" data-a="run|1">⚡ RUN AUTO TEST</button>`}
+   ${S.building ? `<div class="note big">The server is building ${esc(S.building)} from its snapshots (about 20 s, once per day)…</div>` : ""}
+   ${AS.err ? `<div class="note big">${AS.err === "stopped" ? "Stopped." : "Problem: " + esc(AS.err)}</div>` : ""}</div>`;
+}
+function atRight() {
+  const o = AS.opt, P = atPer(), bars = atKind() === "bars";
+  if (!AS.R) return `<div class="sh">⑤ RESULTS</div><div class="msg big">${AS.running ? "Working… results show here when it's done." : "Press ⚡ RUN AUTO TEST. Every entry is tried with every filter set, then ranked."}</div>`;
+  const rows = atRank(AS.R, o), show = (o.held ? rows.filter(c => c.held) : rows).slice(0, 60), nk = o.hold === 2 ? "n2" : "n", h = o.hold === 2 ? "tp2" : "tp1";
+  const rv = bars && o.reveal, mcol = o.hold === 2 ? "m2" : "m1";
+  // data-l labels each number on a phone, where every row shows as a card
+  const tr = show.map((c, i) => `<tr class="at${AS.sel === c ? " sel" : ""}" data-ac="${rows.indexOf(c)}"><td class="n rk">${i + 1}</td><td class="cmb">${atNm(c)}</td>
+    <td class="n" data-l="${P[0]} N">${c.P[0][nk]}</td><td class="n hi" data-l="${P[0]} TP">${atPc(c.tune)}</td><td class="n" data-l="${P[1]} N">${c.P[1][nk]}</td><td class="n hi" data-l="${P[1]} TP">${atPc(c.chk)}</td>
+    ${rv ? `<td class="n" data-l="2026 N">${c.P[2][nk]}</td><td class="n hi" data-l="2026 TP">${atPc(c.P[2][h][o.lv])}</td>` : ""}<td class="n" data-l="HELD">${c.held ? '<b class="pos">✓ YES</b>' : '<b class="neg">✗ NO</b>'}</td><td class="n" data-l="AVG BEST">${c.P[0][mcol] == null ? "–" : c.P[0][mcol].toFixed(2)}</td></tr>`).join("");
+  return `<div class="sh">⑤ RESULTS <small>${rows.length} ranked · min ${o.min} alerts in ${P[0].toLowerCase()}</small></div>
+  <div class="box"><div class="atsum">${atSummary(rows)}</div>
+   <div class="lbl2">HOLD</div><div class="abs">${atB(o.hold === 1, `data-a="hold|1"`, "SAME DAY")}${atB(o.hold === 2, `data-a="hold|2"`, "2 DAYS")}</div>
+   <div class="lbl2">TP STEP (DAILY ATR)</div><div class="abs">${AT_LV.map((l, k) => atB(o.lv === k, `data-a="lv|${k}"`, l * 100 + "%")).join("")}</div>
+   <div class="lbl2">MIN ALERTS IN ${P[0]}</div><div class="abs">${atMinOpts().map(m => atB(o.min === m, `data-a="min|${m}"`, m)).join("")}</div>
+   <div class="lbl2">SORT</div><div class="abs">${[["tune", P[0]], ["chk", P[1]], ["n", "MOST ALERTS"], ["best", "AVG BEST"]].map(([k, l]) => atB(o.sort === k, `data-a="sort|${k}"`, l)).join("")}</div>
+   <div class="lbl2">SHOW</div><div class="abs">${atB(o.held, `data-a="held|${o.held ? 0 : 1}"`, "HELD ONLY", "y")}${bars ? atB(o.reveal, `data-a="reveal|${o.reveal ? 0 : 1}"`, o.reveal ? "🔓 2026 SHOWN" : "🔒 SHOW 2026", "y") : ""}</div>
+   ${show.length ? `<div class="tw attw"><table class="atb main"><tr><th>#</th><th>COMBINATION</th><th>${P[0]} N</th><th>TP%</th><th>${P[1]} N</th><th>TP%</th>${rv ? `<th>2026 N</th><th>TP%</th>` : ""}<th>HELD</th><th>AVG BEST ATR</th></tr>${tr}</table></div>`
+     : `<div class="msg big">No combination has ${o.min}+ alerts${o.held ? " and held up" : ""}. Lower MIN ALERTS${o.held ? " or turn off HELD ONLY" : ""}.</div>`}
+   <div class="note big">TP% = share of alerts whose best move from the entry reached the step, ${o.hold === 2 ? "by the next session's close" : "by the close"}. AVG BEST = average best move in ATR (${P[0].toLowerCase()}). HELD = ${P[1].toLowerCase()} no more than 5 points lower and at least half the ${P[0].toLowerCase()} rate.${bars ? "" : " Map moves use the map's price each minute; the 2-day hold uses the next session's high and low."}${AS.skipped.length ? ` Skipped: ${esc(AS.skipped.slice(0, 8).join(", "))}${AS.skipped.length > 8 ? "…" : ""}.` : ""}</div></div>
+  ${AS.sel ? atDetail(AS.sel) : ""}`;
+}
+function atDetail(c) {
+  const o = AS.opt, P = atPer(), bars = atKind() === "bars", per = bars && !o.reveal ? P.slice(0, 2) : P.slice(0, bars ? 3 : 2);
+  const lad = (h, n) => `<tr><th>${h === "tp1" ? "SAME DAY" : "2 DAYS"}</th>${per.map((_, p) => `<th>${P[p]} (${c.P[p][n]})</th>`).join("")}</tr>` +
+    AT_LV.map((l, k) => `<tr><td>TP ${l * 100}%</td>${per.map((_, p) => `<td class="n${k === o.lv ? " hi" : ""}">${atPc(c.P[p][h][k])}</td>`).join("")}</tr>`).join("");
+  const T = atByTicker(AS.R.by, c, S.cool), h = o.hold === 2 ? "tp2" : "tp1", nk = o.hold === 2 ? "n2" : "n";
+  const tk = Object.entries(T).sort((a, b) => (b[1][0][nk] + b[1][1][nk]) - (a[1][0][nk] + a[1][1][nk])).map(([t, v]) => `<tr><td><b>${t}</b></td>${per.map((_, p) => `<td class="n">${v[p][nk]}</td><td class="n hi">${atPc(v[p][h][o.lv])}</td>`).join("")}</tr>`).join("");
+  const lst = atList(AS.R.by, c, S.cool, 25, x => o.reveal || !bars || x.p < 2).map(x => `<tr><td>${x.date.slice(2)} ${atHM(x.m)}</td><td><b>${x.tk}</b></td><td>${x.dir > 0 ? '<b class="pos">▲ LONG</b>' : '<b class="neg">▼ SHORT</b>'}</td><td class="n">${x.px.toFixed(2)}</td><td class="n">${x.f1.toFixed(2)}</td><td class="n">${x.f2 == null ? "–" : x.f2.toFixed(2)}</td></tr>`).join("");
+  // the same combination with the King filter on the other side: a fake-level check
+  const A = AT_MODS[MID], sw = { kF3: "kM3", kM3: "kF3", kF5: "kM5", kM5: "kF5", kT: "kA", kA: "kT" }, ki = c.fs.find(i => sw[A.F[i].id]);
+  let fake = "";
+  if (ki != null) { const j = A.F.findIndex(f => f.id === sw[A.F[ki].id]), fs = c.fs.map(i => i === ki ? j : i).sort((a, b) => a - b), m = AS.R.combos.find(x => x.e === c.e && x.fs.join() === fs.join());
+    fake = `<div class="note big"><b>King on the other side</b> (${esc(A.F[j].nm)}): ${m ? `${atPc(m.P[0][h][o.lv])} (${m.P[0][nk]}) then ${atPc(m.P[1][h][o.lv])} (${m.P[1][nk]})` : "no alerts"}. If it's about the same, the King isn't what's working.</div>`; }
+  return `<div class="sh" id="atdh"><div>⑥ ${atNm(c)}</div></div><div class="box">
+   <button class="ab" data-a="close|1">✕ CLOSE</button>
+   <div class="atg"><div><div class="lbl2">TP LADDER</div><table class="atb">${lad("tp1", "n")}${lad("tp2", "n2")}</table></div>
+   <div><div class="lbl2">BY TICKER (TP ${AT_LV[o.lv] * 100}%, ${o.hold === 2 ? "2 DAYS" : "SAME DAY"})</div><table class="atb"><tr><th>TICKER</th>${per.map(p => `<th>${p} N</th><th>TP%</th>`).join("")}</tr>${tk}</table></div></div>
+   ${fake}
+   <div class="lbl2">NEWEST ALERTS</div><div class="tw attw"><table class="atb"><tr><th>DAY TIME</th><th>TICKER</th><th>SIDE</th><th>ENTRY</th><th>BEST ATR SAME DAY</th><th>2 DAYS</th></tr>${lst}</table></div></div>`;
+}
+function atDraw() {
+  if (S.mode !== "auto") return;
+  const app = $("#app"), sc = [...document.querySelectorAll(".col")].map(e => e.scrollTop), top = $("main").scrollTop;
+  if (!app.querySelector(".grid.atg0")) app.innerHTML = `<div class="grid atg0"><div class="col" id="cL"></div><div class="col" id="cR"></div></div>`;
+  $("#cL").innerHTML = atLeft();
+  const rk = JSON.stringify([AS.R && AS.R.combos.length, AS.opt, AS.sel && AS.sel.e, AS.sel && AS.sel.fs, AS.running && AS.phase, S.cool]);
+  if (atDraw.rk !== rk || !AS.R) { atDraw.rk = rk; $("#cR").innerHTML = atRight(); }
+  document.querySelectorAll(".col").forEach((e, i) => { if (sc[i]) e.scrollTop = sc[i]; }); $("main").scrollTop = top;
+}
+/* one press each; returns true when it handled the press */
+function atClick(t) {
+  const d = t.dataset;
+  if (d.ac != null) { const rows = atRank(AS.R, AS.opt); AS.sel = rows[+d.ac] || null; atDraw(); setTimeout(() => { const h = $("#atdh"); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50); return true; }
+  if (!d.a) return false;
+  const [k, v] = d.a.split("|");
+  if (k === "run") { atRun(); return true; }
+  if (k === "stop") { AS.stop = true; return true; }
+  if (k === "close") { AS.sel = null; atDraw(); return true; }
+  if (k === "tks") AS.opt.tks = v;
+  else if (k === "held" || k === "reveal") AS.opt[k] = v === "1";
+  else if (k === "sort") AS.opt.sort = v;
+  else AS.opt[k] = +v;
+  if (k === "maxF" || k === "tks") { AS.R = null; AS.sel = null; }
+  atDraw(); return true;
+}
