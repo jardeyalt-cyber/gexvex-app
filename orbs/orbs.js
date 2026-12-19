@@ -9,6 +9,20 @@ S.spxLine = (() => { try { return localStorage.getItem("ph_spx_line") === "1"; }
 const EST = 5 * 3600;            // December: ET = UTC-5, so the time axis reads ET
 const POP = { x: 2, w: 15, share: 0.10, lo: 0.15, hi: 1.5 };  // the rule tested in the research
 const DATA = {}, PANES = [];
+/* v6.06: true while nobody can see this page: the app is in the background, the sheet holding it is closed, or ALERT STUDIO
+   covers the 🔨 FORGE tab. Live polling and ▶ play skip those ticks, and the day is refreshed on the first visible tick. */
+function offScreen() {
+  if (document.hidden) return true;
+  try {
+    for (let w = window; w.frameElement; w = w.parent) {
+      const f = w.frameElement;
+      if (!f.getClientRects().length) return true;
+      const pd = f.ownerDocument;
+      if (pd.body && pd.body.classList.contains("studio-lock") && !f.closest("#studioSheet")) return true;
+    }
+  } catch (e) {}
+  return false;
+}
 let IDX = null;
 
 const $ = id => document.getElementById(id);
@@ -145,7 +159,7 @@ function candles(d, upto, P) {
 }
 // every 5 s on a live day: one option-quote price per open pane, then only the last candle is touched
 async function fastTick() {
-  if (!SRV() || S.rp || document.hidden) return;
+  if (!SRV() || S.rp || offScreen()) return;
   const panes = PANES.filter(P => P.d && isLive(P.sym, S.day));
   await Promise.all(panes.map(async P => {
     const key = P.sym + S.day; if (P.tkKey !== key) { P.tkKey = key; P.tk = []; }
@@ -813,7 +827,7 @@ window.togPlay = () => { S.play = !S.play; dock(); };
 window.n0 = () => S.cur;
 window.step = m => seek(S.cur + m);
 window.seek = i => { if (!PANES[0]?.d) return; const n = PANES[0].d.T.length; S.cur = Math.max(0, Math.min(n - 1, i)); if (S.cur >= n - 1) S.play = false; draw(); };
-setInterval(() => { if (S.rp && S.play) seek(S.cur + S.speed); }, 1000);
+setInterval(() => { if (S.rp && S.play && !offScreen()) seek(S.cur + S.speed); }, 1000);
 if (/[?&]forge=1/.test(location.search)) document.body.classList.add("forge");
 if (/[?&]tab=1/.test(location.search)) {   // inside the PHOENIX tab the app's nav takes you back; ⛶ FOCUS folds the app's tab rail and ALWAYS ON panel
   $("back").style.display = "none";
@@ -833,12 +847,15 @@ $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" },
   if (LINK.view) S.view = LINK.view;   // not saved: a Studio link doesn't change your PHOENIX view
   if (LINK.embed) { const b = $("back"); if (b) b.style.display = "none"; }
   // live: new rows every 30 s (the chart keeps your zoom), new tickers every 2 min
-  setInterval(() => { if (!LIVE || S.day !== LIVE.date || document.hidden) return;
+  const liveRows = () => { if (!LIVE || S.day !== LIVE.date) return;
+    if (offScreen()) { S.stale = true; return; }
+    S.stale = false;
     for (const P of PANES) delete DATA[P.sym + S.day];
     if (PANES.some(P => P.sym === "SPY")) delete DATA["SPX" + S.day];   // v5.89: the SPX King chip stays live
-    draw().catch(() => {}); }, 30000);
-  setInterval(() => { liveIdx(); }, 120000);
-  setInterval(() => { fastTick(); }, 5000);   // v5.72: live edge every 5 s from option quotes
+    draw().catch(() => {}); };
+  setInterval(liveRows, 30000);
+  setInterval(() => { if (!offScreen()) liveIdx(); }, 120000);
+  setInterval(() => { if (offScreen()) return; if (S.stale) liveRows(); fastTick(); }, 5000);   // v5.72: live edge every 5 s from option quotes
   rows(); res(); legend(); await draw(true);
   if (LINK.at && PANES[0]?.d) {   // pause the replay on the alert's minute
     const d = PANES[0].d; let i = d.T.findIndex(t => { const x = new Date(t * 1000); return x.getUTCHours() * 60 + x.getUTCMinutes() >= LINK.at; });

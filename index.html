@@ -1773,7 +1773,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.05";
+    const APP_VERSION = "v6.06";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -4689,9 +4689,24 @@
       return best ? best.k : null;
     }
 
+    // v6.06: the samples stay in memory; the phone's storage is written at most once a minute (and when the app is hidden)
+    const SAMP = { day: null, st: null, dirty: false, at: 0 };
     function loadSamples(day) {
-      try { return JSON.parse(localStorage.getItem(`gexvex_chart_${day}`) || "{}"); } catch (e) { return {}; }
+      if (SAMP.day === day && SAMP.st) return SAMP.st;
+      saveSamples(true);
+      let st; try { st = JSON.parse(localStorage.getItem(`gexvex_chart_${day}`) || "{}"); } catch (e) { st = {}; }
+      SAMP.day = day; SAMP.st = st; SAMP.dirty = false; return st;
     }
+    function saveSamples(now) {
+      if (!SAMP.st || !SAMP.dirty || (!now && Date.now() - SAMP.at < 60e3)) return;
+      SAMP.dirty = false; SAMP.at = Date.now();
+      try {
+        localStorage.setItem(`gexvex_chart_${SAMP.day}`, JSON.stringify(SAMP.st));
+        Object.keys(localStorage).filter(k => k.startsWith("gexvex_chart_2")).sort().reverse()
+          .slice(CHART_KEEP_DAYS).forEach(k => localStorage.removeItem(k));
+      } catch (e) { console.warn("Chart samples not saved:", e); }
+    }
+    addEventListener("pagehide", () => saveSamples(true));
 
     // Called after every successful fetch: one sample per ticker per new bot snapshot.
     function recordChartSample() {
@@ -4713,11 +4728,7 @@
         added = true;
       });
       if (!added) return;
-      try {
-        localStorage.setItem(`gexvex_chart_${day}`, JSON.stringify(store));
-        Object.keys(localStorage).filter(k => k.startsWith("gexvex_chart_2")).sort().reverse()
-          .slice(CHART_KEEP_DAYS).forEach(k => localStorage.removeItem(k));
-      } catch (e) { console.warn("Chart samples not saved:", e); }
+      SAMP.dirty = true; saveSamples(false);
     }
 
     // Server history for the chart (live API /api/levels: every bot update, about every 30s, all day),
@@ -5779,7 +5790,10 @@
       el.scrollTop = top;
     }
     (DESK_MQ.addEventListener ? DESK_MQ.addEventListener("change", deskApply) : DESK_MQ.addListener(deskApply));
+    // v6.06: while ALERT STUDIO / DAY SCAN covers the app, live updates don't rebuild the hidden page; it redraws once on close.
+    const VIEW = { dirty: false };
     function renderView() {
+      if (document.body.classList.contains("studio-lock") && !RP.on) { VIEW.dirty = true; return; }
       if (DK.on()) deskPanel();
       const box = document.getElementById("viewContainer");
       if (activeTab === "lab") {  // v4.69: 🧪 LAB works without live data and is never redrawn by a data refresh
@@ -10239,27 +10253,46 @@
       document.getElementById("rpTop").innerHTML = ""; document.getElementById("rpDock").innerHTML = "";
       renderView(); startStream(); fetchLive(); renderStatus();
     }
-    async function rpSeek(ts) {
+    function rpSnapAt(ts) { const tm = RP.idx.times; let snap = tm[0]; for (const t of tm) { if (t <= ts) snap = t; else break; } return snap; }
+    // v6.06: one download per snapshot, shared by a seek and the look-ahead (the cache holds a value or the pending download)
+    function rpLoad(snap) {
+      if (RP.cache.has(snap)) return RP.cache.get(snap);
+      const p = rpGet("/api/snapshot", `&ts=${snap}`).then(st => { if (RP.cache.get(snap) === p) RP.cache.set(snap, st); return st; },
+        e => { if (RP.cache.get(snap) === p) RP.cache.delete(snap); throw e; });
+      RP.cache.set(snap, p);
+      while (RP.cache.size > 24) RP.cache.delete(RP.cache.keys().next().value);
+      return p;
+    }
+    // auto = a tick of ▶ play: the page is redrawn only when the snapshot changes (or 👁 is on), and the next
+    // snapshots the play will reach are fetched ahead, so playback doesn't wait on each download.
+    async function rpSeek(ts, auto) {
       const tm = RP.idx.times, lo = tm[0], hi = tm[tm.length - 1];
       RP.ts = Math.max(lo, Math.min(hi, Math.round(ts)));
-      let snap = lo;
-      for (const t of tm) { if (t <= RP.ts) snap = t; else break; }
+      const snap = rpSnapAt(RP.ts);
       CLOCK_OFF = RP.ts * 1000 - RealDate.now();
+      let fresh = false;
       if (snap !== RP.cur && !RP.busy) {
-        RP.busy = true; RP.msg = "loading…"; rpDock();
+        RP.busy = true;
+        const c = RP.cache.get(snap);
+        if (!c || typeof c.then === "function") { RP.msg = "loading…"; rpDock(); }
         try {
-          let st = RP.cache.get(snap);
-          if (!st) {
-            st = await rpGet("/api/snapshot", `&ts=${snap}`);
-            RP.cache.set(snap, st);
-            if (RP.cache.size > 24) RP.cache.delete(RP.cache.keys().next().value);
-          }
+          const st = await rpLoad(snap);
           if (!RP.on) return;
-          liveData = st; RP.cur = snap; RP.msg = "";
+          liveData = st; RP.cur = snap; RP.msg = ""; fresh = true;
         } catch (e) { RP.msg = String(e.message || e); RP.playing = false; }
         finally { RP.busy = false; }
       }
-      renderView(); rpDock(); renderStatus();
+      if (!auto || fresh || RP.peek) renderView();
+      if (auto && !fresh && !RP.msg) rpDockLite(); else rpDock();
+      renderStatus();
+      if (RP.playing) for (let k = 1; k <= 3; k++) { const n = rpSnapAt(RP.ts + k * RP.speed); if (n !== RP.cur && !RP.cache.has(n)) rpLoad(n).catch(() => {}); }
+    }
+    function rpDockLite() {  // v6.06: a play tick moves the clock and the knob only
+      const d = document.getElementById("rpDock"), t = d && d.querySelector(".t"), w = document.querySelector("#rpTop .when");
+      if (!t || !w) { rpDock(); return; }
+      const tm = RP.idx.times, lo = tm[0], span = Math.max(60, tm[tm.length - 1] - lo), pct = Math.max(0, Math.min(100, (RP.ts - lo) / span * 100));
+      t.textContent = rp12(rpHM(RP.ts)); w.textContent = rpWhen(RP.ts);
+      d.querySelector(".done").style.width = pct + "%"; d.querySelector(".kn").style.left = pct + "%";
     }
     function rpDock() {
       if (!RP.on) return;
@@ -10287,7 +10320,7 @@
       if (!RP.on || !RP.playing || RP.busy) return;
       const hi = RP.idx.times[RP.idx.times.length - 1];
       if (RP.ts >= hi) { RP.playing = false; rpDock(); return; }
-      rpSeek(RP.ts + RP.speed);
+      rpSeek(RP.ts + RP.speed, true);
     }, 1000);
     function rpOut(sym, side, T, stop) {  // first touch of the target or the stop after the replay moment, by price
       const path = RP.idx?.spots?.[sym], tgt = T?.px;
@@ -10362,6 +10395,7 @@
         let d = {};
         try { d = JSON.parse(e.data); } catch (err) {}
         if (d.server_ts && liveData && Number(d.server_ts) === Number(liveData.server_ts)) { renderStatus(); return; }
+        if (document.hidden) { SRV.stale = true; return; }  // v6.06: app in the background: fetch once when it's back
         fetchFromServer();
       });
       es.onerror = () => {
@@ -10435,6 +10469,8 @@
     }, 5000);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && serverOn() && !streamLive()) startStream();
+      if (document.visibilityState === "visible" && SRV.stale) { SRV.stale = false; fetchFromServer(); }
+      if (document.visibilityState !== "visible") saveSamples(true);
     });
 
     // The GitHub REST API allows only 60 unauthenticated requests/hour per IP,
@@ -10497,6 +10533,7 @@
     }
 
     setInterval(() => {
+      if (document.hidden) { countdown = Math.min(countdown, 1); return; }  // v6.06: no polling in the background
       countdown--;
       if (countdown <= 0) fetchLive();
       renderStatus();
@@ -10561,6 +10598,10 @@
       if (!el.classList.contains("open")) return;
       el.classList.remove("open"); document.body.classList.remove("studio-lock");
       if (!fromPop && location.hash === "#studio") history.back();
+      // v6.06: DAY SCAN is closed for good (nothing to keep); ALERT STUDIO stays loaded so your alert and runs are kept,
+      // and its pages pause their timers while hidden.
+      if (el.firstChild && el.firstChild.getAttribute("src") === "scan/index.html") el.innerHTML = "";
+      if (VIEW.dirty) { VIEW.dirty = false; renderView(); }
     }
     window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "studio-close") closeStudio(); });
     window.addEventListener("popstate", () => { if (location.hash === "#studio") openStudio(); else closeStudio(true); });
@@ -11041,8 +11082,10 @@
     bar.addEventListener("pointerup", end); bar.addEventListener("pointercancel", end);
     window.addEventListener("scroll", layout, { passive: true });
     window.addEventListener("resize", layout);
-    new MutationObserver(() => requestAnimationFrame(layout)).observe(document.body, { childList: true, subtree: true });
-    setInterval(layout, 1000);
+    // v6.06: one measure per screen frame however many changes land in it, and none while the app is hidden or covered
+    let queued = false;
+    new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; layout(); }); } }).observe(document.body, { childList: true, subtree: true });
+    setInterval(() => { if (!document.hidden && !document.body.classList.contains("studio-lock")) layout(); }, 1000);
     layout();
   })();
     deskApply();  // v5.29

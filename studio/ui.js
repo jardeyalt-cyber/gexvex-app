@@ -365,6 +365,8 @@ function soft(){ // refresh panes that change while replaying, without rebuildin
 }
 function setCur(k){const D=curD();S.cur=Math.max(0,Math.min(D.N-1,k));soft()}
 function stopPlay(){if(S.play){clearInterval(S.play);S.play=null}}
+/* v6.06: ▶ play skips its ticks while the Studio sheet is closed or the app is in the background */
+function offScreen(){if(document.hidden)return true;try{for(let w=window;w.frameElement;w=w.parent)if(!w.frameElement.getClientRects().length)return true}catch(_){}return false}
 function custom(){S.preset='custom'}
 /* ---------------- events ---------------- */
 document.addEventListener('click',e=>{
@@ -392,7 +394,7 @@ document.addEventListener('click',e=>{
   if(d.rp){const D=curD();
     if(d.rp==='start')setCur(0);else if(d.rp==='end')setCur(D.N-1);else if(d.rp==='back')setCur(S.cur-1);else if(d.rp==='fwd')setCur(S.cur+1);
     else if(d.rp==='spd'){S.spd=S.spd===1?4:1;soft()}
-    else if(d.rp==='play'){if(S.play)stopPlay();else{if(S.cur>=D.N-1)S.cur=0;S.play=setInterval(()=>{if(S.cur>=curD().N-1){stopPlay();soft();return}setCur(S.cur+1)},S.spd===1?350:90)}soft()}return}
+    else if(d.rp==='play'){if(S.play)stopPlay();else{if(S.cur>=D.N-1)S.cur=0;S.play=setInterval(()=>{if(offScreen())return;if(S.cur>=curD().N-1){stopPlay();soft();return}setCur(S.cur+1)},S.spd===1?350:90)}soft()}return}
   if(d.act==='reveal'){S.reveal=true;render();return}
   if(d.act==='clear'){S.cfg.blocks=[];S.sel=null;custom();render();return}
   if(d.fold){if(e.target.closest('.sec-ctl')||t.classList.contains('pane-head')||t.classList.contains('hub-h')){S.fold[d.fold]=!S.fold[d.fold];render()}return}
