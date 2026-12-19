@@ -1,7 +1,7 @@
 /* ⚡ AUTO TEST mode of the module pages (v5.98, v5.99 saves each run). Loaded before suite.js; uses its state (S, M, MID, SRV, api, LISTS, QUICK,
    loadDay, allDays, symsFor, scopeSyms) only inside functions. One press per option, large buttons, raw numbers only. */
 "use strict";
-const APPV = "v6.15";   // saved with each run
+const APPV = "v6.17";   // saved with each run
 const AS = { running: false, phase: "", prog: [0, 0], stop: false, R: null, ev: 0, nTk: 0, nDays: 0, err: "", sel: null, skipped: [],
   opt: { maxF: 2, lv: 1, hold: 1, min: null, sort: "tune", held: false, beat: false, reveal: false, tks: "ALL", side: "B", sess: "A", unit: "atr", stop: 0.5, exit: "close" } };
 const atKind = () => AT_MODS[MID].kind;
