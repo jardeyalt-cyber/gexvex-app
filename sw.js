@@ -3,7 +3,11 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, Google Fonts) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v336";
+const CACHE_VERSION = "gexvex-v337";
+// v6.06: the bundled history (Studio 5-min bars, PHOENIX stored days) goes in its own cache that a release doesn't clear.
+// It opens from the phone's copy at once and is re-checked in the background, so a changed file shows on the next open.
+const DATA_CACHE = "gexvex-data-v1";
+const DATA_RE = /\/(studio\/bars\/[^/]+\.json|orbs\/data\/[^/]+\/[^/]+\.json)$/;
 const SHELL = [
   "./",
   "./index.html",
@@ -24,7 +28,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION && k !== DATA_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -36,6 +40,14 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (DATA_RE.test(url.pathname)) {   // v6.06: stored history, phone's copy first, refreshed behind
+    const box = caches.open(DATA_CACHE);
+    const net = box.then((cache) => fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
+      .then((res) => { if (res.ok) cache.put(req, res.clone()); return res; }));
+    event.waitUntil(net.then(() => {}, () => {}));
+    event.respondWith(box.then((cache) => cache.match(req, { ignoreSearch: true })).then((hit) => hit || net));
+    return;
+  }
 
   // v5.34: opening the app asks the site whether the page changed (cache "no-cache"), so the browser's own
   // 10-minute copy can't keep an old version on screen. A redirected answer can't serve a page, so then ask plainly.

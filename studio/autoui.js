@@ -1,7 +1,7 @@
 /* ⚡ AUTO TEST mode of the module pages (v5.98, v5.99 saves each run). Loaded before suite.js; uses its state (S, M, MID, SRV, api, LISTS, QUICK,
    loadDay, allDays, symsFor, scopeSyms) only inside functions. One press per option, large buttons, raw numbers only. */
 "use strict";
-const APPV = "v6.05";   // saved with each run
+const APPV = "v6.06";   // saved with each run
 const AS = { running: false, phase: "", prog: [0, 0], stop: false, R: null, ev: 0, nTk: 0, nDays: 0, err: "", sel: null, skipped: [],
   opt: { maxF: 2, lv: 1, hold: 1, min: null, sort: "tune", held: false, reveal: false, tks: "ALL", side: "B", sess: "A" } };
 const atKind = () => AT_MODS[MID].kind;
@@ -14,6 +14,47 @@ const atSideTxt = () => ({ B: "longs and shorts", L: "▲ longs only", S: "▼ s
   ({ A: "", M: ", morning (before 12:00 ET)", P: ", afternoon (12:00 ET on)" })[AS.opt.sess || "A"];
 const atViewOn = () => (AS.opt.side || "B") !== "B" || (AS.opt.sess || "A") !== "A";
 const atB = (on, attrs, txt, cls = "") => `<button class="ab ${cls}${on ? " on" : ""}" ${attrs}>${txt}</button>`;
+
+/* ---------------- the worker (v6.06) ----------------
+   The heavy part of a run (finding the alerts on the bars, testing every combination) runs in atw.js on its own thread, so
+   the app, replay and charts keep moving. The page gets every combination's numbers; the alerts stay in the worker, which
+   answers ⑥'s by-ticker table and newest alerts, and builds the run that is saved. Without workers it runs here as before. */
+const ATW = { w: null, n: 0, cb: {}, prog: null };
+const atwOk = () => typeof Worker !== "undefined";
+function atwCall(op, a, prog) {
+  if (!ATW.w) {
+    ATW.w = new Worker("atw.js");
+    ATW.w.onmessage = e => {
+      const m = e.data;
+      if (m.prog) { if (ATW.prog) ATW.prog(m.prog[0], m.prog[1], m.phase); return; }
+      const c = ATW.cb[m.id]; if (!c) return;
+      delete ATW.cb[m.id]; m.err ? c.no(new Error(m.err)) : c.ok(m.out);
+    };
+    ATW.w.onerror = e => { e.preventDefault(); atwKill(new Error(e.message || "the test worker stopped")); };
+  }
+  ATW.prog = prog || ATW.prog;
+  return new Promise((ok, no) => { const id = ++ATW.n; ATW.cb[id] = { ok, no }; ATW.w.postMessage({ id, op, a }); });
+}
+function atwKill(err) {
+  if (ATW.w) { ATW.w.terminate(); ATW.w = null; }
+  const cb = ATW.cb; ATW.cb = {};
+  for (const k in cb) cb[k].no(err || new Error("stopped"));
+}
+/* ⑥ by ticker + newest alerts for one combination: straight from the result, or asked of the worker (then drawn when it answers) */
+const atDetKey = c => JSON.stringify([c.e, c.fs, AS.opt.side, AS.opt.sess, AS.opt.reveal, S.cool, AS.R && AS.R.combos.length]);
+function atDet(c) {
+  const o = AS.opt, bars = atKind() === "bars";
+  if (AS.R.by) return { T: atByTicker(AS.R.by, c, S.cool, o), L: atList(AS.R.by, c, S.cool, 25, x => (o.reveal || !bars || x.p < 2) && atViewOk(o, x)) };
+  const k = atDetKey(c);
+  if (AS.det && AS.det.k === k) return AS.det.v;
+  if (!AS.det || AS.det.want !== k) {
+    AS.det = { want: k };
+    atwCall("detail", { c: { e: c.e, fs: c.fs }, o: { side: o.side, sess: o.sess, reveal: o.reveal }, bars, cool: S.cool })
+      .then(v => { if (AS.det && AS.det.want === k) { AS.det = { k, v }; atDraw.rk = ""; atDraw(); } })
+      .catch(e => { if (AS.det && AS.det.want === k) { AS.det = { k, v: { T: {}, L: [], err: e.message } }; atDraw.rk = ""; atDraw(); } });
+  }
+  return null;
+}
 
 /* ---------------- run ---------------- */
 async function atDaily(sym) {
@@ -28,15 +69,23 @@ async function atDaily(sym) {
 }
 async function atRun() {
   if (AS.running) return;
-  Object.assign(AS, { running: true, stop: false, R: null, sel: null, err: "", saved: "", skipped: [], prog: [0, 0], phase: "Loading" }); atDraw();
+  atwKill();
+  Object.assign(AS, { running: true, stop: false, R: null, sel: null, det: null, err: "", saved: "", skipped: [], prog: [0, 0], phase: "Loading" }); atDraw();
   const A = AT_MODS[MID], stop = () => AS.stop, prog = (a, b) => { AS.prog = [a, b]; atDraw(); };
+  const wprog = (a, b, ph) => { if (ph) AS.phase = ph; prog(a, b); }, useW = atwOk();
+  let R = null;
   try {
     let ev;
     if (A.kind === "bars") {
       const tks = AS.opt.tks === "ALL" ? TKS : [AS.opt.tks];
       AS.phase = "Finding every alert"; AS.nTk = tks.length;
-      ev = await atCollectBars(MID, tks, prog, stop); if (!ev) throw new Error("stopped");
-      AS.nDays = (await loadBars(tks[0])).days.length;
+      if (useW) {
+        const out = await atwCall("bars", { mod: MID, tks, nEnt: A.ents.length, F: A.F, maxF: AS.opt.maxF, cool: S.cool }, wprog);
+        AS.nDays = out.nDays; AS.ev = out.ev; R = { combos: out.combos, sets: out.sets, view: out.view };
+      } else {
+        ev = await atCollectBars(MID, tks, prog, stop); if (!ev) throw new Error("stopped");
+        AS.nDays = (await loadBars(tks[0])).days.length;
+      }
     } else if (A.kind === "vix") {   // ☠ v6.05: the REAPER VIX king alert replayed from the VIX levels, scored on the tickers in ③
       if (!SRV) throw new Error("the VIX levels are on your server: add it in Settings");
       const days = (S.days.size ? [...S.days] : allDays()).slice().sort();
@@ -129,8 +178,14 @@ async function atRun() {
       }
       AS.halves = [days.filter(d => half(d) === 0), days.filter(d => half(d) === 1)];
     }
-    AS.ev = ev.length; AS.phase = "Testing every combination";
-    const R = await atSweep(ev, A.ents.length, A.F, { maxF: AS.opt.maxF, cool: S.cool }, prog, stop); if (!R) throw new Error("stopped");
+    if (!R) {
+      AS.ev = ev.length; AS.phase = "Testing every combination";
+      if (useW) {
+        const out = await atwCall("sweep", { ev, nEnt: A.ents.length, F: A.F, maxF: AS.opt.maxF, cool: S.cool }, wprog);
+        R = { combos: out.combos, sets: out.sets, view: out.view };
+      } else { R = await atSweep(ev, A.ents.length, A.F, { maxF: AS.opt.maxF, cool: S.cool }, prog, stop); if (!R) throw new Error("stopped"); }
+    }
+    if (AS.stop) throw new Error("stopped");
     AS.R = R;
   } catch (e) { AS.err = e.message; }
   AS.running = false; AS.phase = ""; atDraw();
@@ -142,10 +197,12 @@ async function atSave() {
   AS.saved = "Saving to your server…"; atDraw();
   try {
     const bars = atKind() === "bars", days = bars ? null : [...(AS.halves || [[], []])[0], ...(AS.halves || [[], []])[1]];
-    const meta = { periods: atPer(), tickers: bars ? (AS.opt.tks === "ALL" ? TKS : [AS.opt.tks]) : [...new Set(AS.R.by.flat().map(x => x.tk))].sort(),
+    const meta = { periods: atPer(), tickers: bars ? (AS.opt.tks === "ALL" ? TKS : [AS.opt.tks]) : AS.R.by ? [...new Set(AS.R.by.flat().map(x => x.tk))].sort() : null,
       days: bars ? ["2024-01-03", "2026-12-11"] : [days[0], days[days.length - 1]], halves: bars ? [] : AS.halves, events: AS.ev, app: APPV,
       maxF: AS.opt.maxF, min: AS.opt.min || (bars ? 100 : 10), reveal: !!AS.opt.reveal, sel: AS.sel };
-    const r = await fetch(api("/api/autotest/save"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(atPack(MID, AS.R, meta, S.cool)) });
+    const body = AS.R.by ? JSON.stringify(atPack(MID, AS.R, meta, S.cool))
+      : await atwCall("pack", { mod: MID, meta: { ...meta, sel: AS.sel ? { e: AS.sel.e, fs: AS.sel.fs } : null }, cool: S.cool });
+    const r = await fetch(api("/api/autotest/save"), { method: "POST", headers: { "Content-Type": "application/json" }, body });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || `server said ${r.status}`);
     AS.saved = `☁ Saved to your server (run ${j.id}). Claude can read it through the GexVex connector.`;
@@ -226,11 +283,11 @@ function atDetail(c) {
   const o = AS.opt, P = atPer(), bars = atKind() === "bars", per = bars && !o.reveal ? P.slice(0, 2) : P.slice(0, bars ? 3 : 2);
   const lad = (h, n) => `<tr><th>${h === "tp1" ? "SAME DAY" : "2 DAYS"}</th>${per.map((_, p) => `<th>${P[p]} (${c.P[p][n]})</th>`).join("")}</tr>` +
     AT_LV.map((l, k) => `<tr><td>TP ${l * 100}%</td>${per.map((_, p) => `<td class="n${k === o.lv ? " hi" : ""}">${atPc(c.P[p][h][k])}</td>`).join("")}</tr>`).join("");
-  const T = atByTicker(AS.R.by, c, S.cool, o), h = o.hold === 2 ? "tp2" : "tp1", nk = o.hold === 2 ? "n2" : "n";
+  const DT = atDet(c), T = DT ? DT.T : {}, h = o.hold === 2 ? "tp2" : "tp1", nk = o.hold === 2 ? "n2" : "n";
   const tk = Object.entries(T).sort((a, b) => (b[1][0][nk] + b[1][1][nk]) - (a[1][0][nk] + a[1][1][nk])).map(([t, v]) => `<tr><td><b>${t}</b></td>${per.map((_, p) => `<td class="n">${v[p][nk]}</td><td class="n hi">${atPc(v[p][h][o.lv])}</td>`).join("")}</tr>`).join("");
   // entry, the close each hold exits at, the best price before it and that move in ATR; "open" = the next session hasn't closed yet
   const px = v => v == null ? '<span class="atf">open</span>' : v.toFixed(2), mv = (x, v) => v == null ? "" : ` <span class="${x.dir * (v - x.px) > 0 ? "pos" : x.dir * (v - x.px) < 0 ? "neg" : ""}">${x.dir * (v - x.px) >= 0 ? "+" : ""}${(x.dir * (v - x.px) / x.px * 100).toFixed(2)}%</span>`;
-  const lst = atList(AS.R.by, c, S.cool, 25, x => (o.reveal || !bars || x.p < 2) && atViewOk(o, x)).map(x => `<tr class="at2"><td class="cmb" data-l="ET">${x.date.slice(2)} ${atHM(x.m)} · <b>${x.tk}</b> ${x.dir > 0 ? '<b class="pos">▲ LONG</b>' : '<b class="neg">▼ SHORT</b>'}</td>
+  const lst = (DT ? DT.L : []).map(x => `<tr class="at2"><td class="cmb" data-l="ET">${x.date.slice(2)} ${atHM(x.m)} · <b>${x.tk}</b> ${x.dir > 0 ? '<b class="pos">▲ LONG</b>' : '<b class="neg">▼ SHORT</b>'}</td>
     <td class="n hi en" data-l="ENTRY">${x.px.toFixed(2)}</td>
     <td class="n" data-l="EXIT AT CLOSE">${px(x.x1)}${mv(x, x.x1)}</td><td class="n" data-l="BEST SAME DAY">${px(x.b1)}</td><td class="n hi" data-l="BEST ATR">${x.f1.toFixed(2)}</td>
     <td class="n" data-l="EXIT 2 DAYS">${px(x.x2)}${mv(x, x.x2)}</td><td class="n" data-l="BEST 2 DAYS">${px(x.b2)}</td><td class="n hi" data-l="BEST ATR 2D">${x.f2 == null ? '<span class="atf">open</span>' : x.f2.toFixed(2)}</td></tr>`).join("");
@@ -242,7 +299,7 @@ function atDetail(c) {
   return `<div class="sh" id="atdh"><div>⑥ ${atNm(c)}${atViewOn() ? ` <span class="atf">· ${atSideTxt()}</span>` : ""}</div></div><div class="box">
    <button class="ab" data-a="close|1">✕ CLOSE</button>
    <div class="atg"><div><div class="lbl2">TP LADDER</div><table class="atb">${lad("tp1", "n")}${lad("tp2", "n2")}</table></div>
-   <div><div class="lbl2">BY TICKER (TP ${AT_LV[o.lv] * 100}%, ${o.hold === 2 ? "2 DAYS" : "SAME DAY"})</div><table class="atb"><tr><th>TICKER</th>${per.map(p => `<th>${p} N</th><th>TP%</th>`).join("")}</tr>${tk}</table></div></div>
+   <div><div class="lbl2">BY TICKER (TP ${AT_LV[o.lv] * 100}%, ${o.hold === 2 ? "2 DAYS" : "SAME DAY"})</div><table class="atb"><tr><th>TICKER</th>${per.map(p => `<th>${p} N</th><th>TP%</th>`).join("")}</tr>${tk}</table>${DT ? (DT.err ? `<div class="note big">Problem: ${esc(DT.err)}</div>` : "") : `<div class="note big">Loading…</div>`}</div></div>
    ${fake}
    <div class="lbl2">NEWEST ALERTS · times ET, 24-hour</div><div class="tw attw"><table class="atb main al"><tr><th>DAY TIME · TICKER · SIDE</th><th>ENTRY</th><th>EXIT AT CLOSE</th><th>BEST SAME DAY</th><th>BEST ATR</th><th>EXIT 2 DAYS</th><th>BEST 2 DAYS</th><th>BEST ATR</th></tr>${lst}</table></div></div>`;
 }
@@ -262,7 +319,7 @@ function atClick(t) {
   if (!d.a) return false;
   const [k, v] = d.a.split("|");
   if (k === "run") { atRun(); return true; }
-  if (k === "stop") { AS.stop = true; return true; }
+  if (k === "stop") { AS.stop = true; atwKill(); return true; }
   if (k === "close") { AS.sel = null; atDraw(); return true; }
   if (k === "tks") AS.opt.tks = v;
   else if (k === "held" || k === "reveal") AS.opt[k] = v === "1";
