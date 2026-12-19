@@ -180,8 +180,15 @@ async function showSel() {
   ((S.data.alerts) || []).filter(x => x.sym === a.sym && key(x) !== S.sel).forEach(x => mk.push({ time: x.ts - x.ts % 60 + off, position: x.side === "SHORT" ? "aboveBar" : "belowBar", color: "#475569", shape: x.side === "SHORT" ? "arrowDown" : "arrowUp" }));
   const times = new Set(data.map(x => x.time));
   C.cs.setMarkers(mk.filter(x => times.has(x.time)).sort((p, q) => p.time - q.time));
-  if (!data.length) { $("#chead").insertAdjacentHTML("beforeend", `<small class="neg"> · no 1-min bars from the server for this day</small>`); return; }
-  C.ch.timeScale().fitContent();
+  refocus(C);
+  if (!data.length) $("#chead").insertAdjacentHTML("beforeend", `<small class="neg"> · no 1-min bars from the server for this day</small>`);
+}
+/* v6.02: each play opens zoomed to its own candles. A pinch or drag on the price axis turns the chart's auto price range off,
+   and it stayed off for the next play (a $180 stock after a $680 one sat far off screen), so every switch turns it back on and
+   fits the day's bars; once more after the next frame, in case the pane was still being laid out. */
+function refocus(C) {
+  const go = () => { C.ch.priceScale("right").applyOptions({ autoScale: true }); C.ch.timeScale().resetTimeScale(); C.ch.timeScale().fitContent(); };
+  go(); requestAnimationFrame(go);
 }
 
 /* ---------------- split grip + keys ---------------- */
