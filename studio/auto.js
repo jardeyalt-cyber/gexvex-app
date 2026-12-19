@@ -17,6 +17,10 @@ const AT_LV = [0.25, 0.5, 0.75, 1, 1.25, 1.5];   // TP steps in daily ATR
    Each alert carries its result in the TP unit at every TP step (o: [0-5] same day, [6-11] 2 days, NaN = not closed yet) and its worst move against (a1, a2). */
 const AT_STOPS = [0.25, 0.5, 1, 0];
 let AT_STOP = 0.5;
+/* v6.15 same-day exit for the bars modules: "close" (default) or "noon" = out at the 12:00 ET 5-min close (bar 29), TP and stop
+   only watched until then; an alert at or after noon still runs to the close. The 2-day hold is unchanged. Set before a run. */
+let AT_EXIT = "close";
+const AT_NOON_B = 29;   // 5-min bar b closes at 9:35 + 5b, so bar 29 closes at 12:00
 /* one trade: entry c at bar j of n (H / L = the day's highs / lows), exits x1 (the day's close) and x2 (the next session's close).
    The path runs from the bar after the entry. TP first = +TP; stop first = −stop; a stop and a TP touched in the same bar count
    as the stop (conservative); neither by the close = the close. The next session's bars (D2: {h, l, N}) when known, else only its
@@ -218,7 +222,7 @@ const atWin = m => AT_TIMES.findIndex(t => m >= t[2] && m < t[3]);
 const AT_NST = 5;   // switch states: 0 none, 1 both +, 2 both −, 3 0DTE + / all −, 4 0DTE − / all +
 /* v6.12: tr(j, dir) = the trade at bar j (atTrade); the pool also keeps the mean trade result per TP step (out [12-17] same day,
    [18-23] 2 days), from about 40 bars a day (every other 5-min bar, every 10th minute) (each trade walks the rest of the day) */
-function atRandTab(key, n, mAt, cAt, sH, sL, unit, nh, nl, stAt = () => 0, tr = null) {
+function atRandTab(key, n, mAt, cAt, sH, sL, unit, nh, nl, stAt = () => 0, tr = null, fH = sH, fL = sL) {   // v6.15 fH / fL: the full day's best, for the 2-day hold
   const K = AT_LV.length, z = f => [0, 1].map(() => AT_TIMES.flatMap(() => Array.from({ length: AT_NST }, f)));
   let A = AT_RAGG.get(key);
   if (!A) { A = { s: z(() => new Float64Array(4 * K)), c1: z(() => 0), c2: z(() => 0), k1: z(() => 0), k2: z(() => 0), out: z(() => new Float32Array(4 * K)) }; AT_RAGG.set(key, A); }
@@ -228,7 +232,8 @@ function atRandTab(key, n, mAt, cAt, sH, sL, unit, nh, nl, stAt = () => 0, tr = 
     const w = w0 * AT_NST + stAt(j), c = cAt(j), last = sH[j] < -1e11;
     for (let s = 0; s < 2; s++) {
       const dir = s ? -1 : 1, up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / unit);
-      const f2 = nh != null ? Math.max(f1, (dir > 0 ? nh - c : c - nl) / unit) : null, t = A.s[s][w];
+      const ff = fH === sH ? f1 : Math.max(0, (last ? 0 : dir > 0 ? fH[j] - c : c - fL[j]) / unit);
+      const f2 = nh != null ? Math.max(ff, (dir > 0 ? nh - c : c - nl) / unit) : null, t = A.s[s][w];
       A.c1[s][w]++; if (f2 != null) A.c2[s][w]++;
       for (let k = 0; k < K; k++) { if (f1 >= AT_LV[k]) t[k]++; if (f2 != null && f2 >= AT_LV[k]) t[K + k]++; }
       if (tr && j % every === 0) {
@@ -321,12 +326,23 @@ function atBarDay(mod, B, D, out) {
   // best high / low after each bar (same day), for the move from the entry
   const sH = new Float64Array(N), sL = new Float64Array(N); let H = -1e12, L = 1e12;
   for (let i = N - 1; i >= 0; i--) { sH[i] = H; sL[i] = L; H = Math.max(H, D.h[i]); L = Math.min(L, D.l[i]); }
+  // v6.15 out by noon: the best high / low only up to the 12:00 close for an entry before it (qH / qL); exit bar per entry
+  const noon = AT_EXIT === "noon" && N > AT_NOON_B + 1, XB = b => noon && b < AT_NOON_B ? AT_NOON_B : N - 1;
+  let qH = sH, qL = sL;
+  if (noon) { qH = Float64Array.from(sH); qL = Float64Array.from(sL); let h = -1e12, l = 1e12;
+    for (let i = AT_NOON_B; i >= 0; i--) { if (i < AT_NOON_B) { qH[i] = h; qL[i] = l; } h = Math.max(h, D.h[i]); l = Math.min(l, D.l[i]); } }
   let nH = -1e12, nL = 1e12; if (D1) for (let i = 0; i < D1.N; i++) { nH = Math.max(nH, D1.h[i]); nL = Math.min(nL, D1.l[i]); }
   const cl = D.c[N - 1], ncl = D1 ? D1.c[D1.N - 1] : null;   // the closes each hold exits at
   const T60 = tfOver(B, D, "60"), T10 = tfOver(B, D, "10"), DM = atDailyMtf(B)[D.di], yr = D.yr, p = yr <= 2024 ? 0 : yr === 2025 ? 1 : 2;
   const ST = Array.from({ length: N }, (_, b) => atSwState(B, D, b));
-  const TR = (b, dir) => atTrade(dir, D.c[b], atr, N, D.h, D.l, b, cl, sH[b], sL[b], D1, D1 ? nH : null, D1 ? nL : null, D1 ? ncl : null);
-  const RT = atRandTab(B.tk + "|" + p, N, b => 570 + 5 * b, b => D.c[b], sH, sL, atr, D1 ? nH : null, D1 ? nL : null, b => ST[b], TR);
+  const TRF = (b, dir) => atTrade(dir, D.c[b], atr, N, D.h, D.l, b, cl, sH[b], sL[b], D1, D1 ? nH : null, D1 ? nL : null, D1 ? ncl : null);
+  const TR = (b, dir) => {   // v6.15 out by noon: the same-day trade stops at the 12:00 close; the 2-day trade is the full one
+    const T = TRF(b, dir); if (XB(b) === N - 1) return T;
+    const Q = atTrade(dir, D.c[b], atr, AT_NOON_B + 1, D.h, D.l, b, D.c[AT_NOON_B], qH[b], qL[b], null, null, null, null);
+    for (let k = 0; k < AT_LV.length; k++) T.o[k] = Q.o[k];
+    return { o: T.o, a1: Q.a1, a2: T.a2 };
+  };
+  const RT = atRandTab(B.tk + "|" + p, N, b => 570 + 5 * b, b => D.c[b], qH, qL, atr, D1 ? nH : null, D1 ? nL : null, b => ST[b], TR, sH, sL);
   const add = (e, b, dir, extra = 0) => {
     if (!dir) return;
     const c = D.c[b], si = D.snapAt[b], s = si >= 0 ? D.snaps[si] : null, m = 570 + 5 * b;
@@ -344,11 +360,12 @@ function atBarDay(mod, B, D, out) {
     if (D.va[b] > 0 && D.v[b] >= 2 * D.va[b]) mask |= bit("vo");
     mask |= atSwBits(F, ST[b]) | extra | bit(m < 690 ? "b11" : "a11");
     mask |= atTimeBits(F, m); mask |= bit(dir > 0 ? "sL" : "sS");
-    const last = sH[b] < -1e11, up = dir > 0 ? sH[b] - c : c - sL[b], f1 = Math.max(0, (last ? 0 : up) / atr);
-    const f2 = D1 ? Math.max(f1, (dir > 0 ? nH - c : c - nL) / atr) : null;
+    const last = sH[b] < -1e11, mv = (X, Y) => Math.max(0, (last ? 0 : dir > 0 ? X[b] - c : c - Y[b]) / atr);
+    const f1 = mv(qH, qL), f2 = D1 ? Math.max(mv(sH, sL), (dir > 0 ? nH - c : c - nL) / atr) : null;   // v6.15 f1 to noon when out by noon
     // prices: exit = the close the hold runs to, best = the best price reached before it
-    const b1 = last ? c : dir > 0 ? Math.max(c, sH[b]) : Math.min(c, sL[b]), b2 = D1 ? (dir > 0 ? Math.max(b1, nH) : Math.min(b1, nL)) : null;
-    out.push({ e, tk: B.tk, date: D.date, p, m, dir, px: c, f1, f2, x1: cl, x2: ncl, b1, b2, mask, r: atRnd(RT, dir, m, ST[b]), v: atV(TR(b, dir)) });
+    const bp = (X, Y) => last ? c : dir > 0 ? Math.max(c, X[b]) : Math.min(c, Y[b]), b1 = bp(qH, qL), bf = bp(sH, sL);
+    const b2 = D1 ? (dir > 0 ? Math.max(bf, nH) : Math.min(bf, nL)) : null;
+    out.push({ e, tk: B.tk, date: D.date, p, m, dir, px: c, f1, f2, x1: D.c[XB(b)], x2: ncl, b1, b2, mask, r: atRnd(RT, dir, m, ST[b]), v: atV(TR(b, dir)) });
   };
   if (mod === "emband") atEmDay(D, add);
   else if (mod === "ladder") atLadDay(F, B, D, add);
@@ -733,6 +750,6 @@ function atPack(mod, R, meta, cool, nTop = 20) {
     .map(x => [x.date, x.m, x.tk, x.dir, r2(x.px), r2(x.f1), r2(x.f2), x.p, r2(x.x1), r2(x.b1), r2(x.x2), r2(x.b2)]);
   const A = AT_MODS[mod];
   return { module: mod, kind: A.kind, periods: meta.periods, tickers: meta.tickers, days: meta.days, halves: meta.halves, events: meta.events, app: meta.app,
-    settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true, unit: meta.unit || "atr", stop: meta.stop ?? AT_STOP }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
+    settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true, unit: meta.unit || "atr", stop: meta.stop ?? AT_STOP, exit: meta.exit || AT_EXIT }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
 }
-if (typeof module !== "undefined") module.exports = { RIP_CT, atTrade, AT_STOPS, atRandReset, atRandDone, AT_FMT, atRandTab, atEmDay, atLadDay, EM_ENT, LAD_ENT, AT_FLAD, AT_FEM, AT_FSW, atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMTF, RIP_X, atDailyMtf, atCloudBits, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
+if (typeof module !== "undefined") module.exports = { RIP_CT, atTrade, AT_NOON_B, AT_STOPS, atRandReset, atRandDone, AT_FMT, atRandTab, atEmDay, atLadDay, EM_ENT, LAD_ENT, AT_FLAD, AT_FEM, AT_FSW, atVixFires, atVixDay, VK_ENT, atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMTF, RIP_X, atDailyMtf, atCloudBits, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
