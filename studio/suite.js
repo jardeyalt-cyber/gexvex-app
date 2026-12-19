@@ -45,9 +45,12 @@ MODS.ripster = { nm: "☁️ RIPSTER", title: "☁️ RIPSTER BACKTEST", kinds: 
     gx_lvl: [P_("where", "KING", [["floor", "BEHIND (FLOOR / CEILING)"], ["magnet", "AHEAD (MAGNET)"]]), P_("dist", "WITHIN", [0.1, 0.2, 0.3, 0.5, 1], v => `${v}%`)],
     gx_gam: [P_("sign", "NET γ", [["pos", "+γ"], ["neg", "−γ"]])], rp_trend: [P_("m", "TRADE", [["with", "WITH 1H TREND"], ["against", "AGAINST"]])],
     tm_win: [P_("from", "FROM", [[570, "9:30"], [585, "9:45"], [630, "10:30"], [690, "11:30"], [840, "2:00"], [900, "3:00"]]), P_("to", "TO", [[630, "10:30"], [690, "11:30"], [840, "2:00"], [900, "3:00"], [960, "4:00"]])] } };
+/* 📐 MARTIS (v5.98): ⚡ AUTO TEST only for now (Darvas breakouts on the Studio's bars); its backtest page is still to come */
+MODS.martis = { nm: "📐 MARTIS", title: "📐 MARTIS AUTO TEST", kinds: {}, presets: [{ id: "dv", nm: "📐 DARVAS", ds: "", rules: [] }], def: {}, desc: () => "",
+  replay: () => ({ fires: [], rows: [], rails: [] }), pre: "dv", data: "bars", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };
 const RANGES = [["all", "ALL 2024-26"], ["2024", "2024"], ["2025", "2025"], ["2026", "2026"], ["l60", "LAST 60"], ["l20", "LAST 20"]];
 const MID = (() => { const m = new URLSearchParams(location.search).get("m"); return MODS[m] ? m : "phoenix"; })(), M = MODS[MID];
-const S = { rv: "orbs", range: "all", pre: M.pre, rules: [], cool: 15, scope: { t: "SPY" }, days: new Set(), res: null, sel: null, running: false, prog: [0, 0], err: "", armed: null, armMsg: "", building: "" };
+const S = { mode: M.autoOnly || new URLSearchParams(location.search).get("mode") === "auto" ? "auto" : "bt", rv: "orbs", range: "all", pre: M.pre, rules: [], cool: 15, scope: { t: "SPY" }, days: new Set(), res: null, sel: null, running: false, prog: [0, 0], err: "", armed: null, armMsg: "", building: "" };
 const clone = o => JSON.parse(JSON.stringify(o));
 function setPreset(id) { const P = M.presets.find(x => x.id === id); S.pre = id; S.rules = clone(P.rules); }
 setPreset(M.pre);
@@ -263,9 +266,12 @@ function right() {
 let CH = null;
 function draw() {
   const app = $("#app"), sc = [...document.querySelectorAll(".col")].map(e => e.scrollTop), top = $("main").scrollTop;
-  $("#mods").innerHTML = Object.entries(MODS).map(([k, x]) => `<button class="mod${k === MID ? " on" : ""}" data-mod="${k}">${x.nm}</button>`).join("")
-    + `<button class="mod soon" disabled>📐 MARTIS · soon</button>`;
-  $(".title").textContent = M.title;
+  $("#mods").innerHTML = Object.entries(MODS).map(([k, x]) => `<button class="mod${k === MID ? " on" : ""}" data-mod="${k}">${x.nm}</button>`).join("");
+  // v5.98: ▶ BACKTEST one strategy, or ⚡ AUTO TEST every combination
+  $("#modes").innerHTML = (M.autoOnly ? "" : `<button class="mode${S.mode === "bt" ? " on" : ""}" data-mode="bt">▶ BACKTEST</button>`) + `<button class="mode${S.mode === "auto" ? " on" : ""}" data-mode="auto">⚡ AUTO TEST</button>`;
+  $(".title").textContent = S.mode === "auto" ? M.nm + " AUTO TEST" : M.title;
+  $("#stamp").textContent = M.data === "bars" ? `${BDAYS.length} days of bars · 8 tickers` : `${allDays().length} days · ${SRV ? "server " + (SD.live ? "live " + SD.live.slice(5) : "on") : "bundled only"}`;
+  if (S.mode === "auto") { atDraw(); return; }
   // v5.83: the right side (results + replay frame) is rebuilt only when it changed, so the PHOENIX frame doesn't reload on every tap
   const rk = [S.res && S.res.id, S.res && S.res.fires.length, S.sel, S.rv, S.running, S.prog[0], S.err, S.building].join("|");
   if (!app.querySelector(".grid")) app.innerHTML = `<div class="grid"><div class="col" id="cL"></div><div class="col" id="cR"></div></div>`;
@@ -273,7 +279,6 @@ function draw() {
   let redrawR = false;
   if (draw.rk !== rk) { draw.rk = rk; $("#cR").innerHTML = right(); redrawR = true; }
   document.querySelectorAll(".col").forEach((e, i) => { if (sc[i]) e.scrollTop = sc[i]; }); $("main").scrollTop = top;
-  $("#stamp").textContent = M.data === "bars" ? `${BDAYS.length} days of bars · 8 tickers` : `${allDays().length} days · ${SRV ? "server " + (SD.live ? "live " + SD.live.slice(5) : "on") : "bundled only"}`;
   if (!redrawR) return;
   if (S.res && S.sel != null) dayChart(S.res.fires[S.sel]);
 }
@@ -306,7 +311,10 @@ addEventListener("resize", () => { if (CH) { const el = $("#chart"); if (el) CH.
 
 /* ---------------- events (one tap each) ---------------- */
 document.addEventListener("click", e => {
-  const t = e.target.closest("button,tr[data-f]"); if (!t) return; const d = t.dataset;
+  const t = e.target.closest("button,tr[data-f],tr[data-ac]"); if (!t) return; const d = t.dataset;
+  if (d.mode) { if (d.mode !== S.mode) { S.mode = d.mode; $("#app").innerHTML = ""; draw.rk = null; atDraw.rk = null; try { history.replaceState(null, "", "suite.html?m=" + MID + (S.mode === "auto" ? "&mode=auto" : "")); } catch (e2) {} draw(); } return; }
+  if (S.mode === "auto" && t.id !== "back" && atClick(t)) return;
+  if (S.mode === "auto" && (d.tk || d.all || d.list || d.cool != null)) { AS.R = null; AS.sel = null; }
   if (t.id === "back") { location.href = "index.html"; return; }
   if (t.id === "run") { run(); return; }
   if (t.id === "arm") { arm(); return; }
@@ -325,7 +333,7 @@ document.addEventListener("click", e => {
   if (d.f != null) { S.sel = +d.f; draw(); setTimeout(() => { const h = $("#dayh"); if (h && innerWidth < 860) h.scrollIntoView({ behavior: "smooth" }); }, 50); return; }
   if (d.dis) { disarm(d.dis); return; }
   if (d.rdis) { disarmReaper(d.rdis); return; }
-  if (d.mod && d.mod !== MID) { location.href = "suite.html?m=" + d.mod; return; }
+  if (d.mod && d.mod !== MID) { location.href = "suite.html?m=" + d.mod + (S.mode === "auto" ? "&mode=auto" : ""); return; }
   if (d.tog) { toggleArm(d.tog); return; }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") location.href = "index.html"; });

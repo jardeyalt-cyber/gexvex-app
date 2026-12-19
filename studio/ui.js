@@ -342,7 +342,8 @@ function setFull(on){
 function render(fit){
   runAll();
   document.body.classList.toggle('rp',S.rp);
-  $('#mtabs').innerHTML=LAYS.map(([k,l,sub])=>`<button class="${S.lay===k?'on':''}" data-lay="${k}">${l}<small>${sub}</small></button>`).join('')+'<button class="phx" data-phx="1">🧪 MODULE BACKTESTS<small>🔥 PHOENIX · ☠ REAPER · backtest any day · arm live</small></button>';
+  $('#mtabs').innerHTML=LAYS.map(([k,l,sub])=>`<button class="${S.lay===k?'on':''}" data-lay="${k}">${l}<small>${sub}</small></button>`).join('')+'<button class="phx" data-phx="1">🧪 MODULE BACKTESTS<small>🔥 PHOENIX · ☠ REAPER · ☁️ RIPSTER · backtest any day · arm live</small></button>'
+  +'<button class="phx" data-phx="auto">⚡ AUTO TEST<small>every entry + up to 2 filters · TP steps hit · same day and 2 days</small></button>';
   $('#rpbtn').classList.toggle('on',S.rp);
   $('#tkpills').innerHTML='<span class="lbl">RESULTS ON</span>'+['ALL',...EV.tk].map(t=>`<button class="pill${S.tk===t?' active':''}" data-tk="${t}">${t}</button>`).join('')+`<span class="lbl">BACKTEST</span>`+[['12m','12 MONTHS'],['2y','2 YEARS']].map(([k,l])=>`<button class="pill${S.span===k?' active':''}" data-span="${k}">${l}</button>`).join('')+(S.loading?`<span class="lbl">loading ${esc(S.loading)}…</span>`:isReal()?`<span class="lbl">chart: ${ctk()}</span>`:'');
   const qf=document.activeElement&&document.activeElement.id==='q',qs=qf?document.activeElement.selectionStart:0;
@@ -368,7 +369,7 @@ function custom(){S.preset='custom'}
 /* ---------------- events ---------------- */
 document.addEventListener('click',e=>{
   let t=e.target.closest('button,[data-open],[data-sel],[data-fold],[data-go],tr[data-tog]');if(!t)return;if(t.classList.contains('fold'))t=t.closest('[data-fold]');const d=t.dataset;
-  if(d.phx){stopPlay();location.href='suite.html?m=phoenix';return}  // v5.81/5.82 module backtest pages
+  if(d.phx){stopPlay();location.href=d.phx==='auto'?'suite.html?m=ripster&mode=auto':'suite.html?m=phoenix';return}  // v5.81/5.82 module backtest pages
   if(d.full){setFull(!S.full);return}
   if(d.tf){S.tf=d.tf;render(1);return}
   if(d.span){S.span=d.span;stopPlay();fixDate();render(1);return}

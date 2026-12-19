@@ -72,3 +72,48 @@ td.tx{color:#cbd5e1}
 #chart.orbs{height:min(78vh,640px)}
 #chart iframe{width:100%;height:100%;border:0;display:block;background:#000}
 .sh .chips .chip{padding:3px 6px;font-size:9px}
+/* v5.98 ⚡ AUTO TEST: large, high-contrast, one press each */
+.modes{display:flex;gap:6px;padding:6px 8px;background:#05070a;border-bottom:1px solid var(--border);flex:none}
+.modes .mode{flex:1;max-width:280px;min-height:46px;background:#111827;border:2px solid #475569;border-radius:7px;color:#f1f5f9;font-size:15px;font-weight:700;padding:8px 12px}
+.modes .mode.on{background:var(--yellow);color:#000;border-color:var(--yellow)}
+.atg0{font-size:14px}
+.atg0 .sh{font-size:14px;padding:9px 12px}
+.atg0 .sh small{font-size:12px}
+.atg0 .box{padding:10px 12px}
+.abs{display:flex;flex-wrap:wrap;gap:6px}
+.ab{min-height:46px;min-width:64px;background:#111827;border:2px solid #475569;border-radius:7px;color:#f1f5f9;font-size:15px;font-weight:700;padding:8px 12px;white-space:nowrap}
+.ab.on{background:#fff;color:#000;border-color:#fff}
+.ab.y.on{background:var(--yellow);border-color:var(--yellow)}
+.ab.go2{width:100%;min-height:60px;background:var(--yellow);color:#000;border-color:var(--yellow);font-size:18px}
+.ab.go2.stop{background:#dc2626;border-color:#dc2626;color:#fff}
+.atxt p{color:#cbd5e1;font-size:14px;line-height:1.5;margin-bottom:6px}
+.atxt b,.atsum b{color:#fff}
+.atsum{background:#05070a;border:2px solid #334155;border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.atsum p{font-size:15px;line-height:1.5;color:#e2e8f0;margin-bottom:6px}
+.atsum p:last-child{margin-bottom:0}
+.lbl2{font-size:12px;font-weight:700;color:#94a3b8;letter-spacing:.06em;margin:10px 0 5px}
+.note.big{font-size:13px;line-height:1.5;color:#cbd5e1}
+.msg.big{font-size:15px;color:#cbd5e1;line-height:1.5}
+.bar.big{height:10px}
+.atb{font-size:14px}
+.atb th{font-size:12px;color:#cbd5e1;padding:7px 8px;background:#0b1220}
+.atb td{padding:8px;border-bottom:1px solid #1e293b}
+.atb td.hi{color:#fff;font-weight:700}
+.atb td.cmb{color:#f1f5f9;min-width:220px}
+.atf{color:#94a3b8}
+.atb tr.at{cursor:pointer}
+.atb tr.at:hover td,.atb tr.at.sel td{background:#172033}
+.tw.attw{max-height:60vh;margin-top:10px}
+.atg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:8px}
+@media (max-width:860px){.atb td.cmb{min-width:180px}.modes .mode{max-width:none}}
+/* phone: each ranked combination is a card, numbers labelled */
+@media (max-width:640px){
+ .atb.main,.atb.main tbody{display:block}
+ .atb.main tr:first-child{display:none}
+ .atb.main tr.at{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 6px;padding:8px 6px;border-bottom:2px solid #1e293b}
+ .atb.main tr.at td{border:none;padding:2px 4px;text-align:left}
+ .atb.main tr.at td.rk{display:none}
+ .atb.main tr.at td.cmb{grid-column:1/-1;font-size:15px;padding-bottom:4px}
+ .atb.main tr.at td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:#94a3b8;font-weight:700}
+ .tw.attw{max-height:none;overflow:visible}
+}
