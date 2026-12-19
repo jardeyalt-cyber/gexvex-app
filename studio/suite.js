@@ -45,7 +45,8 @@ MODS.ripster = { nm: "☁️ RIPSTER", title: "☁️ RIPSTER BACKTEST", kinds: 
     gx_lvl: [P_("where", "KING", [["floor", "BEHIND (FLOOR / CEILING)"], ["magnet", "AHEAD (MAGNET)"]]), P_("dist", "WITHIN", [0.1, 0.2, 0.3, 0.5, 1], v => `${v}%`)],
     gx_gam: [P_("sign", "NET γ", [["pos", "+γ"], ["neg", "−γ"]])], rp_trend: [P_("m", "TRADE", [["with", "WITH 1H TREND"], ["against", "AGAINST"]])],
     tm_win: [P_("from", "FROM", [[570, "9:30"], [585, "9:45"], [630, "10:30"], [690, "11:30"], [840, "2:00"], [900, "3:00"]]), P_("to", "TO", [[630, "10:30"], [690, "11:30"], [840, "2:00"], [900, "3:00"], [960, "4:00"]])] } };
-/* 📐 MARTIS (v5.98): ⚡ AUTO TEST only for now (Darvas breakouts on the Studio's bars); its backtest page is still to come */
+/* 📐 MARTIS (v5.98): ⚡ AUTO TEST only for now (Darvas breakouts on the Studio's bars); its backtest page is still to come.
+   v6.08: + entry "Darvas break 10m (3), held 1 bar" and a BOX filter group (box height vs the daily ATR), from @great_martis */
 MODS.martis = { nm: "📐 MARTIS", title: "📐 MARTIS AUTO TEST", kinds: {}, presets: [{ id: "dv", nm: "📐 DARVAS", ds: "", rules: [] }], def: {}, desc: () => "",
   replay: () => ({ fires: [], rows: [], rails: [] }), pre: "dv", data: "bars", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };
 /* 🪜 LADDER and 🎯 EM BAND (v6.07, from the 12-19 X sweep): ⚡ AUTO TEST only, on the Studio's bars + the 2024-26 map pack */
