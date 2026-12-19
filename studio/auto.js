@@ -30,6 +30,15 @@ const AT_FGHOST = [
   { id: "r1", g: "rank", nm: "Node is №1" }, { id: "r3", g: "rank", nm: "Node in the top 3" },
   { id: "cD", g: "conf", nm: "Also top 5 on the 1D list" }, { id: "cT", g: "conf", nm: "Also top 5 on TODAY's list" },
   ...AT_TIMES.map(([id, nm]) => ({ id, g: "time", nm })), { id: "sL", g: "side", nm: "Longs only" }, { id: "sS", g: "side", nm: "Shorts only" }];
+/* 🔺 TRINITY (v6.04): SPX's grade A / B with a side (bull / bear), measured on SPY; filters are the episode's own facts */
+const AT_FTRI = [
+  { id: "tW", g: "trend", nm: "With the SPY 34/50 trend" }, { id: "tA", g: "trend", nm: "Against the SPY trend" }, { id: "tC", g: "trend", nm: "SPY trend in chop" },
+  { id: "fW", g: "flip", nm: "γ flip crossed with it" }, { id: "fA", g: "flip", nm: "γ flip crossed against it" },
+  { id: "v1", g: "vix", nm: "VIX under 15" }, { id: "v2", g: "vix", nm: "VIX 15–20" }, { id: "v3", g: "vix", nm: "VIX 20+" },
+  { id: "r0", g: "rep", nm: "First of the day" }, { id: "r1", g: "rep", nm: "A repeat" },
+  ...AT_TIMES.map(([id, nm]) => ({ id, g: "time", nm })), { id: "sL", g: "side", nm: "Longs only (bull)" }, { id: "sS", g: "side", nm: "Shorts only (bear)" }];
+const TRI_ENT = [["A", "any"], ["B", "any"], ["AB", "any"], ...["A", "B"].flatMap(g => ["ON FLOOR", "AT CEILING", "TRAPPED"].map(e => [g, e]))]
+  .map(([g, env]) => [`TRINITY ${g === "AB" ? "A or B" : g}${env === "any" ? "" : " · " + env}`, { g, env }]);
 function atTimeBits(F, m) { let x = 0; AT_TIMES.forEach(([id, , a, b]) => { if (m >= a && m < b) x |= 1 << F.findIndex(f => f.id === id); }); return x; }
 
 /* ---------------- entries per module ---------------- */
@@ -67,7 +76,8 @@ const AT_MODS = {
   martis: { kind: "bars", ents: MT_ENT.map(([nm]) => nm), F: AT_FBAR },
   phoenix: { kind: "maps", ents: atMapEntries(PH_ENT).map(([nm]) => nm), F: AT_FMAP, raw: atMapEntries(PH_ENT), replay: (d, r, s) => phReplay(d, r, s) },
   reaper: { kind: "maps", ents: atMapEntries(RK_ENT).map(([nm]) => nm), F: AT_FMAP, raw: atMapEntries(RK_ENT), replay: (d, r, s) => rkReplay(d, r, s) },
-  ghost: { kind: "ghost", ents: atMapEntries(GH_ENT).map(([nm]) => nm), F: AT_FGHOST } };
+  ghost: { kind: "ghost", ents: atMapEntries(GH_ENT).map(([nm]) => nm), F: AT_FGHOST },
+  trinity: { kind: "trinity", ents: TRI_ENT.map(([nm]) => nm), F: AT_FTRI } };
 
 /* ---------------- events from the bars (one per raw entry fire, before any filter or cool-down) ---------------- */
 function atBarDay(mod, B, D, out) {
@@ -209,6 +219,38 @@ function atGhostDay(sym, day, runs, bars, dm, half, out) {
   return true;
 }
 
+/* ---------------- events from TRINITY's logged episodes (v6.04) ---------------- */
+/* eps: that day's episodes as objects (t_et, grade, bias, env, trend, flip, vix, repeat); bars: SPY 1-minute [{t, h, l, c}];
+   dm: SPY's daily ATR and next session's high / low / close. Each episode is an alert in its side, at its minute, on SPY. */
+function atTrinityDay(day, eps, bars, dm, half, out) {
+  const F = AT_FTRI, bit = id => 1 << F.findIndex(f => f.id === id), x = dm && dm[day];
+  if (!x || !x.atr) return false;
+  const B = (bars || []).map(b => ({ m: atEtMin(b.t > 1e12 ? b.t / 1000 : b.t), h: b.h, l: b.l, c: b.c })).filter(b => b.m >= 570 && b.m < 960).sort((a, b) => a.m - b.m);
+  if (B.length < 30) return false;
+  const n = B.length, sH = new Float64Array(n), sL = new Float64Array(n); let H = -1e12, L = 1e12;
+  for (let j = n - 1; j >= 0; j--) { sH[j] = H; sL[j] = L; H = Math.max(H, B[j].h); L = Math.min(L, B[j].l); }
+  for (const ep of eps) {
+    const [hh, mm] = String(ep.t_et || "").split(":").map(Number), m = hh * 60 + mm, dir = ep.bias === "bull" ? 1 : ep.bias === "bear" ? -1 : 0;
+    if (!dir || !(m >= 570 && m < 960) || (ep.grade !== "A" && ep.grade !== "B")) continue;
+    let j = -1; for (let q = 0; q < n && B[q].m <= m; q++) j = q;
+    if (j < 0) continue;
+    let mask = 0;
+    if (ep.trend === "with") mask |= bit("tW"); if (ep.trend === "against") mask |= bit("tA"); if (ep.trend === "chop") mask |= bit("tC");
+    if (ep.flip === "with") mask |= bit("fW"); if (ep.flip === "against") mask |= bit("fA");
+    if (ep.vix) mask |= bit(ep.vix < 15 ? "v1" : ep.vix < 20 ? "v2" : "v3");
+    mask |= bit(ep.repeat ? "r1" : "r0");
+    mask |= atTimeBits(F, m); mask |= bit(dir > 0 ? "sL" : "sS");
+    const c = B[j].c, last = sH[j] < -1e11, up = dir > 0 ? sH[j] - c : c - sL[j], f1 = Math.max(0, (last ? 0 : up) / x.atr);
+    const f2 = x.nh != null ? Math.max(f1, (dir > 0 ? x.nh - c : c - x.nl) / x.atr) : null;
+    const b1 = last ? c : dir > 0 ? Math.max(c, sH[j]) : Math.min(c, sL[j]), b2 = x.nh != null ? (dir > 0 ? Math.max(b1, x.nh) : Math.min(b1, x.nl)) : null;
+    TRI_ENT.forEach(([, r], e) => {
+      if (!(r.g === "AB" || r.g === ep.grade) || !(r.env === "any" || r.env === ep.env)) return;
+      out.push({ e, tk: "SPY", date: day, p: half, m, dir, px: c, f1, f2, x1: B[n - 1].c, x2: x.nc ?? null, b1, b2, mask });
+    });
+  }
+  return true;
+}
+
 /* ---------------- the sweep ---------------- */
 /* every filter set: none, one, or two from different groups */
 function atSets(F, maxF) {
@@ -327,4 +369,4 @@ function atPack(mod, R, meta, cool, nTop = 20) {
   return { module: mod, kind: A.kind, periods: meta.periods, tickers: meta.tickers, days: meta.days, halves: meta.halves, events: meta.events, app: meta.app,
     settings: { cool, maxF: meta.maxF, min: meta.min, reveal: A.kind === "bars" ? !!meta.reveal : true }, lv: AT_LV, ents: A.ents, filters: A.F.map(f => f.nm), combos, alerts };
 }
-if (typeof module !== "undefined") module.exports = { atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };
+if (typeof module !== "undefined") module.exports = { atTrinityDay, TRI_ENT, atGhostDay, GH_ENT, atPack, AT_LV, AT_FBAR, AT_FMAP, AT_MODS, RIP_ENT, MT_ENT, PH_ENT, RK_ENT, atBarDay, atCollectBars, atDailyMap, atMapDay, atSets, atSweep, atByTicker, atList, atRank, atPass };

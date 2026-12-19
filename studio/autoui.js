@@ -1,7 +1,7 @@
 /* ⚡ AUTO TEST mode of the module pages (v5.98, v5.99 saves each run). Loaded before suite.js; uses its state (S, M, MID, SRV, api, LISTS, QUICK,
    loadDay, allDays, symsFor, scopeSyms) only inside functions. One press per option, large buttons, raw numbers only. */
 "use strict";
-const APPV = "v6.03";   // saved with each run
+const APPV = "v6.04";   // saved with each run
 const AS = { running: false, phase: "", prog: [0, 0], stop: false, R: null, ev: 0, nTk: 0, nDays: 0, err: "", sel: null, skipped: [],
   opt: { maxF: 2, lv: 1, hold: 1, min: null, sort: "tune", held: false, reveal: false, tks: "ALL", side: "B", sess: "A" } };
 const atKind = () => AT_MODS[MID].kind;
@@ -37,6 +37,29 @@ async function atRun() {
       AS.phase = "Finding every alert"; AS.nTk = tks.length;
       ev = await atCollectBars(MID, tks, prog, stop); if (!ev) throw new Error("stopped");
       AS.nDays = (await loadBars(tks[0])).days.length;
+    } else if (A.kind === "trinity") {   // 🔺 v6.04: TRINITY's logged episodes (server), measured on SPY's 1-minute bars
+      if (!SRV) throw new Error("TRINITY's episodes are on your server: add it in Settings");
+      AS.phase = "Reading TRINITY's episodes";
+      const r = await fetch(api("/api/trinity/episodes"), { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status === 404 ? "the server isn't on the TRINITY auto test build yet" : `server said ${r.status}`);
+      const j = await r.json(), cols = j.cols || [], byDay = {};
+      for (const row of j.episodes || []) { const o = Object.fromEntries(cols.map((k, i) => [k, row[i]])); (byDay[o.date_et] = byDay[o.date_et] || []).push(o); }
+      const days = Object.keys(byDay).sort();
+      if (!days.length) throw new Error("no TRINITY episodes logged yet");
+      const half = d => days.indexOf(d) < days.length / 2 ? 0 : 1, d1 = await atDaily("SPY");
+      if (!d1) throw new Error("no daily SPY bars for the ATR");
+      ev = []; AS.phase = "Replaying TRINITY on SPY"; AS.nDays = days.length; AS.nTk = 1;
+      for (let i = 0; i < days.length; i += 4) {
+        if (stop()) throw new Error("stopped");
+        await Promise.all(days.slice(i, i + 4).map(async day => {
+          try {
+            const x = await fetch(api("/api/phoenix/bars", `&sym=SPY&date=${day}`), { cache: "no-store" }), ba = x.ok ? await x.json() : null;
+            if (!atTrinityDay(day, byDay[day], (ba && ba.bars) || [], d1, half(day), ev)) AS.skipped.push(`SPY ${day.slice(5)} (no bars or ATR)`);
+          } catch (e) { AS.skipped.push(`SPY ${day.slice(5)} (${e.message})`); }
+        }));
+        prog(Math.min(i + 4, days.length), days.length);
+      }
+      AS.halves = [days.filter(d => half(d) === 0), days.filter(d => half(d) === 1)];
     } else if (A.kind === "ghost") {   // 👻 v6.03: GHOST's saved runs (server), 1-minute bars for the moves
       if (!SRV) throw new Error("GHOST's saved runs are on your server: add it in Settings");
       AS.phase = "Reading GHOST's saved days";
@@ -125,7 +148,8 @@ function atLeft() {
   if (o.min == null) o.min = bars ? 100 : 10;
   const nSets = atSets(A.F, o.maxF).length;
   let tk;
-  if (atKind() === "ghost") tk = `<div class="note big">Every ticker GHOST covers, on every day your server has saved GHOST's runs (it keeps them from v6.03 on, plus the 10 days before). Moves are read on 1-minute bars.</div>`;
+  if (atKind() === "trinity") tk = `<div class="note big">TRINITY grades SPX; each episode is measured on SPY, on every day your server has logged TRINITY (from Nov 30). Moves are read on 1-minute bars.</div>`;
+  else if (atKind() === "ghost") tk = `<div class="note big">Every ticker GHOST covers, on every day your server has saved GHOST's runs (it keeps them from v6.03 on, plus the 10 days before). Moves are read on 1-minute bars.</div>`;
   else if (bars) tk = `<div class="abs">${atB(o.tks === "ALL", `data-a="tks|ALL"`, "ALL 8")}${TKS.map(t => atB(o.tks === t, `data-a="tks|${t}"`, t)).join("")}</div>`;
   else {
     const known = new Set([...Object.keys(STORE), ...Object.values(SD.syms).flat()]), quick = QUICK.filter(t => known.has(t) || !known.size);
@@ -136,7 +160,7 @@ function atLeft() {
   <div class="box atxt"><p><b>${A.ents.length} entries</b> × ${nSets} filter sets (none, one, or ${o.maxF === 2 ? "two" : "one"} of ${A.F.length}).</p>
    <p>Each alert is a <b>buy and hold</b> in its direction, <b>no stop</b>. Score = share of alerts whose best move reached each TP step: 25% to 150% of the daily ATR (14 sessions before the day).</p>
    <p>Two holds: to the <b>same day's close</b>, and to the <b>next session's close</b>. Raw numbers only.</p>
-   ${bars ? "" : atKind() === "ghost" ? "<p>Each GHOST signal points at a node, not a side, so each is tested both ways: toward the node and away from it. A signal is what changed since GHOST's run before (about 5 minutes).</p>" : "<p>Map alerts have a level, not a side, so each is tested both ways: toward the level and away from it.</p>"}</div>
+   ${bars || atKind() === "trinity" ? "" : atKind() === "ghost" ? "<p>Each GHOST signal points at a node, not a side, so each is tested both ways: toward the node and away from it. A signal is what changed since GHOST's run before (about 5 minutes).</p>" : "<p>Map alerts have a level, not a side, so each is tested both ways: toward the level and away from it.</p>"}</div>
   <div class="sh">② FILTERS PER COMBINATION</div><div class="box"><div class="abs">${[0, 1, 2].map(n => atB(o.maxF === n, `data-a="maxF|${n}"`, n ? `UP TO ${n}` : "NONE")).join("")}</div></div>
   <div class="sh">③ TICKERS</div><div class="box">${tk}</div>
   <div class="sh">④ COOL-DOWN <small>same as live</small></div><div class="box"><div class="abs">${OPT.cool.map(c => atB(S.cool === c, `data-cool="${c}"`, c ? c + " MIN" : "OFF")).join("")}</div></div>
@@ -166,7 +190,7 @@ function atRight() {
    <div class="lbl2">SHOW</div><div class="abs">${atB(o.held, `data-a="held|${o.held ? 0 : 1}"`, "HELD ONLY", "y")}${bars ? atB(o.reveal, `data-a="reveal|${o.reveal ? 0 : 1}"`, o.reveal ? "🔓 2026 SHOWN" : "🔒 SHOW 2026", "y") : ""}</div>
    ${show.length ? `<div class="tw attw"><table class="atb main"><tr><th>#</th><th>COMBINATION</th><th>${P[0]} N</th><th>TP%</th><th>${P[1]} N</th><th>TP%</th>${rv ? `<th>2026 N</th><th>TP%</th>` : ""}<th>HELD</th><th>AVG BEST ATR</th></tr>${tr}</table></div>`
      : `<div class="msg big">No combination has ${o.min}+ alerts${o.held ? " and held up" : ""}. Lower MIN ALERTS${o.held ? " or turn off HELD ONLY" : ""}.</div>`}
-   <div class="note big">TP% = share of alerts whose best move from the entry reached the step, ${o.hold === 2 ? "by the next session's close" : "by the close"}. AVG BEST = average best move in ATR (${P[0].toLowerCase()}). HELD = ${P[1].toLowerCase()} no more than 5 points lower and at least half the ${P[0].toLowerCase()} rate.${bars ? "" : atKind() === "ghost" ? " GHOST moves use 1-minute bars from the alert's minute; the 2-day hold uses the next session's high and low." : " Map moves use the map's price each minute; the 2-day hold uses the next session's high and low."}${AS.skipped.length ? ` Skipped: ${esc(AS.skipped.slice(0, 8).join(", "))}${AS.skipped.length > 8 ? "…" : ""}.` : ""}</div></div>
+   <div class="note big">TP% = share of alerts whose best move from the entry reached the step, ${o.hold === 2 ? "by the next session's close" : "by the close"}. AVG BEST = average best move in ATR (${P[0].toLowerCase()}). HELD = ${P[1].toLowerCase()} no more than 5 points lower and at least half the ${P[0].toLowerCase()} rate.${bars ? "" : atKind() === "trinity" ? " TRINITY episodes are measured on SPY's 1-minute bars from the episode's minute; the 2-day hold uses the next session's high and low." : atKind() === "ghost" ? " GHOST moves use 1-minute bars from the alert's minute; the 2-day hold uses the next session's high and low." : " Map moves use the map's price each minute; the 2-day hold uses the next session's high and low."}${AS.skipped.length ? ` Skipped: ${esc(AS.skipped.slice(0, 8).join(", "))}${AS.skipped.length > 8 ? "…" : ""}.` : ""}</div></div>
   ${AS.sel ? atDetail(AS.sel) : ""}`;
 }
 function atDetail(c) {
