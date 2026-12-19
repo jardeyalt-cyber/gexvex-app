@@ -3,14 +3,16 @@
 "use strict";
 const APPV = "v6.01";   // saved with each run
 const AS = { running: false, phase: "", prog: [0, 0], stop: false, R: null, ev: 0, nTk: 0, nDays: 0, err: "", sel: null, skipped: [],
-  opt: { maxF: 2, lv: 1, hold: 1, min: null, sort: "tune", held: false, reveal: false, tks: "ALL", side: "B" } };
+  opt: { maxF: 2, lv: 1, hold: 1, min: null, sort: "tune", held: false, reveal: false, tks: "ALL", side: "B", sess: "A" } };
 const atKind = () => AT_MODS[MID].kind;
 const atMinOpts = () => atKind() === "bars" ? [40, 100, 250, 500] : [5, 10, 20, 40];
 const atPer = () => atKind() === "bars" ? ["2024", "2025", "2026"] : ["1ST HALF", "2ND HALF"];
 const atPc = x => x == null ? "–" : x.toFixed(1) + "%";
 const atNm = c => { const A = AT_MODS[MID]; return esc(A.ents[c.e]) + (c.fs.length ? ` <span class="atf">+ ${c.fs.map(i => esc(A.F[i].nm)).join(" + ")}</span>` : ` <span class="atf">· no filter</span>`); };
 const atNmTxt = c => { const A = AT_MODS[MID]; return A.ents[c.e] + (c.fs.length ? " + " + c.fs.map(i => A.F[i].nm).join(" + ") : ""); };
-const atSideTxt = () => ({ B: "longs and shorts", L: "▲ longs only", S: "▼ shorts only" })[AS.opt.side || "B"];
+const atSideTxt = () => ({ B: "longs and shorts", L: "▲ longs only", S: "▼ shorts only" })[AS.opt.side || "B"] +
+  ({ A: "", M: ", morning (before 12:00 ET)", P: ", afternoon (12:00 ET on)" })[AS.opt.sess || "A"];
+const atViewOn = () => (AS.opt.side || "B") !== "B" || (AS.opt.sess || "A") !== "A";
 const atB = (on, attrs, txt, cls = "") => `<button class="ab ${cls}${on ? " on" : ""}" ${attrs}>${txt}</button>`;
 
 /* ---------------- run ---------------- */
@@ -81,7 +83,7 @@ function atSummary(rows) {
   const A = AT_MODS[MID], o = AS.opt, P = atPer(), tp = `TP ${AT_LV[o.lv] * 100}%`, hd = o.hold === 2 ? "within 2 days" : "the same day", nk = o.hold === 2 ? "n2" : "n";
   const R = AS.R, top = rows.slice(0, 10), held = rows.filter(c => c.held), best = held[0];
   const L = [];
-  L.push(`Tested <b>${R.combos.length.toLocaleString()}</b> combinations on <b>${AS.ev.toLocaleString()}</b> raw alerts (${AS.nTk} ticker${AS.nTk === 1 ? "" : "s"}, ${atKind() === "bars" ? "2024–25, 2026 locked" : AS.nDays + " recorded days"}). Ranked on ${P[0].toLowerCase()}, checked on ${P[1].toLowerCase()}.${o.side && o.side !== "B" ? ` Every number counts <b>${atSideTxt()}</b>.` : ""}`);
+  L.push(`Tested <b>${R.combos.length.toLocaleString()}</b> combinations on <b>${AS.ev.toLocaleString()}</b> raw alerts (${AS.nTk} ticker${AS.nTk === 1 ? "" : "s"}, ${atKind() === "bars" ? "2024–25, 2026 locked" : AS.nDays + " recorded days"}). Ranked on ${P[0].toLowerCase()}, checked on ${P[1].toLowerCase()}.${atViewOn() ? ` Every number counts <b>${atSideTxt()}</b>.` : ""}`);
   if (best) L.push(`<b>Best that held up:</b> ${esc(atNmTxt(best))}. It reached ${tp} ${hd} on <b>${atPc(best.tune)}</b> of ${best.P[0][nk]} alerts in ${P[0].toLowerCase()} and <b>${atPc(best.chk)}</b> of ${best.P[1][nk]} in ${P[1].toLowerCase()}.`);
   else L.push(`<b>None of the ranked combinations held up</b> in ${P[1].toLowerCase()} at ${tp} ${hd}.`);
   if (top.length) L.push(`<b>${top.filter(c => c.held).length} of the top ${top.length}</b> held up (no more than 5 points lower on the check, and at least half the rate).`);
@@ -132,6 +134,7 @@ function atRight() {
   return `<div class="sh">⑤ RESULTS <small>${rows.length} ranked · ${atSideTxt()} · min ${o.min} alerts in ${P[0].toLowerCase()}</small></div>
   <div class="box"><div class="atsum">${atSummary(rows)}</div>
    <div class="lbl2">SIDE</div><div class="abs">${atB(o.side === "B", `data-a="side|B"`, "BOTH")}${atB(o.side === "L", `data-a="side|L"`, "▲ LONGS")}${atB(o.side === "S", `data-a="side|S"`, "▼ SHORTS")}</div>
+   <div class="lbl2">SESSION <small>(alert time, ET)</small></div><div class="abs">${atB(o.sess === "A", `data-a="sess|A"`, "ALL DAY")}${atB(o.sess === "M", `data-a="sess|M"`, "AM · BEFORE 12:00")}${atB(o.sess === "P", `data-a="sess|P"`, "PM · 12:00 ON")}</div>
    <div class="lbl2">HOLD</div><div class="abs">${atB(o.hold === 1, `data-a="hold|1"`, "SAME DAY")}${atB(o.hold === 2, `data-a="hold|2"`, "2 DAYS")}</div>
    <div class="lbl2">TP STEP (DAILY ATR)</div><div class="abs">${AT_LV.map((l, k) => atB(o.lv === k, `data-a="lv|${k}"`, l * 100 + "%")).join("")}</div>
    <div class="lbl2">MIN ALERTS IN ${P[0]}</div><div class="abs">${atMinOpts().map(m => atB(o.min === m, `data-a="min|${m}"`, m)).join("")}</div>
@@ -146,11 +149,11 @@ function atDetail(c) {
   const o = AS.opt, P = atPer(), bars = atKind() === "bars", per = bars && !o.reveal ? P.slice(0, 2) : P.slice(0, bars ? 3 : 2);
   const lad = (h, n) => `<tr><th>${h === "tp1" ? "SAME DAY" : "2 DAYS"}</th>${per.map((_, p) => `<th>${P[p]} (${c.P[p][n]})</th>`).join("")}</tr>` +
     AT_LV.map((l, k) => `<tr><td>TP ${l * 100}%</td>${per.map((_, p) => `<td class="n${k === o.lv ? " hi" : ""}">${atPc(c.P[p][h][k])}</td>`).join("")}</tr>`).join("");
-  const T = atByTicker(AS.R.by, c, S.cool, o.side), h = o.hold === 2 ? "tp2" : "tp1", nk = o.hold === 2 ? "n2" : "n";
+  const T = atByTicker(AS.R.by, c, S.cool, o), h = o.hold === 2 ? "tp2" : "tp1", nk = o.hold === 2 ? "n2" : "n";
   const tk = Object.entries(T).sort((a, b) => (b[1][0][nk] + b[1][1][nk]) - (a[1][0][nk] + a[1][1][nk])).map(([t, v]) => `<tr><td><b>${t}</b></td>${per.map((_, p) => `<td class="n">${v[p][nk]}</td><td class="n hi">${atPc(v[p][h][o.lv])}</td>`).join("")}</tr>`).join("");
   // entry, the close each hold exits at, the best price before it and that move in ATR; "open" = the next session hasn't closed yet
   const px = v => v == null ? '<span class="atf">open</span>' : v.toFixed(2), mv = (x, v) => v == null ? "" : ` <span class="${x.dir * (v - x.px) > 0 ? "pos" : x.dir * (v - x.px) < 0 ? "neg" : ""}">${x.dir * (v - x.px) >= 0 ? "+" : ""}${(x.dir * (v - x.px) / x.px * 100).toFixed(2)}%</span>`;
-  const lst = atList(AS.R.by, c, S.cool, 25, x => (o.reveal || !bars || x.p < 2) && atSideOk(o.side, x)).map(x => `<tr class="at2"><td class="cmb" data-l="ET">${x.date.slice(2)} ${atHM(x.m)} · <b>${x.tk}</b> ${x.dir > 0 ? '<b class="pos">▲ LONG</b>' : '<b class="neg">▼ SHORT</b>'}</td>
+  const lst = atList(AS.R.by, c, S.cool, 25, x => (o.reveal || !bars || x.p < 2) && atViewOk(o, x)).map(x => `<tr class="at2"><td class="cmb" data-l="ET">${x.date.slice(2)} ${atHM(x.m)} · <b>${x.tk}</b> ${x.dir > 0 ? '<b class="pos">▲ LONG</b>' : '<b class="neg">▼ SHORT</b>'}</td>
     <td class="n hi en" data-l="ENTRY">${x.px.toFixed(2)}</td>
     <td class="n" data-l="EXIT AT CLOSE">${px(x.x1)}${mv(x, x.x1)}</td><td class="n" data-l="BEST SAME DAY">${px(x.b1)}</td><td class="n hi" data-l="BEST ATR">${x.f1.toFixed(2)}</td>
     <td class="n" data-l="EXIT 2 DAYS">${px(x.x2)}${mv(x, x.x2)}</td><td class="n" data-l="BEST 2 DAYS">${px(x.b2)}</td><td class="n hi" data-l="BEST ATR 2D">${x.f2 == null ? '<span class="atf">open</span>' : x.f2.toFixed(2)}</td></tr>`).join("");
@@ -159,7 +162,7 @@ function atDetail(c) {
   let fake = "";
   if (ki != null) { const j = A.F.findIndex(f => f.id === sw[A.F[ki].id]), fs = c.fs.map(i => i === ki ? j : i).sort((a, b) => a - b), m = AS.R.combos.find(x => x.e === c.e && x.fs.join() === fs.join());
     fake = `<div class="note big"><b>King on the other side</b> (${esc(A.F[j].nm)}): ${m ? `${atPc(m.P[0][h][o.lv])} (${m.P[0][nk]}) then ${atPc(m.P[1][h][o.lv])} (${m.P[1][nk]})` : "no alerts"}. If it's about the same, the King isn't what's working.</div>`; }
-  return `<div class="sh" id="atdh"><div>⑥ ${atNm(c)}${o.side !== "B" ? ` <span class="atf">· ${atSideTxt()}</span>` : ""}</div></div><div class="box">
+  return `<div class="sh" id="atdh"><div>⑥ ${atNm(c)}${atViewOn() ? ` <span class="atf">· ${atSideTxt()}</span>` : ""}</div></div><div class="box">
    <button class="ab" data-a="close|1">✕ CLOSE</button>
    <div class="atg"><div><div class="lbl2">TP LADDER</div><table class="atb">${lad("tp1", "n")}${lad("tp2", "n2")}</table></div>
    <div><div class="lbl2">BY TICKER (TP ${AT_LV[o.lv] * 100}%, ${o.hold === 2 ? "2 DAYS" : "SAME DAY"})</div><table class="atb"><tr><th>TICKER</th>${per.map(p => `<th>${p} N</th><th>TP%</th>`).join("")}</tr>${tk}</table></div></div>
@@ -186,7 +189,7 @@ function atClick(t) {
   if (k === "close") { AS.sel = null; atDraw(); return true; }
   if (k === "tks") AS.opt.tks = v;
   else if (k === "held" || k === "reveal") AS.opt[k] = v === "1";
-  else if (k === "sort" || k === "side") AS.opt[k] = v;
+  else if (k === "sort" || k === "side" || k === "sess") AS.opt[k] = v;
   else AS.opt[k] = +v;
   if (k === "maxF" || k === "tks") { AS.R = null; AS.sel = null; }
   atDraw(); return true;

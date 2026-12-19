@@ -184,29 +184,34 @@ async function atSweep(ev, nEnt, F, opt, prog, stop) {
   for (let e = 0; e < nEnt; e++) {
     if (!by[e].length) continue;
     for (const s of sets) {
-      // v6.01: every combo is also counted per direction (BOTH / LONGS / SHORTS), so the results can be ranked by side
-      const need = s.reduce((m, i) => m | 1 << i, 0), P = [atAcc(), atAcc(), atAcc()], PL = [atAcc(), atAcc(), atAcc()], PS = [atAcc(), atAcc(), atAcc()];
-      atPass(by[e], need, opt.cool, x => { atAdd(P[x.p], x); atAdd((x.dir > 0 ? PL : PS)[x.p], x); });
-      if (!P[0].n && !P[1].n) continue;
-      const PX = { B: P.map(atFin), L: PL.map(atFin), S: PS.map(atFin) };
-      out.push({ e, fs: s, P: PX.B, PX });
+      // v6.01: every combo is also counted per side (B both / L longs / S shorts) and session (A all day / M morning, before
+      // 12:00 ET / P afternoon), so the results can be ranked on any of the 9 views; key "side|session", "B|A" = everything
+      const need = s.reduce((m, i) => m | 1 << i, 0), V = {};
+      const acc = k => V[k] || (V[k] = [atAcc(), atAcc(), atAcc()]);
+      atPass(by[e], need, opt.cool, x => { const d = x.dir > 0 ? "L" : "S", t = atSess(x);
+        atAdd(acc("B|A")[x.p], x); atAdd(acc(d + "|A")[x.p], x); atAdd(acc("B|" + t)[x.p], x); atAdd(acc(d + "|" + t)[x.p], x); });
+      if (!V["B|A"] || (!V["B|A"][0].n && !V["B|A"][1].n)) continue;
+      const PX = {}; for (const sd of "BLS") for (const ss of "AMP") PX[sd + "|" + ss] = (V[sd + "|" + ss] || [atAcc(), atAcc(), atAcc()]).map(atFin);
+      out.push({ e, fs: s, P: PX["B|A"], PX });
     }
     prog(e + 1, nEnt); if (e % 2) { await new Promise(r => setTimeout(r)); if (stop()) return null; }
   }
-  return { combos: out, by, sets: sets.length, side: "B" };
+  return { combos: out, by, sets: sets.length, view: "B|A" };
 }
-/* which side's numbers every combo shows: B = both, L = longs, S = shorts (c.P follows it) */
-const atSideOk = (side, x) => !side || side === "B" || (side === "L" ? x.dir > 0 : x.dir < 0);
-function atSetSide(R, side) {
-  side = side || "B";
-  if (R.side === side) return;
-  for (const c of R.combos) c.P = c.PX ? c.PX[side] : c.P;
-  R.side = side;
+/* which numbers every combo shows (c.P follows it): side B both / L longs / S shorts, session A all day / M morning / P afternoon */
+const AT_NOON = 720;   // 12:00 ET: an alert before it is a morning (AM) alert
+const atSess = x => x.m < AT_NOON ? "M" : "P";
+const atViewOk = (o, x) => (!o || !o.side || o.side === "B" || (o.side === "L" ? x.dir > 0 : x.dir < 0)) && (!o || !o.sess || o.sess === "A" || atSess(x) === o.sess);
+function atSetView(R, o) {
+  const v = ((o && o.side) || "B") + "|" + ((o && o.sess) || "A");
+  if (R.view === v) return;
+  for (const c of R.combos) c.P = c.PX ? c.PX[v] : c.P;
+  R.view = v;
 }
 /* one combo split by ticker (for the detail card) */
-function atByTicker(by, c, cool, side) {
+function atByTicker(by, c, cool, o) {
   const need = c.fs.reduce((m, i) => m | 1 << i, 0), T = {};
-  atPass(by[c.e], need, cool, x => { if (!atSideOk(side, x)) return; const a = T[x.tk] || (T[x.tk] = [atAcc(), atAcc(), atAcc()]); atAdd(a[x.p], x); });
+  atPass(by[c.e], need, cool, x => { if (!atViewOk(o, x)) return; const a = T[x.tk] || (T[x.tk] = [atAcc(), atAcc(), atAcc()]); atAdd(a[x.p], x); });
   return Object.fromEntries(Object.entries(T).map(([k, v]) => [k, v.map(atFin)]));
 }
 /* the last alerts of one combo, newest first (to check by eye) */
@@ -218,7 +223,7 @@ function atList(by, c, cool, max = 60, keep = () => true) {
 /* rank: a combo needs at least `min` alerts in the tune period; HELD = the check period (min/2 alerts or more) is no more than
    5 points lower and keeps at least half of the tune rate, so a 2% that drops to 1% doesn't count as held */
 function atRank(R, opt) {
-  atSetSide(R, opt.side);
+  atSetView(R, opt);
   const k = opt.lv, h = opt.hold === 2 ? "tp2" : "tp1", nk = opt.hold === 2 ? "n2" : "n";
   const val = (c, p) => c.P[p][h][k];
   const rows = R.combos.filter(c => c.P[0][nk] >= opt.min && val(c, 0) != null);
@@ -236,11 +241,16 @@ function atRank(R, opt) {
 function atPack(mod, R, meta, cool, nTop = 20) {
   const r1 = x => x == null ? null : Math.round(x * 10) / 10, r2 = x => x == null ? null : Math.round(x * 100) / 100;
   const pk = P => P.map(p => ({ n: p.n, nd: p.nd, n2: p.n2, tp1: p.tp1.map(r1), tp2: p.tp2.map(r1), m1: r2(p.m1), m2: r2(p.m2) }));
-  const combos = R.combos.map(c => c.PX ? { e: c.e, fs: c.fs, P: pk(c.PX.B), PL: pk(c.PX.L), PS: pk(c.PX.S) } : { e: c.e, fs: c.fs, P: pk(c.P) });
-  // alerts for the top combos at each hold: 20 ranked on both sides, plus the top 10 longs-only and shorts-only (v6.01)
-  const pick = new Set(), alerts = {}, was = R.side;
-  for (const [side, n] of [["B", nTop], ["L", nTop / 2], ["S", nTop / 2]]) for (const hold of [1, 2]) atRank(R, { lv: 1, hold, min: meta.min, sort: "tune", side }).slice(0, n).forEach(c => pick.add(c));
-  atSetSide(R, was);
+  // v6.01 C: raw counts of the 4 side × session cells (longs AM, longs PM, shorts AM, shorts PM), each period
+  // [n, n2, 6 same-day TP counts, 6 two-day TP counts, sum best ATR same day, sum best ATR 2 days]; any view is a sum of cells
+  const cnt = p => [p.n, p.n2, ...p.tp1.map(r => r == null ? 0 : Math.round(r * p.n / 100)), ...p.tp2.map(r => r == null ? 0 : Math.round(r * p.n2 / 100)),
+    p.m1 == null ? 0 : r2(p.m1 * p.n), p.m2 == null ? 0 : r2(p.m2 * p.n2)];
+  const combos = R.combos.map(c => c.PX ? { e: c.e, fs: c.fs, P: pk(c.PX["B|A"]), C: ["L|M", "L|P", "S|M", "S|P"].map(k => c.PX[k].map(cnt)) } : { e: c.e, fs: c.fs, P: pk(c.P) });
+  // alerts for the top combos at each hold: 20 on everything, plus the top 6 of each side and of each session (v6.01)
+  const pick = new Set(), alerts = {}, was = R.view.split("|");
+  const views = [["B", "A", nTop], ["L", "A", 6], ["S", "A", 6], ["B", "M", 6], ["B", "P", 6]];
+  for (const [side, sess, n] of views) for (const hold of [1, 2]) atRank(R, { lv: 1, hold, min: meta.min, sort: "tune", side, sess }).slice(0, n).forEach(c => pick.add(c));
+  atSetView(R, { side: was[0], sess: was[1] });
   if (meta.sel) pick.add(meta.sel);
   // v6.00: up to 200 alerts from each period (newest first), so a bars run carries 2024 and 2025, not only the newest year.
   // 2026 stays out while it is locked in the app (🔒 SHOW 2026), the same as the NEWEST ALERTS table.
