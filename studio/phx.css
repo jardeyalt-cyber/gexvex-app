@@ -110,10 +110,11 @@ td.tx{color:#cbd5e1}
 @media (max-width:640px){
  .atb.main,.atb.main tbody{display:block}
  .atb.main tr:first-child{display:none}
- .atb.main tr.at{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 6px;padding:8px 6px;border-bottom:2px solid #1e293b}
- .atb.main tr.at td{border:none;padding:2px 4px;text-align:left}
+ .atb.main tr.at,.atb.main tr.at2{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 6px;padding:8px 6px;border-bottom:2px solid #1e293b}
+ .atb.main tr.at2 td.en{grid-row:span 2;font-size:16px}
+ .atb.main tr.at td,.atb.main tr.at2 td{border:none;padding:2px 4px;text-align:left}
  .atb.main tr.at td.rk{display:none}
- .atb.main tr.at td.cmb{grid-column:1/-1;font-size:15px;padding-bottom:4px}
- .atb.main tr.at td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:#94a3b8;font-weight:700}
+ .atb.main tr.at td.cmb,.atb.main tr.at2 td.cmb{grid-column:1/-1;font-size:15px;padding-bottom:4px}
+ .atb.main tr.at td[data-l]::before,.atb.main tr.at2 td[data-l]:not(.cmb)::before{content:attr(data-l);display:block;font-size:11px;color:#94a3b8;font-weight:700}
  .tw.attw{max-height:none;overflow:visible}
 }

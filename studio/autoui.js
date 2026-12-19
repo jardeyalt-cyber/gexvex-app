@@ -1,6 +1,7 @@
-/* ⚡ AUTO TEST mode of the module pages (v5.98). Loaded before suite.js; uses its state (S, M, MID, SRV, api, LISTS, QUICK,
+/* ⚡ AUTO TEST mode of the module pages (v5.98, v5.99 saves each run). Loaded before suite.js; uses its state (S, M, MID, SRV, api, LISTS, QUICK,
    loadDay, allDays, symsFor, scopeSyms) only inside functions. One press per option, large buttons, raw numbers only. */
 "use strict";
+const APPV = "v5.99";   // saved with each run
 const AS = { running: false, phase: "", prog: [0, 0], stop: false, R: null, ev: 0, nTk: 0, nDays: 0, err: "", sel: null, skipped: [],
   opt: { maxF: 2, lv: 1, hold: 1, min: null, sort: "tune", held: false, reveal: false, tks: "ALL" } };
 const atKind = () => AT_MODS[MID].kind;
@@ -24,7 +25,7 @@ async function atDaily(sym) {
 }
 async function atRun() {
   if (AS.running) return;
-  Object.assign(AS, { running: true, stop: false, R: null, sel: null, err: "", skipped: [], prog: [0, 0], phase: "Loading" }); atDraw();
+  Object.assign(AS, { running: true, stop: false, R: null, sel: null, err: "", saved: "", skipped: [], prog: [0, 0], phase: "Loading" }); atDraw();
   const A = AT_MODS[MID], stop = () => AS.stop, prog = (a, b) => { AS.prog = [a, b]; atDraw(); };
   try {
     let ev;
@@ -55,6 +56,23 @@ async function atRun() {
     AS.R = R;
   } catch (e) { AS.err = e.message; }
   AS.running = false; AS.phase = ""; atDraw();
+  if (AS.R) atSave();
+}
+/* every finished run goes to your server, so Claude can read it (GexVex connector › gexvex_autotest) */
+async function atSave() {
+  if (!SRV) { AS.saved = "Not saved: no server in Settings."; atDraw(); return; }
+  AS.saved = "Saving to your server…"; atDraw();
+  try {
+    const bars = atKind() === "bars", days = bars ? null : [...(AS.halves || [[], []])[0], ...(AS.halves || [[], []])[1]];
+    const meta = { periods: atPer(), tickers: bars ? (AS.opt.tks === "ALL" ? TKS : [AS.opt.tks]) : [...new Set(AS.R.by.flat().map(x => x.tk))].sort(),
+      days: bars ? ["2024-01-03", "2026-12-11"] : [days[0], days[days.length - 1]], halves: bars ? [] : AS.halves, events: AS.ev, app: APPV,
+      maxF: AS.opt.maxF, min: AS.opt.min || (bars ? 100 : 10) };
+    const r = await fetch(api("/api/autotest/save"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(atPack(MID, AS.R, meta, S.cool)) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `server said ${r.status}`);
+    AS.saved = `☁ Saved to your server (run ${j.id}). Claude can read it through the GexVex connector.`;
+  } catch (e) { AS.saved = `Not saved: ${e.message}.`; }
+  atDraw();
 }
 
 /* ---------------- the written summary ---------------- */
@@ -98,7 +116,8 @@ function atLeft() {
   <div class="box">${AS.running ? `<button class="ab go2 stop" data-a="stop|1">■ STOP</button><div class="note big">${esc(AS.phase)} ${AS.prog[1] ? `${AS.prog[0] | 0}/${AS.prog[1]}` : "…"}</div>${AS.prog[1] ? `<div class="bar big"><i style="width:${(AS.prog[0] / AS.prog[1] * 100).toFixed(0)}%"></i></div>` : ""}`
     : `<button class="ab go2" data-a="run|1">⚡ RUN AUTO TEST</button>`}
    ${S.building ? `<div class="note big">The server is building ${esc(S.building)} from its snapshots (about 20 s, once per day)…</div>` : ""}
-   ${AS.err ? `<div class="note big">${AS.err === "stopped" ? "Stopped." : "Problem: " + esc(AS.err)}</div>` : ""}</div>`;
+   ${AS.err ? `<div class="note big">${AS.err === "stopped" ? "Stopped." : "Problem: " + esc(AS.err)}</div>` : ""}
+   ${AS.saved ? `<div class="note big">${esc(AS.saved)}</div>` : ""}</div>`;
 }
 function atRight() {
   const o = AS.opt, P = atPer(), bars = atKind() === "bars";
@@ -127,7 +146,12 @@ function atDetail(c) {
     AT_LV.map((l, k) => `<tr><td>TP ${l * 100}%</td>${per.map((_, p) => `<td class="n${k === o.lv ? " hi" : ""}">${atPc(c.P[p][h][k])}</td>`).join("")}</tr>`).join("");
   const T = atByTicker(AS.R.by, c, S.cool), h = o.hold === 2 ? "tp2" : "tp1", nk = o.hold === 2 ? "n2" : "n";
   const tk = Object.entries(T).sort((a, b) => (b[1][0][nk] + b[1][1][nk]) - (a[1][0][nk] + a[1][1][nk])).map(([t, v]) => `<tr><td><b>${t}</b></td>${per.map((_, p) => `<td class="n">${v[p][nk]}</td><td class="n hi">${atPc(v[p][h][o.lv])}</td>`).join("")}</tr>`).join("");
-  const lst = atList(AS.R.by, c, S.cool, 25, x => o.reveal || !bars || x.p < 2).map(x => `<tr><td>${x.date.slice(2)} ${atHM(x.m)}</td><td><b>${x.tk}</b></td><td>${x.dir > 0 ? '<b class="pos">▲ LONG</b>' : '<b class="neg">▼ SHORT</b>'}</td><td class="n">${x.px.toFixed(2)}</td><td class="n">${x.f1.toFixed(2)}</td><td class="n">${x.f2 == null ? "–" : x.f2.toFixed(2)}</td></tr>`).join("");
+  // entry, the close each hold exits at, the best price before it and that move in ATR; "open" = the next session hasn't closed yet
+  const px = v => v == null ? '<span class="atf">open</span>' : v.toFixed(2), mv = (x, v) => v == null ? "" : ` <span class="${x.dir * (v - x.px) > 0 ? "pos" : x.dir * (v - x.px) < 0 ? "neg" : ""}">${x.dir * (v - x.px) >= 0 ? "+" : ""}${(x.dir * (v - x.px) / x.px * 100).toFixed(2)}%</span>`;
+  const lst = atList(AS.R.by, c, S.cool, 25, x => o.reveal || !bars || x.p < 2).map(x => `<tr class="at2"><td class="cmb" data-l="ET">${x.date.slice(2)} ${atHM(x.m)} · <b>${x.tk}</b> ${x.dir > 0 ? '<b class="pos">▲ LONG</b>' : '<b class="neg">▼ SHORT</b>'}</td>
+    <td class="n hi en" data-l="ENTRY">${x.px.toFixed(2)}</td>
+    <td class="n" data-l="EXIT AT CLOSE">${px(x.x1)}${mv(x, x.x1)}</td><td class="n" data-l="BEST SAME DAY">${px(x.b1)}</td><td class="n hi" data-l="BEST ATR">${x.f1.toFixed(2)}</td>
+    <td class="n" data-l="EXIT 2 DAYS">${px(x.x2)}${mv(x, x.x2)}</td><td class="n" data-l="BEST 2 DAYS">${px(x.b2)}</td><td class="n hi" data-l="BEST ATR 2D">${x.f2 == null ? '<span class="atf">open</span>' : x.f2.toFixed(2)}</td></tr>`).join("");
   // the same combination with the King filter on the other side: a fake-level check
   const A = AT_MODS[MID], sw = { kF3: "kM3", kM3: "kF3", kF5: "kM5", kM5: "kF5", kT: "kA", kA: "kT" }, ki = c.fs.find(i => sw[A.F[i].id]);
   let fake = "";
@@ -138,7 +162,7 @@ function atDetail(c) {
    <div class="atg"><div><div class="lbl2">TP LADDER</div><table class="atb">${lad("tp1", "n")}${lad("tp2", "n2")}</table></div>
    <div><div class="lbl2">BY TICKER (TP ${AT_LV[o.lv] * 100}%, ${o.hold === 2 ? "2 DAYS" : "SAME DAY"})</div><table class="atb"><tr><th>TICKER</th>${per.map(p => `<th>${p} N</th><th>TP%</th>`).join("")}</tr>${tk}</table></div></div>
    ${fake}
-   <div class="lbl2">NEWEST ALERTS</div><div class="tw attw"><table class="atb"><tr><th>DAY TIME</th><th>TICKER</th><th>SIDE</th><th>ENTRY</th><th>BEST ATR SAME DAY</th><th>2 DAYS</th></tr>${lst}</table></div></div>`;
+   <div class="lbl2">NEWEST ALERTS · times ET, 24-hour</div><div class="tw attw"><table class="atb main al"><tr><th>DAY TIME · TICKER · SIDE</th><th>ENTRY</th><th>EXIT AT CLOSE</th><th>BEST SAME DAY</th><th>BEST ATR</th><th>EXIT 2 DAYS</th><th>BEST 2 DAYS</th><th>BEST ATR</th></tr>${lst}</table></div></div>`;
 }
 function atDraw() {
   if (S.mode !== "auto") return;
