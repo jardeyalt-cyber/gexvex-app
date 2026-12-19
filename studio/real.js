@@ -58,6 +58,22 @@ async function loadBars(tk){
   const r=await fetch('bars/'+tk+'.json');if(!r.ok)throw new Error('bars '+tk+' '+r.status);
   return RB[tk]=packToDays(await r.json());
 }
+/* v6.07 map pack (studio/maps/<TICKER>.json, built from the 2024-26 backfill by gexvex-research/module-plan/scripts/build_maps.py):
+   per day the 0DTE and all-expiry gamma signs at 10:00 / 12:00 / 3:00, the expected move, and the top 10 strikes by |net GEX|
+   (4 expiries) at each print. attachMaps puts D.mp = {g, em, s: [[{k, w (net GEX, ‰ of the print's biggest, signed),
+   z (0DTE share of the strike, ‰)}], ...]} on each day. No pack (or no server copy yet) = no D.mp. */
+const RM={};
+async function loadMaps(tk){
+  if(tk in RM)return RM[tk];
+  try{const r=await fetch('maps/'+tk+'.json');RM[tk]=r.ok?await r.json():null}catch(e){RM[tk]=null}
+  return RM[tk];
+}
+function attachMaps(B,J){
+  if(!J||B.mpOn)return;B.mpOn=true;
+  const at=new Map(J.d.map((d,i)=>[d,i]));
+  for(const D of B.days){const i=at.get(D.date);if(i==null)continue;
+    D.mp={g:J.g[i],em:J.em[i]?J.em[i]/100:null,s:J.s[i].map(f=>{if(!f)return null;const o=[];for(let j=0;j+2<f.length;j+=3)o.push({k:f[j]/100,w:f[j+1],z:f[j+2]});return o})}}
+}
 /* ---------- timeframes: the 5-min bars rolled up into 15m, 30m, 1H, 4H or D candles, one series per ticker ----------
    Candles are anchored at 9:30 ET like TradingView's US session bars. The averages and Darvas run on the whole series,
    so a box or a cloud can carry from one day into the next. */
