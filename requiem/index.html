@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>☩ REQUIEM</title>
+<link rel="stylesheet" href="rq.css">
+</head>
+<body>
+<!-- ☩ REQUIEM (v6.18): the v3.0 live alert's own tab. Sub tabs ALERT · CHART · SPLIT · BACKTEST · CONTROL · PUSH, picked by
+     Jardey from the 12-20 mock-ups (A, B, D, E, F, G). Live data: the app's liveData.requiem (bot requiem.py), the server's
+     PHOENIX map (/api/phoenix) and SPY bars (/api/phoenix/bars + /tick). Kill switch: /api/alerts/control. -->
+<header id="top">
+  <div id="subs" role="tablist" aria-label="Requiem views"></div>
+  <div id="days" aria-label="Day"></div>
+</header>
+<main id="view"></main>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="rq.js"></script>
+</body>
+</html>

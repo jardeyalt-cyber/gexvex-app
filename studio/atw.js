@@ -3,7 +3,7 @@
    entry) and answers the page's questions about it: one combination's tickers and newest alerts, and the run to save.
    Memory: the 5-min bars are dropped as soon as the alerts are found; ending the worker frees the rest. */
 "use strict";
-importScripts("engine.js", "real.js", "rip.js", "auto.js");
+importScripts("engine.js", "real.js", "rip.js", "rq.js", "auto.js");
 let R = null;
 const find = k => (k && R ? R.combos.find(c => c.e === k.e && c.fs.join() === k.fs.join()) : null) || null;
 async function sweep(ev, a, prog) {

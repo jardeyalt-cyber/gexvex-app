@@ -197,7 +197,11 @@ const LAD_ENT = [["Heavy strike lost (15-min close) · short", 0, -1, 1], ["Heav
   ["Heavy strike lost · fade it (long)", 0, -1, -1], ["Heavy strike reclaimed · fade it (short)", 0, 1, -1],
   ["Fake strike lost · fade it (long)", 1, -1, -1], ["Fake strike reclaimed · fade it (short)", 1, 1, -1]];
 const atMapEntries = list => list.flatMap(([nm, rule]) => [[nm + " · toward", rule, 1], [nm + " · away", rule, -1]]);
+/* ☩ REQUIEM (v6.18): Jardey's v3.0 alert (rq.js signal table, SPY only: its pre-market range and extended-hours EMAs need
+   bars the Studio's RTH files don't have). Entry = the signal 10m bar's close; all the usual filters, TP steps, stops, random. */
+const RQ_ENT = [["☩ v3.0 signal (as live)"], ["☩ v3.0 · pre-market break signals"], ["☩ v3.0 · EMA-only signals (no PM break)"]];
 const AT_MODS = {
+  requiem: { kind: "bars", ents: RQ_ENT.map(([nm]) => nm), F: AT_FBAR, tks: ["SPY"] },
   ripster: { kind: "bars", ents: [...RIP_ENT, ...RIP_X, ...RIP_CT].map(([nm]) => nm), F: AT_FBAR },
   martis: { kind: "bars", ents: MT_ENT.map(([nm]) => nm), F: AT_FMT },
   ladder: { kind: "bars", ents: LAD_ENT.map(([nm]) => nm), F: AT_FLAD, maps: true },
@@ -367,7 +371,10 @@ function atBarDay(mod, B, D, out) {
     const b2 = D1 ? (dir > 0 ? Math.max(bf, nH) : Math.min(bf, nL)) : null;
     out.push({ e, tk: B.tk, date: D.date, p, m, dir, px: c, f1, f2, x1: D.c[XB(b)], x2: ncl, b1, b2, mask, r: atRnd(RT, dir, m, ST[b]), v: atV(TR(b, dir)) });
   };
-  if (mod === "emband") atEmDay(D, add);
+  if (mod === "requiem") {
+    const q = typeof RQ_SIG !== "undefined" && B.tk === "SPY" ? RQ_SIG[D.date] : null;
+    if (q && q[0] >= 0 && q[0] < N) { add(0, q[0], q[1]); add(q[2] ? 1 : 2, q[0], q[1]); }
+  } else if (mod === "emband") atEmDay(D, add);
   else if (mod === "ladder") atLadDay(F, B, D, add);
   else if (mod === "ripster") {
     const rules = RIP_ENT.map(([, r]) => ({ ...r, p: { ...r.p }, cool: 0 }));
