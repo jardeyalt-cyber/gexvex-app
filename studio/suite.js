@@ -54,6 +54,9 @@ MODS.ladder = { nm: "🪜 LADDER", title: "🪜 STRIKE LADDER AUTO TEST", kinds:
   replay: () => ({ fires: [], rows: [], rails: [] }), pre: "ld", data: "bars", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };
 MODS.emband = { nm: "🎯 EM BAND", title: "🎯 EXPECTED-MOVE BAND AUTO TEST", kinds: {}, presets: [{ id: "em", nm: "🎯 EM BAND", ds: "", rules: [] }], def: {}, desc: () => "",
   replay: () => ({ fires: [], rows: [], rails: [] }), pre: "em", data: "bars", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };
+/* ☩ REQUIEM (v6.18): ⚡ AUTO TEST of the v3.0 live alert, SPY, on the Studio's bars */
+MODS.requiem = { nm: "☩ REQUIEM", title: "☩ REQUIEM AUTO TEST", kinds: {}, presets: [{ id: "rq", nm: "☩ REQUIEM", ds: "", rules: [] }], def: {}, desc: () => "",
+  replay: () => ({ fires: [], rows: [], rails: [] }), pre: "rq", data: "bars", live: () => false, armTo: "nothing (it is live)", legend: [], params: {}, autoOnly: true };
 /* 👻 GHOST (v6.03): ⚡ AUTO TEST only, on GHOST's saved runs (server /api/ghost/*) */
 MODS.ghost = { nm: "👻 GHOST", title: "👻 GHOST AUTO TEST", kinds: {}, presets: [{ id: "gh", nm: "👻 GHOST", ds: "", rules: [] }], def: {}, desc: () => "",
   replay: () => ({ fires: [], rows: [], rails: [] }), pre: "gh", data: "ghost", live: () => false, armTo: "nothing yet", legend: [], params: {}, autoOnly: true };

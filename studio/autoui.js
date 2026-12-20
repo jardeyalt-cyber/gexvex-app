@@ -21,6 +21,7 @@ const atNoonOn = () => atKind() === "bars" && AS.opt.exit === "noon";   // v6.15
 const atStopTxt = () => AS.opt.stop > 0 ? `${AS.opt.stop} ${atU()} stop` : "no stop";
 /* what the v6.07 modules test, in a line each */
 const AT_ABOUT = {
+  requiem: "<p><b>☩ REQUIEM</b>: your v3.0 alert (SPY 10m, 10:00 to 11:00, one a day). Three entries: every signal, only the pre-market break ones, only the EMA ones. TP steps run from the entry here, not from the PM level as on the alert.</p>",
   ladder: "<p><b>🪜 LADDER</b> (the most common rule on X): heavy strikes = the top 5 by net GEX over 4 expiries (2024-26 backfill, 10:00 / 12:00 / 3:00 prints; before 10:00 the day before's 3:00 print). A 15-min close below one = lost (short to the next strike down); back above = reclaimed (long). <b>Fake strikes</b> halfway between heavy strikes run the same rule: if they score the same, the strikes aren't what's working. Fades are tested too.</p>",
   emband: "<p><b>🎯 EM BAND</b>: shelves at the prior close ± ½ expected move. A 5-min close through a shelf that stays out 30 min = go with it; one back inside within 30 min = fade it (the day's first break each side). <b>0.3 and 0.7 EM shelves are placebos.</b> Use TP UNIT › EXPECTED MOVE to score in EM: TP 50% from a ½ EM shelf ≈ the full band.</p>" };
 const atNm = c => { const A = AT_MODS[MID]; return esc(A.ents[c.e]) + (c.fs.length ? ` <span class="atf">+ ${c.fs.map(i => esc(A.F[i].nm)).join(" + ")}</span>` : ` <span class="atf">· no filter</span>`); };
@@ -95,7 +96,7 @@ async function atRun() {
   try {
     let ev;
     if (A.kind === "bars") {
-      const tks = AS.opt.tks === "ALL" ? TKS : [AS.opt.tks];
+      const tks = A.tks || (AS.opt.tks === "ALL" ? TKS : [AS.opt.tks]);
       AS.phase = "Finding every alert"; AS.nTk = tks.length;
       if (useW) {
         const out = await atwCall("bars", { mod: MID, tks, nEnt: A.ents.length, F: A.F, maxF: AS.opt.maxF, cool: S.cool, unit: AT_UNIT, stop: AT_STOP, exit: AT_EXIT }, wprog);
@@ -216,7 +217,7 @@ async function atSave() {
   AS.saved = "Saving to your server…"; atDraw();
   try {
     const bars = atKind() === "bars", days = bars ? null : [...(AS.halves || [[], []])[0], ...(AS.halves || [[], []])[1]];
-    const meta = { periods: atPer(), tickers: bars ? (AS.opt.tks === "ALL" ? TKS : [AS.opt.tks]) : AS.R.by ? [...new Set(AS.R.by.flat().map(x => x.tk))].sort() : null,
+    const meta = { periods: atPer(), tickers: bars ? (AT_MODS[MID].tks || (AS.opt.tks === "ALL" ? TKS : [AS.opt.tks])) : AS.R.by ? [...new Set(AS.R.by.flat().map(x => x.tk))].sort() : null,
       days: bars ? ["2024-01-03", "2026-12-11"] : [days[0], days[days.length - 1]], halves: bars ? [] : AS.halves, events: AS.ev, app: APPV,
       maxF: AS.opt.maxF, min: AS.opt.min || (bars ? 100 : 10), reveal: !!AS.opt.reveal, sel: AS.sel, unit: bars ? AS.opt.unit : "atr", stop: AS.opt.stop, exit: bars ? AT_EXIT : "close" };
     const body = AS.R.by ? JSON.stringify(atPack(MID, AS.R, meta, S.cool))
@@ -260,6 +261,7 @@ function atLeft() {
   let tk;
   if (atKind() === "trinity") tk = `<div class="note big">TRINITY grades SPX; each episode is measured on SPY, on every day your server has logged TRINITY (from Nov 30). Moves are read on 1-minute bars.</div>`;
   else if (atKind() === "ghost") tk = `<div class="note big">Every ticker GHOST covers, on every day your server has saved GHOST's runs (it keeps them from v6.03 on, plus the 10 days before). Moves are read on 1-minute bars.</div>`;
+  else if (bars && A.tks) tk = `<div class="note big">SPY only: v3.0 reads the pre-market range and extended-hours EMAs, which only SPY's file has. Signals Jan 2024 to Dec 11 2026; entry at the signal bar's close.</div>`;
   else if (bars) tk = `<div class="abs">${atB(o.tks === "ALL", `data-a="tks|ALL"`, "ALL 8")}${TKS.map(t => atB(o.tks === t, `data-a="tks|${t}"`, t)).join("")}</div>`;
   else {
     const known = new Set([...Object.keys(STORE), ...Object.values(SD.syms).flat()]), quick = QUICK.filter(t => known.has(t) || !known.size);

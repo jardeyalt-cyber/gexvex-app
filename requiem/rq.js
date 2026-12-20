@@ -1,0 +1,387 @@
+/* ☩ REQUIEM (v6.18): the v3.0 live alert's tab. Jardey, 12-20: "These are the only alerts that are going out in the
+   entire application from now on"; "Live alert triggers and the Phoenix heat map shows the runway for price"; picked the
+   mock-up boards A, B, D, E, F, G as sub tabs.
+   ALERT   alert card + 🔥 runway ladder (PHOENIX nodes, TPs and entry on one ladder, distance in daily ATR)
+   CHART   SPY 10m candles, PM range, entry, TP lines, PHOENIX nodes on the right edge
+   SPLIT   chart left, alert + runway right (iPad / desktop; stacks on a phone)
+   BACKTEST  v3.0 2024-26 (backtest.json) + the live days, and ⚡ AUTO TEST (studio suite, module requiem)
+   CONTROL the kill switch (server-wide): Requiem only, his overrides per category, TP-hit pushes
+   PUSH    what the phone gets, word for word, and what went out today; the ticker strip waits for a scanner
+   Data: parent liveData.requiem (bot requiem.py, every cycle), /api/phoenix (map), /api/phoenix/bars + /tick (SPY price). */
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const LS = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } };
+const SV = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const SRV = () => { const u = LS("gexvex_server", "").trim().replace(/\s+/g, "").replace(/^(?:https?:\/*)+/i, "").replace(/[\/?#].*$/, "").toLowerCase();
+  return u ? { u: "https://" + u, k: LS("gexvex_server_key", "").trim() } : null; };
+const api = (p, q = "") => { const s = SRV(); return s ? `${s.u}${p}?key=${encodeURIComponent(s.k)}${q}` : null; };
+async function getJ(p, q, ms = 10000) {
+  const u = api(p, q); if (!u) throw new Error("no server set (Settings › LIVE SERVER)");
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(u, { cache: "no-store", signal: c.signal }); if (r.status === 202) return { building: true }; if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+const SYM = "SPY", TPS = [0.5, 0.75, 1.0];
+const SUBS = [["alert", "ALERT"], ["chart", "CHART"], ["split", "SPLIT"], ["bt", "BACKTEST"], ["ctl", "CONTROL"], ["push", "PUSH"]];
+const S = { sub: LS("rq_sub", innerWidth >= 900 ? "split" : "alert"), day: "live", bt: null, live: null, map: null, mapDay: null, bars: null, barsDay: null,
+  tick: null, ctl: null, ctlErr: "", fold: JSON.parse(LS("rq_fold", "{}") || "{}"), heat: LS("rq_heat", "1") === "1", ema: LS("rq_ema", "0") === "1", err: "" };
+if (!SUBS.some(([k]) => k === S.sub)) S.sub = "alert";
+
+/* ---------- time (ET) ---------- */
+const ETF = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+function et(ts) { const p = {}; ETF.formatToParts(new Date(ts * 1000)).forEach(x => p[x.type] = x.value);
+  return { d: `${p.year}-${p.month}-${p.day}`, m: +p.hour * 60 + +p.minute, hm: `${p.hour}:${p.minute}`, y: +p.year, mo: +p.month, dd: +p.day, h: +p.hour, mi: +p.minute }; }
+const todayET = () => et(Date.now() / 1000).d;
+const hmOf = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const mOf = hm => +hm.slice(0, 2) * 60 + +hm.slice(3, 5);
+const fx = (v, n = 2) => v == null || !isFinite(v) ? "—" : (+v).toFixed(n);
+const md = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
+
+/* ---------- the day shown: live payload or a backtest / live-log day ---------- */
+function liveP() { try { return parent && parent !== window && parent.liveData ? parent.liveData.requiem || null : null; } catch (e) { return null; } }
+function btRows() {
+  if (!S.bt) return [];
+  const C = S.bt.cols, ix = n => C.indexOf(n);
+  return S.bt.rows.map(r => ({ d: r[ix("d")], dir: r[ix("dir")], hm: r[ix("hm")], entry: r[ix("entry")], anchor: r[ix("anchor")], atr: r[ix("atr")], tp: r[ix("tp")],
+    hit: r[ix("hit")], h25: r[ix("h25")], mfe: r[ix("mfe")], close: r[ix("close")], pb: !!r[ix("pm_break")], pmh: r[ix("pmh")], pml: r[ix("pml")], src: "test" }));
+}
+function logRows() {   // live days the bot kept (REQUIEM_LOG): the record after the backtest
+  const L = S.live || {}, out = [];
+  for (const x of (L.log || []).concat(L.signal ? [{ date: L.date, signal: L.signal, hits: L.hits, pm: L.pm, atr: L.atr, confirmed: L.confirmed }] : [])) {
+    const s = x.signal; if (!s) continue;
+    out.push({ d: x.date, dir: s.side === "BUY" ? 1 : -1, hm: s.hm, entry: s.entry, anchor: s.anchor, atr: s.atr || x.atr, tp: s.tp || [], hit: x.hits || [], best: s.best_atr,
+      pb: !!s.pm_break, pmh: (x.pm || {}).h, pml: (x.pm || {}).l, src: "live", confirmed: x.confirmed });
+  }
+  return out;
+}
+function dayData() {
+  const L = S.live;
+  if (S.day === "live") {
+    const s = L && L.signal;
+    return { live: true, date: (L && L.date) || todayET(), pm: L && L.pm, atr: L && L.atr, bars: (L && L.bars) || [], price: L && L.price,
+      sig: s ? { dir: s.side === "BUY" ? 1 : -1, hm: s.hm, entry: s.entry, anchor: s.anchor, atr: s.atr, tp: s.tp || [], hit: (L.hits || []), pb: !!s.pm_break, best: s.best_atr, seen: s.seen, late: s.late_min, src: s.src, confirmed: L.confirmed } : null };
+  }
+  const r = logRows().find(x => x.d === S.day) || btRows().find(x => x.d === S.day);
+  return r ? { live: false, date: r.d, pm: { h: r.pmh, l: r.pml }, atr: r.atr, bars: [], sig: r } : { live: false, date: S.day, sig: null };
+}
+
+/* ---------- 10m bars from 1-min bars (4:00 ET grid) + EMA ---------- */
+function group10(b1, day) {
+  const out = [], idx = new Map();
+  for (const b of b1 || []) {
+    const t = b.t > 1e12 ? b.t / 1000 : b.t, e = et(t); if (e.d !== day || e.m < 240 || e.m >= 960) continue;
+    const k = e.m - (e.m - 240) % 10; let g = idx.get(k);
+    if (!g) { g = { m: k, o: b.o, h: b.h, l: b.l, c: b.c }; idx.set(k, g); out.push(g); } else { g.h = Math.max(g.h, b.h); g.l = Math.min(g.l, b.l); g.c = b.c; }
+  }
+  return out.sort((a, b) => a.m - b.m);
+}
+function ema(v, n) { const a = 2 / (n + 1); let e = null; return v.map((c, i) => { if (i < n - 1) return null; e = e == null ? v.slice(0, n).reduce((s, x) => s + x, 0) / n : a * c + (1 - a) * e; return e; }); }
+const fakeUTC = (day, m) => Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10), Math.floor(m / 60), m % 60) / 1000;
+
+/* ---------- PHOENIX map: live (now=1) or one minute of a past day (grid) ---------- */
+function mapAt(G, minute) {   // grid {t0, t[], s[], k, gA[][]} -> {k, s, g, ago} at minute-of-day (ET) and 15 min before
+  if (!G || !G.t) return null;
+  const T = G.t.map(x => et(G.t0 + x).m);
+  let i = -1; for (let j = 0; j < T.length; j++) if (T[j] <= minute) i = j;
+  if (i < 0) return null;
+  let a = 0; for (let j = 0; j <= i; j++) if (T[j] <= T[i] - 15) a = j;
+  return { k: G.k, s: G.s[i] > 1000 ? G.s[i] / 100 : G.s[i], g: G.gA[i], ago: G.gA[a], at: hmOf(T[i]) };
+}
+function mapNow(N) { return N && N.k ? { k: N.k, s: N.s, g: N.gA, ago: N.gA_ago, at: et(N.t).hm } : null; }
+function runway(M, ref, dir, atr, sig) {
+  if (!M || !ref || !atr) return null;
+  const win = M.k.map((k, i) => i).filter(i => Math.abs(M.k[i] - ref) <= Math.max(1.6 * atr, ref * 0.02));
+  const mx = Math.max(1, ...win.map(i => Math.abs(M.g[i] || 0)));
+  const king = win.reduce((b, i) => Math.abs(M.g[i] || 0) > Math.abs(M.g[b] || 0) ? i : b, win[0]);
+  let nodes = win.filter(i => Math.abs(M.g[i] || 0) >= 0.2 * mx).map(i => ({ k: M.k[i], g: M.g[i] || 0, sz: Math.abs(M.g[i] || 0) / mx,
+    gr: (Math.abs(M.g[i] || 0) - Math.abs((M.ago || [])[i] || 0)) / mx, king: i === king, d: (M.k[i] - ref) / atr }));
+  if (dir) { const ahead = nodes.filter(n => n.d * dir > 0.005), behind = nodes.filter(n => n.d * dir <= 0.005).sort((a, b) => Math.abs(a.d) - Math.abs(b.d)).slice(0, 2);
+    nodes = ahead.filter(n => Math.abs(n.d) <= 1.6).concat(behind); }
+  else nodes = nodes.filter(n => Math.abs(n.d) <= 1.1);
+  const wall = dir ? nodes.filter(n => n.d * dir > 0.005 && n.sz >= 0.5).sort((a, b) => Math.abs(a.d) - Math.abs(b.d))[0] : null;
+  const far = dir ? nodes.filter(n => n.d * dir > 0.005 && n.sz >= 0.5).sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0] : null;
+  return { nodes, wall, far, king: M.k[king], at: M.at, grow: nodes.filter(n => (dir ? n.d * dir > 0 : true) && n.gr >= 0.05) };
+}
+
+/* ---------- fetching ---------- */
+async function loadBT() { try { const r = await fetch("backtest.json"); S.bt = await r.json(); } catch (e) { S.err = "backtest: " + e.message; } }
+async function loadBars() {
+  const D = dayData(), day = D.date;
+  try { const j = await getJ("/api/phoenix/bars", `&sym=${SYM}&date=${day}`); if (!j.building) { S.bars = j.bars || []; S.barsDay = day; } }
+  catch (e) { S.bars = null; S.barsDay = day; S.err = "bars: " + e.message; }
+}
+async function loadMap() {
+  const D = dayData();
+  try {
+    if (D.live && D.date === todayET()) { S.map = mapNow(await getJ("/api/phoenix", `&sym=${SYM}&now=1`)); S.mapDay = D.date; return; }
+    let G = null;
+    try { G = await getJ("/api/phoenix", `&sym=${SYM}&date=${D.date}`, 30000); if (G && G.building) G = null; } catch (e) { G = null; }
+    if (!G) { const r = await fetch(`../orbs/data/${SYM}/${D.date}.json`); if (r.ok) G = await r.json(); }   // bundled Dec 2-11
+    const m = D.sig ? mOf(D.sig.hm) + 10 : 630;
+    S.map = G ? mapAt(G, m) : null; S.mapDay = D.date;
+  } catch (e) { S.map = null; S.mapDay = D.date; }
+}
+async function loadTick() {
+  try { const t = await getJ("/api/phoenix/tick", `&sym=${SYM}`, 6000); if (t && t.px) S.tick = { t: t.t, px: t.px }; } catch (e) {}
+}
+async function loadCtl() { try { S.ctl = await getJ("/api/alerts/control"); S.ctlErr = ""; } catch (e) { S.ctlErr = e.message; } }
+async function setCtl(body) {
+  const u = api("/api/alerts/control"); if (!u) return;
+  try { const r = await fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json(); if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`); S.ctl = { ...S.ctl, ...j }; S.ctlErr = ""; }
+  catch (e) { S.ctlErr = "Not saved: " + e.message; }
+  paint();
+}
+
+/* ---------- pieces ---------- */
+const sideW = dir => dir > 0 ? `<span class="up">LONG ▲</span>` : `<span class="dn">SHORT ▼</span>`;
+const fold = (id, title, right = "") => `<button class="ph" data-fold="${id}"><span>${title}</span><span class="tg">${right}${S.fold[id] ? "SHOW ▾" : "HIDE ▴"}</span></button>`;
+function status(D) {
+  const now = et(Date.now() / 1000), live = D.live && D.date === todayET();
+  if (!live) return "";
+  if (now.m < 600) return `Window opens 10:00 · first read at 10:10`;
+  if (now.m <= 670 && !D.sig) { const nx = now.m - now.m % 10 + 10; return `ARMED · next 10m bar closes ${hmOf(nx)} · ${Math.max(0, Math.floor((670 - now.m) / 10) + 1)} reads left`; }
+  return D.sig ? "" : "No signal today (window closed 11:10)";
+}
+function card(D) {
+  const s = D.sig, L = S.live;
+  if (!s) {
+    const st = status(D) || (D.live ? "No Requiem day yet. The bot starts reading SPY at 9:55 on market days." : `No v3.0 signal on ${md(D.date)}.`);
+    const last = (D.bars || []).slice(-1)[0];
+    return `<div class="card"><div class="hd"><div><div class="k">REQUIEM · v3.0 · ${SYM}${D.live ? "" : " · " + md(D.date)}</div><div class="big yl">${D.live && et(Date.now() / 1000).m >= 600 && et(Date.now() / 1000).m <= 670 ? "ARMED" : "WAITING"}</div></div>
+      <div style="text-align:right"><div class="k">PRICE</div><div class="big">${fx(D.price || (S.tick && S.tick.px))}</div></div></div>
+      <div class="cells"><div><div class="k">PM HIGH</div><b>${fx(D.pm && D.pm.h)}</b></div><div><div class="k">PM LOW</div><b>${fx(D.pm && D.pm.l)}</b></div><div><div class="k">ATR (PRIOR DAY)</div><b>${fx(D.atr)}</b></div></div>
+      <div class="note">${esc(st)}${last ? ` · last bar ${last.hm}: no signal` : ""}</div></div>`;
+  }
+  const hit = s.hit || [], S_ = s.dir > 0 ? "B" : "S";
+  const trig = s.pb ? (s.dir > 0 ? "PM HIGH BREAK" : "PM LOW BREAK") : "EMA 5/12";
+  const tps = (s.tp || []).map((t, i) => `<div class="tile"><div class="k">TP${i + 1} · ${TPS[i]}</div><div class="tp">${fx(t)}</div><div class="k">${hit[i] ? `<span class="up">✓ ${esc(hit[i])}</span>` : "open"}</div></div>`).join("");
+  const conf = s.confirmed === false ? `<div class="note dn">The real bars (15 min later) did not show this signal: the live bar came from option-quote prices.</div>` : "";
+  const late = s.late >= 2 ? ` · read ${Math.round(s.late)} min late` : "";
+  return `<div class="card ${S_}"><div class="hd"><div><div class="k">REQUIEM · v3.0 · ${esc(s.hm)} bar${D.live ? (s.seen ? " · sent " + esc(s.seen.slice(0, 5)) + late : "") : " · " + md(D.date) + (s.src === "test" ? " · BACKTEST" : "")}</div>
+    <div class="big">${SYM} ${sideW(s.dir)}</div></div><div style="text-align:right"><div class="k">ENTRY</div><div class="big">${fx(s.entry)}</div></div></div>
+    <div class="cells"><div><div class="k">TRIGGER</div><b>${trig}</b></div><div><div class="k">PM RANGE</div><b>${fx(D.pm && D.pm.l)}–${fx(D.pm && D.pm.h)}</b></div><div><div class="k">ATR (PRIOR)</div><b>${fx(s.atr || D.atr)}</b></div></div>
+    <div class="grid3">${tps}</div>
+    <div class="note">TPs run from the PM ${s.dir > 0 ? "high" : "low"} ${fx(s.anchor)}.${s.best != null ? ` Best so far ${s.best >= 0 ? "+" : ""}${fx(s.best)} ATR from entry.` : s.mfe != null ? ` Best ${fx(s.mfe)} ATR from entry, ${s.close >= 0 ? "+" : ""}${fx(s.close)} at 3:50.` : ""}</div>${conf}</div>`;
+}
+function runwayHTML(D) {
+  const s = D.sig, ref = s ? s.entry : (D.price || (S.tick && S.tick.px) || (S.map && S.map.s)), dir = s ? s.dir : 0, atr = (s && s.atr) || D.atr;
+  if (!S.map) return `<div class="note">${S.mapDay === D.date ? "No PHOENIX map for this moment." : "Loading the PHOENIX map…"}</div>`;
+  const R = runway(S.map, ref, dir, atr, s);
+  if (!R) return `<div class="note">Waiting for the price and the ATR.</div>`;
+  const rows = R.nodes.map(n => ({ t: "n", p: n.k, n }));
+  if (s) (s.tp || []).forEach((t, i) => rows.push({ t: "tp", p: t, i }));
+  rows.push({ t: s ? "en" : "px", p: ref });
+  rows.sort((a, b) => b.p - a.p || (a.t === "n" ? -1 : 1));
+  const line = r => {
+    const d = (r.p - ref) / atr * (dir || 1);
+    if (r.t === "en") return `<div class="rw en ${dir > 0 ? "B" : ""}"><span class="s ${dir > 0 ? "up" : "dn"}">${fx(r.p)}</span><span style="flex:1" class="${dir > 0 ? "up" : "dn"}">${dir > 0 ? "▲" : "▼"} ENTRY · ${esc(s.hm)} bar</span><span class="d">0.00</span></div>`;
+    if (r.t === "px") return `<div class="rw px"><span class="s">${fx(r.p)}</span><span style="flex:1">PRICE</span><span class="d"></span></div>`;
+    if (r.t === "tp") return `<div class="rw tp"><span class="s">${fx(r.p)}</span><span style="flex:1">TP${r.i + 1} · ${TPS[r.i]} ATR past PM ${dir > 0 ? "high" : "low"}</span><span class="d yl">${fx(d)}</span></div>`;
+    const n = r.n, col = n.g < 0 ? "#a855f7" : "#22d3ee", gr = n.gr;
+    return `<div class="rw"><span class="s ${n.king ? "yl" : ""}">${fx(n.k, n.k % 1 ? 1 : 0)}${n.king ? " ♛" : ""}</span><span class="bar"><i style="width:${Math.round(n.sz * 100)}%;background:linear-gradient(90deg,#234f6e,${col});${n.king ? "outline:2px solid #facc15;outline-offset:-2px" : ""}"></i></span>
+      <span class="g ${gr >= 0.05 ? "pu" : "mu"}">${gr >= 0.05 ? "▲ +" + Math.round(gr * 100) + "%" : gr <= -0.05 ? "▽ " + Math.round(gr * 100) + "%" : "·"}</span><span class="d">${dir ? fx(d) : fx((r.p - ref) / atr)}</span></div>`;
+  };
+  let note = "";
+  if (s && R.wall) note = `<div class="rnote"><b class="pu">Runway ${fx(ref)} → ${fx(R.far ? R.far.k : R.wall.k, 0)}.</b> First big node ${fx(R.wall.k, 0)} is ${fx(Math.abs(R.wall.d))} ATR ${dir > 0 ? "above" : "below"} entry.${R.grow.length ? ` Growing ahead: ${R.grow.map(n => fx(n.k, 0)).join(", ")}.` : " No node ahead grew in the last 15 min."}</div>`;
+  else if (s) note = `<div class="rnote"><b class="pu">Open runway:</b> no big node within 1.6 ATR ${dir > 0 ? "above" : "below"} entry.</div>`;
+  return note + `<div class="rw-h"><span style="width:58px">STRIKE</span><span style="flex:1">NODE · all expiries (${S.map.at || ""} ET)</span><span style="width:58px;text-align:right">15 MIN</span><span style="width:40px;text-align:right">ATR</span></div>`
+    + rows.map(line).join("") + `<div class="tiny">Bar = node size vs the biggest node near price; purple −γ, cyan +γ; ♛ King. On 11 live alerts (Dec 2-18) the nodes didn't act as walls and none of these reads split winners from losers: read it by eye.</div>`;
+}
+
+/* ---------- chart ---------- */
+let CH = null;
+function chartKill() { if (!CH) return; const c = CH; CH = null; try { c.ro.disconnect(); } catch (e) {} try { c.chart.remove(); } catch (e) {} }
+function chartMount(el, h) {
+  if (!window.LightweightCharts) { el.innerHTML = `<div class="empty">The chart library didn't load (offline?).</div>`; return; }
+  chartKill();
+  el.innerHTML = `<div class="chart" style="height:${h}px"></div><canvas class="heat" width="80" height="${h}" style="height:${h}px;width:80px"></canvas>`;
+  const box = el.querySelector(".chart");
+  const chart = LightweightCharts.createChart(box, { height: h, layout: { background: { color: "#05070a" }, textColor: "#94a3b8", fontFamily: "Roboto Mono, monospace", fontSize: 10 },
+    grid: { vertLines: { color: "#0d1520" }, horzLines: { color: "#0d1520" } }, rightPriceScale: { borderColor: "#1d283b", scaleMargins: { top: .08, bottom: .06 } },
+    timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: 8 }, crosshair: { mode: 0 } });
+  const ser = chart.addCandlestickSeries({ upColor: "#26a69a", downColor: "#ef5350", borderVisible: false, wickUpColor: "#26a69a", wickDownColor: "#ef5350" });
+  const e5 = chart.addLineSeries({ color: "#22d3ee", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, visible: S.ema });
+  const e12 = chart.addLineSeries({ color: "#a855f7", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, visible: S.ema });
+  CH = { chart, ser, e5, e12, el, h, lines: [], key: "" };
+  const mine = CH, ro = new ResizeObserver(() => { if (CH !== mine) return; chart.applyOptions({ width: box.clientWidth }); heatDraw(); }); ro.observe(box); CH.ro = ro;
+  chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if (CH === mine) heatDraw(); });
+  chartData();
+}
+function chartData() {
+  if (!CH) return;
+  const D = dayData();
+  if (S.barsDay !== D.date || !S.bars) { CH.ser.setData([]); return; }
+  let b10 = group10(S.bars, D.date);
+  if (D.live && S.tick && et(S.tick.t).d === D.date) {   // the live edge from option quotes (Massive bars are 15 min late)
+    const m = et(S.tick.t).m, k = m - (m - 240) % 10, last = b10[b10.length - 1];
+    if (last && last.m === k) { last.h = Math.max(last.h, S.tick.px); last.l = Math.min(last.l, S.tick.px); last.c = S.tick.px; }
+    else if (!last || last.m < k) b10.push({ m: k, o: S.tick.px, h: S.tick.px, l: S.tick.px, c: S.tick.px });
+  }
+  const data = b10.map(b => ({ time: fakeUTC(D.date, b.m), open: b.o, high: b.h, low: b.l, close: b.c }));
+  CH.ser.setData(data);
+  const c = b10.map(b => b.c), a5 = ema(c, 5), a12 = ema(c, 12), ln = A => b10.map((b, i) => A[i] == null ? null : { time: fakeUTC(D.date, b.m), value: A[i] }).filter(Boolean);
+  CH.e5.setData(ln(a5)); CH.e12.setData(ln(a12)); CH.e5.applyOptions({ visible: S.ema }); CH.e12.applyOptions({ visible: S.ema });
+  CH.lines.forEach(l => { try { CH.ser.removePriceLine(l); } catch (e) {} }); CH.lines = [];
+  const pl = (p, col, t, st = 2) => { if (p != null && isFinite(p)) CH.lines.push(CH.ser.createPriceLine({ price: +p, color: col, lineWidth: 1, lineStyle: st, axisLabelVisible: true, title: t })); };
+  if (D.pm) { pl(D.pm.h, "#64748b", "PM H"); pl(D.pm.l, "#cbd5e1", "PM L"); }
+  const s = D.sig;
+  if (s) { pl(s.entry, s.dir > 0 ? "#26a69a" : "#ef5350", "IN", 0); (s.tp || []).forEach((t, i) => pl(t, "#facc15", "TP" + (i + 1), 1));
+    CH.ser.setMarkers([{ time: fakeUTC(D.date, mOf(s.hm)), position: s.dir > 0 ? "belowBar" : "aboveBar", color: s.dir > 0 ? "#26a69a" : "#ef5350", shape: s.dir > 0 ? "arrowUp" : "arrowDown", text: s.dir > 0 ? "BUY" : "SELL" }]); }
+  else CH.ser.setMarkers([]);
+  const key = D.date + S.sub;
+  if (CH.key !== key && data.length) { CH.key = key; const i0 = Math.max(0, data.findIndex(x => x.time >= fakeUTC(D.date, 540)));
+    CH.chart.timeScale().setVisibleLogicalRange({ from: i0 - 1, to: data.length + 6 }); }
+  heatDraw();
+}
+function heatDraw() {
+  if (!CH) return;
+  const cv = CH.el.querySelector(".heat"); if (!cv) return;
+  const W = 80, ps = CH.chart.priceScale("right").width() || 56, ctx = cv.getContext("2d");
+  cv.style.right = ps + "px"; ctx.clearRect(0, 0, W, CH.h);
+  if (!S.heat || !S.map || S.mapDay !== dayData().date) return;
+  const M = S.map, ref = (dayData().sig || {}).entry || M.s, mx = Math.max(1, ...M.k.map((k, i) => Math.abs(k - ref) <= ref * 0.03 ? Math.abs(M.g[i] || 0) : 0));
+  const kingI = M.k.reduce((b, k, i) => Math.abs(k - ref) <= ref * 0.03 && Math.abs(M.g[i] || 0) > Math.abs(M.g[b] || 0) ? i : b, 0);
+  M.k.forEach((k, i) => {
+    const sz = Math.abs(M.g[i] || 0) / mx; if (sz < 0.12 || Math.abs(k - ref) > ref * 0.03) return;
+    const y = CH.ser.priceToCoordinate(k); if (y == null || y < 4 || y > CH.h - (CH.chart.timeScale().height() || 26) - 4) return;
+    const w = Math.max(2, sz * (W - 6)); ctx.globalAlpha = .85; ctx.fillStyle = M.g[i] < 0 ? "#a855f7" : "#22d3ee"; ctx.fillRect(W - w, y - 3, w, 6);
+    if (i === kingI) { ctx.globalAlpha = 1; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.5; ctx.strokeRect(W - w, y - 3, w, 6); }
+  });
+  ctx.globalAlpha = 1;
+}
+const chartBar = () => `<div class="strip" style="padding:6px 10px">${[["ema", "EMA 5/12"], ["heat", "🔥 NODES"]].map(([k, l]) => `<button class="pill ${S[k] ? "on" : ""}" data-opt="${k}">${l}</button>`).join("")}<span class="k" style="align-self:center">10m · ET · ${S.bars ? "Massive 1-min (15 min late) + live price" : "loading bars"}</span></div>`;
+
+/* ---------- backtest ---------- */
+function btHTML() {
+  const T = btRows(), Lr = logRows(), all = T.concat(Lr.filter(x => !T.some(t => t.d === x.d)));
+  if (!T.length) return `<div class="empty">Loading the backtest…</div>`;
+  const st = R => { const n = R.length || 1; return { n: R.length, g: Math.round(100 * R.filter(r => r.close > 0).length / n), q: Math.round(100 * R.filter(r => r.h25).length / n),
+    t1: Math.round(100 * R.filter(r => r.hit && r.hit[0]).length / n), c: R.reduce((s, r) => s + (r.close || 0), 0) / n }; };
+  const A = st(T), wk = T.length / (new Set(T.map(r => r.d)).size ? (Date.parse(T[T.length - 1].d) - Date.parse(T[0].d)) / 864e5 / 7 : 1);
+  const yrs = [...new Set(T.map(r => r.d.slice(0, 4)))].map(y => [y, st(T.filter(r => r.d.startsWith(y)))]);
+  const res = r => r.hit && r.hit[0] ? `<b class="up">TP${r.hit.filter(Boolean).length}</b>` : r.h25 ? `<span class="yl">0.25</span>` : r.src === "live" ? `<span class="mu">${r.best != null ? (r.best >= 0 ? "+" : "") + fx(r.best) : "open"}</span>` : `<span class="dn">MISS</span>`;
+  const recent = all.slice(-14).reverse().map(r => `<button class="row rc" data-day="${r.d}" style="background:none;border:0;border-bottom:1px solid #111827;text-align:left;width:100%"><span class="mu">${md(r.d)}${r.src === "live" ? " ●" : ""}</span><span>${sideW(r.dir)}</span><span>${esc(r.hm)}</span><span>${fx(r.entry)}</span><span style="display:flex;justify-content:space-between">${res(r)}<span class="mu">${r.close != null ? (r.close >= 0 ? "+" : "") + fx(r.close) : ""}</span></span></button>`).join("");
+  const cal = T.slice(-60).map(r => `<i title="${r.d}" style="background:${r.close > 0 ? "#26a69a" : "#ef5350"};opacity:${Math.min(1, .35 + Math.abs(r.close)).toFixed(2)}"></i>`).join("");
+  return `<div class="strip"><button class="pill y" data-auto="1">⚡ AUTO TEST · v3.0 with every filter</button></div>
+    <div class="grid3"><div class="tile"><div class="k">ALERTS</div><div class="v">${A.n}</div><div class="k">${fx(wk, 1)} a week</div></div>
+    <div class="tile"><div class="k">REACHED 0.25 ATR</div><div class="v up">${A.q}%</div><div class="k">from entry</div></div>
+    <div class="tile"><div class="k">HIT TP1</div><div class="v yl">${A.t1}%</div><div class="k">0.5 past PM level</div></div></div>
+    ${fold("yr", "BY YEAR")}${S.fold.yr ? "" : `<div class="row yr hd"><span>YEAR</span><span>N</span><span>GREEN</span><span>0.25</span><span>TP1</span><span>3:50 ATR</span></div>`
+      + yrs.map(([y, s]) => `<div class="row yr"><span class="mu">${y}</span><span>${s.n}</span><span>${s.g}%</span><span>${s.q}%</span><span>${s.t1}%</span><span>${s.c >= 0 ? "+" : ""}${fx(s.c)}</span></div>`).join("")}
+    ${fold("cal", "LAST 60 · green / red at 3:50")}${S.fold.cal ? "" : `<div class="cal">${cal}</div>`}
+    ${fold("rc", "RECENT ALERTS · tap one to replay it")}${S.fold.rc ? "" : `<div class="row rc hd"><span>DAY</span><span>SIDE</span><span>BAR</span><span>ENTRY</span><span>RESULT · 3:50</span></div>${recent}`}
+    <div class="tiny">${esc(S.bt.note)} ● = live day from the bot.${Lr.length ? ` Live record so far: ${Lr.length} alert${Lr.length > 1 ? "s" : ""}.` : ""}</div>`;
+}
+
+/* ---------- control (kill switch) ---------- */
+function ctlHTML() {
+  const C = S.ctl;
+  if (!SRV()) return `<div class="empty">Set your server in Settings › LIVE SERVER to use the kill switch.</div>`;
+  if (!C) return `<div class="empty">${S.ctlErr ? "Server: " + esc(S.ctlErr) : "Loading…"}</div>`;
+  const held = (() => { try { return ((parent.liveData || {}).discord || {}).pushlog || {}; } catch (e) { return {}; } })(), cats = held.cats || {};
+  const on = !!C.requiem_only, allow = new Set(C.allow || []);
+  const sw = (isOn, attr, label, dis = false) => `<button class="sw ${isOn ? "on" : ""}" ${attr} aria-label="${esc(label)}" aria-pressed="${isOn}" ${dis ? "disabled" : ""}></button>`;
+  const rows = (C.cats || []).map(c => { const lg = cats[c.key] || {}; const n = (lg.held || 0);
+    return `<div class="ctl"><span>${esc(c.name)}</span><span class="k" style="width:76px;text-align:right">${held.date === todayET() ? n + " held" : ""}</span>${sw(!on || allow.has(c.key), `data-allow="${c.key}"`, c.name, !on)}</div>`; }).join("");
+  return `<div class="master ${on ? "" : "off"}"><div style="flex:1"><div style="font-size:18px;font-weight:700" class="${on ? "yl" : "mu"}">☩ REQUIEM ONLY</div>
+      <div class="note" style="padding:4px 0 0">${on ? "Only Requiem reaches your phones, plus anything you turn back on below. Everything else is still found and scored and shows in the app." : "Off: every category reaches your phones again, as set on each phone in Settings › 📲 PHONE NOTIFICATIONS."}</div></div>${sw(on, `data-master="1"`, "Requiem only")}</div>
+    ${S.ctlErr ? `<div class="note dn">${esc(S.ctlErr)}</div>` : ""}
+    ${fold("rq", "☩ REQUIEM ALERTS")}${S.fold.rq ? "" : `<div class="ctl"><span>Signal · SPY 10:00–11:00, one a day</span>${sw(true, "", "Signal", true)}</div>
+      <div class="ctl"><span>TP1 / TP2 / TP3 hit</span>${sw(C.tp_pushes !== false, `data-tp="1"`, "Target hits")}</div>`}
+    ${fold("ov", on ? "OVERRIDES · everything else OFF" : "OTHER ALERTS · all on", held.date === todayET() ? "" : "")}${S.fold.ov ? "" : rows}
+    <div class="btns"><button class="pill" data-reset="1">ALL OFF BUT REQUIEM</button></div>
+    <div class="tiny">Server-wide: this switch holds alerts for every phone. "held" = made today but kept back.</div>`;
+}
+
+/* ---------- push ---------- */
+function pushHTML() {
+  const D = dayData(), last = D.sig || btRows().slice(-1).map(r => r)[0], L = S.live || {};
+  const nt = (t, b, tm) => `<div class="nt"><div class="a"><span>GEX/VEX</span><span>${esc(tm)}</span></div><div class="t">${esc(t)}</div><div class="b">${esc(b)}</div></div>`;
+  let pv = "";
+  if (last) {
+    const side = last.dir > 0 ? "LONG ▲" : "SHORT ▼", trig = last.pb ? (last.dir > 0 ? "PM high break" : "PM low break") : "EMA 5/12";
+    const tp = (last.tp || []).map((t, i) => `TP${i + 1} ${fx(t)}`).join(" · "), hm = hmOf(mOf(last.hm) + 10);
+    pv = nt(`☩ ${SYM} ${side} ${fx(last.entry)}`, `${trig} · ${last.hm} bar\n${tp}`, hm)
+      + (last.tp && last.tp[0] ? nt(`☩ ${SYM} TP1 hit ${fx(last.tp[0])}`, `0.5 ATR past the PM level · best +${fx(Math.abs(last.tp[0] - last.entry) / (last.atr || 1))} ATR from entry`, (last.hit && last.hit[0]) || "later") : "");
+  }
+  const sent = (L.sent || []).map(x => `<div class="ctl"><span>${x.kind === "signal" ? "☩ Signal" : "☩ " + x.kind.toUpperCase() + " hit"}</span><span class="mu">${esc(x.hm)}</span></div>`).join("");
+  return `${fold("pv", `WHAT YOUR PHONE GETS · ${last && last.src === "test" ? "last backtest signal " + md(last.d) : "today"}`)}${S.fold.pv ? "" : `<div style="background:linear-gradient(#0b1220,#111827);padding:6px 0 10px">${pv || `<div class="empty">No signal yet.</div>`}</div>`}
+    ${fold("sent", "SENT TODAY")}${S.fold.sent ? "" : (sent || `<div class="note">Nothing sent today${L.date ? "" : " (the bot hasn't run Requiem yet)"}.</div>`)}
+    <div class="sh"><span>☩ TICKERS</span><span class="sub">SCANNER LATER</span></div>
+    <div class="strip"><button class="pill on">${SYM} ● LIVE</button>${["QQQ", "IWM", "NVDA"].map(t => `<button class="pill" disabled style="opacity:.45">${t}</button>`).join("")}</div>
+    <div class="note">SPY is the one live ticker. More go here once each one is backtested; contracts under $100 for anything but SPY.</div>`;
+}
+
+/* ---------- layout ---------- */
+let LAYOUT = "";
+function draw() {
+  $("#subs").innerHTML = SUBS.map(([k, l]) => `<button role="tab" aria-selected="${S.sub === k}" class="${S.sub === k ? "on" : ""}" data-sub="${k}">${l}</button>`).join("");
+  const days = [...new Set(logRows().map(r => r.d).concat(btRows().slice(-10).map(r => r.d)))].sort().reverse().slice(0, 12);
+  $("#days").innerHTML = ["alert", "chart", "split", "push"].includes(S.sub)
+    ? `<button class="pill ${S.day === "live" ? "on" : ""}" data-day="live">● LIVE</button>` + days.map(d => `<button class="pill ${S.day === d ? "on" : ""}" data-day="${d}">${md(d)}</button>`).join("") : "";
+  $("#days").style.display = $("#days").innerHTML ? "" : "none";
+  const key = S.sub + "|" + S.day;
+  if (key !== LAYOUT) {
+    LAYOUT = key;
+    chartKill();
+    const v = $("#view");
+    if (S.sub === "alert") v.innerHTML = `<div id="card"></div>${fold("rw", "🔥 PHOENIX RUNWAY")}<div id="rw"></div>`;
+    else if (S.sub === "chart") v.innerHTML = `<div id="cbar"></div><div class="chartwrap" id="ch"></div><div id="card"></div>`;
+    else if (S.sub === "split") v.innerHTML = `<div class="split"><div class="l"><div id="cbar"></div><div class="chartwrap" id="ch"></div><div id="btmini"></div></div><div class="r"><div id="card"></div>${fold("rw", "🔥 PHOENIX RUNWAY")}<div id="rw"></div></div></div>`;
+    else v.innerHTML = `<div id="pane"></div>`;
+    const ch = $("#ch"); if (ch) chartMount(ch, S.sub === "split" ? Math.max(320, Math.min(560, innerHeight - 260)) : Math.max(300, Math.min(460, Math.round(innerHeight * .5))));
+  }
+  paint();
+}
+function paint() {
+  const D = dayData();
+  const card$ = $("#card"); if (card$) card$.innerHTML = card(D);
+  const rw = $("#rw"); if (rw) rw.innerHTML = S.fold.rw ? "" : runwayHTML(D);
+  const cb = $("#cbar"); if (cb) cb.innerHTML = chartBar();
+  const bm = $("#btmini"); if (bm) { const T = btRows(), n = T.length || 1;
+    bm.innerHTML = T.length ? `<div class="grid5"><div class="tile"><div class="k">ALERTS</div><div class="v">${T.length}</div></div><div class="tile"><div class="k">0.25 ATR</div><div class="v">${Math.round(100 * T.filter(r => r.h25).length / n)}%</div></div>
+      <div class="tile"><div class="k">TP1 0.5</div><div class="v">${Math.round(100 * T.filter(r => r.hit && r.hit[0]).length / n)}%</div></div><div class="tile"><div class="k">GREEN 3:50</div><div class="v">${Math.round(100 * T.filter(r => r.close > 0).length / n)}%</div></div>
+      <div class="tile"><div class="k">AVG 3:50</div><div class="v">${fx(T.reduce((s, r) => s + r.close, 0) / n)}</div></div></div>` : ""; }
+  const p = $("#pane"); if (p) p.innerHTML = S.sub === "bt" ? btHTML() : S.sub === "ctl" ? ctlHTML() : S.sub === "push" ? pushHTML() : "";
+  chartData();
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.sub) { S.sub = b.dataset.sub; SV("rq_sub", S.sub); draw(); if (S.sub === "ctl") loadCtl().then(paint); return; }
+  if (b.dataset.day) { const d = b.dataset.day; S.day = d; if (S.sub === "bt") { S.sub = "alert"; SV("rq_sub", S.sub); } S.map = null; S.bars = null; draw(); refreshDay(); return; }
+  if (b.dataset.fold) { S.fold[b.dataset.fold] = !S.fold[b.dataset.fold]; SV("rq_fold", JSON.stringify(S.fold)); LAYOUT = ""; draw(); return; }
+  if (b.dataset.opt) { S[b.dataset.opt] = !S[b.dataset.opt]; SV("rq_" + b.dataset.opt, S[b.dataset.opt] ? "1" : "0"); paint(); return; }
+  if (b.dataset.auto) { const pg = "studio/suite.html?m=requiem&mode=auto"; try { if (parent && parent.openStudio) { parent.openStudio(pg); return; } } catch (er) {} location.href = "../" + pg; return; }
+  if (b.dataset.master) { setCtl({ requiem_only: !(S.ctl && S.ctl.requiem_only) }); return; }
+  if (b.dataset.tp) { setCtl({ tp_pushes: !(S.ctl && S.ctl.tp_pushes !== false) }); return; }
+  if (b.dataset.allow) { const a = new Set((S.ctl && S.ctl.allow) || []), k = b.dataset.allow; a.has(k) ? a.delete(k) : a.add(k); setCtl({ allow: [...a] }); return; }
+  if (b.dataset.reset) { setCtl({ requiem_only: true, allow: [] }); return; }
+});
+
+/* ---------- timers (paused while hidden) ---------- */
+async function refreshDay() { await Promise.all([loadBars(), loadMap()]); paint(); }
+let tA = 0, tM = 0, tB = 0;
+async function tick() {
+  if (document.hidden) return;
+  const L = liveP(); if (L && JSON.stringify(L) !== JSON.stringify(S.live)) { const had = !!S.live; S.live = L; if (!had) draw(); else paint(); }
+  const D = dayData(), now = Date.now(), live = D.live && D.date === todayET(), mkt = (() => { const m = et(now / 1000).m; return m >= 560 && m <= 965; })();
+  if (live && mkt && ["chart", "split"].includes(S.sub)) { await loadTick(); chartData(); }
+  if (live && mkt && now - tM > 30000) { tM = now; await loadMap(); paint(); }
+  if (live && mkt && now - tB > 60000) { tB = now; await loadBars(); chartData(); }
+}
+(async function boot() {
+  S.live = liveP();
+  await loadBT();
+  if (!S.live || !S.live.date) { const last = btRows().slice(-1)[0]; if (last && !(S.live && S.live.signal)) S.day = S.day === "live" && !(S.live && S.live.date === todayET()) ? last.d : S.day; }
+  draw();
+  if (S.sub === "ctl") loadCtl().then(paint);
+  await refreshDay();
+  tM = tB = Date.now();
+  setInterval(tick, 5000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+  addEventListener("message", e => { if (e.origin === location.origin && e.data && e.data.gexvex === "requiem-live") { S.live = e.data.p; paint(); } });
+})();
