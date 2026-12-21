@@ -651,6 +651,7 @@ async function draw(resetView) {
   }
   dock();
   if (OB.day !== S.day || isLive("SPY", S.day)) obRefresh();
+  nfPaint();
 }
 
 const seg = (opts, cur, set) => `<span class="seg">${opts.map(([v, l]) => `<button class="${String(v) === String(cur) ? "on" : ""}" onclick="${set}(${JSON.stringify(v).replace(/"/g, "'")})">${l}</button>`).join("")}</span>`;
@@ -743,6 +744,52 @@ function obPaint() {
       + (R ? row("ALL", R.all) + row("FRONT AGREES", R.ok) + row(`3/3 DAYS (${R.n3})`, R.three) : "") + `</div></div>`;
   }
   el.innerHTML = `<button class="fold ob ${OB.open ? "open" : ""}" onclick="obTog()"><b>🧭 OPEN</b>${badge}<span>${OB_IX.map(one).join("")}</span><i class="fb">${OB.open ? "HIDE ▴" : "SHOW ▾"}</i></button>${body}`;
+}
+// v6.25 💰 NET FLOW (Jardey 12-21: "On Phoenix I'd like to also see the net flow in this as well"). The app's own net
+// options flow (bot net_flow.py: premium bought at the ask minus sold at the bid, single-leg prints, calls and puts apart),
+// read from the parent app's live snapshot (window.parent.gvLiveData()). Bar = the ticker on screen plus SPX / SPY / QQQ /
+// IWM, today's call minus put premium (every expiry; 0DTE when that's all there is); SHOW = call, put and net for today,
+// 0DTE and the week, and today's cumulative call vs put lines against price. Live day only: the bot keeps no per-day flow
+// for the stored PHOENIX days beyond the week view.
+const NF = { open: (() => { try { return localStorage.getItem("ph_nf") === "1"; } catch (e) { return false; } })() };
+const NF_IX = ["SPX", "SPY", "QQQ", "IWM"];
+function nfData() { try { return window.parent !== window && window.parent.gvLiveData ? window.parent.gvLiveData()?.flow?.net || null : null; } catch (e) { return null; } }
+const nfMoney = v => { if (v == null || !isFinite(v)) return "—"; const a = Math.abs(v), sg = v < 0 ? "−" : "+";
+  return a >= 1e9 ? `${sg}$${(a / 1e9).toFixed(2)}B` : a >= 1e6 ? `${sg}$${(a / 1e6).toFixed(1)}M` : a >= 1e3 ? `${sg}$${Math.round(a / 1e3)}K` : `${sg}$${Math.round(a)}`; };
+const nfCls = v => v > 0 ? "u" : v < 0 ? "d" : "";
+function nfDay(T) { const t = T?.today?.t?.length ? T.today : T?.zero?.t?.length ? T.zero : null; return t ? { s: t, tag: t === T.today ? "all exp" : "0DTE" } : null; }
+function nfLines(s) {
+  const n = s.t.length; if (n < 2) return "";
+  const W = 360, H = 120, L = 4, R = 44, Tp = 6, B = 14, iw = W - L - R, ih = H - Tp - B;
+  const v = [...s.call, ...s.put].filter(x => x != null); let lo = Math.min(0, ...v), hi = Math.max(0, ...v); if (hi === lo) hi = lo + 1;
+  const x = i => L + i * iw / (n - 1), y = q => Tp + (hi - q) * ih / (hi - lo);
+  const pts = (a, f) => a.map((q, i) => q == null ? null : `${x(i).toFixed(1)},${f(q).toFixed(1)}`).filter(Boolean).join(" ");
+  const px = (s.price || []).filter(q => q != null), pl = Math.min(...px), ph = Math.max(...px), py = q => Tp + (ph === pl ? ih / 2 : (ph - q) * ih / (ph - pl));
+  let g = `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="#334155" stroke-dasharray="3 3"/>`
+    + `<polyline points="${pts(s.call, y)}" fill="none" stroke="#22c55e" stroke-width="1.6"/><polyline points="${pts(s.put, y)}" fill="none" stroke="#ef4444" stroke-width="1.6"/>`;
+  if (px.length) g += `<polyline points="${pts(s.price, py)}" fill="none" stroke="#e2e8f0" stroke-width="1" opacity=".8"/>`
+    + `<text x="${W - R + 3}" y="${Tp + 8}" fill="#e2e8f0" font-size="9">${ph.toFixed(2)}</text><text x="${W - R + 3}" y="${Tp + ih}" fill="#e2e8f0" font-size="9">${pl.toFixed(2)}</text>`;
+  g += `<text x="${L + 2}" y="${Tp + 8}" fill="#94a3b8" font-size="9">${nfMoney(hi)}</text><text x="${L + 2}" y="${Tp + ih - 2}" fill="#94a3b8" font-size="9">${nfMoney(lo)}</text>`
+    + `<text x="${L}" y="${H - 3}" fill="#94a3b8" font-size="9">${s.t[0]}</text><text x="${W - R}" y="${H - 3}" fill="#94a3b8" font-size="9" text-anchor="end">${s.t[n - 1]}</text>`;
+  return `<svg class="nf-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${g}</svg>`;
+}
+window.nfTog = () => { NF.open = !NF.open; try { localStorage.setItem("ph_nf", NF.open ? "1" : "0"); } catch (e) {} nfPaint(); res(); };
+function nfPaint() {
+  const el = $("nf"); if (!el) return;
+  const net = nfData(), sym = S.tri ? "SPY" : S.sym, live = LIVE && S.day === LIVE.date;
+  if (!net || !net.tickers) { el.innerHTML = `<button class="fold nf" onclick="nfTog()"><b>💰 NET FLOW</b><span class="ob-x">${window.parent === window ? "open PHOENIX from the app to see it" : "no net flow yet: it fills in during market hours"}</span><i class="fb">${NF.open ? "HIDE ▴" : "SHOW ▾"}</i></button>`; return; }
+  const one = t => { const d = nfDay(net.tickers[t]); const v = d?.s?.total?.net; return `<span class="ob-x ${nfCls(v)}">${t} ${v > 0 ? "▲" : v < 0 ? "▼" : ""}<em>${d ? nfMoney(v) : "—"}</em></span>`; };
+  const syms = [sym, ...NF_IX.filter(t => t !== sym)], me = nfDay(net.tickers[sym]), mv = me?.s?.total?.net;
+  const badge = me ? `<span class="ob-b ${nfCls(mv)}">${sym} ${nfMoney(mv)}</span>` : `<span class="ob-b">${sym} —</span>`;
+  let body = "";
+  if (NF.open) {
+    const T = net.tickers[sym] || {}, row = (l, x) => { const t = x?.total; return t ? `<div><b>${l}</b> calls <b class="${nfCls(t.call)}">${nfMoney(t.call)}</b> · puts <b class="${nfCls(-(t.put || 0))}">${nfMoney(t.put)}</b> · call − put <b class="${nfCls(t.net)}">${nfMoney(t.net)}</b></div>` : `<div><b>${l}</b> no flow yet</div>`; };
+    const src = net.source === "uw" ? "Unusual Whales, all prints" : net.source === "summary" ? "Tradytics, all prints" : "the bot's $25K+ prints";
+    body = `<div class="ob-d">${!live ? `<div class="mu">Net flow is today's only; the day on screen is ${S.day}.</div>` : ""}${row("TODAY", T.today)}${row("0DTE", T.zero)}${row("WEEK", T.week)}`
+      + (me ? nfLines(me.s) + `<div class="mu">Green: net call premium · red: net put premium (cumulative, ${me.tag}) · white: price. Green over red leans bullish.</div>` : "")
+      + `<div class="mu">${src} · updated ${String(net.updated_at || "—").replace(/[<>&]/g, "")}</div></div>`;
+  }
+  el.innerHTML = `<button class="fold nf ${NF.open ? "open" : ""}" onclick="nfTog()"><b>💰 NET FLOW</b>${badge}<span>${syms.slice(1).map(one).join("")}</span><i class="fb">${NF.open ? "HIDE ▴" : "SHOW ▾"}</i></button>${body}`;
 }
 function rows() {
   wl();
