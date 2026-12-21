@@ -8,7 +8,7 @@
    BACKTEST  v3.0 2024-26 (backtest.json) + the live days, and ⚡ AUTO TEST (studio suite, module requiem)
    CONTROL the kill switch (server-wide): Requiem only, his overrides per category, TP-hit pushes
    PUSH    what the phone gets, word for word, and what went out today; the ticker strip waits for a scanner
-   MODES   (v6.21, was V3.5) CURRENT / SCALP / SWING, each with its live read, LIVE RECORD and replay; (v6.19) GexVex Ripster v3.5's plays (morning, 1H cloud, 4h box; the close fade was dropped 12-21): today's live read (logging only until CONTROL › PUSHES FROM says v3.5),
+   MODES   (v6.22: Swing and the box play in options hours only, 12-21) (v6.21, was V3.5) CURRENT / SCALP / SWING, each with its live read, LIVE RECORD and replay; (v6.19) GexVex Ripster v3.5's plays (morning, 1H cloud, 4h box; the close fade was dropped 12-21): today's live read (logging only until CONTROL › PUSHES FROM says v3.5),
            the post-close check against the real bars, and the 2024-26 replay (backtest35.json). Jardey 12-21: "let's start
            rolling out on it on Requiem now".
    Data: parent liveData.requiem (bot requiem.py, every cycle), /api/phoenix (map), /api/phoenix/bars + /tick (SPY price). */
@@ -335,9 +335,9 @@ const KINDM = { current: { morning: "Morning trend", "1h": "1H cloud", box: "4h 
 const KIND35 = KINDM.current;
 const LETTER = { morning: "M", "1h": "H", box: "B", morning_s: "M", cloud_s: "H", mid: "50", rej: "E" };
 const PLANM = {
-  current: [["morning", "9:30–9:50 bars · one a day", "out at 11:00"], ["1h", "1H cloud sell/buy until 3:00", "TP 0.25 ATR or 3:50"], ["box", "4h box edge reject · any time", "box edge TP · stop 0.25 past"]],
+  current: [["morning", "9:30–9:50 bars · one a day", "out at 11:00"], ["1h", "1H cloud sell/buy until 3:00", "TP 0.25 ATR or 3:50"], ["box", "4h box edge reject · 9:30–3:40 bars", "box edge TP · stop 0.25 past · out 3:50"]],
   scalp: [["morning_s", "9:30–10:20 bars · up to 2 a day", "TP 0.15 · stop 0.75 · out in 2 h"], ["cloud_s", "1H cloud sell/buy until 3:00", "TP 0.25 ATR or 3:50"]],
-  swing: [["mid", "pullback to the box's 50% line · any hour", "far edge · stop 0.5 past · 3 days"], ["rej", "1h cloud reject at the box edge", "far edge · stop 0.5 past · 3 days"]] };
+  swing: [["mid", "pullback to the box's 50% line · 9:30–3:40 bars", "far edge · stop 0.5 past · out 3:50 day 3"], ["rej", "1h cloud reject at the box edge · 9:30–3:40 bars", "far edge · stop 0.5 past · out 3:50 day 3"]] };
 const BT_FILE = { current: "backtest35.json", scalp: "backtest_scalp.json", swing: "backtest_swing.json" };
 S.mode = LS("rq_mode", "current"); if (!KINDM[S.mode]) S.mode = "current";
 S.btm = {};
@@ -408,7 +408,7 @@ function v35HTML() {
     ${fold("y35", "REPLAY 2024–26 · BY YEAR")}${S.fold.y35 ? "" : (T.length ? `<div class="row yr hd"><span>YEAR</span><span>TRADES</span><span>WON</span><span>TOTAL ATR</span><span>WORST DD</span><span>RUN</span></div>${yr}` : `<div class="empty">Loading…</div>`)}
     ${fold("k35", "BY PLAY")}${S.fold.k35 ? "" : `<div class="row yr hd"><span>PLAY</span><span>TRADES</span><span>WON</span><span>TOTAL ATR</span><span>A YEAR</span><span>TARGET</span></div>${kd}`}
     ${fold("r35", "RECENT DAYS · tap one")}${S.fold.r35 ? "" : `<div class="row r35d hd"><span>DAY</span><span>PLAYS</span><span style="text-align:right">ATR</span></div>${recent}`}
-    <div class="tiny">${esc(m === "current" ? (S.bt35 ? S.bt35.note : "") : (S.btm[m] ? S.btm[m].note : ""))} Live: the bot reads each 10m bar as it closes and checks the day against the real bars after the close. ${m === "swing" ? "Swing plays can fire at any hour; one the bot reads late (before 7 AM or after 4:25 PM) is logged, not sent." : ""}</div>`;
+    <div class="tiny">${esc(m === "current" ? (S.bt35 ? S.bt35.note : "") : (S.btm[m] ? S.btm[m].note : ""))} Live: the bot reads each 10m bar as it closes and checks the day against the real bars after the close. ${m === "swing" ? "Options hours: entries 9:30 to 3:50, exits in regular hours only, and an overnight move fills at the 9:30 open." : ""}</div>`;
 }
 
 /* ---------- control (kill switch) ---------- */
