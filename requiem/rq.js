@@ -8,6 +8,7 @@
    BACKTEST  v3.0 2024-26 (backtest.json) + the live days, and ⚡ AUTO TEST (studio suite, module requiem)
    CONTROL the kill switch (server-wide): Requiem only, his overrides per category, TP-hit pushes
    PUSH    what the phone gets, word for word, and what went out today; the ticker strip waits for a scanner
+   🌡 IV   (v6.23) IV-change badge on ALERT and CHART, and the runway contracts' IV table on ALERT (bot /api/requiem/iv)
    V3.5    (v6.22: Jardey 12-21 "Remove the swing and scalp tab from requiem but keep them as backtests": Current only; SCALP and SWING are replays in BACKTEST. Box play and Swing in options hours) (v6.19) GexVex Ripster v3.5's plays (morning, 1H cloud, 4h box; the close fade was dropped 12-21): today's live read (logging only until CONTROL › PUSHES FROM says v3.5),
            the post-close check against the real bars, and the 2024-26 replay (backtest35.json). Jardey 12-21: "let's start
            rolling out on it on Requiem now".
@@ -207,6 +208,52 @@ function runwayHTML(D) {
     + rows.map(line).join("") + `<div class="tiny">Bar = node size vs the biggest node near price; purple −γ, cyan +γ; ♛ King. On 11 live alerts (Dec 2-18) the nodes didn't act as walls and none of these reads split winners from losers: read it by eye.</div>`;
 }
 
+/* ---------- 🌡 IV badge (v6.23; Jardey 12-21: "an IV comparison, kinda like node change ... the IV change on today's
+   Phoenix runway SPY contracts, needs 5min/15min, 1hr and 1D"). The bot logs the nearest expiry's call and put IV per strike
+   every 5 min (vol_log strike_iv); /api/requiem/iv gives each runway strike's change. Puts for a SELL, calls for a BUY,
+   the average of both with no signal. Badge = the average over the runway contracts, in vol points. */
+const IV_LAGS = [["5", "5m"], ["15", "15m"], ["60", "1h"], ["1d", "1D"]];
+function ivStrikes(D) {
+  const s = D.sig, ref = s ? s.entry : (D.price || (S.tick && S.tick.px) || (S.map && S.map.s)), dir = s ? s.dir : 0, atr = (s && s.atr) || D.atr;
+  if (!S.map || !ref) return [];
+  const R = runway(S.map, ref, dir, atr || ref * 0.01, s);
+  const ks = (R ? R.nodes : []).filter(n => !dir || n.d * dir > 0.005).sort((a, b) => Math.abs(a.d) - Math.abs(b.d)).slice(0, 4).map(n => n.k);
+  const atm = Math.round(ref);
+  return [...new Set([atm, ...ks])];
+}
+async function loadIV() {
+  const D = dayData(), ks = ivStrikes(D);
+  if (!ks.length || !SRV()) return;
+  try { S.iv = await getJ("/api/requiem/iv", `&sym=${SYM}&date=${D.date}&k=${ks.join(",")}`, 8000); S.ivDay = D.date; S.ivErr = ""; }
+  catch (e) { S.ivErr = e.message; }
+}
+function ivSide(D) { return D.sig ? D.sig.dir : 0; }
+function ivOf(r, lag, side) {   // one strike's change at a lag for the side traded (vol points)
+  const c = r["c" + lag], p = r["p" + lag];
+  if (side > 0) return c; if (side < 0) return p;
+  return c != null && p != null ? (c + p) / 2 : c != null ? c : p;
+}
+const ivCol = v => v == null ? "mu" : v > 0.05 ? "up" : v < -0.05 ? "dn" : "mu";
+const ivTxt = v => v == null ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
+function ivBadge(D) {
+  const I = S.iv;
+  if (!I || S.ivDay !== D.date || !I.rows || !I.rows.length) return `<span class="ivb mu" title="IV change on the runway contracts">🌡 IV Δ ${I && S.ivDay === D.date ? "· no IV logged yet" : "…"}</span>`;
+  const side = ivSide(D), avg = lag => { const v = I.rows.map(r => ivOf(r, lag, side)).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  return `<span class="ivb" title="IV change on the runway contracts (${side > 0 ? "calls" : side < 0 ? "puts" : "calls and puts"}), vol points">🌡 IV Δ ${IV_LAGS.map(([k, l]) => `<b class="${ivCol(avg(k))}">${l} ${ivTxt(avg(k))}</b>`).join(" ")}</span>`;
+}
+function ivHTML(D) {
+  const I = S.iv, side = ivSide(D);
+  if (!SRV()) return `<div class="note">Set your server in Settings › LIVE SERVER to see IV.</div>`;
+  if (!I || S.ivDay !== D.date) return `<div class="note">${S.ivErr ? "IV: " + esc(S.ivErr) : "Loading IV…"}</div>`;
+  if (!I.rows.length) return `<div class="note">No per-strike IV logged for ${md(D.date)}. The bot logs it every 5 minutes from the open, from 12/21 on.</div>`;
+  const nowIv = r => side > 0 ? r.civ : side < 0 ? r.piv : r.civ != null && r.piv != null ? (r.civ + r.piv) / 2 : (r.civ ?? r.piv);
+  const A = I.atm || {};
+  return `<div class="row ivr hd"><span>STRIKE</span><span>IV</span>${IV_LAGS.map(([, l]) => `<span>${l}</span>`).join("")}</div>`
+    + I.rows.map(r => `<div class="row ivr"><span>${fx(r.k, r.k % 1 ? 1 : 0)}</span><span>${fx(nowIv(r), 1)}</span>${IV_LAGS.map(([k]) => { const v = ivOf(r, k, side); return `<span class="${ivCol(v)}">${ivTxt(v)}</span>`; }).join("")}</div>`).join("")
+    + (A.iv != null ? `<div class="row ivr"><span class="mu">ATM</span><span>${fx(A.iv, 1)}</span>${IV_LAGS.map(([k]) => { const v = A["d" + k]; return `<span class="${ivCol(v)}">${ivTxt(v)}</span>`; }).join("")}</div>` : "")
+    + `<div class="tiny">${side > 0 ? "Call" : side < 0 ? "Put" : "Call and put (average)"} IV of the nearest expiry at the runway strikes, in vol points, read ${esc(I.t_et || "")} ET; 1D = the same time on ${I.prev ? md(I.prev) : "the last logged day"}. Green = IV rising.</div>`;
+}
+
 /* ---------- chart ---------- */
 let CH = null;
 function chartKill() { if (!CH) return; const c = CH; CH = null; try { c.ro.disconnect(); } catch (e) {} try { c.chart.remove(); } catch (e) {} }
@@ -299,7 +346,7 @@ function heatDraw() {
   });
   ctx.globalAlpha = 1;
 }
-const chartBar = () => `<div class="strip" style="padding:6px 10px">${[["orbs", "◉ ORBS"], ["ema", "EMA 5/12"], ["heat", "🔥 NODES"]].map(([k, l]) => `<button class="pill ${S[k] ? "on" : ""}" data-opt="${k}">${l}</button>`).join("")}<span class="k" style="align-self:center">10m · ET · ${S.bars ? "Massive 1-min (15 min late) + live price" : "loading bars"}</span></div>`;
+const chartBar = () => `<div class="strip" style="padding:6px 10px">${[["orbs", "◉ ORBS"], ["ema", "EMA 5/12"], ["heat", "🔥 NODES"]].map(([k, l]) => `<button class="pill ${S[k] ? "on" : ""}" data-opt="${k}">${l}</button>`).join("")}<span class="k" style="align-self:center">10m · ET · ${S.bars ? "Massive 1-min (15 min late) + live price" : "loading bars"}</span></div><div class="strip" style="padding:0 10px 6px">${ivBadge(dayData())}</div>`;
 
 /* ---------- backtest ---------- */
 function btHTML() {
@@ -502,7 +549,7 @@ function draw() {
     LAYOUT = key;
     chartKill();
     const v = $("#view");
-    if (S.sub === "alert") v.innerHTML = `<div id="card"></div>${fold("rw", "🔥 PHOENIX RUNWAY")}<div id="rw"></div>`;
+    if (S.sub === "alert") v.innerHTML = `<div id="card"></div><div id="ivb" class="strip" style="padding:0 10px 8px"></div>${fold("rw", "🔥 PHOENIX RUNWAY")}<div id="rw"></div>${fold("iv", "🌡 IV · RUNWAY CONTRACTS")}<div id="ivt"></div>`;
     else if (S.sub === "chart") v.innerHTML = `<div class="split"><div class="l"><div id="cbar"></div><div class="chartwrap" id="ch"></div><div id="btmini"></div></div><div class="r"><div id="card"></div>${fold("rw", "🔥 PHOENIX RUNWAY")}<div id="rw"></div></div></div>`;
     else v.innerHTML = `<div id="pane"></div>`;
     const ch = $("#ch"); if (ch) chartMount(ch, innerWidth > 860 ? Math.max(320, Math.min(560, innerHeight - 260)) : Math.max(300, Math.min(460, Math.round(innerHeight * .5))));
@@ -513,6 +560,8 @@ function paint() {
   const D = dayData();
   const card$ = $("#card"); if (card$) card$.innerHTML = card(D);
   const rw = $("#rw"); if (rw) rw.innerHTML = S.fold.rw ? "" : runwayHTML(D);
+  const ivb = $("#ivb"); if (ivb) ivb.innerHTML = ivBadge(D);
+  const ivt = $("#ivt"); if (ivt) ivt.innerHTML = S.fold.iv ? "" : ivHTML(D);
   const cb = $("#cbar"); if (cb) cb.innerHTML = chartBar();
   const bm = $("#btmini"); if (bm) { const T = btRows(), n = T.length || 1;
     bm.innerHTML = T.length ? `<div class="grid5"><div class="tile"><div class="k">ALERTS</div><div class="v">${T.length}</div></div><div class="tile"><div class="k">0.25 ATR</div><div class="v">${Math.round(100 * T.filter(r => r.h25).length / n)}%</div></div>
@@ -541,8 +590,8 @@ document.addEventListener("click", e => {
 });
 
 /* ---------- timers (paused while hidden) ---------- */
-async function refreshDay() { await Promise.all([loadBars(), loadMap()]); paint(); await loadGrid(); }
-let tA = 0, tM = 0, tB = 0, tG = 0;
+async function refreshDay() { await Promise.all([loadBars(), loadMap()]); await loadIV(); paint(); await loadGrid(); }
+let tA = 0, tM = 0, tB = 0, tG = 0, tI = 0;
 async function tick() {
   if (document.hidden) return;
   const L = liveP(); if (L && JSON.stringify(L) !== JSON.stringify(S.live)) { const had = !!S.live; S.live = L; if (!had) draw(); else paint(); }
@@ -552,7 +601,7 @@ async function tick() {
   const D = dayData(), now = Date.now(), live = D.live && D.date === todayET(), mkt = (() => { const m = et(now / 1000).m; return m >= 560 && m <= 965; })();
   if (live && mkt && S.sub === "chart") { await loadTick(); chartData(); }
   if (live && mkt && S.sub === "chart" && S.orbs && now - tG > 60000) { tG = now; await loadGrid(); }
-  if (live && mkt && now - tM > 30000) { tM = now; await loadMap(); paint(); }
+  if (live && mkt && now - tM > 30000) { tM = now; await loadMap(); if (now - tI > 60000) { tI = now; await loadIV(); } paint(); }
   if (live && mkt && now - tB > 60000) { tB = now; await loadBars(); chartData(); }
 }
 (async function boot() {

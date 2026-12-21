@@ -88,3 +88,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .split > .r { width: 440px; flex: none; }
 @media (max-width: 860px) { .split { flex-direction: column; } .split > .r { width: auto; } .split > .l { border-right: 0; } }
 .empty { padding: 24px 12px; color: #94a3b8; font-size: 12px; line-height: 1.6; text-align: center; }
+/* 🌡 IV badge */
+.ivb { display: inline-flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 11px; padding: 5px 9px; border: 1px solid #1d283b; border-radius: 12px; background: #0a0e13; color: #cbd5e1; }
+.ivb b { font-weight: 700; }
+.ivr { grid-template-columns: 56px 48px repeat(4, minmax(0, 1fr)); text-align: right; }
+.ivr > span:first-child { text-align: left; }
+.ivr.hd { font-size: 9px; color: #94a3b8; }
