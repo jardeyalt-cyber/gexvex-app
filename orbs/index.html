@@ -109,6 +109,12 @@ body.forge .ph { padding: 3px 8px; } body.forge .lad { padding: 3px 6px; }
 .ob-d { font-size: 11.5px; color: #cbd5e1; padding: 6px 4px 2px; display: flex; flex-direction: column; gap: 5px; line-height: 1.45; }
 .ob-d b.u { color: #4ade80; } .ob-d b.d { color: #f87171; }
 .ob-r { border-top: 1px solid #1e293b; padding-top: 5px; display: flex; flex-direction: column; gap: 5px; }
+.cb-m { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .cb-ss { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.cb-s { background: #0b1220; border: 1px solid #1e3a5f; border-radius: 6px; color: #cbd5e1; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 11px; }
+.cb-s.on { border-color: var(--yellow); background: #1e293b; } .cb-s em { font-style: normal; color: #94a3b8; font-size: 10px; } .cb-s i { font-style: normal; color: var(--yellow); font-weight: 700; }
+.cb-h, .cb-r { display: grid; grid-template-columns: 58px 1fr 62px 46px; gap: 6px; align-items: center; font-size: 11px; } .cb-h { color: #64748b; font-size: 10px; }
+.cb-r b.y { color: var(--yellow); } .cb-r span:nth-child(3), .cb-r span:nth-child(4), .cb-h span:nth-child(3), .cb-h span:nth-child(4) { text-align: right; }
+.cb-r .u { color: #4ade80; } .cb-r .d { color: #f87171; } .cb-bar { height: 9px; background: #0f172a; border-radius: 3px; overflow: hidden; } .cb-bar i { display: block; height: 100%; }
 .nf-svg { width: 100%; height: 120px; display: block; } .ob-d .mu { color: #64748b; font-size: 10.5px; }
 .ob-h { color: var(--yellow); font-weight: 800; font-size: 11px; letter-spacing: .4px; } .ob-r s { text-decoration: none; color: #64748b; }
 </style>
@@ -128,6 +134,7 @@ body.forge .ph { padding: 3px 8px; } body.forge .lad { padding: 3px 6px; }
 <div class="wl" id="wl"></div>
 <div class="ob" id="ob"></div>
 <div class="ob" id="nf"></div>
+<div class="ob" id="cb"></div>
 <div class="panes n1" id="panes"></div>
 <div class="dock" id="dock"></div>
 <div class="res" id="res"></div>

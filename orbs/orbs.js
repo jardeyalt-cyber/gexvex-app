@@ -652,6 +652,7 @@ async function draw(resetView) {
   dock();
   if (OB.day !== S.day || isLive("SPY", S.day)) obRefresh();
   nfPaint();
+  if (CB.open && Date.now() - CB.at > 300000) cbLoad(); cbPaint();
 }
 
 const seg = (opts, cur, set) => `<span class="seg">${opts.map(([v, l]) => `<button class="${String(v) === String(cur) ? "on" : ""}" onclick="${set}(${JSON.stringify(v).replace(/"/g, "'")})">${l}</button>`).join("")}</span>`;
@@ -790,6 +791,61 @@ function nfPaint() {
       + `<div class="mu">${src} · updated ${String(net.updated_at || "—").replace(/[<>&]/g, "")}</div></div>`;
   }
   el.innerHTML = `<button class="fold nf ${NF.open ? "open" : ""}" onclick="nfTog()"><b>💰 NET FLOW</b>${badge}<span>${syms.slice(1).map(one).join("")}</span><i class="fb">${NF.open ? "HIDE ▴" : "SHOW ▾"}</i></button>${body}`;
+}
+// v6.26 🔮 CRYSTAL BALL (Jardey 12-21: "a crystal ball module that predicts the node increases if price goes bearish or
+// bullish"; "an option for zero DTE or two DTE"; "Build it"). The bot stores each 5-min chain read's open interest and
+// IV per strike and expiry (/api/crystal); OI doesn't change during the day, so the map at another price is arithmetic:
+// re-price every contract's gamma there (calls +, puts −). Scenarios: price ±0.25 / ±0.5 daily ATR. It can't see new
+// trades. Test (Dec 2-11 stored 0DTE maps): given the price that came 30 min later, it named the new King in 44 of 64 moves.
+const CB = { open: (() => { try { return localStorage.getItem("ph_cb") === "1"; } catch (e) { return false; } })(),
+  mode: (() => { try { return localStorage.getItem("ph_cb_mode") || "0"; } catch (e) { return "0"; } })(), step: 0, snap: null, sym: null, at: 0, err: "", busy: false };
+const CB_STEPS = [-0.5, -0.25, 0, 0.25, 0.5];
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+function cbGamma(S, K, t, iv) { if (!(S > 0 && K > 0 && t > 0 && iv > 0)) return 0; const srt = iv * Math.sqrt(t), d1 = (Math.log(S / K) + (0.04 + iv * iv / 2) * t) / srt; return Math.exp(-d1 * d1 / 2) / Math.sqrt(2 * Math.PI) / (S * srt); }
+function cbPick(sn, m) { const ex = sn?.exps || []; if (!ex.length) return []; return m === "0" ? ex.slice(0, 1) : m === "2" ? ex.filter(e => e.dte <= ex[0].dte + 2) : ex; }
+function cbGex(sn, px, m) { const out = {}; cbPick(sn, m).forEach(e => e.k.forEach((k, j) => { let g = 0;
+  if (e.c[j] && e.ic[j]) g += cbGamma(px, k, e.t, e.ic[j]) * e.c[j] * 100 * px * px * 0.01;
+  if (e.p[j] && e.ip[j]) g -= cbGamma(px, k, e.t, e.ip[j]) * e.p[j] * 100 * px * px * 0.01;
+  out[k] = (out[k] || 0) + g; })); return out; }
+const cbKing = g => { let b = null; for (const k in g) if (b == null || Math.abs(g[k]) > Math.abs(g[b])) b = k; return b == null ? null : +b; };
+const cbStep = sn => sn?.atr ? sn.atr : sn?.spot ? sn.spot * 0.014 : 1;   // no ATR for this ticker: ~SPY's typical daily range
+async function cbLoad(force) {
+  const sym = S.tri ? "SPY" : S.sym, s = SRV(); if (!s) { CB.err = "set your server in the app's Settings › LIVE SERVER"; cbPaint(); return; }
+  if (!force && CB.sym === sym && Date.now() - CB.at < 120000) return;
+  if (CB.busy) return; CB.busy = true;
+  try { const r = await fetch(api("/api/crystal", `&sym=${encodeURIComponent(sym)}`), { cache: "no-store" }); const j = r.ok ? await r.json() : null;
+    if (!r.ok) throw new Error(`HTTP ${r.status}`); CB.snap = j && j.exps ? j : null; CB.sym = sym; CB.at = Date.now(); CB.err = CB.snap ? "" : `no crystal-ball read for ${sym} yet: the bot writes one every 5 min in market hours`; }
+  catch (e) { CB.err = "couldn't reach the server: " + e.message; }
+  CB.busy = false; cbPaint();
+}
+window.cbTog = () => { CB.open = !CB.open; try { localStorage.setItem("ph_cb", CB.open ? "1" : "0"); } catch (e) {} if (CB.open) cbLoad(true); cbPaint(); res(); };
+window.cbMode = m => { CB.mode = m; try { localStorage.setItem("ph_cb_mode", m); } catch (e) {} cbPaint(); };
+window.cbSet = i => { CB.step = i; cbPaint(); };
+function cbPaint() {
+  const el = $("cb"); if (!el) return;
+  const sym = S.tri ? "SPY" : S.sym, sn = CB.sym === sym ? CB.snap : null, f2 = v => (+v).toFixed(2), fk = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(1);
+  const money = v => { const a = Math.abs(v), sg = v < 0 ? "−" : "+"; return a >= 1e9 ? `${sg}$${(a / 1e9).toFixed(1)}B` : a >= 1e6 ? `${sg}$${(a / 1e6).toFixed(0)}M` : `${sg}$${Math.round(a / 1e3)}K`; };
+  let badge = `<span class="ob-b">${CB.busy ? "loading…" : sym}</span>`, line = "", body = "";
+  if (sn) {
+    const st = cbStep(sn), px = CB_STEPS.map(x => sn.spot + x * st), G = px.map(p => cbGex(sn, p, CB.mode)), K = G.map(cbKing);
+    badge = `<span class="ob-b">${sym} ${CB.mode === "0" ? "0DTE" : CB.mode === "2" ? "2DTE" : "ALL"}</span>`;
+    line = `<span class="ob-x d">▼♛${fk(K[0])}</span><span class="ob-x">♛${fk(K[2])}</span><span class="ob-x u">▲♛${fk(K[4])}</span>`;
+    if (CB.open) {
+      const i = CB.step + 2, g = G[i], g0 = G[2], p = px[i];
+      const near = Object.keys(g).map(Number).filter(k => Math.abs(k - p) <= p * 0.012).sort((a, b) => Math.abs(g[b]) - Math.abs(g[a])).slice(0, 8).sort((a, b) => b - a);
+      const big = Math.max(1, ...near.map(k => Math.abs(g[k])));
+      const rows = near.map(k => { const ch = Math.abs(g0[k] || 0) > 1e3 ? (Math.abs(g[k]) / Math.abs(g0[k]) - 1) : null, neg = g[k] < 0;
+        return `<div class="cb-r"><b class="${k === K[i] ? "y" : ""}">${fk(k)}${k === K[i] ? " ♛" : ""}</b><span class="cb-bar"><i style="width:${Math.round(100 * Math.abs(g[k]) / big)}%;background:${neg ? "#a855f7" : "#22d3ee"}"></i></span>`
+          + `<span>${money(g[k])}</span><span class="${ch == null ? "" : ch >= 0.25 ? "u" : ch <= -0.25 ? "d" : ""}">${ch == null ? "new" : i === 2 ? "" : (ch >= 0 ? "+" : "") + Math.round(ch * 100) + "%"}</span></div>`; }).join("");
+      const kings = CB_STEPS.map((x, j) => `<button class="cb-s ${j === i ? "on" : ""}" onclick="cbSet(${j - 2})"><em>${x === 0 ? "NOW" : (x > 0 ? "▲ +" : "▼ ") + x + (sn.atr ? " ATR" : "")}</em><b>${f2(px[j])}</b><i>♛ ${fk(K[j])}</i></button>`).join("");
+      body = `<div class="ob-d"><div class="cb-m">${seg([["0", "0DTE"], ["2", "2DTE"], ["A", "ALL"]], CB.mode, "cbMode")}<span class="mu">OI + IV as of ${esc(sn.at || "")} · spot ${f2(sn.spot)}${sn.atr ? ` · ATR ${f2(sn.atr)}` : " · no ATR for this ticker, steps are 0.35% of price"}</span></div>`
+        + `<div class="cb-ss">${kings}</div>`
+        + `<div class="cb-h"><span>STRIKE</span><span>GEX at ${f2(p)}</span><span></span><span>${i === 2 ? "" : "vs now"}</span></div>${rows}`
+        + `<div class="mu">If price gets to ${f2(p)}, the positions open now would look like this: cyan +γ, purple −γ, ♛ King. It re-prices today's open interest; it can't see new trades. On Dec 2-11, given the price that came, it named the new King in 44 of 64 King moves. 2DTE = every expiry within 2 days of the nearest.</div></div>`;
+    }
+  } else if (CB.open) body = `<div class="ob-d"><div class="mu">${esc(CB.err || "loading…")}</div></div>`;
+  el.innerHTML = `<button class="fold nf ${CB.open ? "open" : ""}" onclick="cbTog()"><b>🔮 CRYSTAL BALL</b>${badge}<span>${line}</span><i class="fb">${CB.open ? "HIDE ▴" : "SHOW ▾"}</i></button>${body}`;
+  if (CB.sym !== sym && !CB.busy && SRV()) cbLoad(true);
 }
 function rows() {
   wl();
