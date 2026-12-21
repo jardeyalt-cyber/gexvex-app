@@ -8,7 +8,7 @@
    BACKTEST  v3.0 2024-26 (backtest.json) + the live days, and ⚡ AUTO TEST (studio suite, module requiem)
    CONTROL the kill switch (server-wide): Requiem only, his overrides per category, TP-hit pushes
    PUSH    what the phone gets, word for word, and what went out today; the ticker strip waits for a scanner
-   V3.5    (v6.19) GexVex Ripster v3.5's four plays: today's live read (logging only until CONTROL › PUSHES FROM says v3.5),
+   V3.5    (v6.19) GexVex Ripster v3.5's plays (morning, 1H cloud, 4h box; the close fade was dropped 12-21): today's live read (logging only until CONTROL › PUSHES FROM says v3.5),
            the post-close check against the real bars, and the 2024-26 replay (backtest35.json). Jardey 12-21: "let's start
            rolling out on it on Requiem now".
    Data: parent liveData.requiem (bot requiem.py, every cycle), /api/phoenix (map), /api/phoenix/bars + /tick (SPY price). */
@@ -324,10 +324,10 @@ function btHTML() {
 }
 
 
-/* ---------- v3.5 (GexVex Ripster v3.5 [Test]): four plays, logging beside v3.0 until it is the source ---------- */
-const KIND35 = { morning: "Morning trend", "1h": "1H cloud", box: "4h box reject", fade: "3:30 close fade" };
+/* ---------- v3.5 (GexVex Ripster v3.5 [Test]): three plays (no close fade), logging beside v3.0 until it is the source ---------- */
+const KIND35 = { morning: "Morning trend", "1h": "1H cloud", box: "4h box reject" };   // v6.20: the 3:30 close fade is dropped (Jardey 12-21)
 const PLAN35 = [["morning", "9:30–9:50 bars · one a day", "out at 11:00"], ["1h", "1H cloud sell/buy until 3:00", "TP 0.25 ATR or 3:50"],
-  ["box", "4h box edge reject · any time", "box edge TP · stop 0.25 past"], ["fade", "3:20 bar · against the day", "out at 3:50"]];
+  ["box", "4h box edge reject · any time", "box edge TP · stop 0.25 past"]];
 function bt35Rows() {
   if (!S.bt35) return [];
   const C = S.bt35.cols, ix = n => C.indexOf(n);
@@ -345,7 +345,8 @@ const sg = v => v == null ? "—" : (v >= 0 ? "+" : "") + fx(v);
 function v35HTML() {
   const L = S.live35, src = (S.ctl && S.ctl.source) || (L && L.source) || "v3.0", isLive = src === "v3.5";
   const liveDay = S.day === "live";
-  const rows = liveDay ? (L && L.date === todayET() ? L.trades || [] : []) : L && L.date === S.day ? L.trades || [] : bt35Rows().filter(r => r.d === S.day);
+  const rows = (liveDay ? (L && L.date === todayET() ? L.trades || [] : []) : L && L.date === S.day ? L.trades || [] : bt35Rows().filter(r => r.d === S.day))
+    .filter(t => KIND35[t.kind]);   // an older bot's close-fade rows stay out
   const date = liveDay ? ((L && L.date) || todayET()) : S.day;
   const seen = (L && L.seen) || {};
   const tr = rows.map(t => { const k = `${t.kind}|${t.hm}|${t.side}`, sn = liveDay ? seen[k] : null;
@@ -361,9 +362,9 @@ function v35HTML() {
   const T = bt35Rows(), yrs = [...new Set(T.map(r => r.d.slice(0, 4)))];
   const yr = yrs.map(y => { const s = st35(T.filter(r => r.d.startsWith(y))); return `<div class="row yr"><span class="mu">${y}</span><span>${s.n}</span><span>${s.w}%</span><span class="${s.tot >= 0 ? "up" : "dn"}">${sg(s.tot)}</span><span class="dn">−${fx(s.dd, 1)}</span><span></span></div>`; }).join("");
   const kd = Object.keys(KIND35).map(k => { const s = st35(T.filter(r => r.kind === k)), yrsN = yrs.length || 1;
-    return `<div class="row yr"><span>${esc(KIND35[k].replace(" close fade", " fade").replace(" reject", ""))}</span><span>${s.n}</span><span>${s.w}%</span><span class="${s.tot >= 0 ? "up" : "dn"}">${sg(s.tot)}</span><span>${sg(s.tot / yrsN)}</span><span></span></div>`; }).join("");
+    return `<div class="row yr"><span>${esc(KIND35[k].replace(" reject", ""))}</span><span>${s.n}</span><span>${s.w}%</span><span class="${s.tot >= 0 ? "up" : "dn"}">${sg(s.tot)}</span><span>${sg(s.tot / yrsN)}</span><span></span></div>`; }).join("");
   const recent = [...new Set(T.map(r => r.d))].slice(-12).reverse().map(d => { const R = T.filter(r => r.d === d), s = st35(R);
-    return `<button class="row r35d" data-day="${d}" style="background:none;border:0;border-bottom:1px solid #111827;text-align:left;width:100%"><span class="mu">${md(d)}</span><span>${R.filter(r => !r.skipped).map(r => ({ morning: "M", "1h": "H", box: "B", fade: "F" })[r.kind]).join(" ")}</span><span style="text-align:right" class="${s.tot >= 0 ? "up" : "dn"}">${sg(s.tot)}</span></button>`; }).join("");
+    return `<button class="row r35d" data-day="${d}" style="background:none;border:0;border-bottom:1px solid #111827;text-align:left;width:100%"><span class="mu">${md(d)}</span><span>${R.filter(r => !r.skipped).map(r => ({ morning: "M", "1h": "H", box: "B" })[r.kind]).join(" ")}</span><span style="text-align:right" class="${s.tot >= 0 ? "up" : "dn"}">${sg(s.tot)}</span></button>`; }).join("");
   const hd = `<div class="card ${isLive ? "B" : ""}"><div class="hd"><div><div class="k">REQUIEM · v3.5 · ${SYM}${liveDay ? "" : " · " + md(date) + " · REPLAY"}</div>
       <div class="big ${isLive ? "up" : "yl"}">${isLive ? "LIVE" : "SHADOW"}</div></div><div style="text-align:right"><div class="k">${liveDay ? "TODAY" : "DAY"}</div><div class="big ${dayTot >= 0 ? "up" : "dn"}">${rows.length ? sg(dayTot) : "—"}</div><div class="k">ATR</div></div></div>
       <div class="note">${isLive ? "v3.5 sends your Requiem pushes. v3.0 keeps reading and logging." : "v3.5 reads every play and logs it, but sends nothing. v3.0 still sends your Requiem pushes. Switch in CONTROL › PUSHES FROM."}</div></div>`;
@@ -373,7 +374,7 @@ function v35HTML() {
     ${fold("p35", "WHEN EACH PLAY READS")}${S.fold.p35 ? "" : PLAN35.map(([k, a, b]) => `<div class="ctl"><span>${esc(KIND35[k])}<div class="k">${esc(a)}</div></span><span class="k">${esc(b)}</span></div>`).join("")}
     ${fold("y35", "REPLAY 2024–26 · BY YEAR")}${S.fold.y35 ? "" : (T.length ? `<div class="row yr hd"><span>YEAR</span><span>TRADES</span><span>WON</span><span>TOTAL ATR</span><span>WORST DD</span><span></span></div>${yr}` : `<div class="empty">Loading…</div>`)}
     ${fold("k35", "BY PLAY")}${S.fold.k35 ? "" : `<div class="row yr hd"><span>PLAY</span><span>TRADES</span><span>WON</span><span>TOTAL ATR</span><span>A YEAR</span><span></span></div>${kd}`}
-    ${fold("r35", "RECENT DAYS · tap one")}${S.fold.r35 ? "" : `<div class="row r35d hd"><span>DAY</span><span>PLAYS (M H B F)</span><span style="text-align:right">ATR</span></div>${recent}`}
+    ${fold("r35", "RECENT DAYS · tap one")}${S.fold.r35 ? "" : `<div class="row r35d hd"><span>DAY</span><span>PLAYS (M H B)</span><span style="text-align:right">ATR</span></div>${recent}`}
     <div class="tiny">${esc(S.bt35 ? S.bt35.note : "")} Live: the bot reads each 10m bar as it closes, from option-quote prices, and checks the day against the real bars after the close.</div>`;
 }
 
@@ -392,7 +393,7 @@ function ctlHTML() {
     ${S.ctlErr ? `<div class="note dn">${esc(S.ctlErr)}</div>` : ""}
     ${fold("rq", "☩ REQUIEM ALERTS")}${S.fold.rq ? "" : `<div class="ctl"><span>PUSHES FROM<div class="k">${src35 ? "v3.5 sends; v3.0 keeps reading and logging" : "v3.0 sends; v3.5 reads and logs only"}</div></span>
         <span style="display:flex;gap:6px">${["v3.0", "v3.5"].map(v => `<button class="pill ${(C.source || "v3.0") === v ? "on" : ""}" data-src="${v}" aria-pressed="${(C.source || "v3.0") === v}">${v}</button>`).join("")}</span></div>
-      ${src35 ? `<div class="ctl"><span>v3.5 entries and exits · 4 plays</span>${sw(true, "", "v3.5 plays", true)}</div>`
+      ${src35 ? `<div class="ctl"><span>v3.5 entries and exits · 3 plays</span>${sw(true, "", "v3.5 plays", true)}</div>`
         : `<div class="ctl"><span>Signal · SPY 10:00–11:00, one a day</span>${sw(true, "", "Signal", true)}</div>
       <div class="ctl"><span>TP1 / TP2 / TP3 hit</span>${sw(C.tp_pushes !== false, `data-tp="1"`, "Target hits")}</div>`}`}
     ${fold("ov", on ? "OVERRIDES · everything else OFF" : "OTHER ALERTS · all on", held.date === todayET() ? "" : "")}${S.fold.ov ? "" : rows}
@@ -421,7 +422,7 @@ function pushHTML() {
 }
 
 function pv35() {   // the v3.5 format, from today's last play or the last replayed one (bot requiem35.text)
-  const L = S.live35, t = ((L && L.date === todayET() && (L.trades || []).filter(x => !x.skipped)) || []).slice(-1)[0] || bt35Rows().filter(x => !x.skipped && x.r != null).slice(-1)[0];
+  const L = S.live35, t = ((L && L.date === todayET() && (L.trades || []).filter(x => !x.skipped && KIND35[x.kind])) || []).slice(-1)[0] || bt35Rows().filter(x => !x.skipped && x.r != null).slice(-1)[0];
   if (!t) return "";
   const side = t.side > 0 ? "LONG ▲" : "SHORT ▼", name = KIND35[t.kind];
   const tgt = t.target != null ? `TP ${fx(t.target)}` : t.kind === "morning" ? "out 11:00" : "out 3:50";
