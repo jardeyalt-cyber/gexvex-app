@@ -8,7 +8,7 @@
    BACKTEST  v3.0 2024-26 (backtest.json) + the live days, and ⚡ AUTO TEST (studio suite, module requiem)
    CONTROL the kill switch (server-wide): Requiem only, his overrides per category, TP-hit pushes
    PUSH    what the phone gets, word for word, and what went out today; the ticker strip waits for a scanner
-   MODES   (v6.21, was V3.5) CURRENT / SCALP / SWING, each with its live read, LIVE RECORD and replay; (v6.19) GexVex Ripster v3.5's plays (morning, 1H cloud, 4h box; the close fade was dropped 12-21): today's live read (logging only until CONTROL › PUSHES FROM says v3.5),
+   V3.5    (v6.22: Jardey 12-21 "Remove the swing and scalp tab from requiem but keep them as backtests": Current only; SCALP and SWING are replays in BACKTEST. Box play and Swing in options hours) (v6.19) GexVex Ripster v3.5's plays (morning, 1H cloud, 4h box; the close fade was dropped 12-21): today's live read (logging only until CONTROL › PUSHES FROM says v3.5),
            the post-close check against the real bars, and the 2024-26 replay (backtest35.json). Jardey 12-21: "let's start
            rolling out on it on Requiem now".
    Data: parent liveData.requiem (bot requiem.py, every cycle), /api/phoenix (map), /api/phoenix/bars + /tick (SPY price). */
@@ -27,7 +27,7 @@ async function getJ(p, q, ms = 10000) {
   finally { clearTimeout(t); }
 }
 const SYM = "SPY", TPS = [0.5, 0.75, 1.0];
-const SUBS = [["alert", "ALERT"], ["v35", "MODES"], ["chart", "CHART"], ["bt", "BACKTEST"], ["ctl", "CONTROL"], ["push", "PUSH"]];
+const SUBS = [["alert", "ALERT"], ["v35", "V3.5"], ["chart", "CHART"], ["bt", "BACKTEST"], ["ctl", "CONTROL"], ["push", "PUSH"]];
 const S = { sub: (s => s === "split" ? "chart" : s)(LS("rq_sub", innerWidth >= 900 ? "chart" : "alert")), grid: null, gridDay: null, day: "live", bt: null, bt35: null, live: null, live35: null, map: null, mapDay: null, bars: null, barsDay: null,
   tick: null, ctl: null, ctlErr: "", fold: JSON.parse(LS("rq_fold", "{}") || "{}"), heat: LS("rq_heat", "1") === "1", orbs: LS("rq_orbs", "1") === "1", ema: LS("rq_ema", "0") === "1", err: "" };
 if (!SUBS.some(([k]) => k === S.sub)) S.sub = "alert";
@@ -303,6 +303,10 @@ const chartBar = () => `<div class="strip" style="padding:6px 10px">${[["orbs", 
 
 /* ---------- backtest ---------- */
 function btHTML() {
+  const pick = `<div class="strip" role="tablist" aria-label="Backtest">${[["v3.0", "v3.0"], ["current", "V3.5"], ["scalp", "SCALP"], ["swing", "SWING"]].map(([k, l]) => `<button class="pill ${S.btSel === k ? "on" : ""}" data-btsel="${k}" aria-selected="${S.btSel === k}">${l}</button>`).join("")}</div>`;
+  return pick + (S.btSel === "v3.0" ? bt30HTML() : replayHTML(S.btSel));
+}
+function bt30HTML() {
   const T = btRows(), Lr = logRows(), all = T.concat(Lr.filter(x => !T.some(t => t.d === x.d)));
   if (!T.length) return `<div class="empty">Loading the backtest…</div>`;
   const st = R => { const n = R.length || 1; return { n: R.length, g: Math.round(100 * R.filter(r => r.close > 0).length / n), q: Math.round(100 * R.filter(r => r.h25).length / n),
@@ -328,18 +332,21 @@ function btHTML() {
    trading"; "all of them will track their plays and statistics"). CURRENT = v3.5 without the close fade, SCALP, SWING. Each one
    reads live and logs (bot requiem_modes.py); CONTROL › PUSHES FROM picks the one that pushes. LIVE RECORD = the bot's running
    record since 12-21 (real bars after the close); REPLAY = 2024-26 (backtest35.json, backtest_scalp.json, backtest_swing.json). */
-const MODES = [["current", "CURRENT"], ["scalp", "SCALP"], ["swing", "SWING"]];
+const MODES = [["current", "V3.5"], ["scalp", "SCALP"], ["swing", "SWING"]];
 const SRC_OF = { current: "v3.5", scalp: "scalp", swing: "swing" };
 const KINDM = { current: { morning: "Morning trend", "1h": "1H cloud", box: "4h box reject" },
   scalp: { morning_s: "Morning scalp", cloud_s: "1H cloud" }, swing: { mid: "4h box 50% pullback", rej: "4h box edge reject" } };
 const KIND35 = KINDM.current;
 const LETTER = { morning: "M", "1h": "H", box: "B", morning_s: "M", cloud_s: "H", mid: "50", rej: "E" };
 const PLANM = {
-  current: [["morning", "9:30–9:50 bars · one a day", "out at 11:00"], ["1h", "1H cloud sell/buy until 3:00", "TP 0.25 ATR or 3:50"], ["box", "4h box edge reject · any time", "box edge TP · stop 0.25 past"]],
+  current: [["morning", "9:30–9:50 bars · one a day", "out at 11:00"], ["1h", "1H cloud sell/buy until 3:00", "TP 0.25 ATR or 3:50"], ["box", "4h box edge reject · 9:30–3:40 bars", "box edge TP · stop 0.25 past · out 3:50"]],
   scalp: [["morning_s", "9:30–10:20 bars · up to 2 a day", "TP 0.15 · stop 0.75 · out in 2 h"], ["cloud_s", "1H cloud sell/buy until 3:00", "TP 0.25 ATR or 3:50"]],
-  swing: [["mid", "pullback to the box's 50% line · any hour", "far edge · stop 0.5 past · 3 days"], ["rej", "1h cloud reject at the box edge", "far edge · stop 0.5 past · 3 days"]] };
+  swing: [["mid", "pullback to the box's 50% line · 9:30–3:40 bars", "far edge · stop 0.5 past · out 3:50 day 3"], ["rej", "1h cloud reject at the box edge · 9:30–3:40 bars", "far edge · stop 0.5 past · out 3:50 day 3"]] };
 const BT_FILE = { current: "backtest35.json", scalp: "backtest_scalp.json", swing: "backtest_swing.json" };
-S.mode = LS("rq_mode", "current"); if (!KINDM[S.mode]) S.mode = "current";
+// v6.22 (Jardey 12-21: "Remove the swing and scalp tab from requiem but keep them as backtests in the backtest tab"):
+// the live tab is Current only (S.mode stays "current"); SCALP and SWING live in BACKTEST's picker (S.btSel).
+S.mode = "current";
+S.btSel = LS("rq_bt", "v3.0"); if (!["v3.0", "current", "scalp", "swing"].includes(S.btSel)) S.btSel = "v3.0";
 S.btm = {};
 async function loadBTM(m) { if (S.btm[m] || m === "current") return; try { const r = await fetch(BT_FILE[m]); S.btm[m] = await r.json(); } catch (e) { S.err = BT_FILE[m] + ": " + e.message; } }
 function btRowsOf(B) {
@@ -388,27 +395,38 @@ function v35HTML() {
       <div class="tile"><div class="k">TOTAL ATR</div><div class="v ${LS_.total >= 0 ? "up" : "dn"}">${sg(LS_.total)}</div><div class="k">dd ${fx(LS_.max_dd)}</div></div>
       <div class="tile"><div class="k">WORST RUN</div><div class="v">${LS_.worst_run}</div><div class="k">losses in a row</div></div></div>`
       + recRows.map(r => `<div class="row r35"><span class="mu">${md(r.d)}<div class="k">${esc(r.hm)}</div></span><span>${esc(K[r.kind] || r.kind)}<div class="k">${esc(r.why || "")}${r.src === "real" ? " · real bars" : " · live"}</div></span><span>${sideW(r.side)}</span><span>${fx(r.entry)}</span><span style="text-align:right"><b class="${r.r > 0 ? "up" : "dn"}">${sg(r.r)}</b></span></div>`).join("")
-    : `<div class="note">No ${MODES.find(x => x[0] === m)[1].toLowerCase()} trade has closed live yet. The record starts with the first one and keeps every trade from then on.</div>`;
+    : `<div class="note">No v3.5 trade has closed live yet. The record starts with the first one and keeps every trade from then on.</div>`;
+  const nm = MODES.find(x => x[0] === m)[1];
+  const picker = "";
+  const hd = `<div class="card ${isLive ? "B" : ""}"><div class="hd"><div><div class="k">REQUIEM · ${nm} · ${SYM}${liveDay ? "" : " · " + md(date) + " · REPLAY"}</div>
+      <div class="big ${isLive ? "up" : "yl"}">${isLive ? "LIVE" : "SHADOW"}</div></div><div style="text-align:right"><div class="k">${liveDay ? "TODAY" : "DAY"}</div><div class="big ${dayTot >= 0 ? "up" : "dn"}">${rows.some(t => !t.skipped && t.r != null) ? sg(dayTot) : "—"}</div><div class="k">ATR</div></div></div>
+      <div class="note">${isLive ? `${nm} sends your Requiem pushes. v3.0 keeps reading and logging.` : `${nm} reads every play and logs it, but sends nothing. v3.0 sends your Requiem pushes. Switch in CONTROL › PUSHES FROM.`}</div></div>`;
+  const empty = liveDay ? (m === "current" ? (L35 && L35.date === todayET() ? "No play yet today." : "The bot hasn't run this mode today yet.") : (LM && LM.date === todayET() ? "No play yet today." : "The bot hasn't run this mode today yet.")) : "No play this day.";
+  return `${picker}${hd}
+    ${fold("t35", liveDay ? "TODAY'S PLAYS" : "PLAYS · " + md(date))}${S.fold.t35 ? "" : (tr ? `<div class="row r35 hd"><span>BAR</span><span>PLAY</span><span>SIDE</span><span>ENTRY</span><span style="text-align:right">RESULT ATR</span></div>${tr}` : `<div class="note">${esc(empty)}</div>`) + chkLine}
+    ${fold("lr35", "LIVE RECORD · since 12/21")}${S.fold.lr35 ? "" : recHTML}
+    ${fold("p35", "WHEN EACH PLAY READS")}${S.fold.p35 ? "" : PLANM[m].map(([k, a, b]) => `<div class="ctl"><span>${esc(K[k])}<div class="k">${esc(a)}</div></span><span class="k">${esc(b)}</span></div>`).join("")}
+    <div class="note">The 2024–26 replay is in BACKTEST › V3.5, beside SCALP and SWING.</div>
+    <div class="tiny">${esc(m === "current" ? (S.bt35 ? S.bt35.note : "") : (S.btm[m] ? S.btm[m].note : ""))} Live: the bot reads each 10m bar as it closes and checks the day against the real bars after the close. ${m === "swing" ? "Options hours: entries 9:30 to 3:50, exits in regular hours only, and an overnight move fills at the 9:30 open." : ""}</div>`;
+}
+
+/* BACKTEST › V3.5 / SCALP / SWING: the 2024-26 replay of a mode, by year, by play and by day (v6.22) */
+function replayHTML(m) {
+  const K = KINDM[m];
+  if (m !== "current" && !S.btm[m]) { loadBTM(m).then(paint); return `<div class="empty">Loading…</div>`; }
   const T = btMode(m), yrs = [...new Set(T.map(r => r.d.slice(0, 4)))];
   const yr = yrs.map(y => { const s = st35(T.filter(r => r.d.startsWith(y))); return `<div class="row yr"><span class="mu">${y}</span><span>${s.n}</span><span>${s.w}%</span><span class="${s.tot >= 0 ? "up" : "dn"}">${sg(s.tot)}</span><span class="dn">−${fx(s.dd, 1)}</span><span>${s.ls}</span></div>`; }).join("");
   const kd = Object.keys(K).map(k => { const s = st35(T.filter(r => r.kind === k)), yrsN = yrs.length || 1;
     return `<div class="row yr"><span>${esc(K[k].replace(" reject", "").replace("4h box ", ""))}</span><span>${s.n}</span><span>${s.w}%</span><span class="${s.tot >= 0 ? "up" : "dn"}">${sg(s.tot)}</span><span>${sg(s.tot / yrsN)}</span><span>${s.h}%</span></div>`; }).join("");
   const recent = [...new Set(T.map(r => r.d))].slice(-12).reverse().map(d => { const R = T.filter(r => r.d === d), s = st35(R);
     return `<button class="row r35d" data-day="${d}" style="background:none;border:0;border-bottom:1px solid #111827;text-align:left;width:100%"><span class="mu">${md(d)}</span><span>${R.filter(r => !r.skipped).map(r => LETTER[r.kind] || "?").join(" ")}</span><span style="text-align:right" class="${s.tot >= 0 ? "up" : "dn"}">${sg(s.tot)}</span></button>`; }).join("");
-  const nm = MODES.find(x => x[0] === m)[1];
-  const picker = `<div class="strip" role="tablist" aria-label="Requiem mode">${MODES.map(([k, l]) => `<button class="pill ${S.mode === k ? "on" : ""}" data-mode="${k}" aria-selected="${S.mode === k}">${l}${ctlSrc === SRC_OF[k] ? " ●" : ""}</button>`).join("")}</div>`;
-  const hd = `<div class="card ${isLive ? "B" : ""}"><div class="hd"><div><div class="k">REQUIEM · ${nm} · ${SYM}${liveDay ? "" : " · " + md(date) + " · REPLAY"}</div>
-      <div class="big ${isLive ? "up" : "yl"}">${isLive ? "LIVE" : "SHADOW"}</div></div><div style="text-align:right"><div class="k">${liveDay ? "TODAY" : "DAY"}</div><div class="big ${dayTot >= 0 ? "up" : "dn"}">${rows.some(t => !t.skipped && t.r != null) ? sg(dayTot) : "—"}</div><div class="k">ATR</div></div></div>
-      <div class="note">${isLive ? `${nm} sends your Requiem pushes. The other modes keep reading and logging.` : `${nm} reads every play and logs it, but sends nothing. ${ctlSrc === "v3.0" ? "v3.0" : (MODES.find(x => SRC_OF[x[0]] === ctlSrc) || [0, ctlSrc])[1]} sends your Requiem pushes. Switch in CONTROL › PUSHES FROM.`}</div></div>`;
-  const empty = liveDay ? (m === "current" ? (L35 && L35.date === todayET() ? "No play yet today." : "The bot hasn't run this mode today yet.") : (LM && LM.date === todayET() ? "No play yet today." : "The bot hasn't run this mode today yet.")) : "No play this day.";
-  return `${picker}${hd}
-    ${fold("t35", liveDay ? "TODAY'S PLAYS" : "PLAYS · " + md(date))}${S.fold.t35 ? "" : (tr ? `<div class="row r35 hd"><span>BAR</span><span>PLAY</span><span>SIDE</span><span>ENTRY</span><span style="text-align:right">RESULT ATR</span></div>${tr}` : `<div class="note">${esc(empty)}</div>`) + chkLine}
-    ${fold("lr35", "LIVE RECORD · since 12/21")}${S.fold.lr35 ? "" : recHTML}
-    ${fold("p35", "WHEN EACH PLAY READS")}${S.fold.p35 ? "" : PLANM[m].map(([k, a, b]) => `<div class="ctl"><span>${esc(K[k])}<div class="k">${esc(a)}</div></span><span class="k">${esc(b)}</span></div>`).join("")}
-    ${fold("y35", "REPLAY 2024–26 · BY YEAR")}${S.fold.y35 ? "" : (T.length ? `<div class="row yr hd"><span>YEAR</span><span>TRADES</span><span>WON</span><span>TOTAL ATR</span><span>WORST DD</span><span>RUN</span></div>${yr}` : `<div class="empty">Loading…</div>`)}
+  const days = [...new Set(T.map(r => r.d))].slice(-10).reverse().map(d => T.filter(r => r.d === d && !r.skipped).map(r => `<div class="row r35"><span class="mu">${md(d)}<div class="k">${esc(r.hm)}</div></span><span>${esc(K[r.kind] || r.kind)}<div class="k">${esc(r.why || "")}</div></span><span>${sideW(r.side)}</span><span>${fx(r.entry)}</span><span style="text-align:right"><b class="${r.r > 0 ? "up" : "dn"}">${sg(r.r)}</b>${r.exit != null ? `<div class="k">${fx(r.exit)} · ${esc(r.exit_hm || "")}${dshort(r)}</div>` : ""}</span></div>`).join("")).join("");
+  const B = m === "current" ? S.bt35 : S.btm[m];
+  return `${fold("y35", "REPLAY 2024–26 · BY YEAR")}${S.fold.y35 ? "" : (T.length ? `<div class="row yr hd"><span>YEAR</span><span>TRADES</span><span>WON</span><span>TOTAL ATR</span><span>WORST DD</span><span>RUN</span></div>${yr}` : `<div class="empty">Loading…</div>`)}
     ${fold("k35", "BY PLAY")}${S.fold.k35 ? "" : `<div class="row yr hd"><span>PLAY</span><span>TRADES</span><span>WON</span><span>TOTAL ATR</span><span>A YEAR</span><span>TARGET</span></div>${kd}`}
-    ${fold("r35", "RECENT DAYS · tap one")}${S.fold.r35 ? "" : `<div class="row r35d hd"><span>DAY</span><span>PLAYS</span><span style="text-align:right">ATR</span></div>${recent}`}
-    <div class="tiny">${esc(m === "current" ? (S.bt35 ? S.bt35.note : "") : (S.btm[m] ? S.btm[m].note : ""))} Live: the bot reads each 10m bar as it closes and checks the day against the real bars after the close. ${m === "swing" ? "Swing plays can fire at any hour; one the bot reads late (before 7 AM or after 4:25 PM) is logged, not sent." : ""}</div>`;
+    ${fold("p35", "WHEN EACH PLAY READS")}${S.fold.p35 ? "" : PLANM[m].map(([k, a, b]) => `<div class="ctl"><span>${esc(K[k])}<div class="k">${esc(a)}</div></span><span class="k">${esc(b)}</span></div>`).join("")}
+    ${fold("r35", "LAST 10 DAYS")}${S.fold.r35 ? "" : `<div class="row r35 hd"><span>DAY</span><span>PLAY</span><span>SIDE</span><span>ENTRY</span><span style="text-align:right">RESULT ATR</span></div>${days}`}
+    <div class="tiny">${esc(B ? B.note : "")}${m === "current" ? "" : " Backtest only: this mode doesn't run live or send pushes."}</div>`;
 }
 
 /* ---------- control (kill switch) ---------- */
@@ -417,15 +435,15 @@ function ctlHTML() {
   if (!SRV()) return `<div class="empty">Set your server in Settings › LIVE SERVER to use the kill switch.</div>`;
   if (!C) return `<div class="empty">${S.ctlErr ? "Server: " + esc(S.ctlErr) : "Loading…"}</div>`;
   const held = ((liveAll() || {}).discord || {}).pushlog || {}, cats = held.cats || {};
-  const on = !!C.requiem_only, allow = new Set(C.allow || []), src35 = (C.source || "v3.0") !== "v3.0", srcName = { "v3.5": "CURRENT", scalp: "SCALP", swing: "SWING" }[C.source] || "v3.0";
+  const on = !!C.requiem_only, allow = new Set(C.allow || []), src35 = (C.source || "v3.0") !== "v3.0", srcName = { "v3.5": "V3.5" }[C.source] || "v3.0";
   const sw = (isOn, attr, label, dis = false) => `<button class="sw ${isOn ? "on" : ""}" ${attr} aria-label="${esc(label)}" aria-pressed="${isOn}" ${dis ? "disabled" : ""}></button>`;
   const rows = (C.cats || []).map(c => { const lg = cats[c.key] || {}; const n = (lg.held || 0);
     return `<div class="ctl"><span>${esc(c.name)}</span><span class="k" style="width:76px;text-align:right">${held.date === todayET() ? n + " held" : ""}</span>${sw(!on || allow.has(c.key), `data-allow="${c.key}"`, c.name, !on)}</div>`; }).join("");
   return `<div class="master ${on ? "" : "off"}"><div style="flex:1"><div style="font-size:18px;font-weight:700" class="${on ? "yl" : "mu"}">☩ REQUIEM ONLY</div>
       <div class="note" style="padding:4px 0 0">${on ? "Only Requiem reaches your phones, plus anything you turn back on below. Everything else is still found and scored and shows in the app." : "Off: every category reaches your phones again, as set on each phone in Settings › 📲 PHONE NOTIFICATIONS."}</div></div>${sw(on, `data-master="1"`, "Requiem only")}</div>
     ${S.ctlErr ? `<div class="note dn">${esc(S.ctlErr)}</div>` : ""}
-    ${fold("rq", "☩ REQUIEM ALERTS")}${S.fold.rq ? "" : `<div class="ctl"><span>PUSHES FROM<div class="k">${src35 ? srcName + " sends; v3.0 and the other modes keep reading and logging" : "v3.0 sends; CURRENT, SCALP and SWING read and log only"}</div></span>
-        <span style="display:flex;gap:6px">${[["v3.0", "v3.0"], ["v3.5", "CURRENT"], ["scalp", "SCALP"], ["swing", "SWING"]].map(([v, l]) => `<button class="pill ${(C.source || "v3.0") === v ? "on" : ""}" data-src="${v}" aria-pressed="${(C.source || "v3.0") === v}">${l}</button>`).join("")}</span></div>
+    ${fold("rq", "☩ REQUIEM ALERTS")}${S.fold.rq ? "" : `<div class="ctl"><span>PUSHES FROM<div class="k">${src35 ? srcName + " sends; v3.0 keeps reading and logging" : "v3.0 sends; V3.5 reads and logs only"}</div></span>
+        <span style="display:flex;gap:6px">${[["v3.0", "v3.0"], ["v3.5", "V3.5"]].map(([v, l]) => `<button class="pill ${(C.source || "v3.0") === v ? "on" : ""}" data-src="${v}" aria-pressed="${(C.source || "v3.0") === v}">${l}</button>`).join("")}</span></div>
       ${src35 ? `<div class="ctl"><span>${srcName} entries and exits</span>${sw(true, "", srcName + " plays", true)}</div>`
         : `<div class="ctl"><span>Signal · SPY 10:00–11:00, one a day</span>${sw(true, "", "Signal", true)}</div>
       <div class="ctl"><span>TP1 / TP2 / TP3 hit</span>${sw(C.tp_pushes !== false, `data-tp="1"`, "Target hits")}</div>`}`}
@@ -515,7 +533,7 @@ document.addEventListener("click", e => {
     if (b.dataset.opt === "orbs") { if (CH && CH.prim && CH.prim.req) CH.prim.req(); loadGrid(); } return; }
   if (b.dataset.auto) { const pg = "studio/suite.html?m=requiem&mode=auto"; try { if (parent && parent.openStudio) { parent.openStudio(pg); return; } } catch (er) {} location.href = "../" + pg; return; }
   if (b.dataset.master) { setCtl({ requiem_only: !(S.ctl && S.ctl.requiem_only) }); return; }
-  if (b.dataset.mode) { S.mode = b.dataset.mode; SV("rq_mode", S.mode); S.day = "live"; loadBTM(S.mode).then(draw); draw(); return; }
+  if (b.dataset.btsel) { S.btSel = b.dataset.btsel; SV("rq_bt", S.btSel); if (S.btSel === "scalp" || S.btSel === "swing") loadBTM(S.btSel).then(paint); paint(); return; }
   if (b.dataset.src) { if ((S.ctl && S.ctl.source) !== b.dataset.src) setCtl({ source: b.dataset.src }); return; }
   if (b.dataset.tp) { setCtl({ tp_pushes: !(S.ctl && S.ctl.tp_pushes !== false) }); return; }
   if (b.dataset.allow) { const a = new Set((S.ctl && S.ctl.allow) || []), k = b.dataset.allow; a.has(k) ? a.delete(k) : a.add(k); setCtl({ allow: [...a] }); return; }
@@ -539,7 +557,7 @@ async function tick() {
 }
 (async function boot() {
   S.live = liveP(); S.live35 = live35P(); S.liveM = liveModes();
-  await Promise.all([loadBT(), loadBT35(), loadBTM(S.mode)]);
+  await Promise.all([loadBT(), loadBT35()]);
   if ((!S.live || !S.live.date) && !(S.sub === "v35" && S.live35 && S.live35.date === todayET())) { const last = btRows().slice(-1)[0]; if (last && !(S.live && S.live.signal)) S.day = S.day === "live" && !(S.live && S.live.date === todayET()) ? last.d : S.day; }
   draw();
   if (S.sub === "ctl") loadCtl().then(paint);
