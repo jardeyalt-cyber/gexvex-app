@@ -1801,7 +1801,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.18";
+    const APP_VERSION = "v6.19";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2054,6 +2054,7 @@
     let deltaTf = pref("gexvex_delta_tf", "10m");        // % change badges on nodes: "10m" | "1h"
     let triGreek = pref("gexvex_tri_greek", "gex");      // what the Trinity columns show
     let liveData = null;
+    window.gvLiveData = () => liveData;  // v6.19: the snapshot for iframes (☩ REQUIEM); a script-level let is not on window
     let lastError = "";
     let countdown = refreshSec();
     // The bot writes server_ts (epoch seconds) into every Gist snapshot.

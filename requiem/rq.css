@@ -60,6 +60,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .yr.hd { font-size: 9px; color: #94a3b8; padding-top: 6px; padding-bottom: 6px; }
 .rc { grid-template-columns: 52px 74px 46px 62px minmax(0, 1fr); }
 .rc.hd { font-size: 9px; color: #94a3b8; }
+.r35 { grid-template-columns: 44px minmax(0, 1.4fr) 70px 62px minmax(0, 1fr); }
+.r35.hd, .r35d.hd { font-size: 9px; color: #94a3b8; }
+.r35d { grid-template-columns: 52px minmax(0, 1fr) 70px; }
 .cal { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 3px; padding: 10px; }
 .cal i { display: block; height: 18px; border-radius: 2px; }
 /* switches */
