@@ -2,8 +2,9 @@
    entire application from now on"; "Live alert triggers and the Phoenix heat map shows the runway for price"; picked the
    mock-up boards A, B, D, E, F, G as sub tabs.
    ALERT   alert card + 🔥 runway ladder (PHOENIX nodes, TPs and entry on one ladder, distance in daily ATR)
-   CHART   SPY 10m candles, PM range, entry, TP lines, PHOENIX nodes on the right edge
-   SPLIT   chart left, alert + runway right (iPad / desktop; stacks on a phone)
+   CHART   (v6.20: was SPLIT; Jardey 12-21 "delete split mode tab and replace chart tab with split mode, should also have
+           the orbs by default") chart left, alert + runway right (stacks on a phone). SPY 10m candles, PM range, entry,
+           TP lines, ◉ ORBS on every candle (PHOENIX's top nodes then, sized by gamma, king ringed), 🔥 nodes on the edge
    BACKTEST  v3.0 2024-26 (backtest.json) + the live days, and ⚡ AUTO TEST (studio suite, module requiem)
    CONTROL the kill switch (server-wide): Requiem only, his overrides per category, TP-hit pushes
    PUSH    what the phone gets, word for word, and what went out today; the ticker strip waits for a scanner
@@ -26,9 +27,9 @@ async function getJ(p, q, ms = 10000) {
   finally { clearTimeout(t); }
 }
 const SYM = "SPY", TPS = [0.5, 0.75, 1.0];
-const SUBS = [["alert", "ALERT"], ["v35", "V3.5"], ["chart", "CHART"], ["split", "SPLIT"], ["bt", "BACKTEST"], ["ctl", "CONTROL"], ["push", "PUSH"]];
-const S = { sub: LS("rq_sub", innerWidth >= 900 ? "split" : "alert"), day: "live", bt: null, bt35: null, live: null, live35: null, map: null, mapDay: null, bars: null, barsDay: null,
-  tick: null, ctl: null, ctlErr: "", fold: JSON.parse(LS("rq_fold", "{}") || "{}"), heat: LS("rq_heat", "1") === "1", ema: LS("rq_ema", "0") === "1", err: "" };
+const SUBS = [["alert", "ALERT"], ["v35", "V3.5"], ["chart", "CHART"], ["bt", "BACKTEST"], ["ctl", "CONTROL"], ["push", "PUSH"]];
+const S = { sub: (s => s === "split" ? "chart" : s)(LS("rq_sub", innerWidth >= 900 ? "chart" : "alert")), grid: null, gridDay: null, day: "live", bt: null, bt35: null, live: null, live35: null, map: null, mapDay: null, bars: null, barsDay: null,
+  tick: null, ctl: null, ctlErr: "", fold: JSON.parse(LS("rq_fold", "{}") || "{}"), heat: LS("rq_heat", "1") === "1", orbs: LS("rq_orbs", "1") === "1", ema: LS("rq_ema", "0") === "1", err: "" };
 if (!SUBS.some(([k]) => k === S.sub)) S.sub = "alert";
 
 /* ---------- time (ET) ---------- */
@@ -128,7 +129,15 @@ async function loadMap() {
     if (!G) { const r = await fetch(`../orbs/data/${SYM}/${D.date}.json`); if (r.ok) G = await r.json(); }   // bundled Dec 2-11
     const m = D.sig ? mOf(D.sig.hm) + 10 : 630;
     S.map = G ? mapAt(G, m) : null; S.mapDay = D.date;
+    if (G) { S.grid = G; S.gridDay = D.date; }
   } catch (e) { S.map = null; S.mapDay = D.date; }
+}
+async function loadGrid() {   // ◉ ORBS: the whole day's map, minute by minute (today: the live grid so far)
+  const D = dayData(); if (!S.orbs || S.sub !== "chart") return;
+  if (!(D.live && D.date === todayET()) && S.gridDay === D.date && S.grid) return;
+  try { const G = await getJ("/api/phoenix", `&sym=${SYM}&date=${D.date}`, 30000); if (G && G.k && G.t) { S.grid = G; S.gridDay = D.date; } }
+  catch (e) { if (S.gridDay !== D.date) { try { const r = await fetch(`../orbs/data/${SYM}/${D.date}.json`); if (r.ok) { S.grid = await r.json(); S.gridDay = D.date; } } catch (er) {} } }
+  if (CH && CH.prim && CH.prim.req) CH.prim.req();
 }
 async function loadTick() {
   try { const t = await getJ("/api/phoenix/tick", `&sym=${SYM}`, 6000); if (t && t.px) S.tick = { t: t.t, px: t.px }; } catch (e) {}
@@ -212,7 +221,10 @@ function chartMount(el, h) {
   const ser = chart.addCandlestickSeries({ upColor: "#26a69a", downColor: "#ef5350", borderVisible: false, wickUpColor: "#26a69a", wickDownColor: "#ef5350" });
   const e5 = chart.addLineSeries({ color: "#22d3ee", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, visible: S.ema });
   const e12 = chart.addLineSeries({ color: "#a855f7", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, visible: S.ema });
-  CH = { chart, ser, e5, e12, el, h, lines: [], key: "" };
+  CH = { chart, ser, e5, e12, el, h, lines: [], key: "", b10: [], day: null };
+  const prim = { req: null, attached(p) { this.req = p.requestUpdate; }, detached() { this.req = null; }, updateAllViews() {},
+    paneViews() { return [{ zOrder: () => "bottom", renderer: () => ({ draw: tgt => tgt.useMediaCoordinateSpace(({ context: c }) => orbsPaint(c)) }) }]; } };
+  ser.attachPrimitive(prim); CH.prim = prim;
   const mine = CH, ro = new ResizeObserver(() => { if (CH !== mine) return; chart.applyOptions({ width: box.clientWidth }); heatDraw(); }); ro.observe(box); CH.ro = ro;
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if (CH === mine) heatDraw(); });
   chartData();
@@ -228,6 +240,7 @@ function chartData() {
     else if (!last || last.m < k) b10.push({ m: k, o: S.tick.px, h: S.tick.px, l: S.tick.px, c: S.tick.px });
   }
   const data = b10.map(b => ({ time: fakeUTC(D.date, b.m), open: b.o, high: b.h, low: b.l, close: b.c }));
+  CH.b10 = b10; CH.day = D.date;
   CH.ser.setData(data);
   const c = b10.map(b => b.c), a5 = ema(c, 5), a12 = ema(c, 12), ln = A => b10.map((b, i) => A[i] == null ? null : { time: fakeUTC(D.date, b.m), value: A[i] }).filter(Boolean);
   CH.e5.setData(ln(a5)); CH.e12.setData(ln(a12)); CH.e5.applyOptions({ visible: S.ema }); CH.e12.applyOptions({ visible: S.ema });
@@ -242,6 +255,33 @@ function chartData() {
   if (CH.key !== key && data.length) { CH.key = key; const i0 = Math.max(0, data.findIndex(x => x.time >= fakeUTC(D.date, 540)));
     CH.chart.timeScale().setVisibleLogicalRange({ from: i0 - 1, to: data.length + 6 }); }
   heatDraw();
+}
+/* ◉ ORBS, as PHOENIX draws them: on each 10m candle, the map at that candle's last minute; its top 5 strikes (at least 10%
+   of the biggest), a circle each, area by gamma (cyan +γ, purple −γ), the king ringed gold. Nearest expiry, like PHOENIX's default. */
+function orbsAt(G, idx) {
+  const row = (G.g0 || G.gA || [])[idx]; if (!row) return [];
+  let mx = 0; for (const x of row) mx = Math.max(mx, Math.abs(x));
+  return row.map((v, j) => ({ k: G.k[j], v })).filter(n => n.v && Math.abs(n.v) >= 0.1 * mx).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 5).map((n, r) => ({ ...n, king: r === 0 }));
+}
+function orbsPaint(c) {
+  if (!CH || !S.orbs || !S.grid || S.gridDay !== CH.day || !CH.b10.length) return;
+  const G = S.grid, M = G.g0 || G.gA; if (!M) return;
+  const T = G.t.map(x => et(G.t0 + x).m), ts = CH.chart.timeScale(), vr = ts.getVisibleLogicalRange();
+  let dayMax = 0; for (const row of M) for (const x of row) dayMax = Math.max(dayMax, Math.abs(x)); if (!dayMax) return;
+  const barW = Math.max(2, ts.options().barSpacing || 6), rMax = Math.min(16, Math.max(5, barW * 1.6));
+  const from = vr ? Math.max(0, Math.floor(vr.from) - 1) : 0, to = vr ? Math.min(CH.b10.length - 1, Math.ceil(vr.to) + 1) : CH.b10.length - 1;
+  let j = 0;
+  for (let b = from; b <= to; b++) {
+    const bar = CH.b10[b], x = ts.timeToCoordinate(fakeUTC(CH.day, bar.m)); if (x == null) continue;
+    let idx = -1; for (j = 0; j < T.length && T[j] <= bar.m + 9; j++) idx = j;
+    if (idx < 0 || T[idx] < bar.m - 30) continue;   // no map for this candle (before the first snapshot)
+    for (const n of orbsAt(G, idx)) {
+      const y = CH.ser.priceToCoordinate(n.k); if (y == null || y < -20 || y > CH.h + 20) continue;
+      c.beginPath(); c.arc(x, y, 1.5 + rMax * Math.sqrt(Math.abs(n.v) / dayMax), 0, Math.PI * 2);
+      c.fillStyle = n.v > 0 ? "rgba(34,211,238,.55)" : "rgba(168,85,247,.6)"; c.fill();
+      if (n.king) { c.lineWidth = 1.6; c.strokeStyle = "#facc15"; c.stroke(); }
+    }
+  }
 }
 function heatDraw() {
   if (!CH) return;
@@ -259,7 +299,7 @@ function heatDraw() {
   });
   ctx.globalAlpha = 1;
 }
-const chartBar = () => `<div class="strip" style="padding:6px 10px">${[["ema", "EMA 5/12"], ["heat", "🔥 NODES"]].map(([k, l]) => `<button class="pill ${S[k] ? "on" : ""}" data-opt="${k}">${l}</button>`).join("")}<span class="k" style="align-self:center">10m · ET · ${S.bars ? "Massive 1-min (15 min late) + live price" : "loading bars"}</span></div>`;
+const chartBar = () => `<div class="strip" style="padding:6px 10px">${[["orbs", "◉ ORBS"], ["ema", "EMA 5/12"], ["heat", "🔥 NODES"]].map(([k, l]) => `<button class="pill ${S[k] ? "on" : ""}" data-opt="${k}">${l}</button>`).join("")}<span class="k" style="align-self:center">10m · ET · ${S.bars ? "Massive 1-min (15 min late) + live price" : "loading bars"}</span></div>`;
 
 /* ---------- backtest ---------- */
 function btHTML() {
@@ -399,7 +439,7 @@ function draw() {
   const days = [...new Set(logRows().map(r => r.d).concat(btRows().slice(-10).map(r => r.d)))].sort().reverse().slice(0, 12);
   if (S.sub === "v35") { $("#days").innerHTML = `<button class="pill ${S.day === "live" ? "on" : ""}" data-day="live">● LIVE</button>` + days35().map(d => `<button class="pill ${S.day === d ? "on" : ""}" data-day="${d}">${md(d)}</button>`).join("");
     $("#days").style.display = ""; } else
-  $("#days").innerHTML = ["alert", "chart", "split", "push"].includes(S.sub)
+  $("#days").innerHTML = ["alert", "chart", "push"].includes(S.sub)
     ? `<button class="pill ${S.day === "live" ? "on" : ""}" data-day="live">● LIVE</button>` + days.map(d => `<button class="pill ${S.day === d ? "on" : ""}" data-day="${d}">${md(d)}</button>`).join("") : "";
   if (S.sub !== "v35") $("#days").style.display = $("#days").innerHTML ? "" : "none";
   const key = S.sub + "|" + S.day;
@@ -408,10 +448,9 @@ function draw() {
     chartKill();
     const v = $("#view");
     if (S.sub === "alert") v.innerHTML = `<div id="card"></div>${fold("rw", "🔥 PHOENIX RUNWAY")}<div id="rw"></div>`;
-    else if (S.sub === "chart") v.innerHTML = `<div id="cbar"></div><div class="chartwrap" id="ch"></div><div id="card"></div>`;
-    else if (S.sub === "split") v.innerHTML = `<div class="split"><div class="l"><div id="cbar"></div><div class="chartwrap" id="ch"></div><div id="btmini"></div></div><div class="r"><div id="card"></div>${fold("rw", "🔥 PHOENIX RUNWAY")}<div id="rw"></div></div></div>`;
+    else if (S.sub === "chart") v.innerHTML = `<div class="split"><div class="l"><div id="cbar"></div><div class="chartwrap" id="ch"></div><div id="btmini"></div></div><div class="r"><div id="card"></div>${fold("rw", "🔥 PHOENIX RUNWAY")}<div id="rw"></div></div></div>`;
     else v.innerHTML = `<div id="pane"></div>`;
-    const ch = $("#ch"); if (ch) chartMount(ch, S.sub === "split" ? Math.max(320, Math.min(560, innerHeight - 260)) : Math.max(300, Math.min(460, Math.round(innerHeight * .5))));
+    const ch = $("#ch"); if (ch) chartMount(ch, innerWidth > 860 ? Math.max(320, Math.min(560, innerHeight - 260)) : Math.max(300, Math.min(460, Math.round(innerHeight * .5))));
   }
   paint();
 }
@@ -431,11 +470,12 @@ function paint() {
 /* ---------- events ---------- */
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.sub) { S.sub = b.dataset.sub; SV("rq_sub", S.sub); if (S.sub === "v35" && S.live35 && S.live35.date === todayET()) S.day = "live"; draw(); if (S.sub === "ctl") loadCtl().then(paint); return; }
+  if (b.dataset.sub) { S.sub = b.dataset.sub; SV("rq_sub", S.sub); if (S.sub === "v35" && S.live35 && S.live35.date === todayET()) S.day = "live"; draw(); if (S.sub === "chart") loadGrid(); if (S.sub === "ctl") loadCtl().then(paint); return; }
   if (b.dataset.day && S.sub === "v35") { S.day = b.dataset.day; draw(); return; }
   if (b.dataset.day) { const d = b.dataset.day; S.day = d; if (S.sub === "bt") { S.sub = "alert"; SV("rq_sub", S.sub); } S.map = null; S.bars = null; draw(); refreshDay(); return; }
   if (b.dataset.fold) { S.fold[b.dataset.fold] = !S.fold[b.dataset.fold]; SV("rq_fold", JSON.stringify(S.fold)); LAYOUT = ""; draw(); return; }
-  if (b.dataset.opt) { S[b.dataset.opt] = !S[b.dataset.opt]; SV("rq_" + b.dataset.opt, S[b.dataset.opt] ? "1" : "0"); paint(); return; }
+  if (b.dataset.opt) { S[b.dataset.opt] = !S[b.dataset.opt]; SV("rq_" + b.dataset.opt, S[b.dataset.opt] ? "1" : "0"); paint();
+    if (b.dataset.opt === "orbs") { if (CH && CH.prim && CH.prim.req) CH.prim.req(); loadGrid(); } return; }
   if (b.dataset.auto) { const pg = "studio/suite.html?m=requiem&mode=auto"; try { if (parent && parent.openStudio) { parent.openStudio(pg); return; } } catch (er) {} location.href = "../" + pg; return; }
   if (b.dataset.master) { setCtl({ requiem_only: !(S.ctl && S.ctl.requiem_only) }); return; }
   if (b.dataset.src) { if ((S.ctl && S.ctl.source) !== b.dataset.src) setCtl({ source: b.dataset.src }); return; }
@@ -445,15 +485,16 @@ document.addEventListener("click", e => {
 });
 
 /* ---------- timers (paused while hidden) ---------- */
-async function refreshDay() { await Promise.all([loadBars(), loadMap()]); paint(); }
-let tA = 0, tM = 0, tB = 0;
+async function refreshDay() { await Promise.all([loadBars(), loadMap()]); paint(); await loadGrid(); }
+let tA = 0, tM = 0, tB = 0, tG = 0;
 async function tick() {
   if (document.hidden) return;
   const L = liveP(); if (L && JSON.stringify(L) !== JSON.stringify(S.live)) { const had = !!S.live; S.live = L; if (!had) draw(); else paint(); }
   const L35 = live35P(); if (L35 && JSON.stringify(L35) !== JSON.stringify(S.live35)) { const had = !!S.live35; S.live35 = L35;
     if (!had && S.sub === "v35" && L35.date === todayET()) { S.day = "live"; draw(); } else if (S.sub === "v35" || S.sub === "push") paint(); }
   const D = dayData(), now = Date.now(), live = D.live && D.date === todayET(), mkt = (() => { const m = et(now / 1000).m; return m >= 560 && m <= 965; })();
-  if (live && mkt && ["chart", "split"].includes(S.sub)) { await loadTick(); chartData(); }
+  if (live && mkt && S.sub === "chart") { await loadTick(); chartData(); }
+  if (live && mkt && S.sub === "chart" && S.orbs && now - tG > 60000) { tG = now; await loadGrid(); }
   if (live && mkt && now - tM > 30000) { tM = now; await loadMap(); paint(); }
   if (live && mkt && now - tB > 60000) { tB = now; await loadBars(); chartData(); }
 }
