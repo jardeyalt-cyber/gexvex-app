@@ -68,7 +68,7 @@ function dayData() {
   const L = S.live;
   if (S.day === "live") {
     const s = L && L.signal;
-    return { live: true, date: (L && L.date) || todayET(), pm: L && L.pm, atr: L && L.atr, bars: (L && L.bars) || [], price: L && L.price,
+    return { live: true, date: (L && L.date) || todayET(), pm: L && L.pm, atr: L && L.atr, stale: L && L.stale, bars: (L && L.bars) || [], price: L && L.price,
       sig: s ? { dir: s.side === "BUY" ? 1 : -1, hm: s.hm, entry: s.entry, anchor: s.anchor, atr: s.atr, tp: s.tp || [], hit: (L.hits || []), pb: !!s.pm_break, best: s.best_atr, seen: s.seen, late: s.late_min, src: s.src, confirmed: L.confirmed } : null };
   }
   const r = logRows().find(x => x.d === S.day) || btRows().find(x => x.d === S.day);
@@ -165,7 +165,7 @@ function status(D) {
 function card(D) {
   const s = D.sig, L = S.live;
   if (!s) {
-    const st = status(D) || (D.live ? "No Requiem day yet. The bot starts reading SPY at 9:55 on market days." : `No v3.0 signal on ${md(D.date)}.`);
+    const st = (D.live && D.stale ? `Price history not usable (${D.stale}), so no signal is read until it is.` : "") || status(D) || (D.live ? "No Requiem day yet. The bot starts reading SPY at 9:55 on market days." : `No v3.0 signal on ${md(D.date)}.`);
     const last = (D.bars || []).slice(-1)[0];
     return `<div class="card"><div class="hd"><div><div class="k">REQUIEM · v3.0 · ${SYM}${D.live ? "" : " · " + md(D.date)}</div><div class="big yl">${D.live && et(Date.now() / 1000).m >= 600 && et(Date.now() / 1000).m <= 670 ? "ARMED" : "WAITING"}</div></div>
       <div style="text-align:right"><div class="k">PRICE</div><div class="big">${fx(D.price || (S.tick && S.tick.px))}</div></div></div>
@@ -175,13 +175,14 @@ function card(D) {
   const hit = s.hit || [], S_ = s.dir > 0 ? "B" : "S";
   const trig = s.pb ? (s.dir > 0 ? "PM HIGH BREAK" : "PM LOW BREAK") : "EMA 5/12";
   const tps = (s.tp || []).map((t, i) => `<div class="tile"><div class="k">TP${i + 1} · ${TPS[i]}</div><div class="tp">${fx(t)}</div><div class="k">${hit[i] ? `<span class="up">✓ ${esc(hit[i])}</span>` : "open"}</div></div>`).join("");
-  const conf = s.confirmed === false ? `<div class="note dn">The real bars (15 min later) did not show this signal: the live bar came from option-quote prices.</div>` : "";
+  const conf = s.confirmed === false ? `<div class="note dn">The real bars (15 min later) did not show this signal.</div>` : "";
+  const fromPM = D.pm && s.anchor != null && Math.abs(s.anchor - (s.dir > 0 ? D.pm.h : D.pm.l)) < 0.01;
   const late = s.late >= 2 ? ` · read ${Math.round(s.late)} min late` : "";
   return `<div class="card ${S_}"><div class="hd"><div><div class="k">REQUIEM · v3.0 · ${esc(s.hm)} bar${D.live ? (s.seen ? " · sent " + esc(s.seen.slice(0, 5)) + late : "") : " · " + md(D.date) + (s.src === "test" ? " · BACKTEST" : "")}</div>
     <div class="big">${SYM} ${sideW(s.dir)}</div></div><div style="text-align:right"><div class="k">ENTRY</div><div class="big">${fx(s.entry)}</div></div></div>
     <div class="cells"><div><div class="k">TRIGGER</div><b>${trig}</b></div><div><div class="k">PM RANGE</div><b>${fx(D.pm && D.pm.l)}–${fx(D.pm && D.pm.h)}</b></div><div><div class="k">ATR (PRIOR)</div><b>${fx(s.atr || D.atr)}</b></div></div>
     <div class="grid3">${tps}</div>
-    <div class="note">TPs run from the PM ${s.dir > 0 ? "high" : "low"} ${fx(s.anchor)}.${s.best != null ? ` Best so far ${s.best >= 0 ? "+" : ""}${fx(s.best)} ATR from entry.` : s.mfe != null ? ` Best ${fx(s.mfe)} ATR from entry, ${s.close >= 0 ? "+" : ""}${fx(s.close)} at 3:50.` : ""}</div>${conf}</div>`;
+    <div class="note">TPs run from ${fromPM ? `the PM ${s.dir > 0 ? "high" : "low"}` : "the signal bar's open"} ${fx(s.anchor)}.${s.best != null ? ` Best so far ${s.best >= 0 ? "+" : ""}${fx(s.best)} ATR from entry.` : s.mfe != null ? ` Best ${fx(s.mfe)} ATR from entry, ${s.close >= 0 ? "+" : ""}${fx(s.close)} at 3:50.` : ""}</div>${conf}</div>`;
 }
 function runwayHTML(D) {
   const s = D.sig, ref = s ? s.entry : (D.price || (S.tick && S.tick.px) || (S.map && S.map.s)), dir = s ? s.dir : 0, atr = (s && s.atr) || D.atr;
@@ -208,6 +209,9 @@ function runwayHTML(D) {
     + rows.map(line).join("") + `<div class="tiny">Bar = node size vs the biggest node near price; purple −γ, cyan +γ; ♛ King. On 11 live alerts (Dec 2-18) the nodes didn't act as walls and none of these reads split winners from losers: read it by eye.</div>`;
 }
 
+/* v6.24 (12-21): the 10:10 SHORT came from a price history that stopped at Dec 1 (the bot's fetch was cut short), not from
+   the option-quote bar, so the failed-check note no longer names a cause; the TP note says when the anchor is the bar's open;
+   the bot's `stale` reason (no signal read on a stale history) shows on the waiting card. */
 /* ---------- 🌡 IV badge (v6.23; Jardey 12-21: "an IV comparison, kinda like node change ... the IV change on today's
    Phoenix runway SPY contracts, needs 5min/15min, 1hr and 1D"). The bot logs the nearest expiry's call and put IV per strike
    every 5 min (vol_log strike_iv); /api/requiem/iv gives each runway strike's change. Puts for a SELL, calls for a BUY,
