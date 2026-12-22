@@ -1155,6 +1155,13 @@
     .g-bar s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 8.5px; color: #cbd5e1; }
     .g-row .rr { text-align: center; font-size: 9px; font-weight: 700; color: #cbd5e1; } .g-row .rr.hi { color: #4ade80; }
     .g-row .c { text-align: center; color: #cbd5e1; font-size: 9px; }
+    /* v6.27 WHY badge: what is making a GHOST 25 node climb (bot ghost_chart.why_badge) */
+    .gw { display: inline-block; font-size: 7.5px; font-weight: 800; line-height: 9px; padding: 0 3px; border-radius: 2px; margin-right: 3px; vertical-align: 0; letter-spacing: .2px; }
+    .gw.OI { background: rgba(74,222,128,.2); color: #4ade80; } .gw.PRICE { background: rgba(250,204,21,.18); color: #facc15; }
+    .gw.IV { background: rgba(192,132,252,.22); color: #d8b4fe; } .gw.TIME { background: rgba(96,165,250,.2); color: #93c5fd; }
+    .gw.PEERS { background: #1f2937; color: #cbd5e1; } .gw.NEW { background: rgba(244,114,182,.2); color: #f9a8d4; }
+    .gw.FLOW { background: rgba(34,211,238,.18); color: #67e8f9; }
+    .gw-leg { padding: 3px 10px 4px; font-size: 9px; color: var(--muted); line-height: 1.5; } .gw-leg .gw { margin-left: 4px; }
     .set-pan { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 4px 0 6px; font-size: 10px; align-items: center; }
     .set-pan > span { width: 100%; color: var(--muted); font-size: 9px; font-weight: 700; }
     .set-pan label { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
@@ -1801,7 +1808,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.26";
+    const APP_VERSION = "v6.27";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -5219,6 +5226,7 @@
       ["GHOST 25 · ALL EXPIRY", [
         "Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far from spot. A column opens that list.",
         "Node notes are written from the numbers every 15 min: HOURS = today, DAYS = last 5 sessions, WEEKS = last 4 weeks, built on the WEEK chart once it is ready.",
+        "WHY badge (v6.27): the biggest part of the node's score on that timeframe. The bot reprices each contract back to the earlier reading one input at a time, so the parts add up exactly. OI = new open interest (OI only changes overnight, so this shows on 1D / 5D / WEEK / MONTH, never intraday). PRICE → = price came closer (← = moved away: vanna peaks further out). IV = implied volatility changed. TIME = expiry closer (near-money gamma sharpens, far gamma fades). PEERS = same-distance nodes shrank, lifting this one without it growing. NEW = no earlier reading to compare. 🌊N× = today's volume at the strike is N times its OI: new positions likely, which show in tomorrow's OI (volume can't say opened or closed). The PATH TO TARGET card gives the split in %. It explains the score; it is not a signal on its own.",
         "Scorecard: the backfill is 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026. It shows the % of events where price touches the strike within 2 weeks vs ordinary strikes the same distance away; lift is in points and only counts if it shows in both periods (* = fewer than 30 cases in 2026). LIVE grades every logged event after 10 sessions and is the real test."]],
       ["0DTE 40 · top cards and movers", [
         "Movers: top 5 per group (INDEX 0DTE, MY LIST, STOCKS) on the chosen timeframe and measure, up to 2 strikes per ticker. Order: NEW debuts, then the biggest climbs ▲, then re-entries RE (back in the top 25 after dropping out since the open). A row, or a ticker in the bar, opens its chart; a column name switches the ticker bar between TOP BY OI and MY LIST.",
@@ -6221,6 +6229,23 @@
         return true;
       });
     }
+    // v6.27 WHY badge (bot ghost_chart.why_badge): the biggest part of a node's GHOST SCORE. OI = new open interest
+    // (posted overnight, so only on 1D/5D/WEEK/MONTH), PRICE = spot moved (→ closer, ← away: vanna peaks further out),
+    // IV = implied vol changed, TIME = expiry closer, PEERS = same-distance nodes shrank, NEW = no earlier reading.
+    // 🌊 = today's volume at the strike is at least half its OI: new positions likely, they show in tomorrow's OI.
+    const GW_LABEL = { OI: "OI", PRICE: "PRICE", IV: "IV", TIME: "TIME", PEERS: "PEERS", NEW: "NEW" };
+    const GW_WORD = { OI: "new OI", PRICE: "price", IV: "IV", TIME: "time to expiry", PEERS: "others fading", NEW: "new strike" };
+    function ghostWhy(w) {
+      if (!w) return "";
+      const main = w.w ? `<b class="gw ${w.w}">${GW_LABEL[w.w] || w.w}${w.w === "PRICE" ? (w.t > 0 ? "→" : w.t < 0 ? "←" : "") : ""}</b>` : "";
+      return main + (w.f ? `<b class="gw FLOW">🌊${w.f}×</b>` : "");
+    }
+    function ghostWhyText(w) {   // "price 60% · others fading 30%" for the target card and NEXT TARGETS
+      if (!w || !w.w) return "";
+      if (w.w === "NEW") return "new strike, no earlier reading";
+      const parts = Object.entries(w.p || {}).map(([c, v]) => `${GW_WORD[c] || c} ${v}%`).join(" · ");
+      return parts + (w.w === "PRICE" ? (w.t > 0 ? " (price came closer)" : w.t < 0 ? " (price moved away)" : "") : "");
+    }
     function ghostRow(r, far, attrs = "", z40 = false) {
       const mv = r.mv === "NEW" ? `<span class="mv new">NEW</span>` : r.mv === "RE" ? `<span class="mv re">RE</span>`
         : r.mv > 0 ? `<span class="mv u">▲${r.mv}</span>` : r.mv < 0 ? `<span class="mv d">▼${-r.mv}</span>` : `<span class="mv s">=</span>`;
@@ -6229,7 +6254,7 @@
       const [cr, cg, cb] = viridis(0.15 + 0.8 * (w / 100));
       const pk = r.pk && r.pk < r.rank ? `<u style="left:${Math.max(2, 100 - (r.pk - 1) * 4)}%"></u>` : "";
       const gv = ghostMode === "VEX" ? r.v : r.g;
-      const sub = s === null ? `${Math.round(100 * r.sz)}% of king` : z40 && !gv ? `OI Δ ${gPct(r.o)}` : `${gPct(gv)} · OI Δ ${gPct(r.o)}`;
+      const sub = (z40 ? "" : ghostWhy(r.why)) + (s === null ? `${Math.round(100 * r.sz)}% of king` : z40 && !gv ? `OI Δ ${gPct(r.o)}` : `${gPct(gv)} · OI Δ ${gPct(r.o)}`);
       return `<div class="g-row ${r.rank === 1 ? "one" : ""}" ${attrs}>
         <span class="rk">${r.rank}</span>${mv}${r.bullet ? "" : ""}
         <span class="k ${far ? "far" : ""}"><span class="fd ${r.flip ? "" : "off"}"></span>${r.sg ? `<b class="sg ${r.sg > 0 ? "pos" : "neg"}">${r.sg > 0 ? "+" : "−"}</b>` : ""}${r.k}${r.bullet ? ` <span style="color:var(--yellow)">●</span>` : ""}${r.x > 1 ? ` <span style="color:var(--yellow);font-weight:700;font-size:10px">×${r.x}</span>` : ""}<small>${gMoney(r.d)}</small></span>
@@ -6288,7 +6313,7 @@
       return `<div class="sw-card"><div class="ct"><span>${sym} · PATH TO TARGET${tg.tf && tg.tf !== ghostTf ? ` <span style="color:#64748b;font-weight:400">(${tg.tf} №1)</span>` : ""}</span>${badge}</div>
         <div class="sw-track">${seg(at("stop"), at("spot"), "#334155")}${seg(at("spot"), at("target"), col)}${mk}</div>
         <div class="sw-kv"><div><b style="color:${rr != null && rr < 2 ? "#64748b" : "#fff"}">${rr ?? "—"}</b>R:R</div><div><b style="color:${cv > 0 ? "#4ade80" : cv < 0 ? "#f87171" : "#94a3b8"}">${cv == null ? "—" : `C${cv > 0 ? "+" : ""}${cv}`}</b>confluence</div><div><b>${held}</b>on the chart</div></div>
-        ${note ? `<div class="why2">${note}</div>` : ""}</div>`;
+        ${note ? `<div class="why2">${note}</div>` : ""}${row?.why?.w ? `<div class="why2">${ghostWhy(row.why)}Climbing on ${ghostWhyText(row.why)}.</div>` : ""}</div>`;
     }
     function swingNext(t, sym, spot) {
       const tn = (ghostData?.tonight?.rows || []).find(x => x.sym === sym), tk = tn?.tgt?.k ?? t.no1?.k;
@@ -6297,7 +6322,7 @@
       const fk = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
       return `<div class="section-head" style="font-size:13px">NEXT TARGETS · ${sym} <span class="sub">best R:R first</span></div>
         <div class="sw-nx h"><span>#</span><span>STRIKE</span><span>${t.ready ? `${ghostTf} GROWTH · OI` : "SIZE"}</span><span>R:R</span><span>WKS</span></div>`
-        + rows.map(r => `<div class="sw-nx"><b>${r.rank}</b><b class="${r.k > spot ? "up" : "dn"}">${r.k > spot ? "▲" : "▼"} ${fk(r.k)}</b><span>${t.ready ? `${gPct(r.g)} · OI ${gPct(r.o)}` : gMoney(r.d)}</span><b style="color:${(r.rr ?? 0) >= 2 ? "#fff" : "#64748b"}">${r.rr ?? "—"}</b><span>${r.wk || 1}</span></div>`).join("");
+        + rows.map(r => `<div class="sw-nx"><b>${r.rank}</b><b class="${r.k > spot ? "up" : "dn"}">${r.k > spot ? "▲" : "▼"} ${fk(r.k)}</b><span>${t.ready ? `${ghostWhy(r.why)}${gPct(r.g)} · OI ${gPct(r.o)}` : gMoney(r.d)}</span><b style="color:${(r.rr ?? 0) >= 2 ? "#fff" : "#64748b"}">${r.rr ?? "—"}</b><span>${r.wk || 1}</span></div>`).join("");
     }
     function renderGhostChart(g, sym) {
       if (!SWING_TFS.includes(ghostTf)) { ghostTf = "1D"; savePref("gexvex_ghost_tf", "1D"); }
@@ -6341,7 +6366,7 @@
         <div class="g-modes">${modeBtns}</div>
         <div class="g-rules"><div class="t">CHART RULES · OTM ONLY<span>${rulesN} hidden</span></div><div class="rc">${rules || "<b>nothing hidden</b>"}</div></div>
         <div class="g-fil">${fils}</div>${notReady}
-        ${hdr}${shown.map(r => ghostRow(r, Math.abs(r.d) > farCut)).join("") || `<div class="empty-msg">No eligible nodes in this filter.</div>`}
+        ${hdr}${t.ready && (t.rows || []).some(r => r.why) ? `<div class="gw-leg">WHY IT'S CLIMBING:<b class="gw OI">OI</b>new open interest<b class="gw PRICE">PRICE→</b>price closer (← away)<b class="gw IV">IV</b>vol up<b class="gw TIME">TIME</b>expiry nearer<b class="gw PEERS">PEERS</b>others fading<b class="gw NEW">NEW</b>no earlier reading<b class="gw FLOW">🌊</b>volume ÷ OI today</div>` : ""}${shown.map(r => ghostRow(r, Math.abs(r.d) > farCut)).join("") || `<div class="empty-msg">No eligible nodes in this filter.</div>`}
         ${rows.length > 25 ? `<button class="g-more" onclick="setGhost('all')">${ghostAll ? "SHOW TOP 25 ▴" : `SHOW ALL ${rows.length} ELIGIBLE ▾`}</button>` : ""}
         ${drop}${hid}`;
     }
