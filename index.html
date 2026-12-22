@@ -1826,7 +1826,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.27";
+    const APP_VERSION = "v6.28";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -5305,6 +5305,7 @@
         "Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far from spot. A column opens that list.",
         "Node notes are written from the numbers every 15 min: HOURS = today, DAYS = last 5 sessions, WEEKS = last 4 weeks, built on the WEEK chart once it is ready.",
         "WHY badge (v6.27): the biggest part of the node's score on that timeframe. The bot reprices each contract back to the earlier reading one input at a time, so the parts add up exactly. OI = new open interest (OI only changes overnight, so this shows on 1D / 5D / WEEK / MONTH, never intraday). PRICE → = price came closer (← = moved away: vanna peaks further out). IV = implied volatility changed. TIME = expiry closer (near-money gamma sharpens, far gamma fades). PEERS = same-distance nodes shrank, lifting this one without it growing. NEW = no earlier reading to compare. 🌊N× = today's volume at the strike is N times its OI: new positions likely, which show in tomorrow's OI (volume can't say opened or closed). The PATH TO TARGET card gives the split in %. It explains the score; it is not a signal on its own.",
+        "0DTE 40 (v6.28): rows and TOP 5 cards carry the same read for the expiry you pick: the biggest of price / time / IV in the window (5m and 10m use 15m), the strike's DNA in 15-minute slots since the open, and its bull / bear flow.",
         "NODE DNA (v6.27): one colored cell per session, oldest first, ending with today so far. Green = new open interest, cyan = heavy trading (day volume at least the strike's OI), yellow = price came closer, blue = time to expiry, purple = IV, brown = price / IV / time on days saved before v6.27 (not split), dark = shrank, grey = flat. A node with a run of green is being built with real positions. REAL MONEY (1D / 5D / WEEK / MONTH) re-ranks the chart on new OI alone. ↑n / ↓n = today's $25K+ flow at the strike: bull (↑) or bear (↓) premium minus the other side, as a % of both (PHOENIX tickers only).",
         "Scorecard: the backfill is 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026. It shows the % of events where price touches the strike within 2 weeks vs ordinary strikes the same distance away; lift is in points and only counts if it shows in both periods (* = fewer than 30 cases in 2026). LIVE grades every logged event after 10 sessions and is the real test."]],
       ["0DTE 40 · top cards and movers", [
@@ -6336,8 +6337,10 @@
       const [cr, cg, cb] = viridis(0.15 + 0.8 * (w / 100));
       const pk = r.pk && r.pk < r.rank ? `<u style="left:${Math.max(2, 100 - (r.pk - 1) * 4)}%"></u>` : "";
       const gv = ghostMode === "VEX" ? r.v : r.g;
-      const fm = !z40 && r.fl ? nwMeter(r.fl[0], r.fl[1]) : null;
-      const sub = (z40 ? "" : ghostWhy(r.why) + (r.dna ? nwDna(r.dna, 10) + " " : "") + (fm != null ? `<b class="${fm > 15 ? "nw-bu" : fm < -15 ? "nw-be" : "nw-fl"}">${fm > 15 ? "↑" : fm < -15 ? "↓" : "·"}${Math.abs(fm)}</b> ` : "")) + (s === null ? `${Math.round(100 * r.sz)}% of king` : z40 && !gv ? `OI Δ ${gPct(r.o)}` : `${gPct(gv)} · OI Δ ${gPct(r.o)}`);
+      const fm = r.fl ? nwMeter(r.fl[0], r.fl[1]) : null;
+      const zw = z40 && r.wz ? nwRead(r.wz) : null;   // ☠ 0DTE 40: biggest of price / time / IV for the chosen window
+      const zchip = zw && zw.net > 0 && zw.ps[0] ? `<b class="gw ${{ P: "PRICE", T: "TIME", V: "IV" }[zw.ps[0][0]]}">${{ P: "PRICE", T: "TIME", V: "IV" }[zw.ps[0][0]]}</b>` : "";
+      const sub = (z40 ? zchip : ghostWhy(r.why)) + (r.dna ? nwDna(r.dna, z40 ? 6 : 10) + " " : "") + ((fm != null ? `<b class="${fm > 15 ? "nw-bu" : fm < -15 ? "nw-be" : "nw-fl"}">${fm > 15 ? "↑" : fm < -15 ? "↓" : "·"}${Math.abs(fm)}</b> ` : "")) + (s === null ? `${Math.round(100 * r.sz)}% of king` : z40 && !gv ? `OI Δ ${gPct(r.o)}` : `${gPct(gv)} · OI Δ ${gPct(r.o)}`);
       return `<div class="g-row ${r.rank === 1 ? "one" : ""}" ${attrs}>
         <span class="rk">${r.rank}</span>${mv}${r.bullet ? "" : ""}
         <span class="k ${far ? "far" : ""}"><span class="fd ${r.flip ? "" : "off"}"></span>${r.sg ? `<b class="sg ${r.sg > 0 ? "pos" : "neg"}">${r.sg > 0 ? "+" : "−"}</b>` : ""}${r.k}${r.bullet ? ` <span style="color:var(--yellow)">●</span>` : ""}${r.x > 1 ? ` <span style="color:var(--yellow);font-weight:700;font-size:10px">×${r.x}</span>` : ""}<small>${gMoney(r.d)}</small></span>
@@ -6731,7 +6734,9 @@
         const mv = !rThen ? 0 : (rThen[i] > 25 || !prev[i]) && rNow[i] <= 25 ? "NEW" : rThen[i] - rNow[i];
         const o = b.poi[i] ? Math.round(100 * (b.oi[i] - b.poi[i]) / b.poi[i]) : null;
         const gp = Math.round(100 * gr[i]) || 0;  // || 0 turns -0 into 0
+        const wtf = tf === "5m" || tf === "10m" ? "15m" : tf, wp = b.why?.[wtf], wi = wp && wp.p[i] != null ? { p: wp.p[i], t: wp.t[i], v: wp.v[i] } : null;
         return { k, d, s: score[i], g: gp, v: gp, o, mv, x: b.x?.[i] || 0, rr: risk ? +(Math.abs(d) / risk).toFixed(1) : "—",
+                 dna: b.dna?.[i] || null, fl: b.fl?.[i] || null, wz: wi,
                  lw: r10 ? r10[i] : null, pk: b.pk?.[mode]?.[i] || null, ramp: b.ramp?.[i] || null, wk: kFmt(b.oi[i]), sz: cur[i] / top,
                  flip: b.flip != null && (k - b.flip) * (b.spot - b.flip) < 0,
                  sg: mode === "OI" ? 0 : Math.sign((mode === "VEX" ? b.v : b.g)[i] || 0) };
@@ -10213,7 +10218,10 @@
       const z = liveData.zero40;
       return hs.map(h => { const r = h.r; h.key = `${h.sym}|${r.k}`;
         const hm = r.ramp ? (typeof r.ramp === "object" ? r.ramp.t || "" : String(r.ramp)) : "";
-        return z40Row(z, h, `№${r.rank} · ${mvT(r)}`, `${gMoney(r.d)} · ${z40Tf} ${r.g != null ? gPct(r.g) : "—"} · OI ${r.wk}`, hm); }).join("")
+        const zw = r.wz ? nwRead(r.wz) : null, fm = r.fl ? nwMeter(r.fl[0], r.fl[1]) : null;   // ☠ v6.28 why · DNA · flow
+        const nw = (zw && zw.net > 0 && zw.ps[0] ? ` · ${zw.ps[0][1] >= 60 ? "mostly " : ""}${NW_W[zw.ps[0][0]]}` : "") + (r.dna ? ` ${nwDna(r.dna, 10)}` : "")
+          + (fm != null ? ` <b class="${fm > 15 ? "nw-bu" : fm < -15 ? "nw-be" : "nw-fl"}">${fm > 15 ? "BULL" : fm < -15 ? "BEAR" : "FLAT"} ${fm > 0 ? "+" : ""}${fm}</b>` : "");
+        return z40Row(z, h, `№${r.rank} · ${mvT(r)}`, `${gMoney(r.d)} · ${z40Tf} ${r.g != null ? gPct(r.g) : "—"} · OI ${r.wk}${nw}`, hm); }).join("")
         || `<div class="empty-msg">No nodes yet.</div>`;
     }
     function renderZ40() {  // v3.96: back to the per-ticker tracker (pills pick the ticker; 0DTE/1DTE/2DTE/3DTE/ALL chips)
@@ -10262,6 +10270,7 @@
         <div class="g-fil">${Z40_FILS.map(([k, l]) => btn(k === z40Fil, `setZ40('fil','${k}')`, l)).join("")}</div>`}
         ${ready || !Z40_TFS.some(t => b.lag?.[t]) ? "" : `<div class="g-foot">${b !== exps[0] && ["5m", "10m", "1h"].includes(z40Tf) ? `Later expiries carry 15m and TODAY only: pick one of those.` : `The ${z40Tf} comparison needs an earlier snapshot, so rows are ranked mostly by size for now. 5m fills in after 5 min, 15m after 15, 1h after an hour.`}</div>`}
         ${z40Cards ? "" : `<div class="z40l"><div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>${ready ? `GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI Δ` : "GHOST SCORE · SIZE · OI Δ"}</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>
+        ${(b.dna || []).some(Boolean) ? `<div class="gw-leg">WHY (${["5m", "10m"].includes(z40Tf) ? "15m" : z40Tf}): <b class="gw PRICE">PRICE</b><b class="gw TIME">TIME</b><b class="gw IV">IV</b> biggest part of the growth · DNA, 15-min slots: ${[["P", "price"], ["T", "time"], ["V", "IV"], ["F", "trading"], ["S", "shrank"], ["=", "flat"]].map(([c, l]) => `<i class="${NW_C[c]}" style="display:inline-block;width:7px;height:7px;margin:0 2px 0 5px"></i>${l}`).join("")} · ↑ / ↓ bull / bear flow (PHOENIX tickers)</div>` : ""}
         ${shown.map(r => { const key = `${z40Ticker}|${b.exp}|${r.k}`, open = z40Open === key;
           return ghostRow(r, Math.abs(r.d) > far, `onclick="z40Toggle('${key}')" style="cursor:pointer${open ? ";background:#1a2333" : ""}"`, true) + (open ? z40Panel(r, b, tb) : ""); }).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}</div>
         <div class="z40-legend"><span><i class="fd-on"></i>past the flip</span><span><b class="sg pos">+</b><b class="sg neg">−</b>node sign</span><span style="color:var(--yellow)">● bullet (top gainer)</span><span><b style="color:var(--yellow)">×N</b> on N expiries</span><span># = rank among all 40 (filters hide the rest)</span><span>OI Δ = open-interest change · OI = open interest</span></div>`}
