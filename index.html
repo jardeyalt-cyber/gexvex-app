@@ -1155,6 +1155,24 @@
     .g-bar s { position: absolute; left: 3px; bottom: 0; text-decoration: none; font-size: 8.5px; color: #cbd5e1; }
     .g-row .rr { text-align: center; font-size: 9px; font-weight: 700; color: #cbd5e1; } .g-row .rr.hi { color: #4ade80; }
     .g-row .c { text-align: center; color: #cbd5e1; font-size: 9px; }
+    /* v6.27 ☠ WHY / FLOW / DNA (bot node_why.py): REAPER row line, receipt, GHOST rows */
+    .nw-ln { display: grid; grid-template-columns: 1fr 64px; gap: 3px 8px; padding: 0 12px 8px 80px; border-bottom: 1px solid #111827; cursor: pointer; font-size: 10px; color: #cbd5e1; margin-top: -4px; }
+    .nw-bar { display: flex; height: 7px; border-radius: 2px; overflow: hidden; background: #1e293b; align-self: center; } .nw-bar i { display: block; height: 100%; }
+    .nw-P { background: #facc15; } .nw-T { background: #60a5fa; } .nw-V { background: #c084fc; } .nw-O { background: #4ade80; } .nw-F { background: #22d3ee; } .nw-M { background: #a16207; } .nw-S { background: #1f2937; } .nw-eq { background: #334155; } .nw-na { background: #0f172a; border: 1px dashed #1f2937; box-sizing: border-box; }
+    .nw-pill { justify-self: end; white-space: nowrap; font-weight: 800; padding: 0 5px; border-radius: 3px; font-size: 9.5px; background: #1f2937; color: #94a3b8; } .nw-pill.hot { background: rgba(34,211,238,.22); color: #67e8f9; } .nw-pill.warm { background: rgba(34,211,238,.1); color: #a5f3fc; }
+    .nw-fm { position: relative; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #7f1d1d, #1f2937 45%, #1f2937 55%, #14532d); align-self: center; }
+    .nw-fm i { position: absolute; top: -3px; width: 4px; height: 12px; margin-left: -2px; border-radius: 1px; } .nw-fm u { position: absolute; left: 50%; top: -2px; width: 1px; height: 10px; background: #64748b; }
+    .nw-fv { justify-self: end; font-weight: 800; font-size: 9.5px; } .nw-bu { color: #4ade80; } .nw-be { color: #f87171; } .nw-fl { color: #cbd5e1; } .nw-no { color: #64748b; font-weight: 400; }
+    .nw-dna { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 6px; gap: 1px; vertical-align: middle; } .nw-dna i { height: 9px; border-radius: 1px; display: block; }
+    .g-bar .nw-dna i { position: static; height: 7px; } .g-bar .nw-dna { margin-right: 3px; vertical-align: 0; }
+    .nw-dna.big { grid-auto-columns: 1fr; gap: 2px; display: grid; } .nw-dna.big i { height: 14px; border-radius: 2px; }
+    .nw-rc { margin: 8px 0 4px; display: flex; flex-direction: column; gap: 8px; } .nw-rc .t { font-size: 14px; font-weight: 700; color: #fff; line-height: 1.35; }
+    .nw-k { font-size: 9px; font-weight: 700; color: #94a3b8; letter-spacing: .4px; }
+    .nw-wf { display: grid; grid-template-columns: 84px 1fr 60px; gap: 5px 8px; align-items: center; font-size: 11.5px; } .nw-wf div { position: relative; height: 13px; } .nw-wf div i { position: absolute; top: 0; height: 13px; border-radius: 2px; } .nw-wf b { text-align: right; }
+    .nw-st { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .nw-st b { display: block; font-size: 15px; } .nw-st small { display: block; font-size: 10px; color: #94a3b8; } .nw-st .nw-dna { display: inline-grid; margin: 4px 0 2px; }
+    .nw-mt { display: grid; grid-template-columns: 70px 1fr 56px; gap: 6px 8px; align-items: center; font-size: 11px; } .nw-mt .nw-fm { height: 9px; } .nw-mt .nw-fm i { height: 15px; }
+    .nw-rd { background: #0b1120; border: 1px solid #1f2937; border-radius: 8px; padding: 9px 10px; font-size: 12px; line-height: 1.45; color: #cbd5e1; }
+    .nw-lg { font-size: 10px; color: #94a3b8; display: flex; flex-wrap: wrap; gap: 3px 9px; } .nw-lg i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; }
     /* v6.27 WHY badge: what is making a GHOST 25 node climb (bot ghost_chart.why_badge) */
     .gw { display: inline-block; font-size: 7.5px; font-weight: 800; line-height: 9px; padding: 0 3px; border-radius: 2px; margin-right: 3px; vertical-align: 0; letter-spacing: .2px; }
     .gw.OI { background: rgba(74,222,128,.2); color: #4ade80; } .gw.PRICE { background: rgba(250,204,21,.18); color: #facc15; }
@@ -3137,6 +3155,65 @@
     }
     const rkKd = s => rkTr().find(t => t.sym === s && t.kind === "kdist" && !t.done);
     const rkOn = (s, k) => rkTr().some(t => t.sym === s && (k == null || t.k === k));
+    // ☠ v6.27 WHY / FLOW / DNA (bot node_why.py, user 12-22). Intraday a 0DTE strike's OI is fixed, so its gamma grows
+    // only from price, time to expiry and IV: e.why[tf] = {p, t, v} = each one's log change x100 per strike. MONEY =
+    // today's volume ÷ OI (fresh trading lands in tomorrow's OI). FLOW = bull minus bear $25K+ premium as a % of both
+    // (bull = calls bought + puts sold), PHOENIX tickers only. DNA = one letter per 15 min (REAPER) or per session (GHOST).
+    const NW_C = { P: "nw-P", T: "nw-T", V: "nw-V", O: "nw-O", F: "nw-F", M: "nw-M", S: "nw-S", "=": "nw-eq", "-": "nw-na" };
+    const NW_W = { P: "price", T: "time to expiry", V: "IV", O: "new OI", F: "heavy trading", M: "price / IV / time", S: "shrank", "=": "flat", "-": "no reading" };
+    const nwDna = (str, n = 10, big = false) => str ? `<span class="nw-dna${big ? " big" : ""}"${big ? ` style="grid-template-columns:repeat(${Math.min(n, str.length)},minmax(0,1fr))"` : ""}>${[...str.slice(-n)].map(c => `<i class="${NW_C[c] || "nw-na"}" title="${NW_W[c] || c}"></i>`).join("")}</span>` : "";
+    const nwMeter = (b, r) => { const t = (b || 0) + (r || 0); return t > 0 ? Math.round(100 * ((b || 0) - (r || 0)) / t) : null; };
+    const nwFv = m => m == null ? `<span class="nw-fv nw-no">no flow</span>` : `<span class="nw-fv ${m > 15 ? "nw-bu" : m < -15 ? "nw-be" : "nw-fl"}">${m > 15 ? "BULL " : m < -15 ? "BEAR " : "FLAT "}${m > 0 ? "+" : ""}${m}</span>`;
+    const nwFm = m => `<span class="nw-fm"><u></u>${m == null ? "" : `<i style="left:${50 + m / 2}%;background:${m > 15 ? "#4ade80" : m < -15 ? "#f87171" : "#cbd5e1"}"></i>`}</span>`;
+    function nwTf(e) { const w = e?.why || {}; const t = rkTf(e); return w[t] ? t : ["1h", "15m", "TODAY"].find(x => w[x]) || null; }
+    function nwParts(e, k, tf) {  // {p, t, v} log x100 at strike k, or null
+      const w = e?.why?.[tf], i = e?.k?.indexOf(k); if (!w || i == null || i < 0 || w.p[i] == null) return null;
+      return { p: w.p[i], t: w.t[i], v: w.v[i] };
+    }
+    function nwRead(x) {  // shares of the positive parts, biggest first
+      const ps = [["P", x.p], ["T", x.t], ["V", x.v]].filter(([, v]) => v > 0), tot = ps.reduce((a, [, v]) => a + v, 0);
+      return { ps: ps.sort((a, c) => c[1] - a[1]).map(([c, v]) => [c, tot ? Math.round(100 * v / tot) : 0]), tot, net: x.p + x.t + x.v };
+    }
+    function nwMoney(e, i) { const v = e?.vol?.[i], oi = e?.oi?.[i]; return v != null && oi ? +(v / oi).toFixed(1) : null; }
+    function nwTkFlow(s) { const f = rkBlocks()[s]?.flow; return f ? nwMeter(f.cb + f.ps, f.pb + f.cs) : null; }
+    function nwLine(s, e) {  // the REAPER row's second line: why bar + MONEY pill, flow meter + DNA
+      const k = e.king, i = e.k.indexOf(k), tf = nwTf(e), x = tf ? nwParts(e, k, tf) : null;
+      if (!x && !e.dna && !rkBlocks()[s]?.flow) return "";
+      const r = x ? nwRead(x) : null;
+      const bar = r && r.tot > 0 ? r.ps.map(([c, v]) => `<i class="nw-${c}" style="width:${v}%"></i>`).join("") : "";
+      const txt = !r ? "building…" : r.net < 0 ? "shrinking" : r.ps.length ? `${r.ps[0][1] >= 60 ? "mostly " : ""}${NW_W[r.ps[0][0]]}${r.ps[1] && r.ps[0][1] < 60 ? " + " + NW_W[r.ps[1][0]] : ""}` : "flat";
+      const m = nwMoney(e, i), mf = rkBlocks()[s]?.flow ? nwTkFlow(s) : null;
+      return `<div class="nw-ln" onclick="rkSheet('${s}',${k},'${e.exp}')"><span class="nw-bar">${bar}</span><span class="nw-pill ${m >= 2 ? "hot" : m >= 0.5 ? "warm" : ""}">${m == null ? "—" : m >= 0.5 ? `MONEY ${m}×` : "no flow"}</span>`
+        + `<span style="display:flex;gap:6px;align-items:center;min-width:0"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${txt}${tf ? ` · ${tf === "TODAY" ? "today" : tf}` : ""}</span>${nwDna(e.dna?.[i], 10)}</span><span></span>`
+        + (rkBlocks()[s]?.flow ? `${nwFm(mf)}${nwFv(mf)}` : `<span class="nw-no" style="font-size:9.5px">flow: PHOENIX tickers only</span><span></span>`) + `</div>`;
+    }
+    function nwReceipt(s, e, k) {  // ☠ the node's receipt, at the top of its sheet
+      const i = e ? e.k.indexOf(k) : -1; if (i < 0) return "";
+      const tf = e.why?.TODAY ? "TODAY" : nwTf(e), x = tf ? nwParts(e, k, tf) : null, lag = tf && e.lag?.[tf];
+      const now = Math.abs(e.g[i] || 0), was = lag ? Math.abs(lag.g?.[i] || 0) : null;
+      let wf = "", head = "";
+      if (x && was) {
+        const steps = [], mx = Math.max(was, now) * 1.05 || 1; let v = was;
+        steps.push(["start", 0, was, "#334155", `${rkM(was)}`]);
+        [["P", "+ price", x.p], ["T", "+ time", x.t], ["V", "+ IV", x.v]].forEach(([c, l, lp]) => { const nv = v * Math.exp(lp / 100); steps.push([l, Math.min(v, nv), Math.abs(nv - v), "", `${nv >= v ? "+" : "−"}${rkM(nv - v)}`, c, nv < v]); v = nv; });
+        const oth = now - v; if (Math.abs(oth) > 0.05 * Math.max(now, 1)) { steps.push(["+ other", Math.min(v, now), Math.abs(oth), "", `${oth >= 0 ? "+" : "−"}${rkM(oth)}`, "M", oth < 0]); }
+        steps.push(["now", 0, now, "#facc15", rkM(now)]);
+        const col = { P: "#facc15", T: "#60a5fa", V: "#c084fc", M: "#a16207" };
+        wf = `<div class="nw-k">GEX RECEIPT · ${tf === "TODAY" ? "SINCE THE FIRST READ TODAY" : `LAST ${tf}`}</div><div class="nw-wf">` + steps.map(([l, x0, w, c, txt, cc, neg]) =>
+          `<span style="color:#cbd5e1">${l === "start" ? (tf === "TODAY" ? "first read" : `${tf} ago`) : l}</span><div><i style="left:${100 * x0 / mx}%;width:${Math.max(0.6, 100 * w / mx)}%;background:${cc ? col[cc] : c};${neg ? "opacity:.45" : ""}"></i></div><b style="color:${cc ? col[cc] : "#fff"}">${txt}</b>`).join("") + `</div>`;
+        const r = nwRead(x), pct = Math.round(100 * (now / was - 1));
+        head = `${pct >= 0 ? "Grew" : "Shrank"} ${Math.abs(pct)}% ${tf === "TODAY" ? "today" : `in ${tf}`}${r.ps.length && pct >= 0 ? `, ${r.ps[0][1] >= 60 ? "mostly" : "led"} by ${NW_W[r.ps[0][0]]}` : ""}.`;
+      }
+      const m = nwMoney(e, i), fl = e.fl?.[i], fs = fl ? nwMeter(fl[0], fl[1]) : null, ft = nwTkFlow(s), f = rkBlocks()[s]?.flow;
+      if (m != null) head += m >= 2 ? " Heavy trading there too." : m >= 0.5 ? " Some fresh trading." : "";
+      const st = `<div class="nw-st"><div><span class="nw-k">TRADED TODAY</span><b style="color:#67e8f9">${e.vol?.[i] != null ? kFmt(e.vol[i]) : "—"}</b><small>contracts</small></div><div><span class="nw-k">OPEN INTEREST</span><b>${kFmt(e.oi[i] || 0)}</b><small>${m != null ? `volume ${m}× OI` : "fixed today"}</small></div><div><span class="nw-k">DNA · 15 MIN</span>${nwDna(e.dna?.[i], 10) || "<small>after 15 min</small>"}<small>${(e.dna?.[i] || "").length ? `${NW_W[(e.dna[i]).slice(-1)]} last` : ""}</small></div></div>`;
+      const meter = f ? `<div class="nw-k">FLOW METER · $25K+ PREMIUM TODAY</div><div class="nw-mt"><span>at ${rkK(k)}</span>${nwFm(fs)}${nwFv(fs)}<span>all of ${s} 0-2D</span>${nwFm(ft)}${nwFv(ft)}</div>`
+        + `<div class="nw-lg"><span>Calls bought <b class="nw-bu">${rkM(f.cb)}</b></span><span>Puts sold <b class="nw-bu">${rkM(f.ps)}</b></span><span>Puts bought <b class="nw-be">${rkM(f.pb)}</b></span><span>Calls sold <b class="nw-be">${rkM(f.cs)}</b></span></div>`
+        : `<div class="nw-lg">Flow meter covers the PHOENIX tickers (the bot's flow feed). ${s} isn't one of them.</div>`;
+      const r = x ? nwRead(x) : null;
+      const read = !r ? "" : `<div class="nw-rd"><b style="color:#facc15">Read:</b> ${r.net < 0 ? "the node is shrinking" : r.ps[0]?.[0] === "P" ? "most of this growth is price. If price moves back, it gives it back" : r.ps[0]?.[0] === "T" ? "most of this growth is the clock: near-money gamma sharpens into the close, whoever trades it" : r.ps[0]?.[0] === "V" ? "most of this growth is IV rising, which can fade as fast" : "no clear driver yet"}.${fs != null ? ` Money at this strike is ${fs > 15 ? "bullish" : fs < -15 ? "bearish" : "balanced"}${m >= 0.5 ? ", and those trades land in tomorrow's OI" : ""}.` : m >= 0.5 ? " The trading here lands in tomorrow's OI." : ""}</div>`;
+      return `<div class="nw-rc">${head ? `<div class="t">${head}</div>` : ""}${wf}${st}${meter}${read}<div class="nw-lg">${["P", "T", "V", "F", "S", "="].map(c => `<span><i class="${NW_C[c]}"></i>${NW_W[c]}</span>`).join("")}</div></div>`;
+    }
     function rkRow(s) {
       const e = z40Exps(rkBlocks()[s])[0];
       if (!e) return "";
@@ -3148,7 +3225,7 @@
         + (near ? `<span class="rk-nr ${neg ? "neg" : "pos"}"><b>${up ? "▲ ABOVE" : "▼ BELOW"} $${Math.abs(d).toFixed(2)} <i>${(Math.abs(d) / e.spot * 100).toFixed(2)}%</i></b><small>${read}</small></span>`
           : rkGbar(rkGhost(e).m[e.king], rkTf(e)))
         + `<span class="rk-bell ${rkOn(s) ? "t" : ""}" onclick="event.stopPropagation();rkTkSheet('${s}')">${rkKd(s) ? `<small class="rk-kd">≥$${rkKd(s).dist}${rkKd(s).rep === "every" ? "↻" : ""}</small>` : "🔔"}</span></div>`
-        + (open ? rkLadder(s) : "");
+        + nwLine(s, e) + (open ? rkLadder(s) : "");
     }
     function rkLadder(s) {
       const exps = z40Exps(rkBlocks()[s]);
@@ -3601,6 +3678,7 @@
       const any = a.king || a.grow || a.near || a.shrink;
       el.innerHTML = close + `<div class="rk-sh">`
         + `<div class="rk-shh"><b class="rk-pu">🔔 ${S.sym} ${rkK(S.k)}</b><button onclick="REAP.sheet=null;rkDrawSheet()">✕</button></div>`
+        + (e ? nwReceipt(S.sym, e, S.k) : "")
         + `<div class="rk-l">${g != null ? `${rkM(g)} · ${rkPct(gr?.p)} ${gr?.tf || ""} · ${S.k === e.king ? "<b class='rk-gd'>the king</b>" : `${Math.round(Math.abs(g) / (kg || 1) * 100)}% of king`} · $${Math.abs(d).toFixed(2)} ${d >= 0 ? "above" : "below"} spot` : "not in the scanner's window right now"}</div>`
         + (i >= 0 ? `<div class="rk-shsp">${rkSpark(rkSeries(e, S.k), 340, 40)}</div>` : "")
         + `<div class="rk-opt"><span>Becomes the king</span>${tg("king", a.king)}</div>`
@@ -5227,6 +5305,7 @@
         "Top 5 movers per list: NEW debuts, then the biggest climbs ▲, then re-entries RE. Purple = far from spot. A column opens that list.",
         "Node notes are written from the numbers every 15 min: HOURS = today, DAYS = last 5 sessions, WEEKS = last 4 weeks, built on the WEEK chart once it is ready.",
         "WHY badge (v6.27): the biggest part of the node's score on that timeframe. The bot reprices each contract back to the earlier reading one input at a time, so the parts add up exactly. OI = new open interest (OI only changes overnight, so this shows on 1D / 5D / WEEK / MONTH, never intraday). PRICE → = price came closer (← = moved away: vanna peaks further out). IV = implied volatility changed. TIME = expiry closer (near-money gamma sharpens, far gamma fades). PEERS = same-distance nodes shrank, lifting this one without it growing. NEW = no earlier reading to compare. 🌊N× = today's volume at the strike is N times its OI: new positions likely, which show in tomorrow's OI (volume can't say opened or closed). The PATH TO TARGET card gives the split in %. It explains the score; it is not a signal on its own.",
+        "NODE DNA (v6.27): one colored cell per session, oldest first, ending with today so far. Green = new open interest, cyan = heavy trading (day volume at least the strike's OI), yellow = price came closer, blue = time to expiry, purple = IV, brown = price / IV / time on days saved before v6.27 (not split), dark = shrank, grey = flat. A node with a run of green is being built with real positions. REAL MONEY (1D / 5D / WEEK / MONTH) re-ranks the chart on new OI alone. ↑n / ↓n = today's $25K+ flow at the strike: bull (↑) or bear (↓) premium minus the other side, as a % of both (PHOENIX tickers only).",
         "Scorecard: the backfill is 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026. It shows the % of events where price touches the strike within 2 weeks vs ordinary strikes the same distance away; lift is in points and only counts if it shows in both periods (* = fewer than 30 cases in 2026). LIVE grades every logged event after 10 sessions and is the real test."]],
       ["0DTE 40 · top cards and movers", [
         "Movers: top 5 per group (INDEX 0DTE, MY LIST, STOCKS) on the chosen timeframe and measure, up to 2 strikes per ticker. Order: NEW debuts, then the biggest climbs ▲, then re-entries RE (back in the top 25 after dropping out since the open). A row, or a ticker in the bar, opens its chart; a column name switches the ticker bar between TOP BY OI and MY LIST.",
@@ -6218,6 +6297,9 @@
     function ghostFilterRows(rows, sym, spot) {
       const [n, m] = ghostBands(sym, spot);
       if (ghostFilter === "RR") return [...rows].sort((a, b) => (b.rr ?? 0) - (a.rr ?? 0) || a.rank - b.rank);  // all 25, best reward:risk first
+      // ☠ v6.27 REAL MONEY ONLY: ranked on new OI's part of the score alone (price, IV and time drift taken out);
+      // MOVE then shows places gained (▲) or lost (▼) against the normal chart
+      if (ghostFilter === "MONEY" && ["1D", "5D", "WEEK", "MONTH"].includes(ghostTf)) return rows.filter(r => r.why?.m > 0).sort((a, b) => b.why.m - a.why.m).map((r, j) => ({ ...r, rank: j + 1, mv: r.rank - (j + 1), lw: r.rank }));
       return rows.filter(r => {
         const a = Math.abs(r.d);
         if (ghostFilter === "NEAR") return a <= n;
@@ -6254,7 +6336,8 @@
       const [cr, cg, cb] = viridis(0.15 + 0.8 * (w / 100));
       const pk = r.pk && r.pk < r.rank ? `<u style="left:${Math.max(2, 100 - (r.pk - 1) * 4)}%"></u>` : "";
       const gv = ghostMode === "VEX" ? r.v : r.g;
-      const sub = (z40 ? "" : ghostWhy(r.why)) + (s === null ? `${Math.round(100 * r.sz)}% of king` : z40 && !gv ? `OI Δ ${gPct(r.o)}` : `${gPct(gv)} · OI Δ ${gPct(r.o)}`);
+      const fm = !z40 && r.fl ? nwMeter(r.fl[0], r.fl[1]) : null;
+      const sub = (z40 ? "" : ghostWhy(r.why) + (r.dna ? nwDna(r.dna, 10) + " " : "") + (fm != null ? `<b class="${fm > 15 ? "nw-bu" : fm < -15 ? "nw-be" : "nw-fl"}">${fm > 15 ? "↑" : fm < -15 ? "↓" : "·"}${Math.abs(fm)}</b> ` : "")) + (s === null ? `${Math.round(100 * r.sz)}% of king` : z40 && !gv ? `OI Δ ${gPct(r.o)}` : `${gPct(gv)} · OI Δ ${gPct(r.o)}`);
       return `<div class="g-row ${r.rank === 1 ? "one" : ""}" ${attrs}>
         <span class="rk">${r.rank}</span>${mv}${r.bullet ? "" : ""}
         <span class="k ${far ? "far" : ""}"><span class="fd ${r.flip ? "" : "off"}"></span>${r.sg ? `<b class="sg ${r.sg > 0 ? "pos" : "neg"}">${r.sg > 0 ? "+" : "−"}</b>` : ""}${r.k}${r.bullet ? ` <span style="color:var(--yellow)">●</span>` : ""}${r.x > 1 ? ` <span style="color:var(--yellow);font-weight:700;font-size:10px">×${r.x}</span>` : ""}<small>${gMoney(r.d)}</small></span>
@@ -6313,7 +6396,7 @@
       return `<div class="sw-card"><div class="ct"><span>${sym} · PATH TO TARGET${tg.tf && tg.tf !== ghostTf ? ` <span style="color:#64748b;font-weight:400">(${tg.tf} №1)</span>` : ""}</span>${badge}</div>
         <div class="sw-track">${seg(at("stop"), at("spot"), "#334155")}${seg(at("spot"), at("target"), col)}${mk}</div>
         <div class="sw-kv"><div><b style="color:${rr != null && rr < 2 ? "#64748b" : "#fff"}">${rr ?? "—"}</b>R:R</div><div><b style="color:${cv > 0 ? "#4ade80" : cv < 0 ? "#f87171" : "#94a3b8"}">${cv == null ? "—" : `C${cv > 0 ? "+" : ""}${cv}`}</b>confluence</div><div><b>${held}</b>on the chart</div></div>
-        ${note ? `<div class="why2">${note}</div>` : ""}${row?.why?.w ? `<div class="why2">${ghostWhy(row.why)}Climbing on ${ghostWhyText(row.why)}.</div>` : ""}</div>`;
+        ${note ? `<div class="why2">${note}</div>` : ""}${row?.why?.w ? `<div class="why2">${ghostWhy(row.why)}Climbing on ${ghostWhyText(row.why)}.</div>` : ""}${row?.dna ? `<div class="why2" style="display:flex;flex-direction:column;gap:4px"><span class="nw-k">NODE DNA · LAST ${row.dna.length} SESSIONS</span>${nwDna(row.dna, 10, true)}<span class="nw-lg">${[...new Set(row.dna)].map(c => `<span><i class="${NW_C[c]}"></i>${NW_W[c]}</span>`).join("")}</span></div>` : ""}${row?.fl ? (m => `<div class="why2" style="display:grid;grid-template-columns:70px 1fr 64px;gap:8px;align-items:center"><span class="nw-k">FLOW TODAY</span>${nwFm(m)}${nwFv(m)}</div>`)(nwMeter(row.fl[0], row.fl[1])) : ""}</div>`;
     }
     function swingNext(t, sym, spot) {
       const tn = (ghostData?.tonight?.rows || []).find(x => x.sym === sym), tk = tn?.tgt?.k ?? t.no1?.k;
@@ -6322,7 +6405,7 @@
       const fk = v => Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
       return `<div class="section-head" style="font-size:13px">NEXT TARGETS · ${sym} <span class="sub">best R:R first</span></div>
         <div class="sw-nx h"><span>#</span><span>STRIKE</span><span>${t.ready ? `${ghostTf} GROWTH · OI` : "SIZE"}</span><span>R:R</span><span>WKS</span></div>`
-        + rows.map(r => `<div class="sw-nx"><b>${r.rank}</b><b class="${r.k > spot ? "up" : "dn"}">${r.k > spot ? "▲" : "▼"} ${fk(r.k)}</b><span>${t.ready ? `${ghostWhy(r.why)}${gPct(r.g)} · OI ${gPct(r.o)}` : gMoney(r.d)}</span><b style="color:${(r.rr ?? 0) >= 2 ? "#fff" : "#64748b"}">${r.rr ?? "—"}</b><span>${r.wk || 1}</span></div>`).join("");
+        + rows.map(r => `<div class="sw-nx"><b>${r.rank}</b><b class="${r.k > spot ? "up" : "dn"}">${r.k > spot ? "▲" : "▼"} ${fk(r.k)}</b><span>${t.ready ? `${ghostWhy(r.why)}${nwDna(r.dna, 10)} ${gPct(r.g)} · OI ${gPct(r.o)}` : gMoney(r.d)}</span><b style="color:${(r.rr ?? 0) >= 2 ? "#fff" : "#64748b"}">${r.rr ?? "—"}</b><span>${r.wk || 1}</span></div>`).join("");
     }
     function renderGhostChart(g, sym) {
       if (!SWING_TFS.includes(ghostTf)) { ghostTf = "1D"; savePref("gexvex_ghost_tf", "1D"); }
@@ -6340,7 +6423,7 @@
       const tfBtns = GHOST_TFS.map(tf => `<button class="${tf === ghostTf ? "on" : ""}" onclick="setGhost('tf','${tf}')">${tf}</button>`).join("");
       const [nB, mB, fB] = ghostBands(sym, spot);
       const lab = v => sym === "SPY" ? `$${Math.round(v)}` : `${(100 * v / spot).toFixed(1)}%`;
-      const fils = [["RR", "BEST R:R"], ["ALL", `BY SCORE ±${lab(fB)}`], ["NEAR", `NEAR ±${lab(nB)}`], ["MID", `MID ${lab(nB)}–${lab(mB)}`], ["FAR", `FAR ${lab(mB)}+`], ["FLIP", "FLIP SIDE"], ["CALLS", "CALLS"], ["PUTS", "PUTS"]]
+      const fils = [...(["1D", "5D", "WEEK", "MONTH"].includes(ghostTf) ? [["MONEY", "REAL MONEY"]] : []), ["RR", "BEST R:R"], ["ALL", `BY SCORE ±${lab(fB)}`], ["NEAR", `NEAR ±${lab(nB)}`], ["MID", `MID ${lab(nB)}–${lab(mB)}`], ["FAR", `FAR ${lab(mB)}+`], ["FLIP", "FLIP SIDE"], ["CALLS", "CALLS"], ["PUTS", "PUTS"]]
         .map(([k, l]) => `<button class="${ghostFilter === k ? "on" : ""}" onclick="setGhost('filter','${k}')">${l}</button>`).join("");
       // Each award card is one of the backfilled events: its grade (2026 hit vs same-distance base, this list)
       // says whether that event has beaten chance. Green = lift >= 5 pts; grey = about a coin flip.
@@ -6366,7 +6449,7 @@
         <div class="g-modes">${modeBtns}</div>
         <div class="g-rules"><div class="t">CHART RULES · OTM ONLY<span>${rulesN} hidden</span></div><div class="rc">${rules || "<b>nothing hidden</b>"}</div></div>
         <div class="g-fil">${fils}</div>${notReady}
-        ${hdr}${t.ready && (t.rows || []).some(r => r.why) ? `<div class="gw-leg">WHY IT'S CLIMBING:<b class="gw OI">OI</b>new open interest<b class="gw PRICE">PRICE→</b>price closer (← away)<b class="gw IV">IV</b>vol up<b class="gw TIME">TIME</b>expiry nearer<b class="gw PEERS">PEERS</b>others fading<b class="gw NEW">NEW</b>no earlier reading<b class="gw FLOW">🌊</b>volume ÷ OI today</div>` : ""}${shown.map(r => ghostRow(r, Math.abs(r.d) > farCut)).join("") || `<div class="empty-msg">No eligible nodes in this filter.</div>`}
+        ${hdr}${t.ready && (t.rows || []).some(r => r.why) ? `<div class="gw-leg">WHY IT'S CLIMBING:<b class="gw OI">OI</b>new open interest<b class="gw PRICE">PRICE→</b>price closer (← away)<b class="gw IV">IV</b>vol up<b class="gw TIME">TIME</b>expiry nearer<b class="gw PEERS">PEERS</b>others fading<b class="gw NEW">NEW</b>no earlier reading<b class="gw FLOW">🌊</b>volume ÷ OI today<br>DNA, last 10 sessions: ${[["O", "OI"], ["F", "trading"], ["P", "price"], ["T", "time"], ["V", "IV"], ["M", "mixed"], ["S", "shrank"]].map(([c, l]) => `<i class="${NW_C[c]}" style="display:inline-block;width:7px;height:7px;margin:0 2px 0 5px"></i>${l}`).join("")} · ↑ / ↓ bull / bear flow${ghostFilter === "MONEY" ? "<br>REAL MONEY: ranked on new OI only; MOVE = places vs the normal chart" : ""}</div>` : ""}${shown.map(r => ghostRow(r, Math.abs(r.d) > farCut)).join("") || `<div class="empty-msg">No eligible nodes in this filter.</div>`}
         ${rows.length > 25 ? `<button class="g-more" onclick="setGhost('all')">${ghostAll ? "SHOW TOP 25 ▴" : `SHOW ALL ${rows.length} ELIGIBLE ▾`}</button>` : ""}
         ${drop}${hid}`;
     }
