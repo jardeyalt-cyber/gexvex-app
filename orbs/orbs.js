@@ -603,7 +603,7 @@ function ladder(P) {
   P.el.querySelector(".lad").innerHTML = (bells ? `<div class="bells">${bells}</div>` : "") + ns.map(n => {
     const pv = Math.abs(prev[n.j]) || 0, gr = pv ? Math.abs(n.v) / pv : null;
     return `<div class="nd ${n.v > 0 ? "p" : "n"} ${n.king ? "k" : ""}" onclick="phAlert('${P.sym}',${n.k},'${n.king ? "king" : "node"}')" title="alert when price crosses ${fmtK(n.k)}"><b>🔔 ${n.king ? "♛ " : ""}${fmtK(n.k)}</b> ${fmtM(n.v)} <i>${Math.round(Math.abs(n.v) / tot * 100)}%</i>`
-      + `${gr ? ` <span class="${gr >= 1 ? "up" : "dn"}">${gr >= 1 ? "▲" : "▼"}${gr.toFixed(1)}× 15m</span>` : ""}${popSet.has(n.j) ? ` <span class="pop">⚡</span>` : ""}</div>`;
+      + `${gr ? ` <span class="${gr >= 1 ? "up" : "dn"}">${gr >= 1 ? "▲" : "▼"}${gr.toFixed(1)}× 15m</span>` : ""}${popSet.has(n.j) ? ` <span class="pop">⚡</span>${d.live ? popTag(P.sym, n.k) : ""}` : ""}</div>`;
   }).join("") || `<span class="mu">no nodes</span>`;
 }
 // v5.52: one-tap alert: "price crosses this level", saved as one of your 🎯 MY ALERTS rules by the app (phone only, never Discord)
@@ -754,6 +754,19 @@ function obPaint() {
 // for the stored PHOENIX days beyond the week view.
 const NF = { open: (() => { try { return localStorage.getItem("ph_nf") === "1"; } catch (e) { return false; } })() };
 const NF_IX = ["SPX", "SPY", "QQQ", "IWM"];
+// v6.29 ◉ THE READ: a live pop gets the parent's WHY split for that strike (bot node_why.py on the REAPER block):
+// REAL = IV or heavy trading built it, PRICE = price moved to it, CLOCK = time to expiry. Live day only.
+function popTag(sym, k) {
+  try {
+    const L = window.parent !== window && window.parent.gvLiveData ? window.parent.gvLiveData() : null;
+    const b = L?.zero40?.blocks?.[sym], e = b ? (b.exps || [b])[0] : null, i = e?.k ? e.k.indexOf(k) : -1, w = e?.why?.["15m"];
+    if (i < 0 || !w || w.p[i] == null) return "";
+    const ps = [["P", w.p[i]], ["T", w.t[i]], ["V", w.v[i]]].filter(x => x[1] > 0).sort((a, c) => c[1] - a[1]);
+    const lead = ps[0]?.[0], last = (e.dna?.[i] || "").slice(-1), m = e.vol?.[i] != null && e.oi?.[i] ? e.vol[i] / e.oi[i] : 0;
+    const tag = lead === "P" ? "PRICE" : (lead === "V" || last === "F" || m >= 0.5) ? "REAL" : lead === "T" ? "CLOCK" : "";
+    return tag ? ` <span class="pop-t ${tag === "REAL" ? "r" : ""}">${tag}</span>` : "";
+  } catch (e) { return ""; }
+}
 function nfData() { try { return window.parent !== window && window.parent.gvLiveData ? window.parent.gvLiveData()?.flow?.net || null : null; } catch (e) { return null; } }
 const nfMoney = v => { if (v == null || !isFinite(v)) return "—"; const a = Math.abs(v), sg = v < 0 ? "−" : "+";
   return a >= 1e9 ? `${sg}$${(a / 1e9).toFixed(2)}B` : a >= 1e6 ? `${sg}$${(a / 1e6).toFixed(1)}M` : a >= 1e3 ? `${sg}$${Math.round(a / 1e3)}K` : `${sg}$${Math.round(a)}`; };
