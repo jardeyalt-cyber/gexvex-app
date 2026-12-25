@@ -490,6 +490,26 @@
     #fgBar span { flex: 1; } #fgBar .fg-t { color: #64748b; } #fgBar .fg-t.on { color: #e2e8f0; border-color: #475569; } #fgBar button { background: #0f172a; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 3px 10px; font: inherit; cursor: pointer; }
     #fgBar button.on { border-color: #facc15; color: #facc15; }
     #fgBot { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    /* v6.31 📣 NARRATOR (FORGE): SPY read out line by line — trade ticket on top, the feed below */
+    #fgNarr { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 10px 10px 16px; font-family: "Roboto Mono", monospace; }
+    .nr-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 700 11px "Roboto Mono", monospace; color: #94a3b8; margin: 0 2px 8px; }
+    .nr-hd b { color: #facc15; } .nr-hd .nr-old { color: #fdba74; }
+    .nr-tk { border: 1px solid var(--nr-bd, #334155); background: #0a0e13; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .nr-big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .nr-big b { font-size: 30px; letter-spacing: 1px; color: var(--nr-fg, #facc15); } .nr-big span { font-size: 15px; font-weight: 700; color: #e5e7eb; }
+    .nr-lad { position: relative; height: 52px; } .nr-lad .ln { position: absolute; left: 0; right: 0; top: 22px; height: 6px; border-radius: 3px; background: #1d283b; }
+    .nr-lad .fl { position: absolute; top: 22px; height: 6px; border-radius: 3px; } .nr-lad .mk { position: absolute; top: 16px; width: 2px; height: 18px; }
+    .nr-lad .lb { position: absolute; font-size: 10px; font-weight: 700; white-space: nowrap; transform: translateX(-50%); } .nr-lad .dot { position: absolute; top: 18px; width: 14px; height: 14px; margin-left: -7px; border-radius: 7px; background: #fff; border: 2px solid #000; }
+    .nr-st { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .nr-st div { border: 1px solid #1d283b; border-radius: 8px; padding: 5px 8px; display: flex; flex-direction: column; gap: 2px; }
+    .nr-st i { font-style: normal; font-size: 9px; color: #94a3b8; } .nr-st b { font-size: 14px; }
+    .nr-last { margin-top: 10px; border: 1px solid #6b5a10; background: #0d0b03; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; }
+    .nr-last .h { font-size: 17px; font-weight: 700; line-height: 1.3; color: #fff; } .nr-last .b { font-size: 12px; line-height: 1.45; color: #cbd5e1; }
+    .nr-tag { display: inline-block; font-size: 9px; font-weight: 700; border-radius: 5px; padding: 1px 5px; border: 1px solid; }
+    .nr-plan { margin-top: 10px; border: 1px solid #1d283b; border-radius: 12px; padding: 10px; } .nr-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: 6px; }
+    .nr-chips div { border: 1px solid #1d283b; background: #05080c; border-radius: 7px; padding: 4px 5px; display: flex; flex-direction: column; } .nr-chips i { font-style: normal; font-size: 9px; color: #94a3b8; } .nr-chips b { font-size: 12px; }
+    .nr-feed { margin-top: 12px; } .nr-feed .t { font: 700 11px "Roboto Mono", monospace; color: #94a3b8; margin: 0 2px 4px; }
+    .nr-row { display: flex; gap: 9px; border-bottom: 1px solid #111827; padding: 7px 2px; } .nr-row .w { width: 54px; flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: #94a3b8; }
+    .nr-row .h { font-size: 13px; font-weight: 700; color: #f1f5f9; line-height: 1.3; } .nr-row .b { font-size: 11px; color: #a3b1c6; line-height: 1.4; margin-top: 2px; }
+    .nr-note { margin-top: 12px; font-size: 10px; color: #64748b; line-height: 1.45; }
     .pr.lean-pr { grid-template-columns: 1fr auto; } .pr.lean-pr > .tk { grid-column: 1 / -1; }
     .tk-al { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 2px; } .tk-al button { flex: 1 1 auto; background: #0b1220; border: 1px solid #facc15; color: #fde68a; border-radius: 8px; padding: 8px 10px; font: 700 12px "Roboto Mono", monospace; cursor: pointer; }
     #qaToast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: #0f172a; border: 1px solid #facc15; color: #fef9c3; font: 700 13px "Roboto Mono", monospace; padding: 10px 14px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99999; max-width: 92vw; text-align: center; }
@@ -1838,7 +1858,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.30";
+    const APP_VERSION = "v6.31";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -3377,25 +3397,86 @@
     // 🔨 THE FORGE (v5.55): map size is one tap; a REAPER tap moves the map to that ticker (and marks a tapped strike),
     // and a ticker picked on the map opens it in REAPER.
     // v5.56: either half folds with one tap (🔥 PHOENIX ▾ / ☠ REAPER ▾); the other then takes the whole screen. The map stays loaded.
-    const FG = { h: pref("gexvex_fg_h", "55"), fold: pref("gexvex_fg_fold", ""), want: null };
+    const FG = { h: pref("gexvex_fg_h", "55"), fold: pref("gexvex_fg_fold", ""), view: pref("gexvex_fg_view", ""), want: null };  // v6.31 view "narr" = 📣 NARRATOR
     function fgFit() {
       const top = document.getElementById("fgTop"), bot = document.getElementById("fgBot"), bar = document.getElementById("fgBar"); if (!top) return;
-      const mapOn = FG.fold !== "map", rpOn = FG.fold !== "reaper";
+      const nr = FG.view === "narr", mapOn = !nr && FG.fold !== "map", rpOn = !nr && FG.fold !== "reaper", nb0 = document.getElementById("fgNarr");
       bar.innerHTML = `<button class="fg-t ${mapOn ? "on" : ""}" onclick="fgFold('map')">🔥 PHOENIX ${mapOn ? "▾" : "▸"}</button>`
-        + `<button class="fg-t ${rpOn ? "on" : ""}" onclick="fgFold('reaper')">☠ REAPER ${rpOn ? "▾" : "▸"}</button><span></span>`
+        + `<button class="fg-t ${rpOn ? "on" : ""}" onclick="fgFold('reaper')">☠ REAPER ${rpOn ? "▾" : "▸"}</button>`
+        + `<button class="fg-t ${nr ? "on" : ""}" onclick="fgNarr()" aria-pressed="${nr}">📣 NARRATOR ${nr ? "▾" : "▸"}</button><span></span>`
         + (mapOn && rpOn ? [["35", "S"], ["55", "M"], ["75", "L"]].map(([v, l]) => `<button class="${FG.h === v ? "on" : ""}" onclick="fgSize('${v}')">${l}</button>`).join("") : "");
+      if (nb0) nb0.style.display = nr ? "" : "none";
       const n = document.querySelector("nav"), nb = n && getComputedStyle(n).flexDirection !== "column" && n.offsetWidth > n.offsetHeight ? n.offsetHeight : 0;
       const avail = Math.max(360, window.innerHeight - top.getBoundingClientRect().top - nb - bar.offsetHeight);
       const h = !mapOn ? 0 : !rpOn ? avail : Math.max(260, Math.round(avail * +FG.h / 100));
       top.style.height = h + "px"; top.style.overflow = "hidden";
       bot.style.display = rpOn ? "" : "none"; bot.style.height = Math.max(120, avail - h) + "px";
+      if (nb0) nb0.style.height = avail + "px";
     }
     function rqFit() {  // ☩ REQUIEM fills the screen above the tab bar
       const top = document.getElementById("rqTop"); if (!top) return;
       const n = document.querySelector("nav"), nb = n && getComputedStyle(n).flexDirection !== "column" && n.offsetWidth > n.offsetHeight ? n.offsetHeight : 0;
       top.style.height = Math.max(420, window.innerHeight - top.getBoundingClientRect().top - nb) + "px";
     }
-    function fgFold(w) { FG.fold = FG.fold === w ? "" : w; savePref("gexvex_fg_fold", FG.fold); fgFit(); }
+    function fgFold(w) {
+      if (FG.view === "narr") { FG.view = ""; savePref("gexvex_fg_view", ""); FG.fold = w === "map" ? "reaper" : "map"; }  // leave NARRATOR onto the tapped half
+      else FG.fold = FG.fold === w ? "" : w;
+      savePref("gexvex_fg_fold", FG.fold); fgFit();
+    }
+    function fgNarr() { FG.view = FG.view === "narr" ? "" : "narr"; savePref("gexvex_fg_view", FG.view); fgFit(); nrPaint(); }
+    // 📣 NARRATOR (v6.31): the bot (narrator.py) reads SPY each closed 1-min bar and publishes liveData.narrator: the 9:00
+    // game plan, the trade ticket (WAIT / WATCH / LONG / FLAT with stop and targets) and the feed. Rules only, nothing sent.
+    // With no narrated day yet the Dec 24 replay shows, marked SAMPLE.
+    const NR_SAMPLE = {"date":"2026-12-24","sym":"SPY","plan":{"vix":15.44,"vix_cut":15.5,"pmh":737.15,"pml":735.77,"pm_last":736.63,"pm_thru":null,"pdh":734.82,"pdl":726.94,"pdc":734.44,"sma50":739.2,"sma55":742.65,"king":734,"vking":740.0,"cw":735,"pw":730,"flip":726.83,"em":2.99,"regime":"+γ (pin)"},"ticket":{"entry":737.35,"stop":739.25,"t1":739.0,"t2":740.0,"hit1":true,"hit2":true,"t_in":"09:33","t_out":"11:40","pts":1.9,"hi":740.44,"mode":"FLAT","price":740.11,"pmh":737.15},"events":[{"t":"09:00","kind":"plan","head":"Game plan: long over PMH 737.15","body":"VIX 15.44 is under 15.5: good for longs. Pre-market 736.63 is over PDH 734.82. SPY closed under its daily 50 (739.20) / 55 (742.65), so longs are day trades. 0DTE King 734, call wall 735, put wall 730, +γ (pin)."},{"t":"09:00","kind":"plan","head":"If PMH doesn't break, expect chop","body":"Losing PDH 734.82 opens a gap fill toward PDC 734.44."},{"t":"09:31","kind":"watch","head":"Over PMH 737.15","body":"First close over the pre-market high. Waiting for it to hold.","price":737.16},{"t":"09:33","kind":"level","head":"King moved 734 → 737","body":"Call wall now 737, put wall 735. A map read, not a magnet."},{"t":"09:33","kind":"entry","head":"Strong: long 737.35, stop 736","body":"3 closes over PMH, 5/12 cloud green, VIX 15.40. Targets 739, then 740.","price":737.35,"stop":736.0,"t1":739.0,"t2":740.0},{"t":"09:38","kind":"level","head":"King moved 737 → 740","body":"Call wall now 740, put wall 737. A map read, not a magnet."},{"t":"09:43","kind":"target","head":"739 target met","body":"Take some. Next 740. Stop up to 737, near entry.","price":739.0,"stop":737.0},{"t":"09:50","kind":"note","head":"10 AM window: lock some","body":"Morning moves often turn near 10:00. Keep a runner for 740."},{"t":"10:02","kind":"trail","head":"Higher low held: stop 737.75","body":"Still aiming at 740.","stop":737.75},{"t":"10:04","kind":"note","head":"Back over the daily 50 (739.2)","body":"Higher time frame turning friendlier."},{"t":"10:21","kind":"warn","head":"Under 5/12 break","body":"Close 739.17 under the 5/12 cloud. Stop stays 737.75."},{"t":"10:34","kind":"target","head":"740 target met","body":"Stop 738.5. +γ pin here, so expect chop, not a runaway.","price":740.0,"stop":738.5},{"t":"11:00","kind":"warn","head":"Under 5/12 break","body":"Close 739.37 under the 5/12 cloud. Stop stays 738.5."},{"t":"11:15","kind":"note","head":"VIX under 15 (14.96)","body":"Fear keeps draining: tailwind for longs."},{"t":"11:25","kind":"trail","head":"New high 740.44: stop 739.25","body":"Trailing under the last pullback low.","stop":739.25},{"t":"11:36","kind":"warn","head":"Under 5/12 break","body":"Close 739.79 under the 5/12 cloud. Stop stays 739.25."},{"t":"11:40","kind":"exit","head":"Stopped 739.25: +1.90 pts","body":"Long from 737.35 is closed. Flat.","price":739.25,"pts":1.9},{"t":"11:54","kind":"watch","head":"5/12 reclaim 739.74","body":"Cloud green again. A new long only over the day high 740.44."},{"t":"12:59","kind":"level","head":"γ flip at 739.29","body":"Right under price 740.11. Holding over it into the close is the bull case."},{"t":"13:00","kind":"close","head":"Close 13:00: day done","body":"One long from 737.35, both targets met, stopped +1.90 pts at 11:40. Day high 740.47. VIX 14.80."}],"last":"12:59","close_hm":"13:00","closed":true,"updated_at":"13:00:05 ET","src":"real"};
+    const NR_KIND = { plan: ["PLAN", "#facc15", "#6b5a10"], watch: ["WATCH", "#67e8f9", "#155e75"], entry: ["LONG", "#4ade80", "#166534"],
+      target: ["TARGET", "#4ade80", "#166534"], trail: ["STOP", "#93c5fd", "#1e40af"], note: ["NOTE", "#cbd5e1", "#334155"],
+      warn: ["WARN", "#fdba74", "#9a3412"], exit: ["EXIT", "#fca5a5", "#991b1b"], level: ["MAP", "#d8b4fe", "#6b21a8"], close: ["CLOSE", "#facc15", "#6b5a10"] };
+    const nrEsc = x => String(x ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const nrTag = k => { const [t, fg, bd] = NR_KIND[k] || NR_KIND.note; return `<span class="nr-tag" style="color:${fg};border-color:${bd}">${t}</span>`; };
+    const nrNum = (x, d = 2) => x == null || !isFinite(x) ? "—" : String(+(+x).toFixed(d));
+    function nrPaint() {
+      const el = document.getElementById("fgNarr"); if (!el || FG.view !== "narr") return;
+      const keep = el.scrollTop; el.innerHTML = renderNarr(); el.scrollTop = keep;
+    }
+    function renderNarr() {
+      const live = liveData?.narrator, use = live && live.events?.length ? live : NR_SAMPLE, sample = use === NR_SAMPLE;
+      const today = use.date === nsToday(), T = use.ticket || {}, P = use.plan || {}, ev = use.events || [];
+      const day = new Date(use.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+      const head = `<div class="nr-hd"><span><b>📣 NARRATOR · ${nrEsc(use.sym || "SPY")}</b></span>`
+        + (sample ? `<span class="nr-old">SAMPLE · ${day} replay</span>` : today ? `<span>${nrEsc(use.last || "")} ET · ${use.src === "live" ? "live" : "bars"}</span>` : `<span class="nr-old">LAST SESSION · ${day}</span>`) + `</div>`;
+      const M = { WAIT: ["WAIT", `trigger PMH ${nrNum(T.pmh)}`, "#facc15", "#6b5a10"], WATCH: ["WATCH", `over PMH ${nrNum(T.pmh)}`, "#67e8f9", "#155e75"],
+        LONG: ["LONG ▲", `from ${nrNum(T.entry)}`, "#4ade80", "#166534"], FLAT: ["FLAT", T.pts != null ? `closed ${T.pts > 0 ? "+" : ""}${nrNum(T.pts)} pts` : "no trade", "#e5e7eb", "#334155"] }[T.mode] || ["WAIT", "", "#facc15", "#6b5a10"];
+      const px = T.price ?? P.pm_last, entry = T.entry ?? T.pmh, stop = T.stop, t1 = T.t1, t2 = T.t2;
+      const xs = [px, entry, stop, t1, t2].filter(v => v != null && isFinite(v));
+      let lad = "";
+      if (xs.length >= 2) {
+        const lo = Math.min(...xs) - 0.3, hi = Math.max(...xs) + 0.3, P_ = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+        const mk = (v, label, c, top) => v == null ? "" : `<div class="mk" style="left:${P_(v)}%;background:${c}"></div><div class="lb" style="left:${Math.max(8, Math.min(92, P_(v)))}%;top:${top ? 0 : 37}px;color:${c}">${label}</div>`;
+        const a = P_(Math.min(px, entry ?? px)), b = P_(Math.max(px, entry ?? px));
+        lad = `<div class="nr-lad" aria-label="Price against stop and targets"><div class="ln"></div>`
+          + (entry != null && px != null ? `<div class="fl" style="left:${a}%;width:${Math.max(0.5, b - a)}%;background:${px >= entry ? "#166534" : "#991b1b"}"></div>` : "")
+          + mk(stop, `STOP ${nrNum(stop)}`, "#f87171", false) + mk(entry, `${T.entry != null ? "IN" : "PMH"} ${nrNum(entry)}`, "#facc15", true)
+          + mk(t1, `${T.hit1 ? "✓ " : ""}${nrNum(t1)}`, "#4ade80", true) + mk(t2, `${T.hit2 ? "✓ " : ""}${nrNum(t2)}`, "#4ade80", false)
+          + (px != null ? `<div class="dot" style="left:${P_(px)}%"></div>` : "") + `</div>`;
+      }
+      const open = T.mode === "LONG" && px != null ? px - T.entry : null, lock = T.mode === "LONG" && stop != null ? stop - T.entry : T.pts;
+      const sg = v => v == null ? "—" : (v >= 0 ? "+" : "") + v.toFixed(2);
+      const stats = `<div class="nr-st"><div><i>PRICE</i><b style="color:#e5e7eb">${px == null ? "—" : (+px).toFixed(2)}</b></div>`
+        + `<div><i>${T.mode === "FLAT" ? "RESULT" : "OPEN P/L"}</i><b style="color:${(open ?? T.pts ?? 0) >= 0 ? "#4ade80" : "#f87171"}">${sg(open ?? T.pts)}</b></div>`
+        + `<div><i>STOP LOCKS</i><b style="color:${(lock ?? 0) >= 0 ? "#93c5fd" : "#fdba74"}">${sg(lock)}</b></div></div>`;
+      const tk = `<div class="nr-tk" style="--nr-fg:${M[2]};--nr-bd:${M[3]}"><div class="nr-big"><b>${M[0]}</b><span>${nrEsc(M[1])}</span></div>${lad}${stats}</div>`;
+      const L = ev[ev.length - 1];
+      const last = L ? `<div class="nr-last"><div>${nrTag(L.kind)} <span style="font-size:11px;color:#94a3b8">${nrEsc(L.t)} · latest call</span></div><div class="h">${nrEsc(L.head)}</div>${L.body ? `<div class="b">${nrEsc(L.body)}</div>` : ""}</div>` : "";
+      const chip = (k, v, c) => `<div><i>${k}</i><b style="color:${c}">${v}</b></div>`;
+      const plan = P && (P.pmh || P.vix) ? `<div class="nr-plan">${nrTag("plan")} <span style="font-size:11px;color:#94a3b8">game plan · 9:00 ET${P.pm_thru && P.pm_thru < "09:30" ? ` · pre-market through ${nrEsc(P.pm_thru)}` : ""}</span><div class="nr-chips">`
+        + chip("VIX", nrNum(P.vix), P.vix != null && P.vix < P.vix_cut ? "#4ade80" : "#fdba74") + chip("PMH", nrNum(P.pmh), "#facc15") + chip("PDH", nrNum(P.pdh), "#e5e7eb") + chip("PDC", nrNum(P.pdc), "#e5e7eb")
+        + chip("D50", nrNum(P.sma50), "#fdba74") + chip("KING", nrNum(P.king, 0), "#d8b4fe") + chip("CALL W", nrNum(P.cw, 0), "#67e8f9") + chip("PUT W", nrNum(P.pw, 0), "#67e8f9") + `</div></div>` : "";
+      const feed = `<div class="nr-feed"><div class="t">FEED · newest first</div>` + ev.slice().reverse().map(e => `<div class="nr-row"><div class="w">${nrEsc(e.t)}${nrTag(e.kind)}</div>`
+        + `<div><div class="h">${nrEsc(e.head)}</div>${e.body ? `<div class="b">${nrEsc(e.body)}</div>` : ""}</div></div>`).join("") + `</div>`;
+      const note = `<div class="nr-note">Rule-based reads from 1-min bars, the bot's SPY map and VIX: not a forecast, and nothing is sent to your phone. `
+        + `Pre-market bars run 15 min late, so the 9:00 PMH can move once the full range is in. ${sample ? "The live feed starts with the next session's 9:00 game plan." : ""}</div>`;
+      return head + tk + last + plan + feed + note;
+    }
     function fgSize(v) { FG.h = v; savePref("gexvex_fg_h", v); fgFit(); }
     function fgSend() { const f = document.getElementById("phFrame"); if (f && FG.want) f.contentWindow.postMessage({ gexvex: "sym", ...FG.want }, location.origin); }
     function fgSync(sym, k) {
@@ -6043,12 +6124,13 @@
         if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; killFlow(); }
         box.classList.remove("map-hidden", "tab-scan");
         if (!box.querySelector("#fgTop")) box.innerHTML = `<div id="fgTop"><iframe id="phFrame" src="orbs/index.html?tab=1&forge=1" title="PHOENIX" onload="fgSend()"></iframe></div>`
-          + `<div id="fgBar"></div><div id="fgBot"></div>`;
+          + `<div id="fgBar"></div><div id="fgBot"></div><div id="fgNarr" style="display:none"></div>`;
         fgFit();
         if (!window.phFit) { window.phFit = 1; addEventListener("resize", () => { if (activeTab === "reaper") fgFit(); }); }
         const bot = box.querySelector("#fgBot"), keep = bot.scrollTop;
         bot.innerHTML = liveData ? renderReaper() : `<div class="empty-msg">${lastError ? "Fetch error: " + lastError : "REAPER waits for live data…"}</div>`;
         bot.scrollTop = keep; if (liveData) rkAfter();
+        nrPaint();
         return;
       }
       if (!liveData) {
