@@ -779,6 +779,12 @@
     .pm-tbl { margin: 4px 10px; } .pm-tr { display: grid; grid-template-columns: 52px 1fr auto; gap: 1px 8px; padding: 7px 10px; margin-bottom: 4px; border: 1px solid #1e293b; border-radius: 8px; background: #0b1220; font-size: 11px; align-items: center; }
     .pm-tr b { color: #fff; font-size: 12px; } .pm-tr .g { color: #4ade80; font-weight: 800; } .pm-tr .r { color: #f87171; font-weight: 800; } .pm-tr .m { grid-column: 2 / 4; color: #94a3b8; font-size: 10px; }
     .pm-feed { margin: 4px 10px; } .pm-fe { display: flex; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #111827; font-size: 11px; } .pm-fe i { font-style: normal; color: #f59e0b; min-width: 38px; }
+    /* 🌅 OPENING (v6.34) */
+    .op-card { margin: 6px 10px 8px; border: 1px solid #6b5a10; background: #0f0d04; border-radius: 10px; padding: 8px 11px; font-size: 11px; color: #e5e7eb; }
+    .op-card b { color: #fff; } .op-card .row { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; align-items: baseline; }
+    .op-card .m { color: #94a3b8; } .op-card .big { font-size: 18px; font-weight: 900; color: #facc15; } .op-card .tg { font-weight: 900; color: #facc15; }
+    .op-card .ok { color: #4ade80; font-weight: 800; } .op-card .no { color: #fb923c; font-weight: 800; } .op-card .ft { margin-top: 5px; color: #94a3b8; font-size: 10px; line-height: 1.45; }
+    .op-card .hd { display: flex; justify-content: space-between; gap: 8px; font-weight: 800; color: #facc15; letter-spacing: .5px; }
     /* ⏪ REPLAY */
     body.rp { box-shadow: inset 0 0 0 3px #a855f7; }
     body.rp header { background: #1e1036; border-bottom: 2px solid #a855f7; }
@@ -1860,7 +1866,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.33";
+    const APP_VERSION = "v6.34";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -9196,7 +9202,10 @@
     const pmChg = v => v == null ? "" : `<span class="${v >= 0 ? "g" : "r"}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</span>`;
     const pmVol = v => v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}K` : `${v || 0}`;
     const DT_TXT = { "TREND UP": ["TREND ▲", "#4ade80"], "TREND DOWN": ["TREND ▼", "#f87171"], MIXED: ["MIXED", "#a5b4fc"], CHOP: ["CHOP", "#cbd5e1"] };
-    function pmTop() {  // TERMINAL, 7:25-9:35 on a weekday: the amber bar + this ticker's premarket card
+    function pmTop() {  // TERMINAL: the 🌅 OPENING card (9:00-10:30, SPY) over the premarket bar and card (7:25-9:35)
+      return opTop() + pmTop0();
+    }
+    function pmTop0() {  // TERMINAL, 7:25-9:35 on a weekday: the amber bar + this ticker's premarket card
       if (RP.on || !pmWindow()) return "";
       fetchPremarket();
       if (!pmToday()) return `<div class="pm-bar" onclick="setTab('ripster');setRip('sub','pre')"><span class="tag">🌅 PREMARKET</span><span>${pmErr ? esc(pmErr) : "waiting for the first premarket read (from 7:30)…"}</span></div>`;
@@ -9210,10 +9219,52 @@
         + (dt ? `<div class="row"><span class="m">Day type (preview)</span><span>leaning <b style="color:${(DT_TXT[dt.type] || [])[1] || "#fff"}">${(DT_TXT[dt.type] || [dt.type])[0]}</b> · final 9:31</span></div>` : "")
         + `</div>`;
     }
+    // 🌅 OPENING (v6.34): bot opening.py publishes liveData.opening for SPY from 9:00 to 10:00 ET: the expected 9:30-10:00
+    // range with 50% / 80% bands, the odds the pre-market high / low are taken by 10:00, and which goes first. Tested on
+    // 2026 opens after a 2024-25 fit (gexvex-research/opening). No up / down call, nothing sent. Locked at the bell.
+    const opToday = o => o && o.date === new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    const opWindow = () => { const n = etNow(); return n.day > 0 && n.day < 6 && n.hm >= "09:00" && n.hm < "10:30"; };
+    const opUsd = x => x == null ? "—" : `$${(+x).toFixed(2)}`;
+    function opLevel(lab, L, sideUp) {
+      if (!L) return "";
+      const d = L.taken_at_open ? `<span class="ok">already past at the open</span>` : `${sideUp ? "+" : "−"}${opUsd(L.dist)} away`;
+      const odds = L.taken_at_open ? "" : `<b>${L.odds}%</b> <small class="m">(2026 pace ${L.odds_2026}%)</small>`;
+      return `<div class="row"><span><span class="m">${lab}</span> <b>${L.px}</b> · ${d}</span><span>${odds}</span></div>`;
+    }
+    function opCard(o, full) {
+      const c = o && o.card;
+      if (!c) return "";
+      const R = o.result, rg = c.rng, f = c.first;
+      const when = R ? "10:00 RESULT" : c.locked ? `LOCKED ${rp12(c.hm)}` : `PREVIEW ${rp12(c.hm)}`;
+      let h = `<div class="op-card"><div class="hd"><span>🌅 OPENING · SPY</span><span>${when}</span></div>`
+        + `<div class="row"><span class="m">Range 9:30–10:00</span><span><span class="big">${opUsd(rg.mid)}</span> <span class="tg">${rg.tag}</span></span></div>`
+        + `<div class="row"><span class="m">50% band · 80% band</span><span>${opUsd(rg.b50[0])}–${opUsd(rg.b50[1])} · ${opUsd(rg.b80[0])}–${opUsd(rg.b80[1])}</span></div>`
+        + `<div class="row"><span class="m">Taken by 10:00</span><span class="m">odds</span></div>`
+        + opLevel("PM high", c.pmh, true) + opLevel("PM low", c.pml, false)
+        + (f ? `<div class="row"><span class="m">First stop</span><span><b>${f.side === "pmh" ? "PM high ▲" : "PM low ▼"}</b> ${f.odds}% <small class="m">(chance ${f.chance}%)</small></span></div>`
+             : `<div class="row"><span class="m">First stop</span><span class="m">open outside the pre-market range</span></div>`);
+      if (R) {
+        const band = R.in50 ? `<span class="ok">inside the 50% band</span>` : R.in80 ? `<span class="ok">inside the 80% band</span>` : `<span class="no">outside the 80% band</span>`;
+        const first = R.first ? `${R.first === "pmh" ? "PM high" : "PM low"} went first${R.first_right === true ? ` <span class="ok">✓</span>` : R.first_right === false ? ` <span class="no">✗</span>` : ""}` : "neither level by 10:00";
+        h += `<div class="row" style="border-top:1px solid #3f3a12;padding-top:4px"><span class="m">What happened</span><span>${opUsd(R.range)} · ${band}</span></div>`
+          + `<div class="row"><span class="m"></span><span>${first} · high ${R.pmh_taken ? "taken" : "held"}, low ${R.pml_taken ? "taken" : "held"}</span></div>`;
+      }
+      const pmNote = c.pm_thru && c.pm_thru < "09:30" ? `pre-market range through ${rp12(c.pm_thru)} (bars run 15 min late)` : "full pre-market range";
+      const fullNote = o.full_pm && (o.full_pm.h !== c.pmh?.px || o.full_pm.l !== c.pml?.px) ? ` · full range ${o.full_pm.l}–${o.full_pm.h}` : "";
+      h += `<div class="ft">${c.locked ? `Open ${c.px}` : `Last pre-market ${c.px}, locks at 9:30`} · gap ${c.gap > 0 ? "+" : ""}${c.gap} (${c.gap_atr > 0 ? "+" : ""}${c.gap_atr} ATR) · VIX ${c.vix} · ${pmNote}${fullNote}. Sizes the move; not an up or down call.</div>`;
+      if (full && o.tested) h += ripMore("opRules", "TESTED", `<div class="g-foot">Fit on 2024-25, judged on the 247 opens of 2026. Range: ${esc(o.tested.range)}. Pre-market levels: ${esc(o.tested.pm)}. First stop: ${esc(o.tested.first)}. Direction: ${esc(o.tested.direction)}.</div>`);
+      return h + `</div>`;
+    }
+    function opTop() {  // TERMINAL, 9:00-10:30 on a weekday, SPY views: today's OPENING card
+      const o = liveData?.opening;
+      if (RP.on || !opWindow() || !opToday(o) || !["SPY", "TRINITY", "SPX"].includes(zeroView)) return "";
+      return opCard(o, true);
+    }
     function renderRipPre() {
       fetchPremarket();
       const head = `<div class="section-head">🌅 PREMARKET<span class="sub">7:30–9:30 ET · prices 15 min delayed · nothing here is an alert</span></div>`;
-      if (!pmData) return head + `<div class="empty-msg">${pmErr ? esc(pmErr) : "Loading…"}<br><br>From 7:30 ET on weekdays: premarket price, range and gap for SPY, QQQ and the 0DTE map names, a day-type preview from the SPY / QQQ gaps, and a feed of what changed (new premarket highs / lows, gaps opening or filling, breaks of the prior day's range). Coming next: overnight open-interest changes, projected levels and opening plays.</div>`;
+      const op = liveData?.opening, opH = op && op.card ? (opToday(op) ? "" : `<div class="rp-old">Last opening card (${op.date.slice(5)}). Today's starts at 9:00 ET.</div>`) + opCard(op, true) : "";
+      if (!pmData) return head + opH + `<div class="empty-msg">${pmErr ? esc(pmErr) : "Loading…"}<br><br>From 7:30 ET on weekdays: premarket price, range and gap for SPY, QQQ and the 0DTE map names, a day-type preview from the SPY / QQQ gaps, and a feed of what changed (new premarket highs / lows, gaps opening or filling, breaks of the prior day's range). Coming next: overnight open-interest changes, projected levels and opening plays.</div>`;
       const old = !pmToday() ? `<div class="rp-old">Last premarket (${pmData.date.slice(5)}). Today's starts at 7:30 ET.</div>` : "";
       const dt = pmData.day;
       const day = dt ? `<div class="pm-card"><div class="row"><span class="m">Day type (preview)</span><span>leaning <b style="color:${(DT_TXT[dt.type] || [])[1] || "#fff"}">${(DT_TXT[dt.type] || [dt.type])[0]}</b></span></div><div class="row"><span class="m">${esc(dt.why)}</span></div></div>` : "";
@@ -9223,7 +9274,7 @@
           + `<span class="m">range ${r.lo}–${r.hi} · vol ${pmVol(r.vol)}${r.vs_prior && r.vs_prior !== "inside" ? ` · <b style="color:#fde68a">${r.vs_prior} ${r.pday || "prior day"}'s ${r.vs_prior === "above" ? "high" : "low"}</b>` : ""}</span></div>`;
       }).join("");
       const feed = (pmData.feed || []).slice().reverse().map(e => `<div class="pm-fe"><i>${rp12(e.hm)}</i><span>${esc(e.text)}</span></div>`).join("");
-      return head + old + `<div class="cl-by" style="margin:4px 12px">updated ${pmData.updated ? rp12(pmData.updated) : "—"} · source ${pmData.source || "massive"} (${pmData.delayed_min || 15} min delayed)</div>` + day
+      return head + opH + old + `<div class="cl-by" style="margin:4px 12px">updated ${pmData.updated ? rp12(pmData.updated) : "—"} · source ${pmData.source || "massive"} (${pmData.delayed_min || 15} min delayed)</div>` + day
         + `<div class="section-head" style="font-size:12px">PRICES<span class="sub">gap vs the prior close, biggest first</span></div><div class="pm-tbl">${rows || `<div class="empty-msg">No reads yet.</div>`}</div>`
         + `<div class="section-head" style="font-size:12px">FEED<span class="sub">newest first · history only, no pushes</span></div><div class="pm-feed">${feed || `<div class="empty-msg">Nothing yet.</div>`}</div>`;
     }
