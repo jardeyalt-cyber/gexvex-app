@@ -489,6 +489,8 @@
     #fgBar { display: flex; align-items: center; gap: 4px; padding: 3px 8px; background: #0b1220; border-top: 1px solid #1e3a5f; border-bottom: 1px solid #1e3a5f; font: 700 11px "Roboto Mono", monospace; color: #94a3b8; }
     #fgBar span { flex: 1; } #fgBar .fg-t { color: #64748b; } #fgBar .fg-t.on { color: #e2e8f0; border-color: #475569; } #fgBar button { background: #0f172a; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 3px 10px; font: inherit; cursor: pointer; }
     #fgBar button.on { border-color: #facc15; color: #facc15; }
+    #fgBar button { white-space: nowrap; } #fgBar .fg-a { margin-left: 2px; }
+    @media (max-width: 560px) { #fgBar { gap: 3px; padding: 3px 5px; font-size: 10px; } #fgBar button { padding: 4px 6px; } #fgBar .fg-a { display: none; } }  /* v6.32: three halves' buttons + S/M/L on one phone line */
     #fgBot { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
     /* v6.31 📣 NARRATOR (FORGE): SPY read out line by line — trade ticket on top, the feed below */
     #fgNarr { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 10px 10px 16px; font-family: "Roboto Mono", monospace; }
@@ -1858,7 +1860,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.31";
+    const APP_VERSION = "v6.32";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -3398,32 +3400,38 @@
     // and a ticker picked on the map opens it in REAPER.
     // v5.56: either half folds with one tap (🔥 PHOENIX ▾ / ☠ REAPER ▾); the other then takes the whole screen. The map stays loaded.
     const FG = { h: pref("gexvex_fg_h", "55"), fold: pref("gexvex_fg_fold", ""), view: pref("gexvex_fg_view", ""), want: null };  // v6.31 view "narr" = 📣 NARRATOR
-    function fgFit() {
+    function fgFit() {  // v6.32: the bottom half is ☠ REAPER or 📣 NARRATOR, under 🔥 PHOENIX; either half folds with one tap
       const top = document.getElementById("fgTop"), bot = document.getElementById("fgBot"), bar = document.getElementById("fgBar"); if (!top) return;
-      const nr = FG.view === "narr", mapOn = !nr && FG.fold !== "map", rpOn = !nr && FG.fold !== "reaper", nb0 = document.getElementById("fgNarr");
-      bar.innerHTML = `<button class="fg-t ${mapOn ? "on" : ""}" onclick="fgFold('map')">🔥 PHOENIX ${mapOn ? "▾" : "▸"}</button>`
-        + `<button class="fg-t ${rpOn ? "on" : ""}" onclick="fgFold('reaper')">☠ REAPER ${rpOn ? "▾" : "▸"}</button>`
-        + `<button class="fg-t ${nr ? "on" : ""}" onclick="fgNarr()" aria-pressed="${nr}">📣 NARRATOR ${nr ? "▾" : "▸"}</button><span></span>`
-        + (mapOn && rpOn ? [["35", "S"], ["55", "M"], ["75", "L"]].map(([v, l]) => `<button class="${FG.h === v ? "on" : ""}" onclick="fgSize('${v}')">${l}</button>`).join("") : "");
-      if (nb0) nb0.style.display = nr ? "" : "none";
+      const nb0 = document.getElementById("fgNarr"), nr = FG.view === "narr" && !!nb0, mapOn = FG.fold !== "map", lowOn = FG.fold !== "reaper";
+      const rpOn = lowOn && !nr, nrOn = lowOn && nr;
+      bar.innerHTML = `<button class="fg-t ${mapOn ? "on" : ""}" onclick="fgFold('map')" aria-pressed="${mapOn}">🔥 PHOENIX<span class="fg-a">${mapOn ? "▾" : "▸"}</span></button>`
+        + `<button class="fg-t ${rpOn ? "on" : ""}" onclick="fgFold('reaper')" aria-pressed="${rpOn}">☠ REAPER<span class="fg-a">${rpOn ? "▾" : "▸"}</span></button>`
+        + `<button class="fg-t ${nrOn ? "on" : ""}" onclick="fgNarr()" aria-pressed="${nrOn}">📣 NARRATOR<span class="fg-a">${nrOn ? "▾" : "▸"}</span></button><span></span>`
+        + (mapOn && lowOn ? [["35", "S"], ["55", "M"], ["75", "L"]].map(([v, l]) => `<button class="${FG.h === v ? "on" : ""}" onclick="fgSize('${v}')">${l}</button>`).join("") : "");
       const n = document.querySelector("nav"), nb = n && getComputedStyle(n).flexDirection !== "column" && n.offsetWidth > n.offsetHeight ? n.offsetHeight : 0;
       const avail = Math.max(360, window.innerHeight - top.getBoundingClientRect().top - nb - bar.offsetHeight);
-      const h = !mapOn ? 0 : !rpOn ? avail : Math.max(260, Math.round(avail * +FG.h / 100));
+      const h = !mapOn ? 0 : !lowOn ? avail : Math.max(260, Math.round(avail * +FG.h / 100)), lh = Math.max(120, avail - h) + "px";
       top.style.height = h + "px"; top.style.overflow = "hidden";
-      bot.style.display = rpOn ? "" : "none"; bot.style.height = Math.max(120, avail - h) + "px";
-      if (nb0) nb0.style.height = avail + "px";
+      bot.style.display = rpOn ? "" : "none"; bot.style.height = lh;
+      if (nb0) { nb0.style.display = nrOn ? "" : "none"; nb0.style.height = lh; }
     }
     function rqFit() {  // ☩ REQUIEM fills the screen above the tab bar
       const top = document.getElementById("rqTop"); if (!top) return;
       const n = document.querySelector("nav"), nb = n && getComputedStyle(n).flexDirection !== "column" && n.offsetWidth > n.offsetHeight ? n.offsetHeight : 0;
       top.style.height = Math.max(420, window.innerHeight - top.getBoundingClientRect().top - nb) + "px";
     }
-    function fgFold(w) {
-      if (FG.view === "narr") { FG.view = ""; savePref("gexvex_fg_view", ""); FG.fold = w === "map" ? "reaper" : "map"; }  // leave NARRATOR onto the tapped half
-      else FG.fold = FG.fold === w ? "" : w;
-      savePref("gexvex_fg_fold", FG.fold); fgFit();
+    // v6.32: PHOENIX folds the map; REAPER and NARRATOR take turns in the bottom half. Tapping the one that is open folds the
+    // bottom half (the map takes the screen); tapping the other swaps it in (and opens the bottom half if it was folded).
+    function fgLow(view) {
+      if (FG.view === view && FG.fold !== "reaper") FG.fold = "reaper";
+      else { FG.view = view; if (FG.fold === "reaper") FG.fold = ""; }
+      savePref("gexvex_fg_view", FG.view); savePref("gexvex_fg_fold", FG.fold); fgFit();
     }
-    function fgNarr() { FG.view = FG.view === "narr" ? "" : "narr"; savePref("gexvex_fg_view", FG.view); fgFit(); nrPaint(); }
+    function fgFold(w) {
+      if (w === "reaper") return fgLow("");
+      FG.fold = FG.fold === w ? "" : w; savePref("gexvex_fg_fold", FG.fold); fgFit();
+    }
+    function fgNarr() { fgLow("narr"); nrPaint(); }
     // 📣 NARRATOR (v6.31): the bot (narrator.py) reads SPY each closed 1-min bar and publishes liveData.narrator: the 9:00
     // game plan, the trade ticket (WAIT / WATCH / LONG / FLAT with stop and targets) and the feed. Rules only, nothing sent.
     // With no narrated day yet the Dec 24 replay shows, marked SAMPLE.
