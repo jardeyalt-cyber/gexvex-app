@@ -1860,7 +1860,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.32";
+    const APP_VERSION = "v6.33";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -3477,7 +3477,7 @@
       const last = L ? `<div class="nr-last"><div>${nrTag(L.kind)} <span style="font-size:11px;color:#94a3b8">${nrEsc(L.t)} · latest call</span></div><div class="h">${nrEsc(L.head)}</div>${L.body ? `<div class="b">${nrEsc(L.body)}</div>` : ""}</div>` : "";
       const chip = (k, v, c) => `<div><i>${k}</i><b style="color:${c}">${v}</b></div>`;
       const plan = P && (P.pmh || P.vix) ? `<div class="nr-plan">${nrTag("plan")} <span style="font-size:11px;color:#94a3b8">game plan · 9:00 ET${P.pm_thru && P.pm_thru < "09:30" ? ` · pre-market through ${nrEsc(P.pm_thru)}` : ""}</span><div class="nr-chips">`
-        + chip("VIX", nrNum(P.vix), P.vix != null && P.vix < P.vix_cut ? "#4ade80" : "#fdba74") + chip("PMH", nrNum(P.pmh), "#facc15") + chip("PDH", nrNum(P.pdh), "#e5e7eb") + chip("PDC", nrNum(P.pdc), "#e5e7eb")
+        + chip(P.vix_hm && P.vix_hm < "09:30" ? `VIX ${P.vix_hm}` : "VIX", nrNum(P.vix), P.vix != null && P.vix < P.vix_cut ? "#4ade80" : "#fdba74") + chip("PMH", nrNum(P.pmh), "#facc15") + chip("PDH", nrNum(P.pdh), "#e5e7eb") + chip("PDC", nrNum(P.pdc), "#e5e7eb")
         + chip("D50", nrNum(P.sma50), "#fdba74") + chip("KING", nrNum(P.king, 0), "#d8b4fe") + chip("CALL W", nrNum(P.cw, 0), "#67e8f9") + chip("PUT W", nrNum(P.pw, 0), "#67e8f9") + `</div></div>` : "";
       const feed = `<div class="nr-feed"><div class="t">FEED · newest first</div>` + ev.slice().reverse().map(e => `<div class="nr-row"><div class="w">${nrEsc(e.t)}${nrTag(e.kind)}</div>`
         + `<div><div class="h">${nrEsc(e.head)}</div>${e.body ? `<div class="b">${nrEsc(e.body)}</div>` : ""}</div></div>`).join("") + `</div>`;
