@@ -1866,7 +1866,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.34";
+    const APP_VERSION = "v6.35";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -9246,12 +9246,14 @@
       if (R) {
         const band = R.in50 ? `<span class="ok">inside the 50% band</span>` : R.in80 ? `<span class="ok">inside the 80% band</span>` : `<span class="no">outside the 80% band</span>`;
         const first = R.first ? `${R.first === "pmh" ? "PM high" : "PM low"} went first${R.first_right === true ? ` <span class="ok">✓</span>` : R.first_right === false ? ` <span class="no">✗</span>` : ""}` : "neither level by 10:00";
+        const dollars = R.first && R.first_move != null ? `<div class="row"><span class="m">That move</span><span><b>${opUsd(R.first_move)}</b> to the level · <b>${opUsd(R.first_best)}</b> best by 10:00</span></div>` : "";
         h += `<div class="row" style="border-top:1px solid #3f3a12;padding-top:4px"><span class="m">What happened</span><span>${opUsd(R.range)} · ${band}</span></div>`
-          + `<div class="row"><span class="m"></span><span>${first} · high ${R.pmh_taken ? "taken" : "held"}, low ${R.pml_taken ? "taken" : "held"}</span></div>`;
+          + `<div class="row"><span class="m"></span><span>${first} · high ${R.pmh_taken ? "taken" : "held"}, low ${R.pml_taken ? "taken" : "held"}</span></div>` + dollars;
       }
       const pmNote = c.pm_thru && c.pm_thru < "09:30" ? `pre-market range through ${rp12(c.pm_thru)} (bars run 15 min late)` : "full pre-market range";
       const fullNote = o.full_pm && (o.full_pm.h !== c.pmh?.px || o.full_pm.l !== c.pml?.px) ? ` · full range ${o.full_pm.l}–${o.full_pm.h}` : "";
-      h += `<div class="ft">${c.locked ? `Open ${c.px}` : `Last pre-market ${c.px}, locks at 9:30`} · gap ${c.gap > 0 ? "+" : ""}${c.gap} (${c.gap_atr > 0 ? "+" : ""}${c.gap_atr} ATR) · VIX ${c.vix} · ${pmNote}${fullNote}. Sizes the move; not an up or down call.</div>`;
+      const adjNote = rg.adj && rg.adj !== 1 ? ` Range ×${rg.adj} from the last 20 opens (plain fit ${opUsd(rg.raw)}).` : "";
+      h += `<div class="ft">${c.locked ? `Open ${c.px}` : `Last pre-market ${c.px}, locks at 9:30`} · gap ${c.gap > 0 ? "+" : ""}${c.gap} (${c.gap_atr > 0 ? "+" : ""}${c.gap_atr} ATR) · VIX ${c.vix} · ${pmNote}${fullNote}.${adjNote} Sizes the move; not an up or down call.</div>`;
       if (full && o.tested) h += ripMore("opRules", "TESTED", `<div class="g-foot">Fit on 2024-25, judged on the 247 opens of 2026. Range: ${esc(o.tested.range)}. Pre-market levels: ${esc(o.tested.pm)}. First stop: ${esc(o.tested.first)}. Direction: ${esc(o.tested.direction)}.</div>`);
       return h + `</div>`;
     }
