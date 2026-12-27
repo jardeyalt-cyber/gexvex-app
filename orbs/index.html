@@ -132,7 +132,13 @@ body.forge .ph { padding: 3px 8px; } body.forge .lad { padding: 3px 6px; }
 .hu-j { flex: none; background: #1e1036; border: 1px solid #6b21a8; color: #e9d5ff; border-radius: 7px; padding: 6px 9px; font-weight: 700; font-size: 11px; }
 .hu-t { color: var(--muted); font-size: 9.5px; line-height: 1.4; }
 .hu-off { margin: 4px 6px 6px; width: calc(100% - 12px); background: #0b1220; border: 1px solid #1e3a5f; border-radius: 8px; color: #94a3b8; padding: 6px 8px; text-align: left; font-size: 11px; }
-body.forge .hu-t { display: none; }
+.hunt, .hu-ln { display: none; } body.dna .hunt, body.dna .hu-ln { display: block; } .hu-ln { flex: none; background: #05070a; border-top: 1px solid #1d283b; }
+.hu-ks { display: flex; gap: 5px; } .hu-k { flex: 1; min-width: 0; border: 1px solid #334155; border-radius: 6px; padding: 2px 5px; font-weight: 700; font-size: 12px; white-space: nowrap; }
+.hu-k i { font-style: normal; margin-right: 3px; } .hu-k b { font-size: 12px; }
+/* v6.38 🧬 PHOENIX DNA tab: only the chart, the HUNT card and the replay bar */
+body.dna header, body.dna .res, body.dna .wl, body.dna #ob, body.dna #nf, body.dna #cb, body.dna .spxk, body.dna .lad, body.dna .dock .t2 { display: none !important; }
+body.dna .ch { min-height: 260px; } body.dna .dock { padding: 4px 8px; } body.dna .rows { padding: 4px 8px 2px; } body.dna .ph { padding: 3px 8px; }
+body.dna .hu { margin: 3px 4px 4px; gap: 4px; padding: 5px 7px; } body.dna .hu-j { padding: 4px 12px; }
 </style>
 </head>
 <body>

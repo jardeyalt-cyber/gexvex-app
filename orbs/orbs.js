@@ -190,9 +190,10 @@ function nodesAt(d, i) {
   return all.slice(0, S.nodes).map((n, r) => ({ ...n, king: r === 0 }));
 }
 
+const DNA_TAB = /[?&]dna=1/.test(location.search);   // v6.38 🧬 PHOENIX DNA tab
 function makePane(sym) {
   const el = document.createElement("div"); el.className = "pane";
-  el.innerHTML = `<div class="ph"></div><div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div><div class="lad"></div><div class="hunt"></div>`;   // v6.37 🎯 HUNT card (hunt.js)
+  el.innerHTML = `<div class="ph"></div><div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div><div class="lad"></div><div class="hunt"></div>`;   // 🎯 HUNT card (hunt.js), shown only in the 🧬 PHOENIX DNA tab
   $("panes").appendChild(el);
   const ch = LightweightCharts.createChart(el.querySelector(".ch"), {
     autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono", fontSize: 11 },
@@ -321,7 +322,7 @@ function paint(P, c, m) {
         {  // v5.59: how much this strike grew or shrank in the last 15 min, e.g. +36% (green) / −52% (red), NEW for a fresh one
           const a = Math.abs(ago[j]), b = Math.abs(row[j]), ch = a ? (b / a - 1) * 100 : null;
           const t = ch == null ? (b >= 0.1 * kMax ? "NEW" : "") : Math.abs(ch) >= 15 && Math.max(a, b) >= 0.05 * kMax ? `${ch > 0 ? "+" : "−"}${Math.min(999, Math.round(Math.abs(ch)))}%` : "";
-          if (t) { c.font = `800 ${h >= 14 ? 10.5 : 9}px Roboto Mono, monospace`; c.textAlign = "right"; c.textBaseline = "middle";
+          if (t && !DNA_TAB) { c.font = `800 ${h >= 14 ? 10.5 : 9}px Roboto Mono, monospace`; c.textAlign = "right"; c.textBaseline = "middle";
             const tw = c.measureText(t).width, tx = x0 - W - 3; c.fillStyle = "rgba(5,7,10,.85)"; c.fillRect(tx - tw - 3, y + h / 2 - 7, tw + 5, 14);
             c.fillStyle = ch == null || ch > 0 ? "#4ade80" : "#f87171"; c.fillText(t, tx, y + h / 2 + 0.5); }
         }
@@ -364,7 +365,7 @@ function paint(P, c, m) {
   }
   flipLine(P, c, m, from, to, barW);
   if (S.spxLine) spxLine(P, c, m, from, to, barW);
-  if (S.pops && V !== "profile") {
+  if (S.pops && V !== "profile" && !DNA_TAB) {   // the 🧬 DNA tab skips the ⚡ pops and % tags so the HUNT lines stay readable
     const last = P.bars[P.bars.length - 1].last;
     c.font = "700 12px Roboto Mono, monospace"; c.textAlign = "center"; c.textBaseline = "middle";
     for (const p of popsOf(d)) {
@@ -947,6 +948,7 @@ window.step = m => seek(S.cur + m);
 window.seek = i => { if (!PANES[0]?.d) return; const n = PANES[0].d.T.length; S.cur = Math.max(0, Math.min(n - 1, i)); if (S.cur >= n - 1) S.play = false; draw(); };
 setInterval(() => { if (S.rp && S.play && !offScreen()) seek(S.cur + S.speed); }, 1000);
 if (/[?&]forge=1/.test(location.search)) document.body.classList.add("forge");
+if (DNA_TAB) document.body.classList.add("dna");   // v6.38 🧬 PHOENIX DNA tab
 if (/[?&]tab=1/.test(location.search)) {   // inside the PHOENIX tab the app's nav takes you back; ⛶ FOCUS folds the app's tab rail and ALWAYS ON panel
   $("back").style.display = "none";
   const fb = $("focus"), on = () => { try { return localStorage.getItem("gexvex_dk_nav_off") === "1" && localStorage.getItem("gexvex_dk_pan_off") === "1"; } catch (e) { return false; } };
