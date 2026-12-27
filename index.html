@@ -484,6 +484,7 @@
     /* v5.48: fold the tab rail and the ALWAYS ON panel (desk only); a slim tab on the edge brings each back */
     #navFold, .dk-tab { display: none; }
     /* 🔕 v5.49 no-alerts mode: every bell, alert card and the ALWAYS ON panel (its cards are alerts and plays) go away */
+    #dnTop iframe { display: block; width: 100%; height: 100%; border: 0; background: #05070a; }
     #rqTop iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
     #fgTop iframe { display: block; width: 100%; height: 100%; border: 0; background: #05070a; }
     #fgBar { display: flex; align-items: center; gap: 4px; padding: 3px 8px; background: #0b1220; border-top: 1px solid #1e3a5f; border-bottom: 1px solid #1e3a5f; font: 700 11px "Roboto Mono", monospace; color: #94a3b8; }
@@ -1846,6 +1847,7 @@
     <button id="tab-requiem" onclick="setTab('requiem')" aria-label="REQUIEM"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M6 17c0-6 2-10 6-10s6 4 6 10z M5 17h14"/><circle cx="12" cy="20" r="1.2"/></svg><span>REQUIEM</span></button>
     <button id="tab-0dte" class="active" onclick="setTab('0dte')" aria-label="TERMINAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span>TERMINAL</span></button>
     <button id="tab-reaper" onclick="setTab('reaper')" aria-label="FORGE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h13c0 2.5-2 4-4.5 4.5L13 15h3v2H8v-2h3l.5-2.5C7 12 5 10.5 5 9H3z M17 8h3v2h-3z" fill="currentColor"/><path d="M15 3l-2 3M18 4l-1.5 3M12 4l-.5 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg><span>FORGE</span></button>
+    <button id="tab-dna" onclick="setTab('dna')" aria-label="PHOENIX DNA"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c0 6 10 6 10 12s-10 3-10 6M17 3c0 6-10 6-10 12s10 3 10 6"/><path d="M8.5 7h7M8.5 17h7M10 12h4"/></svg><span>PHX DNA</span></button>
     <button id="tab-trinity" onclick="setTab('trinity')" aria-label="TRINITY"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V6M5 4v5a7 7 0 0 0 14 0V4M12 3l-2 3h4z"/><path d="M8 21h8"/></svg><span>TRINITY</span></button>
     <button id="tab-ghost" onclick="setTab('ghost')" aria-label="GHOST"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8z"/><circle cx="9.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".8" fill="currentColor"/></svg><span>GHOST</span></button>
     <button id="tab-ripster" onclick="setTab('ripster')" aria-label="RIPSTER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M12.5 12.5l-2 3h3l-2 3"/></svg><span>RIPSTER</span></button>
@@ -1866,7 +1868,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.37";
+    const APP_VERSION = "v6.38";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2043,10 +2045,10 @@
     };
     // v5.00: bottom tabs can be hidden in Settings (TERMINAL always stays). Only this phone's screen changes:
     // the bot keeps collecting, scoring and alerting on everything. Saved per phone as gexvex_tab_off_<tab>.
-    const TAB_NAMES = [["requiem", "☩ REQUIEM"], ["reaper", "FORGE"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"]];
+    const TAB_NAMES = [["requiem", "☩ REQUIEM"], ["reaper", "FORGE"], ["dna", "🧬 PHOENIX DNA"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"]];
     // 🔕 v5.49 NO-ALERTS MODE (Settings kill switch): only HEATMAP (TERMINAL), GHOST, REAPER, RIPSTER baskets (ROTATION), MARTIS, PHOENIX, SCORES; no alert anywhere
     const LEAN = () => pref("gexvex_lean", "0") === "1";
-    const LEAN_TABS = ["requiem", "0dte", "reaper", "phoenix", "ghost", "ripster", "darvas", "scores", "lab", "lists", "lineup"];
+    const LEAN_TABS = ["requiem", "0dte", "reaper", "dna", "phoenix", "ghost", "ripster", "darvas", "scores", "lab", "lists", "lineup"];
     const tabShown = t => !(LEAN() && !LEAN_TABS.includes(t)) && (!TAB_NAMES.some(([k]) => k === t) || pref(`gexvex_tab_off_${t}`, "0") !== "1");
     function setLean(on) {
       savePref("gexvex_lean", on ? "1" : "0"); document.body.classList.toggle("lean", on); applyTabs();
@@ -2277,7 +2279,7 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = activeTab === "requiem" || activeTab === "phoenix" || activeTab === "trinity" || activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "lineup" || activeTab === "lab" || activeTab === "reaper" || activeTab === "ripster" || activeTab === "darvas";
+      const hide = activeTab === "requiem" || activeTab === "dna" || activeTab === "phoenix" || activeTab === "trinity" || activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "lineup" || activeTab === "lab" || activeTab === "reaper" || activeTab === "ripster" || activeTab === "darvas";
       el.style.display = hide ? "none" : "flex";
       const z40 = activeTab === "ghost" && z40On;
       const list = activeTab === "0dte" ? ZERO_TICKERS
@@ -2362,7 +2364,7 @@
       activeTab = tab;
       if (tab === "lab") labRe = true;
       savePref("gexvex_last_tab", tab);
-      ["requiem", "0dte", "phoenix", "trinity", "ghost", "ripster", "darvas", "scores", "reaper"].forEach(t => {
+      ["requiem", "0dte", "phoenix", "trinity", "ghost", "ripster", "darvas", "scores", "reaper", "dna"].forEach(t => {
         document.getElementById(`tab-${t}`)?.classList.toggle("active", t === tab || (tab === "lab" && t === "scores"));  // v5.06: 🧪 LAB lives in SCORES
       });
       renderPills();
@@ -3420,6 +3422,11 @@
       top.style.height = h + "px"; top.style.overflow = "hidden";
       bot.style.display = rpOn ? "" : "none"; bot.style.height = lh;
       if (nb0) { nb0.style.display = nrOn ? "" : "none"; nb0.style.height = lh; }
+    }
+    function dnFit() {  // 🧬 PHOENIX DNA fills the screen above the tab bar
+      const top = document.getElementById("dnTop"); if (!top) return;
+      const n = document.querySelector("nav"), nb = n && getComputedStyle(n).flexDirection !== "column" && n.offsetWidth > n.offsetHeight ? n.offsetHeight : 0;
+      top.style.height = Math.max(420, window.innerHeight - top.getBoundingClientRect().top - nb) + "px";
     }
     function rqFit() {  // ☩ REQUIEM fills the screen above the tab bar
       const top = document.getElementById("rqTop"); if (!top) return;
@@ -6132,6 +6139,14 @@
         if (!box.querySelector("#rqTop")) box.innerHTML = `<div id="rqTop"><iframe id="rqFrame" src="requiem/index.html" title="REQUIEM"></iframe></div>`;
         rqFit();
         if (!window.rqFitOn) { window.rqFitOn = 1; addEventListener("resize", () => { if (activeTab === "requiem") rqFit(); }); }
+        return;
+      }
+      if (activeTab === "dna") {  // v6.38 🧬 PHOENIX DNA (Jardey 12-27: "move the Phoenix DNA feature to a new tab"): PHOENIX with HUNT, full screen
+        if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; killFlow(); }
+        box.classList.remove("map-hidden", "tab-scan");
+        if (!box.querySelector("#dnTop")) box.innerHTML = `<div id="dnTop"><iframe id="dnFrame" src="orbs/index.html?tab=1&dna=1" title="PHOENIX DNA"></iframe></div>`;
+        dnFit();
+        if (!window.dnFitOn) { window.dnFitOn = 1; addEventListener("resize", () => { if (activeTab === "dna") dnFit(); }); }
         return;
       }
       if (activeTab === "reaper") {  // v5.55 🔨 THE FORGE: PHOENIX map on top (kept alive), REAPER below in its own scroll
