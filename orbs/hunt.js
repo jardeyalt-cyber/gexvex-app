@@ -99,9 +99,12 @@ async function huLoadDna(sym) {
 // letters known at the open of S.day: GHOST's last letter is "today so far" when its file is from that day
 function huDna(sym, k) {
   const D = HUNT.dna[sym]; if (!D || !D.m[k] || !S.day) return null;
-  if (D.date && S.day < D.date) return null;   // a past day: its DNA isn't stored here
-  const s = D.m[k], L = (D.date === S.day ? s.slice(0, -1) : s).slice(-5);
-  return L.length ? { L, st: huState(L) } : null;
+  // the file's letters end on its own date ("today so far"); for an earlier day, drop one letter per session from that day to the file's date
+  let drop = 1;
+  if (D.date && S.day < D.date) { const ds = [...new Set([...daysOf(sym), D.date])].sort(); drop = ds.filter(x => x >= S.day && x <= D.date).length; }
+  else if (D.date && S.day > D.date) drop = 0;
+  const s = D.m[k], L = s.slice(0, Math.max(0, s.length - drop)).slice(-5);
+  return L.length >= 3 ? { L, st: huState(L) } : null;
 }
 
 // ---- the play right now ----
@@ -132,19 +135,20 @@ window.huntPaint = (P, c, m) => {
   const dpr = window.devicePixelRatio || 1, W = P.el.querySelector(".ch").clientWidth, LH = 34;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(LH * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(LH * dpr); cv.style.width = W + "px"; cv.style.height = LH + "px"; }
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, LH);
-  const lane = [3, 13, 23], x1 = 40;
+  const lane = [3, 13, 23], x1 = 40; let anyN = false;
   for (const b of P.bars) {
-    const x = ts.timeToCoordinate(b.time); if (x == null || b.last > i || x < x1 || x > m.width) continue;
+    const x = ts.timeToCoordinate(b.time); if (b.last > i) continue; if (!anyN && H.ev[b.last].C >= 0 && huDna(P.sym, d.k[H.ev[b.last].C])) anyN = true; if (x == null || x < x1 || x > m.width) continue;
     const e = H.ev[b.last], px = d.P[b.last], mid = e.eq != null && Math.abs(px - e.eq) < HU.edge;
     const dc = e.C >= 0 ? d.k[e.C] - px : 99, df = e.F >= 0 ? px - d.k[e.F] : 99, up = dc <= df, j = up ? e.C : e.F, edge = !mid && Math.min(dc, df) <= HU.edge;
     const tn = edge ? Math.max(1, (up ? e.tc : e.tf) + (Math.min(dc, df) <= HU.touch ? 0 : 1)) : 0, N = j >= 0 ? huDna(P.sym, d.k[j]) : null;
     const w = Math.max(1, barW - 1), x0 = x - barW / 2;
     g.fillStyle = mid ? "#a16207" : edge ? (N?.st === "CHURNING" ? "#fbbf24" : tn <= 2 ? "#22c55e" : "#fb923c") : "#111827"; g.fillRect(x0, lane[0], w, 8);
-    g.fillStyle = N ? { LOADING: "#4ade80", DRIFTING: "#64748b", CHURNING: "#fbbf24", FADING: "#f87171" }[N.st] : "#1e293b"; g.fillRect(x0, lane[1], w, 8);
+    if (N) { anyN = true; g.fillStyle = { LOADING: "#4ade80", DRIFTING: "#64748b", CHURNING: "#fbbf24", FADING: "#f87171" }[N.st]; g.fillRect(x0, lane[1], w, 8); }
     g.fillStyle = e.net < 0 ? "#38bdf8" : "#a78bfa"; g.fillRect(x0, lane[2], w, 8);
   }
   g.font = "700 8px Roboto Mono, monospace"; g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = "#94a3b8";
   ["TOUCH", "DNA", "γ"].forEach((t, r) => g.fillText(t, 3, lane[r] + 4.5));
+  if (!anyN) { g.fillStyle = "#64748b"; g.fillText(HUNT.dnaErr[P.sym] ? `no DNA: ${HUNT.dnaErr[P.sym]}` : "no DNA saved for this day", x1, lane[1] + 4.5); }
   c.save();
   // the day's touch plays so far: ▲ / ▼ at the entry, ✓ or × once it ended
   c.font = "800 11px Roboto Mono, monospace"; c.textAlign = "center";
@@ -197,7 +201,7 @@ window.huntCard = P => {
     return `<div class="hu-c" style="border-color:${col}"><i style="color:${col}">${role}</i><b>${fmtK(k)}</b>`
       + (N ? `<em style="color:${HU_WORD[N.st][1]}">${HU_WORD[N.st][0]}</em><span title="${[...N.L].map(x => HU_SAYS[x] || x).join(" · ")}">${[...N.L].map(x => `<s style="background:${HU_DOT(x)}"></s>`).join("")}</span>` : `<em class="mu">no DNA</em>`) + `</div>`; };
   const done = H.plays.filter(p => p.res && p.x <= i);
-  const why = HUNT.dnaErr[P.sym] ? `DNA: ${HUNT.dnaErr[P.sym]}.` : HUNT.dna[P.sym] && S.day < HUNT.dna[P.sym].date ? "DNA shows on today only." : "";
+  const why = HUNT.dnaErr[P.sym] ? `DNA: ${HUNT.dnaErr[P.sym]}.` : "";
   const ch2 = (role, j, col) => { if (j < 0) return ""; const k = d.k[j], N = huDna(P.sym, k);
     return `<span class="hu-k" style="border-color:${col}"><i style="color:${col}">${role}</i>${fmtK(k)}${N ? ` <b style="color:${HU_WORD[N.st][1]}" title="${HU_WORD[N.st][0]} · ${N.L}">${HU_SYM[N.st]}</b>` : ""}</span>`; };
   el.innerHTML = `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span></div>`

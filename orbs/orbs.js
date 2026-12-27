@@ -191,6 +191,14 @@ function nodesAt(d, i) {
 }
 
 const DNA_TAB = /[?&]dna=1/.test(location.search);   // v6.38 🧬 PHOENIX DNA tab
+// v6.39 🧬 replay in the DNA tab: blank slots to the close, so the time axis always shows the whole session
+function dnaRest(P) {
+  const d = P.d, st = S.tf * 60, b = P.bars, T = d.T; if (!b.length) return [];
+  const day0 = T[0] - (T[0] % 86400), end = isLive(P.sym, S.day) ? Math.max(day0 + 16 * 3600, T[T.length - 1]) : T[T.length - 1];
+  const out = []; for (let t = b[b.length - 1].time + st; t <= end - (end % st); t += st) out.push({ time: t }); return out;
+}
+const dnaDate = day => new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+window.dnaDay = v => { S.dayPicked = true; S.day = v; S.rp = !isLive(S.tri ? "SPY" : S.sym, v); S.play = false; S.cur = S.rp ? 0 : null; PANES.forEach(p => p.key = ""); rows(); draw(true); };
 function makePane(sym) {
   const el = document.createElement("div"); el.className = "pane";
   el.innerHTML = `<div class="ph"></div><div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div><div class="lad"></div><div class="hunt"></div>`;   // 🎯 HUNT card (hunt.js), shown only in the 🧬 PHOENIX DNA tab
@@ -200,7 +208,9 @@ function makePane(sym) {
     grid: { vertLines: { color: "#0b1220" }, horzLines: { color: "#0b1220" } },
     rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: ["profile", "combo", "orbs"].includes(S.view) ? 16 : 4 },
     crosshair: { mode: 0 }, handleScroll: true, handleScale: true });
-  const se = ch.addCandlestickSeries({ upColor: "#22c55e", downColor: "#ef4444", wickUpColor: "#22c55e", wickDownColor: "#ef4444", borderVisible: false, priceLineColor: "#facc15" });
+  const se = ch.addCandlestickSeries({ upColor: "#22c55e", downColor: "#ef4444", wickUpColor: "#22c55e", wickDownColor: "#ef4444", borderVisible: false, priceLineColor: "#facc15",
+    ...(DNA_TAB ? { autoscaleInfoProvider: f => { const r = f(); if (!r || !r.priceRange) return r; const lo = r.priceRange.minValue, hi = r.priceRange.maxValue, mid = (lo + hi) / 2, h = Math.max(1.5, (hi - lo) / 2);
+      return { ...r, priceRange: { minValue: mid - h, maxValue: mid + h } }; } } : {}) });   // 🧬 at the open of a replay the scale shows at least $3, not a few cents
   const P = { sym, el, ch, se, d: null, bars: [], key: "" };
   // orbs: drawn by the chart itself on every repaint, so they never lag a resize or scroll
   const prim = {
@@ -596,6 +606,13 @@ function ladder(P) {
   const popSet = new Set(popsOf(d).filter(p => p.i <= i && p.i > i - 30).map(p => p.j));
   const ns = nodesAt(d, i).sort((a, b) => b.k - a.k);
   const notLive = P === PANES[0] && !d.live && !LIVE && !S.dayPicked && !LINK.day && !S.rp;   // v5.94: fell back to a stored day
+  if (DNA_TAB && P === PANES[0]) {   // 🧬 the DNA tab's header: LIVE or REPLAY, the day (pick another), price and time
+    const ds = daysOf(P.sym).slice().reverse(), live = isLive(P.sym, S.day);
+    P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${S.rp ? `<span class="ph-m rp">⏪ REPLAY</span>` : live ? `<span class="ph-m lv">● LIVE</span>` : `<span class="ph-m">CLOSED</span>`}`
+      + `<select class="ph-day" onchange="dnaDay(this.value)" aria-label="Day">${ds.map(x => `<option value="${x}"${x === S.day ? " selected" : ""}>${dnaDate(x)}${LIVE && x === LIVE.date ? " · today" : ""}</option>`).join("")}</select>`
+      + `<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET</span>`
+      + `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? (live ? "● GO LIVE" : "✕ END") : "⏪ REPLAY"}</button>`;
+  } else
   P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${d.live ? `<span class="lv">● LIVE</span>` : ""}${notLive ? `<button class="ph-nl" onclick="liveRetry()" title="${LV.err || "no live data"}">⚠ NOT LIVE · ${d.date.slice(5)} · ${LV.err || "no live data"} ↻</button>` : ""}<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>${P === PANES[0] ? `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? "✕ REPLAY" : "⏪ REPLAY"}</button>` : ""}`;
   // v5.52: one tap = an alert. The bell row holds the King and the ceiling / floor rails at this moment; every node card is a bell too.
   const rl = P.bars.length ? railsOf(P)[P.bars.length - 1] : {}, at = j => j != null && j >= 0 ? d.k[j] : null;
@@ -640,14 +657,14 @@ async function draw(resetView) {
     const key = `${S.day}|${S.tf}`;
     // feed the chart: a full reload unless replay moved forward by at most one candle (then update in place)
     const nb = P.bars.length, prevN = P.sent || 0, prevT = P.lastT;
-    const small = S.rp && key === P.key && prevN && (nb === prevN || nb === prevN + 1) && P.bars[prevN - 1] && P.bars[prevN - 1].time === prevT;
-    if (!small) P.se.setData(P.bars);
+    const small = !DNA_TAB && S.rp && key === P.key && prevN && (nb === prevN || nb === prevN + 1) && P.bars[prevN - 1] && P.bars[prevN - 1].time === prevT;
+    if (!small) P.se.setData(DNA_TAB && S.rp ? P.bars.concat(dnaRest(P)) : P.bars);   // 🧬 DNA tab: the axis spans the whole session while you replay
     else { if (nb === prevN + 1) P.se.update(P.bars[nb - 2]); P.se.update(P.bars[nb - 1]); }
     P.sent = nb; P.lastT = nb ? P.bars[nb - 1].time : null;
     if (key !== P.key || resetView) {
       P.key = key;
       P.ch.priceScale("right").applyOptions({ autoScale: true });   // v5.77: a drag on one day no longer leaves the next day's candles off-screen
-      if (!S.rp) P.ch.timeScale().fitContent(); else P.ch.timeScale().scrollToRealTime();
+      if (!S.rp || DNA_TAB) P.ch.timeScale().fitContent(); else P.ch.timeScale().scrollToRealTime();
     }
     P.sk = spxKing(P); spxChip(P);
     ladder(P); P.prim.req && P.prim.req();
@@ -892,10 +909,12 @@ function dock() {
   const n = d.T.length;
   $("dock").hidden = !S.rp;
   $("dock").innerHTML = !S.rp ? ""
-    : `<span class="t">${hm(d.T[S.cur])}</span><button class="bt" onclick="step(-n0())">⏮</button><button class="bt" onclick="step(-15)">−15m</button>`
+    : (DNA_TAB ? `<div class="dk-h">⏪ Replaying <b>${dnaDate(S.day)}</b> · <b>${hm(d.T[S.cur])} ET</b> <i>(${hm(d.T[0])} to ${hm(d.T[n - 1])}${isLive(PANES[0].sym, S.day) ? " so far" : ""})</i></div>` : "")
+      + `<span class="t">${hm(d.T[S.cur])}</span><button class="bt" onclick="step(-n0())">⏮</button><button class="bt" onclick="step(-15)">−15m</button>`
       + `<button class="bt on" onclick="togPlay()">${S.play ? "⏸" : "▶"}</button><button class="bt" onclick="step(15)">+15m</button>`
       + seg([[1, "1×"], [5, "5×"], [15, "15×"], [60, "60×"]], S.speed, "setSpeed")
-      + `<input type="range" min="0" max="${n - 1}" value="${S.cur}" oninput="seek(+this.value)">`;
+      + `<input type="range" min="0" max="${n - 1}" value="${S.cur}" oninput="seek(+this.value)">`
+      + (DNA_TAB ? `<div class="dk-r"><span>${hm(d.T[0])}</span><span>${hm(d.T[Math.floor((n - 1) / 2)])}</span><span>${hm(d.T[n - 1])}</span></div>` : "");
 }
 function legend() {
   const dl = `<span style="color:#4ade80">■ added 15m</span><span style="color:#f87171">■ lost</span>`;
@@ -940,7 +959,7 @@ window.setGreek = v => { S.greek = v; rows(); draw(); };
 window.setClamp = v => { S.clamp = v; rows(); draw(); };
 window.setTf = v => { S.tf = v; rows(); PANES.forEach(p => p.key = ""); draw(true); };
 window.setPops = v => { S.pops = !!v; rows(); draw(); };
-window.setRp = v => { S.rp = !!v; S.play = false; S.cur = v ? 30 : null; PANES.forEach(p => p.key = ""); draw(true); res(); };
+window.setRp = v => { S.rp = !!v; S.play = false; S.cur = v ? (DNA_TAB ? 0 : 30) : null; PANES.forEach(p => p.key = ""); draw(true); res(); };
 window.setSpeed = v => { S.speed = v; dock(); };
 window.togPlay = () => { S.play = !S.play; dock(); };
 window.n0 = () => S.cur;
