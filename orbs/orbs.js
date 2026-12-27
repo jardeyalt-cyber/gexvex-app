@@ -192,7 +192,7 @@ function nodesAt(d, i) {
 
 function makePane(sym) {
   const el = document.createElement("div"); el.className = "pane";
-  el.innerHTML = `<div class="ph"></div><div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div><div class="lad"></div>`;
+  el.innerHTML = `<div class="ph"></div><div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div><div class="lad"></div><div class="hunt"></div>`;   // v6.37 🎯 HUNT card (hunt.js)
   $("panes").appendChild(el);
   const ch = LightweightCharts.createChart(el.querySelector(".ch"), {
     autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono", fontSize: 11 },
@@ -377,6 +377,7 @@ function paint(P, c, m) {
       c.strokeStyle = "rgba(250,204,21,.6)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y - 3); c.lineTo(x, y); c.stroke();
     }
   }
+  if (window.huntPaint) huntPaint(P, c, m);   // v6.37 🎯 HUNT lanes, play lines and touch plays
 }
 // v5.67: γ FLIP, the same flip REAPER shows (bot zero40.py): the midpoint between two neighbouring strikes where GEX
 // changes sign, the one nearest spot. From GEX (0DTE or ALL as picked), per candle; strikes with no GEX are skipped.
@@ -605,6 +606,7 @@ function ladder(P) {
     return `<div class="nd ${n.v > 0 ? "p" : "n"} ${n.king ? "k" : ""}" onclick="phAlert('${P.sym}',${n.k},'${n.king ? "king" : "node"}')" title="alert when price crosses ${fmtK(n.k)}"><b>🔔 ${n.king ? "♛ " : ""}${fmtK(n.k)}</b> ${fmtM(n.v)} <i>${Math.round(Math.abs(n.v) / tot * 100)}%</i>`
       + `${gr ? ` <span class="${gr >= 1 ? "up" : "dn"}">${gr >= 1 ? "▲" : "▼"}${gr.toFixed(1)}× 15m</span>` : ""}${popSet.has(n.j) ? ` <span class="pop">⚡</span>${d.live ? popTag(P.sym, n.k) : ""}` : ""}</div>`;
   }).join("") || `<span class="mu">no nodes</span>`;
+  if (window.huntCard) huntCard(P);   // v6.37 🎯 HUNT card
 }
 // v5.52: one-tap alert: "price crosses this level", saved as one of your 🎯 MY ALERTS rules by the app (phone only, never Discord)
 window.phAlert = (sym, px, what) => {
