@@ -117,6 +117,22 @@ body.forge .ph { padding: 3px 8px; } body.forge .lad { padding: 3px 6px; }
 .cb-r .u { color: #4ade80; } .cb-r .d { color: #f87171; } .cb-bar { height: 9px; background: #0f172a; border-radius: 3px; overflow: hidden; } .cb-bar i { display: block; height: 100%; }
 .nf-svg { width: 100%; height: 120px; display: block; } .ob-d .mu { color: #64748b; font-size: 10.5px; }
 .ob-h { color: var(--yellow); font-weight: 800; font-size: 11px; letter-spacing: .4px; } .ob-r s { text-decoration: none; color: #64748b; }
+/* v6.37 🎯 HUNT (hunt.js): the play-finding card under the node ladder */
+.hunt:empty { display: none; }
+.hu { margin: 4px 6px 6px; border: 1px solid #334155; border-radius: 9px; background: #05070a; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; }
+.hu-h { display: flex; align-items: center; gap: 8px; } .hu-h b { color: var(--yellow); font-size: 11px; letter-spacing: .4px; flex: none; }
+.hu-v { flex: 1; min-width: 0; font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hu-x { flex: none; background: none; border: 1px solid #334155; color: #94a3b8; border-radius: 6px; padding: 2px 7px; }
+.hu-l { color: #cbd5e1; font-size: 11px; line-height: 1.4; }
+.hu-cs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.hu-c { border: 1px solid #334155; border-radius: 7px; padding: 3px 5px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.hu-c i { font-style: normal; font-size: 9px; font-weight: 800; } .hu-c b { color: #fff; font-size: 13px; } .hu-c em { font-style: normal; font-size: 9.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hu-c em.mu { color: var(--muted); font-weight: 600; } .hu-c span { display: flex; gap: 3px; } .hu-c s { display: block; width: 8px; height: 8px; border-radius: 50%; text-decoration: none; }
+.hu-f { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #94a3b8; } .hu-f span { flex: 1; min-width: 0; text-align: center; }
+.hu-j { flex: none; background: #1e1036; border: 1px solid #6b21a8; color: #e9d5ff; border-radius: 7px; padding: 6px 9px; font-weight: 700; font-size: 11px; }
+.hu-t { color: var(--muted); font-size: 9.5px; line-height: 1.4; }
+.hu-off { margin: 4px 6px 6px; width: calc(100% - 12px); background: #0b1220; border: 1px solid #1e3a5f; border-radius: 8px; color: #94a3b8; padding: 6px 8px; text-align: left; font-size: 11px; }
+body.forge .hu-t { display: none; }
 </style>
 </head>
 <body>
@@ -140,5 +156,6 @@ body.forge .ph { padding: 3px 8px; } body.forge .lad { padding: 3px 6px; }
 <div class="res" id="res"></div>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="orbs.js"></script>
+<script src="hunt.js"></script>
 </body>
 </html>
