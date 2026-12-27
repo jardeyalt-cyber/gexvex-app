@@ -96,8 +96,20 @@ async function huLoadDna(sym) {
   } catch (e) { HUNT.dnaErr[sym] = "GHOST file unreachable"; }
   PANES.forEach(P => P.sym === sym && P.d && huntCard(P));
 }
+// v6.41: any session's DNA from the server (/api/ghost/dna, built from every saved GHOST day), so past days have it too
+HUNT.day = {}; HUNT.dayAsk = {};
+async function huLoadDay(sym, day) {
+  const key = sym + "|" + day; if (HUNT.dayAsk[key] || typeof SRV !== "function" || !SRV()) return; HUNT.dayAsk[key] = 1;
+  try { const r = await fetch(api("/api/ghost/dna", `&symbol=${encodeURIComponent(sym)}&date=${day}`), { cache: "no-store" });
+    const j = r.ok ? await r.json() : null, b = j?.block || {}, m = {}; (b.k || []).forEach((k, i) => { if (b.dna?.[i]) m[+k] = b.dna[i]; });
+    if (Object.keys(m).length) HUNT.day[key] = { date: day, m };
+  } catch (e) { HUNT.dayAsk[key] = 0; return; }
+  PANES.forEach(P => { if (P.sym === sym && P.d) { huntCard(P); P.prim.req && P.prim.req(); } });
+}
 // letters known at the open of S.day: GHOST's last letter is "today so far" when its file is from that day
 function huDna(sym, k) {
+  const X = HUNT.day[sym + "|" + S.day];
+  if (X) { const s = X.m[k]; if (!s) return null; const L = s.slice(0, -1).slice(-5); return L.length >= 3 ? { L, st: huState(L) } : null; }
   const D = HUNT.dna[sym]; if (!D || !D.m[k] || !S.day) return null;
   // the file's letters end on its own date ("today so far"); for an earlier day, drop one letter per session from that day to the file's date
   let drop = 1;
@@ -196,6 +208,7 @@ window.huntCard = P => {
   if (!d || !d.g0) { el.innerHTML = ""; return; }
   if (!HUNT.on) { el.innerHTML = `<button class="hu-off" onclick="huntTog()">🎯 HUNT off · tap to show</button>`; return; }
   if (!HUNT.dna[P.sym] && !HUNT.dnaErr[P.sym]) huLoadDna(P.sym);
+  if (S.day) huLoadDay(P.sym, S.day);
   const i = huIdx(P), T = huTicket(P, i), e = huSeries(d).ev[i], H = huSeries(d);
   const chip = (role, j, col) => { if (j < 0) return ""; const k = d.k[j], N = huDna(P.sym, k);
     return `<div class="hu-c" style="border-color:${col}"><i style="color:${col}">${role}</i><b>${fmtK(k)}</b>`
