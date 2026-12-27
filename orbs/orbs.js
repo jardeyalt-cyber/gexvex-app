@@ -39,12 +39,20 @@ const api = (p, q = "") => { const s = SRV() || { u: "", k: "" }; return `${s.u}
 const fetchT = (u, o = {}, ms = 10000) => { const c = typeof AbortController !== "undefined" ? new AbortController() : null, t = c && setTimeout(() => c.abort(), ms);
   return fetch(u, c ? { ...o, signal: c.signal } : o).finally(() => { if (t) clearTimeout(t); }); };
 let LIVE = null;   // {date, syms: Set}
+// v6.40: every session the server has snapshots for (/api/phoenix/days), so days after the bundled ones can be picked
+let SDAYS = [];
+async function srvDays() {
+  if (!SRV() || (srvDays.at && Date.now() - srvDays.at < 600000)) return; srvDays.at = Date.now();
+  try { const r = await fetchT(api("/api/phoenix/days"), { cache: "no-store" }), j = r.ok ? await r.json() : null;
+    if (j && Array.isArray(j.days)) { SDAYS = j.days.filter(x => /^\d{4}-\d\d-\d\d$/.test(x)); try { rows(); PANES.forEach(P => P.d && ladder(P)); } catch (e) {} } } catch (e) { srvDays.at = 0; }
+}
+const todayET = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
 const LV = { err: "" };   // v5.94: why today's maps aren't here (shown on the chart while it sits on a stored day)
 async function liveIdx() {
   const was = LIVE; let building = false;
   if (!SRV()) LV.err = "no server set in the app";
   else try { const r = await fetchT(api("/api/phoenix/index"), { cache: "no-store" }), j = r.ok ? await r.json() : null;
-    if (j && j.date && j.syms?.length) { LIVE = { date: j.date, syms: new Set(j.syms) }; LV.err = ""; }
+    if (j && j.date && j.syms?.length) { LIVE = { date: j.date, syms: new Set(j.syms) }; LV.err = ""; srvDays(); }
     else { building = !!j?.building; LV.err = r.status === 401 ? "server refused the key" : building ? "server is building today" : r.ok ? "no maps yet today" : `server error ${r.status}`; }
   } catch (e) { LV.err = "server unreachable"; }
   // v5.73: server still building (e.g. just restarted): ask again soon. v5.94: also with no server set (it may be saved later)
@@ -73,13 +81,14 @@ const isLive = (sym, day) => !!(LIVE && day === LIVE.date && LIVE.syms.has(sym))
 // v5.83 opened from a 🧪 Studio backtest: ?sym=&day=&at=<ET minute of day>&view=  (paused in replay at that minute)
 const LINK = (() => { const q = new URLSearchParams(location.search); return { sym: (q.get("sym") || "").toUpperCase(), day: q.get("day") || "", at: +q.get("at") || 0, lab: q.get("lab") || "", view: q.get("view") || "", embed: q.get("embed") === "1" }; })();
 const daysOf = sym => { const d = (IDX[sym] || []).slice(); if (LIVE && LIVE.syms.has(sym) && !d.includes(LIVE.date)) d.push(LIVE.date);
+  if (LIVE && LIVE.syms.has(sym)) { for (const x of SDAYS) if (!d.includes(x) && x <= LIVE.date) d.push(x); d.sort(); }
   if (LINK.day && sym === LINK.sym && !d.includes(LINK.day)) { d.push(LINK.day); d.sort(); } return d; };
 const hasSym = sym => !!(IDX[sym] || (LIVE && LIVE.syms.has(sym)) || (LINK.sym && sym === LINK.sym));
 // v5.83: a past day that isn't bundled comes from the server (/api/phoenix?sym=&date=, built once there, 202 while building)
 async function pastDay(sym, day) {
   for (let n = 0; n < 40; n++) {
     const r = await fetch(api("/api/phoenix", `&sym=${encodeURIComponent(sym)}&date=${day}`));
-    if (r.status === 202) { await new Promise(ok => setTimeout(ok, 4000)); continue; }
+    if (r.status === 202) { if (!n) flash(`The server is building ${sym} for ${day.slice(5).replace("-", "/")}, one moment…`); await new Promise(ok => setTimeout(ok, 4000)); continue; }
     if (!r.ok) throw new Error(r.status); return r.json();
   }
   throw new Error("server still building " + day);
@@ -194,11 +203,11 @@ const DNA_TAB = /[?&]dna=1/.test(location.search);   // v6.38 🧬 PHOENIX DNA t
 // v6.39 🧬 replay in the DNA tab: blank slots to the close, so the time axis always shows the whole session
 function dnaRest(P) {
   const d = P.d, st = S.tf * 60, b = P.bars, T = d.T; if (!b.length) return [];
-  const day0 = T[0] - (T[0] % 86400), end = isLive(P.sym, S.day) ? Math.max(day0 + 16 * 3600, T[T.length - 1]) : T[T.length - 1];
+  const day0 = T[0] - (T[0] % 86400), end = isLive(P.sym, S.day) && S.day === todayET() ? Math.max(day0 + 16 * 3600, T[T.length - 1]) : T[T.length - 1];
   const out = []; for (let t = b[b.length - 1].time + st; t <= end - (end % st); t += st) out.push({ time: t }); return out;
 }
 const dnaDate = day => new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
-window.dnaDay = v => { S.dayPicked = true; S.day = v; S.rp = !isLive(S.tri ? "SPY" : S.sym, v); S.play = false; S.cur = S.rp ? 0 : null; PANES.forEach(p => p.key = ""); rows(); draw(true); };
+window.dnaDay = v => { S.dayPicked = true; S.day = v; S.rp = !(isLive(S.tri ? "SPY" : S.sym, v) && v === todayET()); S.play = false; S.cur = S.rp ? 0 : null; PANES.forEach(p => p.key = ""); rows(); draw(true); };
 function makePane(sym) {
   const el = document.createElement("div"); el.className = "pane";
   el.innerHTML = `<div class="ph"></div><div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div><div class="lad"></div><div class="hunt"></div>`;   // 🎯 HUNT card (hunt.js), shown only in the 🧬 PHOENIX DNA tab
@@ -607,9 +616,9 @@ function ladder(P) {
   const ns = nodesAt(d, i).sort((a, b) => b.k - a.k);
   const notLive = P === PANES[0] && !d.live && !LIVE && !S.dayPicked && !LINK.day && !S.rp;   // v5.94: fell back to a stored day
   if (DNA_TAB && P === PANES[0]) {   // 🧬 the DNA tab's header: LIVE or REPLAY, the day (pick another), price and time
-    const ds = daysOf(P.sym).slice().reverse(), live = isLive(P.sym, S.day);
+    const ds = daysOf(P.sym).slice().reverse(), live = isLive(P.sym, S.day) && S.day === todayET();
     P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${S.rp ? `<span class="ph-m rp">⏪ REPLAY</span>` : live ? `<span class="ph-m lv">● LIVE</span>` : `<span class="ph-m">CLOSED</span>`}`
-      + `<select class="ph-day" onchange="dnaDay(this.value)" aria-label="Day">${ds.map(x => `<option value="${x}"${x === S.day ? " selected" : ""}>${dnaDate(x)}${LIVE && x === LIVE.date ? " · today" : ""}</option>`).join("")}</select>`
+      + `<select class="ph-day" onchange="dnaDay(this.value)" aria-label="Day">${ds.map(x => `<option value="${x}"${x === S.day ? " selected" : ""}>${LIVE && x === LIVE.date && x === todayET() ? "● " : ""}${dnaDate(x)}</option>`).join("")}</select>`
       + `<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET</span>`
       + `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? (live ? "● GO LIVE" : "✕ END") : "⏪ REPLAY"}</button>`;
   } else
@@ -909,7 +918,7 @@ function dock() {
   const n = d.T.length;
   $("dock").hidden = !S.rp;
   $("dock").innerHTML = !S.rp ? ""
-    : (DNA_TAB ? `<div class="dk-h">⏪ Replaying <b>${dnaDate(S.day)}</b> · <b>${hm(d.T[S.cur])} ET</b> <i>(${hm(d.T[0])} to ${hm(d.T[n - 1])}${isLive(PANES[0].sym, S.day) ? " so far" : ""})</i></div>` : "")
+    : (DNA_TAB ? `<div class="dk-h">⏪ Replaying <b>${dnaDate(S.day)}</b> · <b>${hm(d.T[S.cur])} ET</b> <i>(${hm(d.T[0])} to ${hm(d.T[n - 1])}${isLive(PANES[0].sym, S.day) && S.day === todayET() ? " so far" : ""})</i></div>` : "")
       + `<span class="t">${hm(d.T[S.cur])}</span><button class="bt" onclick="step(-n0())">⏮</button><button class="bt" onclick="step(-15)">−15m</button>`
       + `<button class="bt on" onclick="togPlay()">${S.play ? "⏸" : "▶"}</button><button class="bt" onclick="step(15)">+15m</button>`
       + seg([[1, "1×"], [5, "5×"], [15, "15×"], [60, "60×"]], S.speed, "setSpeed")
