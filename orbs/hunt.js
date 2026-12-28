@@ -631,7 +631,7 @@ function fsLinesHtml() {
   if (!dl) h += `<div class="fs-chips">${chip(0, "0DTE")}${chip(2, "0-2 DTE")}</div>`;
   if (FS.lerr) return h + `<div class="fs-msg">${FS.lerr}</div>`;
   if (!FS.ldata) return h + `<div class="fs-msg">Loading…</div>`;
-  { const no = huNoLog(FS.ldata.sym, S.day, FS.ldata.first); if (no) return h + `<div class="fs-msg">No flow saved for ${FS.ldata.sym} on this day (${no}). The bot logs SPY and QQQ from 12/21 and NVDA, AAPL, TSLA, MSFT and SMH from 12/29.</div>`; }
+  { const no = huNoLog(FS.ldata.sym, S.day, FS.ldata.first); if (no) return h + `<div class="fs-msg">No flow saved for ${FS.ldata.sym} on this day (${no}). The bot has SPY, QQQ, NVDA, AAPL, TSLA, MSFT and SMH from 12/21.</div>`; }
   const L = fsCut(FS.ldata), n = L.t.length;
   if (!n) return h + `<div class="fs-msg">No trades yet${S.day === todayET() ? " today" : " for this day"} that pass these settings.</div>`;
   const tile = (t, v, c) => `<div><span>${t}</span><b class="${c}">${fsUsd(v)}</b></div>`;
@@ -641,7 +641,7 @@ function fsLinesHtml() {
       + `<div class="fs-day">${top ? `<b class="y">${top} on top ${last != null ? `since ${fsHm(L.t[last])}` : "all day"}</b> · ` : ""}crossed ${G.xs.length} time${G.xs.length === 1 ? "" : "s"}${S.day === todayET() ? " today" : ""}</div>`
       + `<div class="fs-n"><b class="g">Green</b> net call premium (calls bought − sold), <b class="r">red</b> net put premium (puts bought − sold), running totals from the open; <b style="color:#e2e8f0">white</b> ${FS.ldata.sym}. Green above red leans bullish. ○ marks a cross. Single-leg trades only; mid trades left out.</div>`;
   } else if (!L.delta) {
-    h += `<div class="fs-msg">Delta isn't saved for this day. The bot began saving each trade's delta on 12/28, so days before that have no delta flow.</div>`;
+    h += `<div class="fs-msg">Delta isn't saved for this day. The bot saves each trade's delta from 12/28 on SPY and QQQ and from 12/29 on NVDA, AAPL, TSLA, MSFT and SMH; their earlier days were rebuilt from past trades, which have no delta.</div>`;
   } else {
     const D = L.delta, v = D[n - 1]; let f = null; for (let i = 1; i < n; i++) if (D[i] * D[i - 1] < 0 || (D[i - 1] === 0 && D[i] !== 0)) f = i;
     h += `<div class="fs-tot">${tile("Delta now", v, v >= 0 ? "g" : "r")}${tile("Low", Math.min(...D), "r")}${tile("High", Math.max(...D), "g")}</div>` + fsSvgDelta(L)
@@ -668,7 +668,7 @@ function fsDraw() {
       + seg("EXPIRY", "dte", [[0, "0DTE"], [1, "0-1 DTE"], [2, "0-2 DTE"]], "0-2 DTE is the most the bot saves.")
       + seg("EACH DAY UP TO", "upto", [["full", "Full day"], ["now", "Same time as now"]], "Same time: every day is cut at the clock time on the chart, so today compares fairly.")
       + seg("CHART", "chart", [["side", "Side by side"], ["bull", "Bull up / bear down"]])
-      + `<div class="fs-r"><div>SIDES SHOWN (tap one to hide it)</div>${leg}</div><div class="fs-n">NET FLOW and DELTA use the trade size too; NET FLOW's expiry is the chip on its tab, DELTA is always 0DTE out of the money. The ticker follows the chart. The bot logs SPY and QQQ from 12/21, and NVDA, AAPL, TSLA, MSFT and SMH from 12/29. Saved on this device.</div>`
+      + `<div class="fs-r"><div>SIDES SHOWN (tap one to hide it)</div>${leg}</div><div class="fs-n">NET FLOW and DELTA use the trade size too; NET FLOW's expiry is the chip on its tab, DELTA is always 0DTE out of the money. The ticker follows the chart. The bot has SPY, QQQ, NVDA, AAPL, TSLA, MSFT and SMH from 12/21 (the last five rebuilt from past trades up to 12/28, with no delta). Saved on this device.</div>`
       + `<div class="fs-btn" onclick="fsGear()">DONE</div>`;
   } else if (s.tab !== "bars") {
     h += fsLinesHtml();
@@ -680,13 +680,13 @@ function fsDraw() {
       h += s.chart === "bull" ? fsSvgBull(D.days, on) : fsSvgSide(D.days, on);
       const r = D.days.find(x => x.date === FS.sel);
       if (r) { const [a, b] = fsDay(r.date), today = r.date === todayET();
-        h += `<div class="fs-day"><b class="y">${a} ${b}${r.half ? " (half day)" : ""}${today ? " so far" : ""}</b> · ` + (!r.logged ? `not logged: ${D.first ? `the ${D.sym} trade log began ${fsDay(D.first).join(" ")}` : `${D.sym} isn't logged yet (the bot logs it from 12/29)`}` : !r.n ? "no trades that pass these settings" :
+        h += `<div class="fs-day"><b class="y">${a} ${b}${r.half ? " (half day)" : ""}${today ? " so far" : ""}</b> · ` + (!r.logged ? `not logged: ${D.first ? `the ${D.sym} trade log began ${fsDay(D.first).join(" ")}` : `the bot doesn't log ${D.sym}`}` : !r.n ? "no trades that pass these settings" :
           `calls bought <b class="g">${fsM(r.cb)}</b> · puts sold <b class="g">${fsM(r.ps)}</b> · puts bought <b class="r">${fsM(r.pb)}</b> · calls sold <b class="r">${fsM(r.cs)}</b> · net <b class="${fsNet(r) >= 0 ? "g" : "r"}">${fsSg(fsNet(r))}</b> · ${r.n} trades`) + `</div>`; }
       const L = D.days.filter(x => x.logged), tot = k => L.reduce((a, x) => a + x[k], 0), all = FS_SIDES.reduce((a, k) => a + tot(k[0]), 0);
       if (all > 0) h += `<table class="fs-tb"><tr><th>${L.length}-day total</th><th>$</th><th>share</th></tr>` + FS_SIDES.map(k => `<tr><td><i style="background:${k[2]}"></i>${k[1]}</td><td>${fsM(tot(k[0]))}</td><td>${Math.round(100 * tot(k[0]) / all)}%</td></tr>`).join("")
         + `<tr><td><b>Net bull − bear</b></td><td class="${tot("cb") + tot("ps") - tot("pb") - tot("cs") >= 0 ? "g" : "r"}"><b>${fsSg(tot("cb") + tot("ps") - tot("pb") - tot("cs"))}</b></td><td></td></tr></table>`;
       const miss = D.days.filter(x => !x.logged).length;
-      h += `<div class="fs-n">${miss ? D.first ? `${miss} of ${D.days.length} days are before the ${D.sym} trade log began (${fsDay(D.first).join(" ")}), so they have no bars. ` : `${D.sym} isn't logged yet: the bot logs it from 12/29, so no day has bars. ` : ""}Single-leg trades only; trades at the mid count for neither side.${S.day === todayET() ? " Today refreshes every 2 min while this is open." : ""}</div>`;
+      h += `<div class="fs-n">${miss ? D.first ? `${miss} of ${D.days.length} days are before the ${D.sym} trade log began (${fsDay(D.first).join(" ")}), so they have no bars. ` : `The bot doesn't log ${D.sym}, so no day has bars. ` : ""}Single-leg trades only; trades at the mid count for neither side.${S.day === todayET() ? " Today refreshes every 2 min while this is open." : ""}</div>`;
     }
   }
   h += `</div>`;
