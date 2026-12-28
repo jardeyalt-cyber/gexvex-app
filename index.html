@@ -1868,7 +1868,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.52";
+    const APP_VERSION = "v6.53";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -10820,7 +10820,7 @@
     // the phone keeps one Server-Sent Events line open. Each "update" notice makes it fetch
     // /api/live right away (about 1s after the bot, instead of the 45-90s Gist edit + 30s poll).
     // The Gist stays the fallback: while the line is down, polling goes back to the Gist.
-    const SRV = { es: null, state: "off", lastMsg: 0, retry: null, backfillAt: {}, fetching: false };
+    const SRV = { es: null, state: "off", lastMsg: 0, retry: null, backfillAt: {}, fetching: false, why: "", probeAt: 0 };
     const SRV_DEAD_MS = 60000;     // no notice or ping for this long = line is dead, reopen it
     // v5.74: "https://Https://host/" or "HOST.org/api" -> "https://host.org" (a doubled scheme made the server unreachable)
     function cleanSrv(u) {
@@ -10867,7 +10867,7 @@
       let es;
       try { es = new EventSource(apiUrl("/api/stream")); } catch (e) { SRV.state = "down"; return; }
       SRV.es = es; SRV.state = "connecting";
-      const alive = () => { SRV.lastMsg = Date.now(); SRV.state = "open"; };
+      const alive = () => { SRV.lastMsg = Date.now(); SRV.state = "open"; SRV.why = ""; };
       es.onopen = () => { alive(); backfillChart(); renderStatus(); };
       es.addEventListener("ping", alive);
       es.addEventListener("update", e => {
@@ -10880,11 +10880,24 @@
       });
       es.onerror = () => {
         SRV.state = "down";
+        srvProbe();   // v6.53: find out why (key refused vs server unreachable)
         renderStatus();
         // A refused line (bad key, server off) closes for good: try again in 30s. Otherwise the
         // browser reconnects by itself; meanwhile the Gist polling below takes over.
         if (es.readyState === 2) { clearTimeout(SRV.retry); SRV.retry = setTimeout(startStream, 30000); }
       };
+    }
+    // v6.53: the stream can't tell a refused key from a server that's off, so a "down" line used to read as the
+    // server being down even when the server answered "bad or missing key". One small keyed call tells them apart.
+    async function srvProbe(force) {
+      if (!serverOn() || (!force && Date.now() - SRV.probeAt < 20000)) return;
+      SRV.probeAt = Date.now();
+      const c = typeof AbortController !== "undefined" ? new AbortController() : null, t = c ? setTimeout(() => c.abort(), 10000) : 0;
+      try { const r = await fetch(apiUrl("/api/push/key"), c ? { cache: "no-store", signal: c.signal } : { cache: "no-store" });
+        SRV.why = r.status === 401 ? "key" : r.ok ? "" : `HTTP ${r.status}`; }
+      catch (e) { SRV.why = "net"; }
+      finally { if (t) clearTimeout(t); }
+      try { renderStatus(); } catch (e) {}
     }
     async function fetchFromServer() {
       if (SRV.fetching || RP.on) return;
@@ -11051,7 +11064,7 @@
         else { c = "ok"; t = "connected"; }
       } else if (serverOn()) {
         if (streamLive()) { c = "ok"; t = "streaming"; }
-        else if (SRV.state === "down") { c = "err"; t = "down"; }
+        else if (SRV.state === "down") { c = "err"; t = SRV.why === "key" ? "key refused" : SRV.why === "net" ? "unreachable" : "down"; }
         else { c = "warn"; t = "connecting"; }
       }
       return `<span class="conn ${c}">● ${t}</span>`;
@@ -11096,6 +11109,8 @@
       if (!srvUrl()) return "off (Gist only)";
       if (typeof EventSource === "undefined") return "not supported on this browser (Gist only)";
       if (streamLive()) return "connected, live push";
+      if (SRV.why === "key") return "the server is up but refused this key, using the Gist. Its key is 40 letters and digits (no dashes): press COPY KEY on a device that shows streaming, paste it here and press SAVE";
+      if (SRV.why && SRV.why !== "net") return `server answered ${SRV.why}, using the Gist`;
       return SRV.state === "connecting" ? "connecting..." : "unreachable, using the Gist";
     }
     function settingsSaveServer() {
@@ -11104,9 +11119,10 @@
       if (!u || !k) return;
       savePref("gexvex_server", cleanSrv(u));
       savePref("gexvex_server_key", k);
-      SRV.backfillAt = {};
+      SRV.backfillAt = {}; SRV.why = "";
       startStream();
       renderSettings();
+      srvProbe(true).then(() => { if (document.getElementById("settingsSheet").classList.contains("open")) renderSettings(); });
       setTimeout(() => { if (document.getElementById("settingsSheet").classList.contains("open")) renderSettings(); }, 2500);
     }
     function settingsServerOff() {
