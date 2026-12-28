@@ -5,7 +5,7 @@
 // sets their order, whether each starts folded, the chart's height and, on a tablet or computer, side by side (◀ ▶ moves
 // a pane to the other side) or one stack. New panes beside the chart, WATCH and NARRATOR: 💰 NET FLOW (the same sheet as
 // the 💰 chip's pop-up), 🧱 NODES (PHOENIX's node ladder, one tap = a price alert) and 🌡 VIX (the VIX chip's card).
-// Saved on this device (ph_dna_panes); full screen is not saved. Only the 🧬 PHX DNA tab (orbs/index.html?dna=1) has panes.
+// Saved on this device (ph_dna_panes); full screen is not saved. v6.69: folding gives the room to the chart (dpApply). Only the 🧬 PHX DNA tab (orbs/index.html?dna=1) has panes.
 const DP_IDS = [["chart", "📈 CHART"], ["watch", "🎯 WATCH"], ["narr", "📣 NARRATOR"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
 const DP_LBL = Object.fromEntries(DP_IDS);
 const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, watch: 1, narr: 1 }, fold: {}, col: { chart: "R" }, ht: "M", wide: "side" };
@@ -30,22 +30,39 @@ function dpApply() {
   const P = dpP(); if (!P) return;
   if (DP.max && !DP.on[DP.max]) DP.max = null;
   const wide = dpWide(), L = P.el.querySelector(".dL"), R = P.el.querySelector(".dR"), B = document.body;
+  // v6.69 (Jardey 12-28: "When I minimize the screen it should reorganize to display the chart"): when every pane on one
+  // side is folded, that side gives its room up: the folded headers go above the chart and the chart takes the whole width
+  const opn = c => DP.order.some(k => DP.on[k] && !DP.fold[k] && dpCol(k) === c), one = wide && !(opn("L") && opn("R"));
+  const side = k => !wide ? "L" : one ? "R" : dpCol(k);
   B.classList.toggle("dpw", wide); B.classList.toggle("dpmax", !!DP.max);
+  const solo = !DP.max && DP.on.chart && !DP.fold.chart && !DP.order.some(k => k !== "chart" && DP.on[k] && !DP.fold[k]);   // the chart is the only open pane
+  B.classList.toggle("dpsolo", solo && !wide);
   document.documentElement.style.setProperty("--dpch", (DP.ht === "F" ? Math.max(220, innerHeight - 150) : DP_HT[DP.ht] || 260) + "px");
-  for (const [col, ks] of [[L, DP.order.filter(k => !wide || dpCol(k) === "L")], [R, wide ? DP.order.filter(k => dpCol(k) === "R") : []]]) {
+  const ord = one ? [...DP.order.filter(k => DP.fold[k] || !DP.on[k]), ...DP.order.filter(k => !DP.fold[k] && DP.on[k])] : DP.order;   // folded headers first, then what's open
+  for (const [col, ks] of [[L, ord.filter(k => side(k) === "L")], [R, ord.filter(k => side(k) === "R")]]) {
     const els = ks.map(k => P.el.querySelector(`.dp[data-k="${k}"]`)).filter(Boolean);
     if (els.some((e, n) => col.children[n] !== e)) els.forEach(e => col.appendChild(e));   // only moves what is out of place
   }
   DP.order.forEach(k => { const e = P.el.querySelector(`.dp[data-k="${k}"]`); if (!e) return;
     e.hidden = !DP.on[k]; e.classList.toggle("dpf", !!DP.fold[k] && DP.max !== k); e.classList.toggle("max", DP.max === k); });
   for (const c of [L, R]) { const any = !!c.querySelector(".dp:not([hidden])"); c.hidden = !any || (c === R && !wide); c.classList.toggle("has-max", !!c.querySelector(".dp.max")); }
-  dpHeads(P); dpSwitch(P); dpDocks(P);
+  dpHeads(P); dpSwitch(P); dpDocks(P); dpSolo(P, solo && !wide);
+  const lay = `${wide}|${one}|${!!DP.max}`;   // the chart got wider or narrower: show the whole day again, not a squeezed corner
+  if (DP.lay != null && DP.lay !== lay && P.bars && P.bars.length) requestAnimationFrame(() => requestAnimationFrame(() => { try { P.ch.timeScale().fitContent(); } catch (e) {} }));
+  DP.lay = lay;
   if (window.huntCard) huntCard(P);
   if (P.prim && P.prim.req) P.prim.req();
   if (typeof DMORE !== "undefined" && DMORE) dnaMore();
 }
 window.dpApply = dpApply;
 
+// v6.69 on a phone (or one stack): with every other pane folded, the chart grows to fill the screen under their headers
+function dpSolo(P, on) {
+  const ch = P.el.querySelector(".dp[data-k=\"chart\"] .ch"); if (!ch) return;
+  if (!on) { ch.style.height = ""; return; }
+  ch.style.height = ""; const base = ch.offsetHeight, end = P.el.querySelector(".dps").getBoundingClientRect().bottom + scrollY;
+  ch.style.height = Math.max(base, Math.floor(base + innerHeight - end - 8)) + "px";
+}
 // what a folded pane's header says
 function dpRead(P, k) {
   const d = P.d; if (!d || !d.T || !d.T.length) return "";
@@ -103,7 +120,7 @@ function dpDocks(P) {
   }
 }
 // keep the headers' reads and the docked panes in step with the chart (huntCard runs on every minute and redraw)
-if (window.huntCard) { const hc0 = window.huntCard; window.huntCard = P => { hc0(P); if (P && P === dpP()) { dpHeads(P); dpDocks(P); } }; }
+if (window.huntCard) { const hc0 = window.huntCard; window.huntCard = P => { hc0(P); if (P && P === dpP()) { dpHeads(P); dpDocks(P); if (document.body.classList.contains("dpsolo")) dpSolo(P, true); } }; }
 
 window.dpFold = k => { if (DP.max) return; DP.fold[k] = DP.fold[k] ? 0 : 1; dpSave(); dpApply(); };
 window.dpMax = k => { const was = DP.max; DP.max = k || null; dpApply(); const P = dpP(); if (!k && was && P) P.el.querySelector(`.dp[data-k="${was}"]`)?.scrollIntoView({ block: "nearest" }); };
@@ -128,6 +145,6 @@ window.dpMoreHtml = () => {
     + `<button class="dm-rs" onclick="dpReset()">RESET PANES</button>`;
 };
 let dpW0 = null;
-addEventListener("resize", () => { const w = dpWide(); if (w !== dpW0 || DP.ht === "F") { dpW0 = w; dpApply(); } });
+addEventListener("resize", () => { const w = dpWide(); if (w !== dpW0 || DP.ht === "F" || document.body.classList.contains("dpsolo")) { dpW0 = w; dpApply(); } });
 addEventListener("keydown", e => { if (e.key === "Escape" && DP.max && !(typeof HUNT !== "undefined" && HUNT.hmOpen) && !(typeof FS !== "undefined" && FS.open)) dpMax(""); });
 dpW0 = dpWide(); dpApply();
