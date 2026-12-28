@@ -71,7 +71,7 @@ function dpRead(P, k) {
     if (k === "chart") return `${P.sym} ${d.P[i].toFixed(2)} · ${hm(d.T[i])} ET`;
     if (k === "watch") return HUNT.cb ? "🔮 crystal ball open" : d.g0 ? huTicket2(P, i).head.replace(/^WATCH · /, "") : "";
     if (k === "narr") { const L = huNarr(P).filter(x => x.i <= i), x = L[L.length - 1]; return x ? `${x.t} ${x.head}` : "no notes yet"; }
-    if (k === "flow") { if (S.day < HU_FLOW_FROM) return "none before 12/21"; const n = huNetAt(P.sym, mt); return n == null ? "…" : `${huM(n)} ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"}`; }
+    if (k === "flow") { { const no = huNoLog(P.sym, S.day); if (no) return no; } const n = huNetAt(P.sym, mt); return n == null ? "…" : `${huM(n)} ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"}`; }
     if (k === "nodes") { const e = huSeries(d).ev[i], f = (j, s) => j >= 0 ? `${s}${fmtK(d.k[j])}` : ""; return [f(e.K, "♛"), f(e.C, "▲"), f(e.F, "▼")].filter(Boolean).join(" · "); }
     if (k === "vix") { const v = huVixAt(mt); return v ? `VIX ${(+v.spot).toFixed(2)} · ${v.crush ? "CRUSH ▼" : "NOT CRUSH ▲"}` : "no VIX map yet"; }
   } catch (e) {}
