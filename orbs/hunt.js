@@ -282,7 +282,7 @@ window.huVxTog = () => { HUNT.vxOpen = !HUNT.vxOpen; PANES.forEach(P => P.d && P
 function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 12-28: the badges covered the phone chart)
   const ch = P.el.querySelector(".ch"); if (!ch) return;
   let sb = P.el.querySelector(".hu-sb"); if (!sb) { sb = document.createElement("div"); sb.className = "hu-sb"; ch.before(sb); }
-  sb.onclick = ev => { if (ev.target.closest(".nfc")) fsOpen(P); else huVxTog(); };   // v6.55 💰 opens the flow pop-up, the rest opens VIX
+  sb.onclick = ev => { if (ev.target.closest(".hmc")) huHmTog(P); else if (ev.target.closest(".nfc")) fsOpen(P); else huVxTog(); };   // v6.55 💰 opens the flow pop-up, v6.58 🔥 the heat map, the rest opens VIX
   let el = ch.querySelector(".hu-bd"); if (!el) { el = document.createElement("div"); el.className = "hu-bd"; ch.appendChild(el); }
   const mt = huMin(P.d, i), f2 = x => x == null ? "—" : (+x).toFixed(2);
   huLoadVix(S.day);
@@ -297,7 +297,7 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
   const v = huVixAt(mt);
   const vx = !v ? `<span class="sc s0">VIX ${HUNT.vix[S.day] ? "no map" : SRV && SRV() ? "…" : "no server"}</span>`
     : `<span class="sc vx">VIX ${f2(v.spot)} <b class="${v.crush ? "cr" : "ex"}">${v.crush ? "CRUSH▼" : "NOT CRUSH▲"}</b>${v.used != null ? ` ATR ${Math.round(100 * v.used)}%` : ""}</span>`;
-  const strip = gm + nf + vx;
+  const strip = gm + nf + vx + `<span class="sc hmc${HUNT.hmOpen ? " on" : ""}" title="Heat map, every expiry">🔥<em> ALL EXP</em></span>`;
   if (sb.dataset.h !== strip) { sb.innerHTML = strip; sb.dataset.h = strip; }
   let sh = "";
   if (HUNT.vxOpen && v) sh = `<div class="hb vxs" onclick="huVxTog()"><div class="vt"><b>VIX ${f2(v.spot)} · ${v.crush ? "CRUSH SIDE ▼" : "NOT CRUSH ▲"}</b><span>✕</span></div>` + huVixLad(v)
@@ -309,7 +309,87 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
     + (HUNT.fon && S.day >= HU_FLOW_FROM ? `<div><span>💰 ${P.sym} net</span>${(() => { const n = huNetAt(P.sym, mt); return n == null ? "—" : `<b class="${n > 0 ? "cr" : n < 0 ? "ex" : ""}">${huM(n)}</b> ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"} (0-2 DTE $25K+ prints since the open)`; })()}</div>` : "")
     + `<div class="mu">Crush side means the VIX King sits at or below VIX's price. Only 4 days (Dec 21-24) were stored to test it: it said crush all 4 days and VIX closed below its open each time, in a falling-VIX week. Treat it as a guide.</div></div>`;
   if (el.dataset.h !== sh) { el.innerHTML = sh; el.dataset.h = sh; }
+  huHm(P);
 }
+// v6.58 🔥 ALL EXPIRIES heat map in place of the chart (Jardey 12-28: "a button at the top by Vix crush that takes me to
+// the heat map all expires, it shouldn't take you into another module it should just show the heat map where the trading
+// view chart displays with an x to close"). Same sheet as TERMINAL › HEATMAP › ALL: the bot's weekly GEX / VEX by strike
+// x expiry from the app's live snapshot (window.parent.gvLiveData().weekly), expiries already past dropped, colours
+// scaled per expiry column with the app's own colour mode, ★ / ☆ = each column's +γ / −γ king. The bot keeps only the
+// latest sheet, so on a replay or a past day it shows the latest one and says so. ✕ (or Esc) brings the chart back.
+HUNT.hmOpen = false; HUNT.hmMode = (() => { try { return localStorage.getItem("ph_hm_mode") === "vex" ? "vex" : "gex"; } catch (e) { return "gex"; } })();
+HUNT.hmSym = null;   // the ticker picked on the sheet when the chart's ticker has no weekly sheet
+const huLive = () => { try { return window.parent !== window && window.parent.gvLiveData ? window.parent.gvLiveData() : null; } catch (e) { return null; } };
+window.huHmTog = P => { HUNT.hmOpen = !HUNT.hmOpen; HUNT.hmSym = null; huHmRedraw(P, true); };
+window.huHmMode = m => { HUNT.hmMode = m; try { localStorage.setItem("ph_hm_mode", m); } catch (e) {} huHmRedraw(null, false); };
+window.huHmPick = k => { HUNT.hmSym = k; huHmRedraw(null, true); };
+function huHmRedraw(P0, fresh) {
+  (P0 ? [P0] : PANES).forEach(P => { if (!P.el) return; const el = P.el.querySelector(".hu-hm"); if (el) { el.dataset.k = ""; if (fresh) el.dataset.c = ""; }
+    if (P.d) { huHm(P); const sb = P.el.querySelector(".hu-sb .hmc"); if (sb) sb.classList.toggle("on", HUNT.hmOpen); } });
+}
+addEventListener("keydown", e => { if (e.key === "Escape" && HUNT.hmOpen) { HUNT.hmOpen = false; huHmRedraw(null, true); } });
+function huHmCell(v, mn, mx, king, greek) {
+  try { if (window.parent !== window && typeof window.parent.heatCellStyle === "function") return window.parent.heatCellStyle(v, mn, mx, king, greek); } catch (e) {}
+  if (king) return greek === "vex" ? "background:#22d3ee;color:#000;font-weight:800" : v < 0 ? "background:#a855f7;color:#fff;font-weight:800" : "background:#fde725;color:#000;font-weight:800";
+  const a = v < 0 && mn < 0 ? Math.min(1, v / mn) : v > 0 && mx > 0 ? Math.min(1, v / mx) : 0;
+  return v < 0 ? `background:rgba(168,85,247,${(0.1 + 0.75 * a).toFixed(2)});color:#fff` : `background:rgba(34,211,238,${(0.08 + 0.75 * a).toFixed(2)});color:${a > 0.6 ? "#000" : "#fff"}`;
+}
+function huHm(P) {
+  const ch = P.el.querySelector(".ch"); if (!ch) return;
+  let el = ch.querySelector(".hu-hm");
+  if (!HUNT.hmOpen) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.className = "hu-hm"; ch.appendChild(el); }
+  const L = huLive(), W = (L && L.weekly) || {}, syms = Array.isArray(W.symbols) && W.symbols.length ? W.symbols : W.by_symbol ? Object.keys(W.by_symbol) : [];
+  const want = HUNT.hmSym || P.sym, sym = W.by_symbol ? (W.by_symbol[want] ? want : want === "SPX" && W.by_symbol.SPY ? "SPY" : null) : want === "SPY" && W.strikes ? "SPY" : null;
+  const w = sym ? (W.by_symbol ? W.by_symbol[sym] : W) : null, md = HUNT.hmMode, live = !S.rp && isLive(P.sym, S.day);
+  const key = [sym, want, md, live, syms.join(",")].join("|");
+  if (el.dataset.k === key && el._w === w) return;   // redrawn on every chart frame: only rebuild when the sheet changed
+  const keepS = el.dataset.c === (sym || "") + md ? [el.querySelector(".hm-box")?.scrollLeft, el.querySelector(".hm-box")?.scrollTop] : null;
+  el.dataset.k = key; el._w = w;
+  const seg = `<span class="hm-seg"><button class="${md === "gex" ? "on" : ""}" onclick="huHmMode('gex')">GEX</button><button class="${md === "vex" ? "on" : ""}" onclick="huHmMode('vex')">VEX</button></span>`;
+  const head = t => `<div class="hm-hd"><b>🔥 ${t} · ALL EXPIRIES</b>${seg}<i class="hm-x" onclick="huHmTog()" title="Back to the chart">✕</i></div>`;
+  const picks = syms.length ? `<div class="hm-pk">${syms.map(k => `<button class="${k === sym ? "on" : ""}" onclick="huHmPick('${String(k).replace(/[^A-Z0-9.^-]/gi, "")}')">${esc0(k)}</button>`).join("")}</div>` : "";
+  const todayEt = todayET(), allE = w && Array.isArray(w.expiries) ? w.expiries : [], keep = allE.map((e, i) => String(e).slice(0, 10) >= todayEt ? i : -1).filter(i => i >= 0);
+  const exps = keep.map(i => allE[i]), strikes = w && Array.isArray(w.strikes) ? w.strikes : [], raw = w ? (md === "vex" ? w.vex : w.gex) : null;
+  if (!w || !strikes.length || !exps.length || !Array.isArray(raw)) {
+    const why = !L ? "Open PHX DNA inside the GexVex app to see the heat map (it reads the app's live data)."
+      : !sym ? `${esc0(want)} has no all-expiries sheet from the bot.${syms.length ? " Pick one below." : ""}`
+      : `The ${md.toUpperCase()} sheet for ${sym} is empty right now. The bot refills it every 5 min in market hours.`;
+    el.innerHTML = head(esc0(sym || want)) + `<div class="hm-msg">${why}</div>` + (sym ? "" : picks); el.dataset.c = ""; return;
+  }
+  const nC = exps.length, val = (r, c) => Number(raw?.[r]?.[keep[c]]?.v) || 0, spot = Number(w.spot);
+  const cMin = [], cMax = [], cAbs = [], cKing = [];
+  for (let c = 0; c < nC; c++) { let mn = 0, mx = 0, bi = -1, bv = 0;
+    strikes.forEach((_, r) => { const v = val(r, c); if (v < mn) mn = v; if (v > mx) mx = v; if (Math.abs(v) > bv) { bv = Math.abs(v); bi = r; } });
+    cMin.push(mn); cMax.push(mx); cAbs.push(bv); cKing.push(bi); }
+  let sIdx = -1, sd = Infinity; strikes.forEach((k, r) => { const d = Math.abs(Number(k) - spot); if (d < sd) { sd = d; sIdx = r; } });
+  const pct = k => { const d = (Number(k) / spot - 1) * 100; return `${d >= 0 ? "+" : ""}${d.toFixed(1)}%`; };
+  const big = v => { const a = Math.abs(v); return `${v < 0 ? "−" : "+"}$${a >= 1e9 ? (a / 1e9).toFixed(1) + "B" : a >= 1e6 ? Math.round(a / 1e6) + "M" : Math.round(a / 1e3) + "K"}`; };
+  const cell = (v, c) => { const a = Math.abs(v), sg = v < 0 ? "−" : ""; if (!a || a < 0.01 * cAbs[c]) return `<span class="hm-dot">·</span>`;
+    return a >= 1e9 ? `${sg}$${(a / 1e9).toFixed(2)}B` : a >= 1e7 ? `${sg}$${Math.round(a / 1e6)}M` : a >= 1e6 ? `${sg}$${(a / 1e6).toFixed(1)}M` : a >= 1e4 ? `${sg}$${Math.round(a / 1e3)}K` : a >= 1e3 ? `${sg}$${(a / 1e3).toFixed(1)}K` : `${sg}$${Math.round(a)}`; };
+  const wd = e => ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][new Date(String(e).slice(0, 10) + "T12:00:00Z").getUTCDay()];
+  const opex = e => { const d = new Date(String(e).slice(0, 10) + "T12:00:00Z"); return d.getUTCDay() === 5 && d.getUTCDate() >= 15 && d.getUTCDate() <= 21; };
+  const tg = e => String(e).slice(0, 10) === todayEt ? `<em class="z">0DTE</em>` : opex(e) ? `<em class="o">OPEX</em>` : "";
+  let net = 0; const colNet = exps.map((_, c) => { let t = 0; strikes.forEach((__, r) => t += val(r, c)); net += t; return t; });
+  let bR = -1, bC = -1, bV = 0; for (let c = 0; c < nC; c++) if (cAbs[c] > bV) { bV = cAbs[c]; bC = c; bR = cKing[c]; }
+  const dp = spot >= 1000 ? 0 : 2;
+  let h = head(sym) + `<div class="hm-sm"><span>NET ${md === "vex" ? "VEX" : "γ"} <b class="${net < 0 ? "n" : "p"}">${big(net)}</b></span><span>${esc0(sym)} <b class="y">${spot.toFixed(dp)}</b></span>`
+    + (bR >= 0 ? `<span>BIGGEST <b>${strikes[bR]}</b> ${String(exps[bC]).slice(5, 10)} ${big(val(bR, bC))}</span>` : "") + `<span class="mu">${nC} expiries${live ? "" : " · latest map, not the chart's minute"}</span></div>`;
+  h += `<div class="hm-box"><table><thead><tr><th>STRIKE</th>${exps.map(e => `<th>${tg(e)}<span>${wd(e)}</span>${String(e).slice(5, 10)}</th>`).join("")}</tr>`
+    + `<tr class="hm-kg"><th>KING</th>${exps.map((_, c) => { const bi = cKing[c]; if (bi < 0) return "<th>—</th>"; const v = val(bi, c); return `<th><b class="${v < 0 ? "n" : "p"}">${v < 0 ? "☆" : "★"}${strikes[bi]}</b></th>`; }).join("")}</tr>`
+    + `<tr class="hm-nt"><th>NET</th>${colNet.map(t => `<th class="${t < 0 ? "n" : "p"}">${big(t)}</th>`).join("")}</tr></thead><tbody>`;
+  strikes.forEach((k, r) => { const sp = r === sIdx;
+    h += `<tr data-r="${r}"${sp ? ` class="hm-sp ${spot > Number(k) ? "up" : "dn"}"` : ""}><td>${k}<small>${sp ? `▶ ${spot.toFixed(dp)}` : pct(k)}</small></td>`
+      + exps.map((_, c) => { const v = val(r, c); return `<td style="${huHmCell(v, cMin[c], cMax[c], cKing[c] === r, md)}">${cell(v, c)}</td>`; }).join("") + `</tr>`; });
+  h += `</tbody></table></div>` + (HUNT.hmSym && HUNT.hmSym !== P.sym || sym !== P.sym ? picks : "")
+    + `<div class="hm-ft">Colours scale per expiry · ★ +γ king · ☆ −γ king · · = under 1% of its column · same sheet as TERMINAL › HEATMAP › ALL</div>`;
+  el.innerHTML = h;
+  const box = el.querySelector(".hm-box");
+  if (keepS && keepS[0] != null) { box.scrollLeft = keepS[0]; box.scrollTop = keepS[1]; }
+  else { const row = box.querySelector(`tr[data-r="${sIdx}"]`); if (row) box.scrollTop = Math.max(0, row.offsetTop - box.clientHeight / 2); }
+  el.dataset.c = sym + md;
+}
+const esc0 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // v6.55 💰 FLOW SIDES pop-up (Jardey 12-28: "when I click on the netflow button I'd like it to pop up a screen that shows a
 // comparison bar chart of put selling call selling call buying put buying over the last 5 days and I'd like it to be
 // adjustable"; picked "Side by side"). Bot /api/flow_sides: per session $K of 0-2 DTE $25K+ single-leg prints by side

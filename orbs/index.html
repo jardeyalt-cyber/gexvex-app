@@ -228,6 +228,38 @@ body.dna .pane { overflow: visible; } body.dna .pane > .ph { position: sticky; t
 .hu-bd .vlp { border-top: 1px dashed #facc15; height: 0; position: relative; margin: 6px 0 5px; }
 .hu-bd .vxs .vlp span { position: absolute; left: 44px; top: -7px; background: #facc15; color: #000; font-weight: 700; font-size: 9px; padding: 0 4px; border-radius: 3px; margin: 0; }
 @media (max-width: 380px) { .hu-sb { font-size: 9.5px; gap: 3px; padding: 3px 4px; } .hu-sb .sc { padding: 2px 4px; } }
+/* v6.58 🔥 ALL EXPIRIES heat map: a chip at the end of the strip (never squeezed off; the VIX chip gives way first) opens
+   the bot's strike x expiry sheet over the chart area, ✕ / Esc closes it */
+.hu-sb .vx { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .hu-sb .sc { flex-shrink: 0; } .hu-sb .vx { flex-shrink: 1; }
+.hu-sb .hmc { color: #fdba74; border-color: #f97316; } .hu-sb .hmc em { font-style: normal; } .hu-sb .hmc.on { background: #f97316; color: #000; }
+@media (max-width: 420px) { .hu-sb .hmc em { display: none; } }
+.hu-hm { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; background: #03060b; color: #cbd5e1; font: 500 10.5px "Roboto Mono", monospace; }
+.hu-hm .hm-hd { display: flex; align-items: center; gap: 8px; padding: 5px 6px 4px 8px; border-bottom: 1px solid #7c2d12; flex-shrink: 0; }
+.hu-hm .hm-hd b { color: #fdba74; font-weight: 800; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.hu-hm .hm-seg { display: inline-flex; border: 1px solid #334155; border-radius: 6px; overflow: hidden; flex-shrink: 0; }
+.hu-hm .hm-seg button, .hu-hm .hm-pk button { background: none; border: 0; color: #cbd5e1; font: 800 10.5px "Roboto Mono", monospace; padding: 3px 8px; cursor: pointer; }
+.hu-hm .hm-seg button + button { border-left: 1px solid #334155; } .hu-hm .hm-seg button.on { background: #facc15; color: #000; }
+.hu-hm .hm-x { margin-left: auto; font-style: normal; font-size: 18px; line-height: 1; color: #e2e8f0; padding: 4px 9px; border: 1px solid #334155; border-radius: 6px; cursor: pointer; flex-shrink: 0; }
+.hu-hm .hm-x:hover { border-color: #f97316; color: #fdba74; }
+.hu-hm .hm-sm { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 4px 8px; font-size: 10px; color: #94a3b8; border-bottom: 1px solid #1d283b; flex-shrink: 0; }
+.hu-hm .hm-sm b { color: #e2e8f0; } .hu-hm b.p, .hu-hm th.p { color: #fde047; } .hu-hm b.n, .hu-hm th.n { color: #d8b4fe; } .hu-hm b.y { color: #facc15; } .hu-hm .mu { color: #64748b; }
+.hu-hm .hm-box { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.hu-hm table { border-collapse: separate; border-spacing: 0; font-size: 10px; }
+.hu-hm th, .hu-hm td { padding: 2px 5px; text-align: right; white-space: nowrap; min-width: 50px; border-bottom: 1px solid #0b1220; }
+.hu-hm thead th { position: sticky; z-index: 2; background: #0a0f18; color: #94a3b8; font-weight: 700; font-size: 9.5px; }
+.hu-hm thead tr:nth-child(1) th { top: 0; height: 30px; } .hu-hm thead tr:nth-child(2) th { top: 30px; } .hu-hm thead tr:nth-child(3) th { top: 48px; border-bottom: 1px solid #334155; }
+.hu-hm thead th span { display: block; color: #e2e8f0; } .hu-hm thead th em { display: block; font-style: normal; font-size: 8.5px; font-weight: 900; }
+.hu-hm thead th em.z { color: #f87171; } .hu-hm thead th em.o { color: #facc15; }
+.hu-hm th:first-child, .hu-hm td:first-child { position: sticky; left: 0; z-index: 1; background: #0a0f18; text-align: left; min-width: 58px; color: #e2e8f0; font-weight: 700; }
+.hu-hm thead th:first-child { z-index: 3; }
+.hu-hm td:first-child small { display: block; font-size: 8.5px; font-weight: 500; color: #64748b; }
+.hu-hm tr.hm-sp td:first-child { color: #000; background: #facc15; } .hu-hm tr.hm-sp td:first-child small { color: #000; font-weight: 800; }
+.hu-hm tr.hm-sp.up td { border-top: 2px solid #facc15; } .hu-hm tr.hm-sp.dn td { border-bottom: 2px solid #facc15; }
+.hu-hm .hm-dot { opacity: .35; }
+.hu-hm .hm-msg { padding: 14px 10px; color: #94a3b8; line-height: 1.5; font-size: 11px; }
+.hu-hm .hm-pk { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px 8px; border-top: 1px solid #1d283b; flex-shrink: 0; }
+.hu-hm .hm-pk button { border: 1px solid #334155; border-radius: 6px; } .hu-hm .hm-pk button.on { background: #facc15; color: #000; border-color: #facc15; }
+.hu-hm .hm-ft { padding: 3px 8px 4px; font-size: 9px; color: #64748b; border-top: 1px solid #1d283b; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* v6.52 🔔 PRICE ALERT drop-down (PHX DNA header) */
 .ph-bl { display: none; } body.dna .ph-bl { display: inline-flex; align-items: center; gap: 2px; flex: none; height: 26px; padding: 0 7px; border-radius: 6px; border: 1px solid #facc15; background: #1a1505; color: #facc15; font: 800 13px Roboto Mono, monospace; }
 body.dna .ph-bl { position: relative; } body.dna .ph-bl b { position: absolute; top: -3px; right: -4px; font-size: 9.5px; color: #000; background: #facc15; border: 1px solid #000; border-radius: 8px; padding: 0 3px; line-height: 13px; } body.dna .ph-bl.on { background: #facc15; } body.dna .ph-bl.on b { background: #000; color: #facc15; }
