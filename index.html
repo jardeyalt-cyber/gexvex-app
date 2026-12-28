@@ -953,6 +953,21 @@
     .sw-nx.h { color: #94a3b8; font-size: 11px; padding: 6px 12px; } .sw-nx b.up { color: #4ade80; } .sw-nx b.dn { color: #f87171; }
     .gx-more { display: block; width: calc(100% - 20px); margin: 8px 10px; background: #0b1220; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; font-family: inherit; font-size: 13px; font-weight: 700; padding: 11px 0; }
     .gx-more.cy { border-color: #0e3b47; color: #22d3ee; } .gx-more.gd { border-color: #3f3410; color: #facc15; }
+    /* v6.64 GHOST data first: every control is a small chip on one line; a tap opens its choices under the strip */
+    .gh-bar { display: flex; gap: 4px; padding: 5px 8px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #111827; }
+    .gh-bar::-webkit-scrollbar { display: none; }
+    .gh-bar button { flex: 0 0 auto; background: #0b1220; border: 1px solid #1e293b; color: #cbd5e1; border-radius: 12px; font: inherit; font-size: 10px; font-weight: 700; padding: 4px 8px; white-space: nowrap; }
+    .gh-bar button.open { border-color: var(--yellow); color: var(--yellow); }
+    .gh-bar button.sw { color: #facc15; } .gh-bar button.zd { color: #22d3ee; } .gh-bar button.bd { color: #fb923c; }
+    .gh-bar button.i { margin-left: auto; color: #94a3b8; min-width: 26px; }
+    .gh-menu { display: flex; flex-wrap: wrap; gap: 4px; padding: 5px 8px 6px; background: #05070a; border-bottom: 1px solid #1e293b; }
+    .gh-menu button { background: #0f172a; border: 1px solid var(--border); color: #cbd5e1; border-radius: 5px; font: inherit; font-size: 10px; font-weight: 700; padding: 5px 8px; line-height: 1.15; }
+    .gh-menu button small { display: block; font-size: 8.5px; font-weight: 600; opacity: .75; }
+    .gh-menu button.on { background: var(--yellow); border-color: var(--yellow); color: #000; }
+    .gh-info { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; padding: 4px 10px; font-size: 9.5px; color: var(--muted); border-bottom: 1px solid #111827; }
+    .gh-info b { color: #e2e8f0; } .gh-info .gd { color: var(--yellow); } .gh-info .gr { color: #4ade80; } .gh-info .pu { color: #c084fc; }
+    .gh-info .g-chip { margin: 0; }
+    .gh-help { border-bottom: 1px solid #1e293b; background: #05070a; padding-bottom: 4px; }
     .zd-chips { display: flex; gap: 4px; padding: 6px 10px 2px; flex-wrap: wrap; }
     .zd-chips button { background: #0b1220; border: 1px solid #1e293b; color: #94a3b8; border-radius: 5px; font-family: inherit; font-size: 10px; padding: 4px 9px; }
     .zd-chips button.on { background: #22d3ee; border-color: #22d3ee; color: #022; font-weight: 800; } .zd-chips .sp { flex: 1; }
@@ -1868,7 +1883,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.63";
+    const APP_VERSION = "v6.64";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2783,7 +2798,7 @@
       [/^№1 on the chart/, "GHOST › 🎯 SWING › PATH TO TARGET", "ghost:GHOST", "PATH TO TARGET"],
       [/^Bullet/, "GHOST › 🎯 SWING › SWING MAGNET (pick the ticker)", "ghost:GHOST", "SWING MAGNET"],
       [/^Far climber/, "GHOST › 🎯 SWING › ALL 25 NODES", "ghost:GHOST", "ALL 25 NODES"],
-      [/^№1.*touch/, "GHOST › ⚡ 0DTE › №1 box", "ghost:Z40", ".g-aw"],
+      [/^№1.*touch/, "GHOST › ⚡ 0DTE › №1 on the info line", "ghost:Z40", ".gh-info"],
       [/^×\d.*touch/, "GHOST › ⚡ 0DTE › BUILDING ON MULTIPLE EXPIRIES", "ghost:Z40", "BUILDING ON MULTIPLE|TOP 5"],
       [/^Ramp/, "GHOST › ⚡ 0DTE › TOP 5 cards (⚡ ramp time)", "ghost:Z40", "TOP 5"],
       [/^Setup/, "Not on screen: the bot grades these in the background", "", ""],
@@ -5502,6 +5517,7 @@
         "NODE DNA (v6.27): one colored cell per session, oldest first, ending with today so far. Green = new open interest, cyan = heavy trading (day volume at least the strike's OI), yellow = price came closer, blue = time to expiry, purple = IV, brown = price / IV / time on days saved before v6.27 (not split), dark = shrank, grey = flat. A node with a run of green is being built with real positions. REAL MONEY (1D / 5D / WEEK / MONTH) re-ranks the chart on new OI alone. ↑n / ↓n = today's $25K+ flow at the strike: bull (↑) or bear (↓) premium minus the other side, as a % of both (PHOENIX tickers only).",
         "Scorecard: the backfill is 2 years of Unusual Whales closing maps (SPY/QQQ/SPX), found on 2024-25 and checked on 2026. It shows the % of events where price touches the strike within 2 weeks vs ordinary strikes the same distance away; lift is in points and only counts if it shows in both periods (* = fewer than 30 cases in 2026). LIVE grades every logged event after 10 sessions and is the real test."]],
       ["0DTE 40 · top cards and movers", [
+        "Layout (v6.64): GHOST opens on the strike table. The line of small chips at the top holds every control: view (SWING / 0DTE / BUILDING), expiry, GEX / VEX / OI, window and filter (TOP 5 CARDS is the last filter choice). Tap a chip to see its choices; a pick closes it. The line under it reads γ, flip, spot, king, №1, greatest gainer, debut and any ♛ contested strike. ⓘ opens the crown note and the legends.",
         "Movers: top 5 per group (INDEX 0DTE, MY LIST, STOCKS) on the chosen timeframe and measure, up to 2 strikes per ticker. Order: NEW debuts, then the biggest climbs ▲, then re-entries RE (back in the top 25 after dropping out since the open). A row, or a ticker in the bar, opens its chart; a column name switches the ticker bar between TOP BY OI and MY LIST.",
         "Movers controls: 5m / 15m / 1h / TODAY set the window (shared with the chart below). GEX / VEX pick the list; BOTH merges them (a blue G or V marks which one the row came from).",
         "Movers rows: line 1 = ticker, strike (purple = far from spot), tag and rank №. Line 2 = C/P (strike above or below spot), the strike's GEX (or VEX) in $, distance from spot in %, ◆ = also in that ticker's GEX and VEX top 10, ×N = building on N expiries, and a small line of its rank from the open → 1h → 15m → 5m → now (green = climbing, red = slipping, pink = new).",
@@ -10475,9 +10491,15 @@
       if (!z || !z.blocks) return `<div class="empty-msg">Starts when the bot runs during market hours (every 2 min).</div>`;
       if (!z.blocks[z40Ticker]) z40Ticker = lsCur().t.find(t => z.blocks[t]) || (z.order || [])[0];
       const btn = (on, js, l) => `<button class="${on ? "on" : ""}" onclick="${js}">${l}</button>`;
-      return `${bldExpChips(z)}<div class="zd-chips">${Z40_TFS.map(t => btn(t === z40Tf, `setZ40('tf','${t}')`, t)).join("")}<span class="sp"></span>${["GEX", "VEX", "BOTH"].map(m => btn(m === z40MvMode, `setZ40('mvmode','${m}')`, m)).join("")}</div>
-        <div class="zd-chips">${btn(bldSort === "FAST", "setBld('sort','FAST')", "⚡ FASTEST")}${btn(bldSort === "SCORE", "setBld('sort','SCORE')", "⭐ BEST SCORE")}</div>
-        <div class="section-head" style="font-size:11px">🔥 BUILDING NOW <span class="sub">fastest-growing strikes · ${z40Tf} · ${z.updated_at || ""}</span></div>
+      // v6.64: the same one line of small chips as 0DTE (expiry, window, GEX/VEX, sort), then the feed
+      const exps = z40Exps(z.blocks[z40Ticker]), wd = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+      const dteL = i => { const e = exps[i], d = e ? (e.dte ?? (e.lab === "0DTE" ? 0 : null)) : null; return e && d != null ? `${d}DTE` : ["NEXT", "2ND", "3RD", "4TH"][i]; };
+      const items = [ghModeItem("BLD"),
+        { k: "bexp", l: bldExp === "ALL" ? "ALL EXP" : dteL(+bldExp), o: [0, 1, 2, 3].map(i => [bldExp === String(i), `setBld('exp','${i}')`, dteL(i), exps[i] ? `${wd(exps[i].exp)} ${exps[i].exp.slice(5)}` : "expiry"]).concat([[bldExp === "ALL", "setBld('exp','ALL')", "ALL", "combined"]]) },
+        { k: "tf", l: z40Tf, o: Z40_TFS.map(t => [t === z40Tf, `setZ40('tf','${t}')`, t]) },
+        { k: "mv", l: z40MvMode, o: ["GEX", "VEX", "BOTH"].map(m => [m === z40MvMode, `setZ40('mvmode','${m}')`, m]) },
+        { k: "sort", l: bldSort === "FAST" ? "⚡ FASTEST" : "⭐ BEST", o: [[bldSort === "FAST", "setBld('sort','FAST')", "⚡ FASTEST"], [bldSort === "SCORE", "setBld('sort','SCORE')", "⭐ BEST SCORE"]] }].filter(Boolean);
+      return `${ghBar(items, null)}<div class="gh-info"><span>🔥 fastest-growing strikes · ${z40Tf} · ${String(z.updated_at || "").slice(0, 5)}</span></div>
         ${zdFeed(z)}`;
     }
     // v4.10: 0DTE tab shows the top 5 nodes as scored cards (same /6 as 🔥 BUILDING); the full table sits behind a button
@@ -10500,6 +10522,22 @@
           + (fm != null ? ` <b class="${fm > 15 ? "nw-bu" : fm < -15 ? "nw-be" : "nw-fl"}">${fm > 15 ? "BULL" : fm < -15 ? "BEAR" : "FLAT"} ${fm > 0 ? "+" : ""}${fm}</b>` : "");
         return z40Row(z, h, `№${r.rank} · ${mvT(r)}`, `${gMoney(r.d)} · ${z40Tf} ${r.g != null ? gPct(r.g) : "—"} · OI ${r.wk}${nw}`, hm); }).join("")
         || `<div class="empty-msg">No nodes yet.</div>`;
+    }
+    // v6.64 GHOST data first (Jardey 12-28: "the first thing I see is only buttons"). One line of small chips: each
+    // shows its current pick; a tap opens its choices right under the line, a pick closes it. ⓘ holds legends and notes.
+    let ghMenu = "", ghHelp = false;
+    function ghMenuTap(k) { ghMenu = ghMenu === k ? "" : k; renderView(); }
+    function ghBar(items, help) {
+      const open = items.find(it => it.k === ghMenu);
+      const chip = it => `<button class="${it.cls || ""} ${ghMenu === it.k ? "open" : ""}" onclick="ghMenuTap('${it.k}')">${it.l} ▾</button>`;
+      const menu = open ? `<div class="gh-menu">${open.o.map(([on, js, l, sub]) => `<button class="${on ? "on" : ""}" onclick="ghMenu='';${js}">${l}${sub ? `<small>${sub}</small>` : ""}</button>`).join("")}</div>` : "";
+      return `<div class="gh-bar">${items.map(chip).join("")}${help != null ? `<button class="i ${ghHelp ? "open" : ""}" onclick="ghHelp=!ghHelp;renderView()" aria-label="legend and notes">ⓘ</button>` : ""}</div>${menu}${ghHelp && help ? `<div class="gh-help">${help}</div>` : ""}`;
+    }
+    function ghModeItem(cur) {   // SWING / 0DTE / BUILDING, was three big cards
+      const views = [["GHOST", "🎯 SWING", "days → weeks", "sw", secShown("ghostsub", "g25")], ["Z40", "⚡ 0DTE", "one ticker", "zd", secShown("ghostsub", "z40")],
+                     ["BLD", "🔥 BUILDING", "all stocks", "bd", secShown("ghostsub", "z40")]].filter(v => v[4]);
+      const c = views.find(v => v[0] === cur) || views[0];
+      return views.length > 1 ? { k: "view", l: c[1], cls: c[3], o: views.map(([k, l, d]) => [k === cur, `setZ40('sub','${k}')`, l, d]) } : null;
     }
     function renderZ40() {  // v3.96: back to the per-ticker tracker (pills pick the ticker; 0DTE/1DTE/2DTE/3DTE/ALL chips)
       return renderZ40Table();
@@ -10531,29 +10569,33 @@
       const no1 = rows[0];
       const sc = z.score || {};
       const far = ghostBands(z40Ticker, b.spot)[1];
-      return `
-        <div class="section-head">🏆 ${has0 ? "0DTE 40 · " : ""}${z40Ticker} · ${expLab}${has0 ? "" : `<span class="sub">no 0DTE today</span>`}</div>
-        <div class="g-tfs" style="display:flex;flex-wrap:nowrap;gap:4px">${expChips}</div>
-        <div class="g-modes">${["GEX", "VEX", "OI"].map(m => btn(m === z40Mode, `setZ40('mode','${m}')`, m)).join("")}</div>
-        ${(() => { const tfs = Z40_TFS.filter(t => b.lag?.[t] || z40Mode === "OI");
-          return tfs.length ? `<div class="g-tfs">${tfs.map(t => btn(t === z40Tf, `setZ40('tf','${t}')`, t)).join("")}</div>`
-            : `<div class="g-foot">5m / 15m / 1h / TODAY windows open once this expiry has intraday snapshots (from the open); until then rows rank by size.</div>`; })()}
-        <div class="g-sub"><span class="g-chip ${b.gamma === "+" ? "pg" : "ng"}">${b.gamma}γ</span>${b.flip ? `<span class="g-chip fl">flip ${b.flip} ${b.spot >= b.flip ? "▼" : "▲"}</span>` : ""}<span>spot ${b.spot} · king ${b.king} · ${z.updated_at || ""}</span></div>
-        ${(() => { const ki = b.k.indexOf(b.king), kg = ki >= 0 ? Math.abs(b.g[ki]) || 1 : 1;
-          const list = (b.cr || []).map((t, i) => t ? { k: b.k[i], t, sh: Math.abs(b.g[i]) / kg, f: t === "X" ? ((b.dna?.[i] || "").slice(-5).match(/F/g) || []).length : 0, a: Math.abs(b.g[i]) } : null).filter(Boolean).sort((x, y) => y.a - x.a);
-          return crownLines(list, b.king, true); })()}
-        ${(() => { const cards = [no1 && aw("gold", `№1 · ${ready ? z40Tf : "SIZE"}`, no1, r => `${r.k} ♛`, r => `${typeof r.mv === "number" && r.mv ? (r.mv > 0 ? "▲" : "▼") + Math.abs(r.mv) : r.mv === "NEW" ? "new" : "held"} · ${gMoney(r.d)}`), gain && aw("hot", "GREATEST GAINER", gain, r => `${r.k} ▲`, r => `${gPct(r.g)} · OI ${gPct(r.o)}`), deb && aw("deb", "HOT DEBUT", deb, r => `${r.k} NEW`, r => `entered at №${r.rank} · ${gMoney(r.d)}`)].filter(Boolean);
-          return cards.length ? `<div class="g-aw${cards.length === 3 ? "" : cards.length === 2 ? " two" : " solo"}">${cards.join("")}</div>` : ""; })()}
-        ${z40Cards ? `<div class="zd-chips">${btn(bldSort === "FAST", "setBld('sort','FAST')", "⚡ FASTEST")}${btn(bldSort === "SCORE", "setBld('sort','SCORE')", "⭐ BEST SCORE")}</div>
-        <div class="section-head" style="font-size:13px">TOP 5 · ${z40Ticker} <span class="sub">${bldSort === "FAST" ? `fastest-growing first · ${z40Tf}` : "best score first"}</span></div>${z40CardList(b, rows)}
-        <button class="gx-more gd" onclick="setZ40Cards()">ALL ${rows.length} NODES · FULL TABLE ▾</button>` : `<button class="gx-more gd" onclick="setZ40Cards()">BACK TO TOP 5 CARDS ▴</button>
-        <div class="g-fil">${Z40_FILS.map(([k, l]) => btn(k === z40Fil, `setZ40('fil','${k}')`, l)).join("")}</div>`}
-        ${ready || !Z40_TFS.some(t => b.lag?.[t]) ? "" : `<div class="g-foot">${b !== exps[0] && ["5m", "10m", "1h"].includes(z40Tf) ? `Later expiries carry 15m and TODAY only: pick one of those.` : `The ${z40Tf} comparison needs an earlier snapshot, so rows are ranked mostly by size for now. 5m fills in after 5 min, 15m after 15, 1h after an hour.`}</div>`}
-        ${z40Cards ? "" : `<div class="z40l"><div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>${ready ? `GHOST SCORE · ${z40Tf} ${z40Mode} GROWTH · OI Δ` : "GHOST SCORE · SIZE · OI Δ"}</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>
-        ${(b.dna || []).some(Boolean) ? `<div class="gw-leg">WHY (${["5m", "10m"].includes(z40Tf) ? "15m" : z40Tf}): <b class="gw PRICE">PRICE</b><b class="gw TIME">TIME</b><b class="gw IV">IV</b> biggest part of the growth · DNA, 15-min slots: ${[["P", "price"], ["T", "time"], ["V", "IV"], ["F", "trading"], ["S", "shrank"], ["=", "flat"]].map(([c, l]) => `<i class="${NW_C[c]}" style="display:inline-block;width:7px;height:7px;margin:0 2px 0 5px"></i>${l}`).join("")} · ↑ / ↓ bull / bear flow (PHOENIX tickers)<br><b class="gw CROWN">♛ CONTESTED</b>85%+ of this expiry's king, closer to spot, no heavy trading in 5 slots <b class="gw CHURN">CHURNING</b>70%+, heavy trading 2+ of 5 (untested intraday)</div>` : ""}
+      // v6.64: controls fold into one line of chips, the award cards into one info line; the table (or TOP 5) comes next
+      const tfs = Z40_TFS.filter(t => b.lag?.[t] || z40Mode === "OI");
+      const filL = Object.fromEntries(Z40_FILS);
+      const items = [ghModeItem("Z40"),
+        { k: "exp", l: b.exp === "ALL" ? `ALL ${exps.length} EXP` : `${dteOf(b) ?? "?"}DTE ${b.exp.slice(5)}`,
+          o: exps.map((e, i) => [z40Exp === String(i), `setZ40('exp',${i})`, `${dteOf(e) ?? "?"}DTE`, `${wd(e.exp)} ${e.exp.slice(5)}`]).concat(exps.length > 1 ? [[z40Exp === "ALL", "setZ40('exp','ALL')", "ALL", "combined"]] : []) },
+        { k: "mode", l: z40Mode, o: ["GEX", "VEX", "OI"].map(m => [m === z40Mode, `setZ40('mode','${m}')`, m]) },
+        tfs.length ? { k: "tf", l: z40Tf, o: tfs.map(t => [t === z40Tf, `setZ40('tf','${t}')`, t]) } : null,
+        { k: "fil", l: z40Cards ? "TOP 5 CARDS" : z40Fil === "ALL" ? "ALL STRIKES" : filL[z40Fil] || "ALL STRIKES",
+          o: Z40_FILS.map(([k, l]) => [!z40Cards && k === z40Fil, `z40Cards=false;savePref('gexvex_z40_cards','0');setZ40('fil','${k}')`, l])
+            .concat([[z40Cards, "z40Cards=true;savePref('gexvex_z40_cards','1');renderView()", "TOP 5 CARDS", "scored"]]) }].filter(Boolean);
+      const crown = (() => { const ki = b.k.indexOf(b.king), kg = ki >= 0 ? Math.abs(b.g[ki]) || 1 : 1;
+        return (b.cr || []).map((t, i) => t ? { k: b.k[i], t, sh: Math.abs(b.g[i]) / kg, f: t === "X" ? ((b.dna?.[i] || "").slice(-5).match(/F/g) || []).length : 0, a: Math.abs(b.g[i]) } : null).filter(Boolean).sort((x, y) => y.a - x.a); })();
+      const mvTxt = r => typeof r.mv === "number" && r.mv ? (r.mv > 0 ? "▲" : "▼") + Math.abs(r.mv) : r.mv === "NEW" ? "new" : "held";
+      const info = `<div class="gh-info"><span class="g-chip ${b.gamma === "+" ? "pg" : "ng"}">${b.gamma}γ</span>${b.flip ? `<span>flip <b>${b.flip}</b> ${b.spot >= b.flip ? "▼" : "▲"}</span>` : ""}<span>spot <b>${b.spot}</b></span><span>king <b class="gd">${b.king} ♛</b></span>`
+        + (no1 ? `<span>№1 <b class="gd">${no1.k}</b> ${mvTxt(no1)}</span>` : "") + (gain ? `<span>gainer <b class="gr">${gain.k}</b> ${gPct(gain.g)}</span>` : "") + (deb ? `<span>debut <b class="pu">${deb.k}</b></span>` : "")
+        + crown.slice(0, 2).map(c => c.t === "C" ? `<b class="gw CROWN" onclick="ghHelp=true;renderView()">♛ ${c.k}</b>` : `<b class="gw CHURN" onclick="ghHelp=true;renderView()">⟳ ${c.k}</b>`).join("")
+        + `<span>${has0 ? "" : "no 0DTE today · "}${ready ? "" : "by size · "}${String(z.updated_at || "").slice(0, 5)}</span></div>`;
+      const help = crownLines(crown, b.king, true)
+        + ((b.dna || []).some(Boolean) ? `<div class="gw-leg">WHY (${["5m", "10m"].includes(z40Tf) ? "15m" : z40Tf}): <b class="gw PRICE">PRICE</b><b class="gw TIME">TIME</b><b class="gw IV">IV</b> biggest part of the growth · DNA, 15-min slots: ${[["P", "price"], ["T", "time"], ["V", "IV"], ["F", "trading"], ["S", "shrank"], ["=", "flat"]].map(([c, l]) => `<i class="${NW_C[c]}" style="display:inline-block;width:7px;height:7px;margin:0 2px 0 5px"></i>${l}`).join("")} · ↑ / ↓ bull / bear flow (PHOENIX tickers)<br><b class="gw CROWN">♛ CONTESTED</b>85%+ of this expiry's king, closer to spot, no heavy trading in 5 slots <b class="gw CHURN">CHURNING</b>70%+, heavy trading 2+ of 5 (untested intraday)</div>` : "")
+        + `<div class="z40-legend"><span><i class="fd-on"></i>past the flip</span><span><b class="sg pos">+</b><b class="sg neg">−</b>node sign</span><span style="color:var(--yellow)">● bullet (top gainer)</span><span><b style="color:var(--yellow)">×N</b> on N expiries</span><span># = rank among all 40 (filters hide the rest)</span><span>OI Δ = open-interest change · OI = open interest</span><span>№1 = top GHOST score · gainer = biggest growth · debut = new in the top 25</span></div>`
+        + (tfs.length ? "" : `<div class="g-foot">5m / 15m / 1h / TODAY windows open once this expiry has intraday snapshots (from the open); until then rows rank by size.</div>`)
+        + (ready || !Z40_TFS.some(t => b.lag?.[t]) ? "" : `<div class="g-foot">${b !== exps[0] && ["5m", "10m", "1h"].includes(z40Tf) ? `Later expiries carry 15m and TODAY only: pick one of those.` : `The ${z40Tf} comparison needs an earlier snapshot, so rows are ranked mostly by size for now. 5m fills in after 5 min, 15m after 15, 1h after an hour.`}</div>`);
+      return `${ghBar(items, help)}${info}
+        ${z40Cards ? `<div class="zd-chips">${btn(bldSort === "FAST", "setBld('sort','FAST')", "⚡ FASTEST")}${btn(bldSort === "SCORE", "setBld('sort','SCORE')", "⭐ BEST SCORE")}</div>${z40CardList(b, rows)}` : `<div class="z40l"><div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>${ready ? `SCORE · ${z40Tf} ${z40Mode} · OI Δ` : "SCORE · SIZE · OI Δ"}</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>
         ${shown.map(r => { const key = `${z40Ticker}|${b.exp}|${r.k}`, open = z40Open === key;
-          return ghostRow(r, Math.abs(r.d) > far, `onclick="z40Toggle('${key}')" style="cursor:pointer${open ? ";background:#1a2333" : ""}"`, true) + (open ? z40Panel(r, b, tb) : ""); }).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}</div>
-        <div class="z40-legend"><span><i class="fd-on"></i>past the flip</span><span><b class="sg pos">+</b><b class="sg neg">−</b>node sign</span><span style="color:var(--yellow)">● bullet (top gainer)</span><span><b style="color:var(--yellow)">×N</b> on N expiries</span><span># = rank among all 40 (filters hide the rest)</span><span>OI Δ = open-interest change · OI = open interest</span></div>`}
+          return ghostRow(r, Math.abs(r.d) > far, `onclick="z40Toggle('${key}')" style="cursor:pointer${open ? ";background:#1a2333" : ""}"`, true) + (open ? z40Panel(r, b, tb) : ""); }).join("") || `<div class="empty-msg">No strikes in this filter.</div>`}</div>`}
         ${(() => {
           const by = sc.by || {}, f = (l, c) => c && c.n ? `${l} ${c.hit}/${c.n} vs ${c.base}/${c.n}` : `${l} —`;
           const rs = z.ramp_score || {}, r = rs.ALL;
@@ -10572,7 +10614,7 @@
                      ["BLD", "🔥 BUILDING", "all stocks", "bd", z40]].filter(v => v[4]);
       const cur = bldOn && z40 ? "BLD" : z40On && z40 ? "Z40" : g25 ? "GHOST" : views[0]?.[0];
       const body = cur === "BLD" ? renderBuilding() : cur === "Z40" ? renderZ40() : renderGhostMain();
-      const sw = views.length > 1 ? `<div class="gx-sw" style="grid-template-columns:repeat(${views.length},1fr)">${views.map(([k, l, d, c]) => `<button class="${c} ${cur === k ? "on" : ""}" onclick="setZ40('sub','${k}')">${l}<small>${d}</small></button>`).join("")}</div>` : "";
+      const mi = ghModeItem(cur), sw = cur !== "GHOST" || !mi ? "" : ghBar([mi]);   // v6.64: a small chip, not three big cards
       return sw + body + ghostManual();
     }
     // 🛑 DAMPENERS (v3.54): both-building nodes within 1% of price (GEX and VEX both up 10%+ vs yesterday's close),
