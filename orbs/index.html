@@ -196,6 +196,28 @@ body.dna .pane { overflow: visible; } body.dna .pane > .ph { position: sticky; t
 .hu-bd .vxs { width: min(310px, 82vw); background: rgba(8,12,20,.96); border: 1px solid #a855f7; border-radius: 6px; padding: 5px 7px; color: #cbd5e1; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
 .hu-bd .vt { display: flex; justify-content: space-between; gap: 8px; color: #e9d5ff; } .hu-bd .k { color: #facc15; } .hu-bd .vxs span { color: #94a3b8; margin-right: 6px; } .hu-bd .vxs .mu { color: #64748b; font-size: 9.5px; }
 @media (max-width: 380px) { .hu-sb { font-size: 9.5px; gap: 3px; padding: 3px 4px; } .hu-sb .sc { padding: 2px 4px; } }
+/* v6.52 🔔 PRICE ALERT drop-down (PHX DNA header) */
+.ph-bl { display: none; } body.dna .ph-bl { display: inline-flex; align-items: center; gap: 2px; flex: none; height: 26px; padding: 0 7px; border-radius: 6px; border: 1px solid #facc15; background: #1a1505; color: #facc15; font: 800 13px Roboto Mono, monospace; }
+body.dna .ph-bl { position: relative; } body.dna .ph-bl b { position: absolute; top: -3px; right: -4px; font-size: 9.5px; color: #000; background: #facc15; border: 1px solid #000; border-radius: 8px; padding: 0 3px; line-height: 13px; } body.dna .ph-bl.on { background: #facc15; } body.dna .ph-bl.on b { background: #000; color: #facc15; }
+#blDrop { position: fixed; right: 6px; z-index: 50; width: min(360px, calc(100vw - 12px)); max-height: min(70vh, 560px); display: flex; flex-direction: column; background: #05070a; border: 1.5px solid #facc15; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.7); font: 12px Roboto Mono, monospace; color: #e2e8f0; }
+#blDrop .bl-h { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-bottom: 1px solid #1d283b; } #blDrop .bl-h b { color: #facc15; font-size: 12.5px; }
+#blDrop .bl-h button { background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; width: 32px; height: 28px; font: 800 13px Roboto Mono, monospace; }
+#blDrop .bl-sub { padding: 5px 10px; color: #94a3b8; font-size: 10.5px; line-height: 1.4; }
+#blDrop .bl-warn { margin: 0 8px 6px; padding: 6px 8px; border: 1px solid #9a3412; background: #2a1606; color: #fdba74; border-radius: 7px; font-size: 10.5px; line-height: 1.4; }
+#blDrop .bl-warn button { display: block; margin-top: 5px; width: 100%; padding: 7px; border-radius: 6px; border: 0; background: #facc15; color: #000; font: 800 11.5px Roboto Mono, monospace; }
+#blDrop .bl-l { overflow-y: auto; flex: 1 1 auto; min-height: 0; border-top: 1px solid #1d283b; }
+#blDrop .bl-r { display: grid; grid-template-columns: 62px 1fr 58px 62px 52px 40px; align-items: center; gap: 4px; min-height: 40px; padding: 0 8px; border-bottom: 1px solid #0f172a; cursor: pointer; }
+#blDrop .bl-r:active { background: #1a1505; } #blDrop .bl-r.on { background: #1a1505; }
+#blDrop .bl-k { font-size: 14px; color: #f8fafc; } #blDrop .bl-k i { font-style: normal; margin-right: 2px; }
+#blDrop .bl-bar { height: 8px; background: #0f172a; border-radius: 4px; overflow: hidden; } #blDrop .bl-bar s { display: block; height: 100%; } #blDrop .bl-bar s.p { background: #a78bfa; } #blDrop .bl-bar s.n { background: #38bdf8; }
+#blDrop .bl-v { color: #94a3b8; font-size: 10.5px; text-align: right; }
+#blDrop .bl-dna { justify-self: start; color: #000; font-size: 9.5px; font-weight: 900; border-radius: 4px; padding: 1px 4px; white-space: nowrap; }
+#blDrop .bl-d { font-size: 10.5px; text-align: right; } #blDrop .bl-d.u { color: #4ade80; } #blDrop .bl-d.dn { color: #f87171; }
+#blDrop .bl-s { justify-self: end; text-align: center; font-size: 15px; opacity: .35; } #blDrop button.bl-s.on { opacity: 1; font: 800 11px Roboto Mono, monospace; color: #000; background: #facc15; border: 0; border-radius: 6px; padding: 5px 4px; }
+#blDrop .bl-now { padding: 3px 8px; text-align: center; color: #facc15; font-weight: 800; font-size: 11px; background: #0b1220; border-bottom: 1px solid #1d283b; }
+@media (max-width: 520px) { body.dna .ph-bl { padding: 0 5px; } }
+@media (max-width: 380px) { body.dna .ph { gap: 4px; padding: 3px 4px; } body.dna .ph-bl { padding: 0 4px; } body.dna .ph-more { padding: 3px 4px; font-size: 10.5px; } body.dna .ph .px { font-size: 11px; } }
+@media (max-width: 520px) { #blDrop .bl-r { grid-template-columns: 60px 1fr 54px 58px 50px 40px; padding: 0 6px; } }
 </style>
 </head>
 <body>
