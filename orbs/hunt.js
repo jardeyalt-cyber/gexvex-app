@@ -126,9 +126,19 @@ async function huLoadFlow(sym, day) {
   try { const r = await fetch(api("/api/strike_flow", `&symbol=${encodeURIComponent(sym)}&date=${day}`), { cache: "no-store" });
     if (!r.ok) { HUNT.flowAsk[key] = 0; return; }
     const j = await r.json(), by = {}; for (const [m, k, b, br] of j.rows || []) (by[+k] = by[+k] || []).push([m, b, br]);
-    HUNT.flow[key] = { by, n: (j.rows || []).length };
+    HUNT.flow[key] = { by, n: (j.rows || []).length, first: j.first };   // v6.71 first = this ticker's first logged day
   } catch (e) { HUNT.flowAsk[key] = 0; return; }
   NR.cache = {}; PANES.forEach(P => { if (P.sym === sym && P.d) { huntCard(P); P.prim.req && P.prim.req(); } });
+}
+// v6.71 (Jardey 12-28: "Netflow isn't working on other tickers"): the bot logged SPY and QQQ only; it logs every bot ticker
+// from 12-29. Short words when this ticker has no flow log for the day (null = it has one, or the server hasn't said yet).
+const huMD = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+function huNoLog(sym, day, first) {
+  if (day < HU_FLOW_FROM) return "none before 12/21";
+  if (first === undefined) { const F = HUNT.flow[sym + "|" + day]; first = F ? F.first : undefined; }
+  if (first === undefined) return null;   // an older bot sends no first
+  if (first && day >= first) return null;
+  return first ? `none before ${huMD(first)}` : day === todayET() ? "no trades logged yet" : `${sym} not logged that day`;
 }
 // [bull $K, bear $K] at strike k from the open up to minute-of-day mt; null when flow is off or not saved for the day
 function huFlowAt(sym, k, mt) {
@@ -139,7 +149,7 @@ const huMeter = f => f && f[0] + f[1] > 0 ? Math.round(100 * (f[0] - f[1]) / (f[
 const huLean = m => m == null ? null : m > 15 ? ["BULL", "▲", "#4ade80"] : m < -15 ? ["BEAR", "▼", "#f87171"] : ["FLAT", "•", "#cbd5e1"];
 function huFlowTag(sym, k, mt) {
   if (!HUNT.fon) return "";
-  if (S.day < HU_FLOW_FROM) return `<small class="hu-fl hu-fn">🌊 none before 12/21</small>`;
+  { const no = huNoLog(sym, S.day); if (no) return `<small class="hu-fl hu-fn">🌊 ${no}</small>`; }
   if (!HUNT.flow[sym + "|" + S.day]) return `<small class="hu-fl hu-fn">🌊 ${SRV && SRV() ? "loading flow" : "flow needs the server"}</small>`;
   const m = huMeter(huFlowAt(sym, k, mt)), L = huLean(m);
   return L ? `<small class="hu-fl" style="color:${L[2]}">🌊 ${L[1]} ${L[0]} ${m > 0 ? "+" : ""}${m}</small>` : `<small class="hu-fl hu-fn">🌊 no $25K+ prints yet</small>`;
@@ -385,7 +395,8 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
   const pos = H.ev[i].net > 0, gm = `<span class="sc ${pos ? "gp" : "gn"}">${pos ? "+γ CHOP" : "−γ TREND"}</span>`;
   let nf = "";
   if (HUNT.fon) {
-    if (S.day < HU_FLOW_FROM) nf = `<span class="sc s0 nfc">💰 none before 12/21</span>`;
+    const no = huNoLog(P.sym, S.day);
+    if (no) nf = `<span class="sc s0 nfc">💰 ${no}</span>`;
     else { const n = huNetAt(P.sym, mt);
       nf = n == null ? `<span class="sc s0 nfc">💰 ${SRV && SRV() ? "…" : "no server"}</span>`
         : `<span class="sc nfc ${n > 0 ? "nfu" : n < 0 ? "nfd" : "s0"}">💰 ${huM(n)} ${n > 0 ? "▲" : n < 0 ? "▼" : "·"}</span>`; }
@@ -620,7 +631,7 @@ function fsLinesHtml() {
   if (!dl) h += `<div class="fs-chips">${chip(0, "0DTE")}${chip(2, "0-2 DTE")}</div>`;
   if (FS.lerr) return h + `<div class="fs-msg">${FS.lerr}</div>`;
   if (!FS.ldata) return h + `<div class="fs-msg">Loading…</div>`;
-  if (S.day < HU_FLOW_FROM) return h + `<div class="fs-msg">No flow saved before 12/21.</div>`;
+  { const no = huNoLog(FS.ldata.sym, S.day, FS.ldata.first); if (no) return h + `<div class="fs-msg">No flow saved for ${FS.ldata.sym} on this day (${no}). The bot logs SPY and QQQ from 12/21 and NVDA, AAPL, TSLA, MSFT and SMH from 12/29.</div>`; }
   const L = fsCut(FS.ldata), n = L.t.length;
   if (!n) return h + `<div class="fs-msg">No trades yet${S.day === todayET() ? " today" : " for this day"} that pass these settings.</div>`;
   const tile = (t, v, c) => `<div><span>${t}</span><b class="${c}">${fsUsd(v)}</b></div>`;
@@ -657,7 +668,7 @@ function fsDraw() {
       + seg("EXPIRY", "dte", [[0, "0DTE"], [1, "0-1 DTE"], [2, "0-2 DTE"]], "0-2 DTE is the most the bot saves.")
       + seg("EACH DAY UP TO", "upto", [["full", "Full day"], ["now", "Same time as now"]], "Same time: every day is cut at the clock time on the chart, so today compares fairly.")
       + seg("CHART", "chart", [["side", "Side by side"], ["bull", "Bull up / bear down"]])
-      + `<div class="fs-r"><div>SIDES SHOWN (tap one to hide it)</div>${leg}</div><div class="fs-n">NET FLOW and DELTA use the trade size too; NET FLOW's expiry is the chip on its tab, DELTA is always 0DTE out of the money. The ticker follows the chart. The bot logs SPY, QQQ and IWM. Saved on this device.</div>`
+      + `<div class="fs-r"><div>SIDES SHOWN (tap one to hide it)</div>${leg}</div><div class="fs-n">NET FLOW and DELTA use the trade size too; NET FLOW's expiry is the chip on its tab, DELTA is always 0DTE out of the money. The ticker follows the chart. The bot logs SPY and QQQ from 12/21, and NVDA, AAPL, TSLA, MSFT and SMH from 12/29. Saved on this device.</div>`
       + `<div class="fs-btn" onclick="fsGear()">DONE</div>`;
   } else if (s.tab !== "bars") {
     h += fsLinesHtml();
@@ -669,13 +680,13 @@ function fsDraw() {
       h += s.chart === "bull" ? fsSvgBull(D.days, on) : fsSvgSide(D.days, on);
       const r = D.days.find(x => x.date === FS.sel);
       if (r) { const [a, b] = fsDay(r.date), today = r.date === todayET();
-        h += `<div class="fs-day"><b class="y">${a} ${b}${r.half ? " (half day)" : ""}${today ? " so far" : ""}</b> · ` + (!r.logged ? `not logged: the trade log began ${D.first ? fsDay(D.first).join(" ") : "12/21"}` : !r.n ? "no trades that pass these settings" :
+        h += `<div class="fs-day"><b class="y">${a} ${b}${r.half ? " (half day)" : ""}${today ? " so far" : ""}</b> · ` + (!r.logged ? `not logged: ${D.first ? `the ${D.sym} trade log began ${fsDay(D.first).join(" ")}` : `${D.sym} isn't logged yet (the bot logs it from 12/29)`}` : !r.n ? "no trades that pass these settings" :
           `calls bought <b class="g">${fsM(r.cb)}</b> · puts sold <b class="g">${fsM(r.ps)}</b> · puts bought <b class="r">${fsM(r.pb)}</b> · calls sold <b class="r">${fsM(r.cs)}</b> · net <b class="${fsNet(r) >= 0 ? "g" : "r"}">${fsSg(fsNet(r))}</b> · ${r.n} trades`) + `</div>`; }
       const L = D.days.filter(x => x.logged), tot = k => L.reduce((a, x) => a + x[k], 0), all = FS_SIDES.reduce((a, k) => a + tot(k[0]), 0);
       if (all > 0) h += `<table class="fs-tb"><tr><th>${L.length}-day total</th><th>$</th><th>share</th></tr>` + FS_SIDES.map(k => `<tr><td><i style="background:${k[2]}"></i>${k[1]}</td><td>${fsM(tot(k[0]))}</td><td>${Math.round(100 * tot(k[0]) / all)}%</td></tr>`).join("")
         + `<tr><td><b>Net bull − bear</b></td><td class="${tot("cb") + tot("ps") - tot("pb") - tot("cs") >= 0 ? "g" : "r"}"><b>${fsSg(tot("cb") + tot("ps") - tot("pb") - tot("cs"))}</b></td><td></td></tr></table>`;
       const miss = D.days.filter(x => !x.logged).length;
-      h += `<div class="fs-n">${miss ? `${miss} of ${D.days.length} days are before the trade log began (${D.first ? fsDay(D.first).join(" ") : "12/21"}), so they have no bars. ` : ""}Single-leg trades only; trades at the mid count for neither side.${S.day === todayET() ? " Today refreshes every 2 min while this is open." : ""}</div>`;
+      h += `<div class="fs-n">${miss ? D.first ? `${miss} of ${D.days.length} days are before the ${D.sym} trade log began (${fsDay(D.first).join(" ")}), so they have no bars. ` : `${D.sym} isn't logged yet: the bot logs it from 12/29, so no day has bars. ` : ""}Single-leg trades only; trades at the mid count for neither side.${S.day === todayET() ? " Today refreshes every 2 min while this is open." : ""}</div>`;
     }
   }
   h += `</div>`;
