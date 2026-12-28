@@ -250,6 +250,23 @@ body.dna .ph-bl { position: relative; } body.dna .ph-bl b { position: absolute; 
 @media (max-width: 520px) { body.dna .ph-bl { padding: 0 5px; } }
 @media (max-width: 380px) { body.dna .ph { gap: 4px; padding: 3px 4px; } body.dna .ph-bl { padding: 0 4px; } body.dna .ph-more { padding: 3px 4px; font-size: 10.5px; } body.dna .ph .px { font-size: 11px; } }
 @media (max-width: 520px) { #blDrop .bl-r { grid-template-columns: 60px 1fr 54px 58px 50px 40px; padding: 0 6px; } }
+/* v6.57 PHX DNA: the ticker opens a drop-down of the watch lists */
+.ph-sym { display: none; } body.dna .ph-sym { display: inline-flex; align-items: center; gap: 3px; flex: none; height: 26px; padding: 0 6px; border-radius: 6px; border: 1px solid #475569; background: #0b1220; color: #fff; font: 800 13.5px Roboto Mono, monospace; }
+body.dna .ph-sym i { font-style: normal; font-size: 10px; color: #94a3b8; } body.dna .ph-sym.on { border-color: var(--yellow); color: var(--yellow); } body.dna .ph-sym.on i { color: var(--yellow); }
+#sdDrop { position: fixed; left: 6px; z-index: 50; width: min(360px, calc(100vw - 12px)); max-height: min(72vh, 560px); display: flex; flex-direction: column; background: #05070a; border: 1.5px solid var(--yellow); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.7); font: 12px Roboto Mono, monospace; color: #e2e8f0; }
+#sdDrop .sd-h { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; border-bottom: 1px solid #1d283b; } #sdDrop .sd-h b { color: var(--yellow); font-size: 12.5px; }
+#sdDrop .sd-h button { background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; width: 32px; height: 28px; font: 800 13px Roboto Mono, monospace; }
+#sdDrop .sd-tabs { display: flex; gap: 5px; overflow-x: auto; padding: 6px 8px; border-bottom: 1px solid #1d283b; scrollbar-width: none; } #sdDrop .sd-tabs::-webkit-scrollbar { display: none; }
+#sdDrop .sd-t { flex: none; padding: 6px 10px; border-radius: 7px; border: 1px solid #713f12; background: #1c1405; color: #facc15; font: 800 11px Roboto Mono, monospace; } #sdDrop .sd-t.on { background: #facc15; color: #000; }
+#sdDrop .sd-l { overflow-y: auto; flex: 1 1 auto; min-height: 0; padding: 4px 8px 8px; }
+#sdDrop .sd-k { display: block; margin: 6px 0 4px; color: #64748b; font-size: 10px; font-weight: 700; }
+#sdDrop .sd-g { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+#sdDrop .sd-c { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 42px; padding: 3px 2px; border-radius: 7px; border: 1px solid #334155; background: #0b1220; color: #f8fafc; font: 800 13px Roboto Mono, monospace; min-width: 0; overflow: hidden; }
+#sdDrop .sd-c i { font-style: normal; font-size: 9px; font-weight: 700; color: #64748b; } #sdDrop .sd-c i.lv { color: #f87171; }
+#sdDrop .sd-c.on { background: var(--yellow); border-color: var(--yellow); color: #000; } #sdDrop .sd-c.on i { color: #000; }
+#sdDrop .sd-c.off { opacity: .35; } #sdDrop .sd-c:active:not(.off) { background: #1a1505; }
+#sdDrop .sd-n { margin: 8px 0 0; color: #94a3b8; font-size: 10px; line-height: 1.4; }
+@media (max-width: 380px) { body.dna .ph-sym { padding: 0 4px; font-size: 12.5px; } body.dna .ph-sym i { display: none; } #sdDrop .sd-c { font-size: 12px; } }
 </style>
 </head>
 <body>
