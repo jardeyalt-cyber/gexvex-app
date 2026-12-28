@@ -1884,7 +1884,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.72";
+    const APP_VERSION = "v6.73";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -6862,7 +6862,13 @@
         lag[tf] = { g: ks.map(k => exps.reduce((t, e) => t + at(e, e.lag[tf].g, k), 0)), v: ks.map(k => exps.reduce((t, e) => t + at(e, e.lag[tf].v, k), 0)) };
       });
       const g = sum("g"), net = g.reduce((a, c) => a + c, 0);
+      // v6.73: DNA, flow, crown, why and volume are per strike of the nearest expiry, in its own strike order. Re-key them
+      // to the combined strikes (they used to be copied as-is, so on ALL each reading landed on another strike's row).
+      // A strike the nearest expiry doesn't list gets no reading.
+      const e0 = exps[0], byK = arr => Array.isArray(arr) ? ks.map(k => { const i = e0.k.indexOf(k); return i < 0 ? null : arr[i] ?? null; }) : undefined;
+      const why = e0.why ? Object.fromEntries(Object.entries(e0.why).map(([tf, w]) => [tf, w ? { p: byK(w.p), t: byK(w.t), v: byK(w.v) } : w])) : undefined;
       return { ...exps[0], exp: "ALL", lab: "ALL", k: ks, g, v: sum("v"), oi: sum("oi"), poi: sum("poi"), lag,
+               dna: byK(e0.dna), fl: byK(e0.fl), cr: byK(e0.cr), vol: byK(e0.vol), why,
                x: ks.map(k => Math.max(0, ...exps.map(e => at(e, e.x || [], k)))), pk: {},
                ramp: ks.map(k => exps.map(e => { const i = e.k.indexOf(k); return i < 0 ? null : e.ramp?.[i]; }).filter(Boolean).sort((a, c) => a.t < c.t ? -1 : 1)[0] || null),
                king: ks[g.reduce((bi, c, i) => Math.abs(c) > Math.abs(g[bi]) ? i : bi, 0)], flip: null, gamma: net >= 0 ? "+" : "-" };
