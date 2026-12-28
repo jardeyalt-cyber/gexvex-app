@@ -195,6 +195,18 @@ body.dna .pane { overflow: visible; } body.dna .pane > .ph { position: sticky; t
 .hu-bd { position: absolute; left: 6px; top: 6px; z-index: 4; font: 500 10.5px Roboto Mono, monospace; }
 .hu-bd .vxs { width: min(310px, 82vw); background: rgba(8,12,20,.96); border: 1px solid #a855f7; border-radius: 6px; padding: 5px 7px; color: #cbd5e1; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
 .hu-bd .vt { display: flex; justify-content: space-between; gap: 8px; color: #e9d5ff; } .hu-bd .k { color: #facc15; } .hu-bd .vxs span { color: #94a3b8; margin-right: 6px; } .hu-bd .vxs .mu { color: #64748b; font-size: 9.5px; }
+/* v6.54 VIX heat map ladder in the VIX card */
+.hu-bd .vls, .hu-bd .vlk, .hu-bd .vl0 { color: #94a3b8; font-size: 9.5px; } .hu-bd .vlk { color: #64748b; }
+.hu-bd .vlad { display: flex; flex-direction: column; margin: 1px 0 2px; }
+.hu-bd .vlr { display: grid; grid-template-columns: 38px 1fr 46px; align-items: center; height: 14px; gap: 4px; }
+.hu-bd .vlr em { font-style: normal; text-align: right; color: #94a3b8; } .hu-bd .vlr u { text-decoration: none; text-align: right; font-size: 9.5px; }
+.hu-bd .vlr u.n { color: #7dd3fc; } .hu-bd .vlr u.p { color: #c4b5fd; }
+.hu-bd .vlt { position: relative; height: 9px; } .hu-bd .vlt .ax { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #334155; }
+.hu-bd .vlt .b { position: absolute; top: 0; bottom: 0; border-radius: 2px; } .hu-bd .b.n, .hu-bd .sw.n { background: #38bdf8; } .hu-bd .b.p, .hu-bd .sw.p { background: #a78bfa; }
+.hu-bd .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; vertical-align: middle; margin: 0 2px 0 4px; }
+.hu-bd .vlr.kg { background: rgba(250,204,21,.12); outline: 1px solid #facc15; border-radius: 3px; } .hu-bd .vlr.kg em { color: #facc15; font-weight: 700; }
+.hu-bd .vlp { border-top: 1px dashed #facc15; height: 0; position: relative; margin: 6px 0 5px; }
+.hu-bd .vxs .vlp span { position: absolute; left: 44px; top: -7px; background: #facc15; color: #000; font-weight: 700; font-size: 9px; padding: 0 4px; border-radius: 3px; margin: 0; }
 @media (max-width: 380px) { .hu-sb { font-size: 9.5px; gap: 3px; padding: 3px 4px; } .hu-sb .sc { padding: 2px 4px; } }
 /* v6.52 🔔 PRICE ALERT drop-down (PHX DNA header) */
 .ph-bl { display: none; } body.dna .ph-bl { display: inline-flex; align-items: center; gap: 2px; flex: none; height: 26px; padding: 0 7px; border-radius: 6px; border: 1px solid #facc15; background: #1a1505; color: #facc15; font: 800 13px Roboto Mono, monospace; }
