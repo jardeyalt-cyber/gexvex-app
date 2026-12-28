@@ -247,10 +247,10 @@ function sdDraw() {
     return `<button class="sd-c${v === cur ? " on" : ""}${has ? "" : " off"}"${has ? ` onclick="dnaSym('${v}')"` : " disabled"}>${v}<i class="${lv ? "lv" : ""}">${lv ? "● live" : has ? "○ past" : "no map"}</i></button>`; };
   const off = t.filter(v => !hasSym(v)).length;
   el.innerHTML = `<div class="sd-h"><b>TICKER</b><button onclick="dnaSymTog()" aria-label="Close">✕</button></div>`
-    + (Ls.length > 1 ? `<div class="sd-tabs">${Ls.map(x => `<button class="sd-t${x === L ? " on" : ""}" data-n="${sdEsc(x.name)}" onclick="sdList(this.dataset.n)">${sdEsc(x.name)}</button>`).join("")}</div>` : "")
+    + (Ls.length > 1 ? `<div class="sd-tabs">${Ls.map(x => `<button class="sd-t${x.name === L.name ? " on" : ""}" data-n="${sdEsc(x.name)}" onclick="sdList(this.dataset.n)">${sdEsc(x.name)}</button>`).join("")}</div>` : "")
     + `<div class="sd-l"><small class="sd-k">${sdEsc(L.name)} · ${t.length} ticker${t.length === 1 ? "" : "s"}</small>`
     + (t.length ? `<div class="sd-g">${t.map(chip).join("")}</div>` : `<p class="sd-n">This list is empty. Add tickers in the app's LISTS.</p>`)
-    + `<small class="sd-k">INDEX</small><div class="sd-g">${IX.map(chip).join("")}</div>`
+    + (IX.some(v => !t.includes(v)) ? `<small class="sd-k">INDEX</small><div class="sd-g">${IX.filter(v => !t.includes(v)).map(chip).join("")}</div>` : "")
     + `<p class="sd-n">● live today · ○ past days only${off ? ` · ${off} greyed: no map, not in the bot's 0DTE 40 scan` : ""}</p></div>`;
 }
 window.dnaSym = async v => {
@@ -712,6 +712,7 @@ window.addEventListener("message", e => { if (e.origin === location.origin && e.
 async function draw(resetView) {
   const syms = S.tri ? ["SPX", "SPY", "QQQ"] : [S.sym];
   if (PANES.map(p => p.sym).join() !== syms.join()) {
+    const dk = $("dock"); if (dk && dk.closest(".pane")) $("panes").after(dk);   // v6.57: PHX DNA keeps the replay bar inside the pane; save it before the pane goes
     PANES.splice(0).forEach(p => { p.ch.remove(); p.el.remove(); });
     $("panes").className = "panes " + (syms.length > 1 ? "n3" : "n1");
     syms.forEach(makePane); resetView = true;
