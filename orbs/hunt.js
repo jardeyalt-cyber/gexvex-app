@@ -398,7 +398,7 @@ const esc0 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&
 // $250K/$1M, expiry 0DTE/0-1/0-2, each day up to full day or the clock time on screen, chart side by side or bull up /
 // bear down, sides shown (tap the colour key). Tapping 💰 in the strip opens it; the rest of the strip still opens VIX.
 const FS_SIDES = [["cb", "Call buying", "#22c55e"], ["ps", "Put selling", "#2dd4bf"], ["pb", "Put buying", "#ef4444"], ["cs", "Call selling", "#fb923c"]];
-const FS_DEF = { days: 5, min: 25, dte: 2, upto: "full", chart: "side", hide: {} };
+const FS_DEF = { days: 5, min: 25, dte: 2, upto: "full", chart: "side", hide: {}, tab: "bars", ldte: 0 };
 const FS = { set: (() => { try { return { ...FS_DEF, ...JSON.parse(localStorage.getItem("ph_nfs") || "{}") }; } catch (e) { return { ...FS_DEF }; } })(),
              open: false, gear: false, P: null, data: null, err: "", key: "", sel: null, timer: null };
 const fsSave = () => { try { localStorage.setItem("ph_nfs", JSON.stringify(FS.set)); } catch (e) {} };
@@ -409,6 +409,7 @@ const fsNet = r => r.cb + r.ps - r.pb - r.cs;
 const fsDay = s => { const d = new Date(s + "T12:00:00Z"); return [["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()], `${d.getUTCMonth() + 1}/${d.getUTCDate()}`]; };
 const fsMt = () => { const P = FS.P; return P && P.d ? huMin(P.d, huIdx(P)) : null; };
 async function fsLoad(force) {
+  if (FS.set.tab !== "bars") return fsLoadLines(force);
   const P = FS.P; if (!P) return; const s = FS.set, mt = fsMt();
   if (typeof SRV !== "function" || !SRV()) { FS.err = "Needs the server: set it in the app's Settings."; FS.data = null; fsDraw(); return; }
   const q = `&symbol=${encodeURIComponent(P.sym)}&date=${S.day}&days=${s.days}&min=${s.min}&dte=${s.dte}` + (s.upto === "now" && mt != null ? `&upto=${mt}` : "");
@@ -425,6 +426,7 @@ window.fsOpen = P => { FS.P = P; FS.open = true; FS.gear = false; fsLoad(false);
 window.fsClose = () => { FS.open = false; clearInterval(FS.timer); fsDraw(); };
 window.fsGear = () => { FS.gear = !FS.gear; fsDraw(); };
 window.fsSet = (k, v) => { FS.set[k] = v; fsSave(); if (k === "chart") fsDraw(); else fsLoad(false); };
+window.fsTab = t => { FS.set.tab = t; FS.gear = false; fsSave(); fsLoad(false); fsDraw(); };
 window.fsHide = k => { FS.set.hide = { ...FS.set.hide, [k]: !FS.set.hide[k] }; if (FS_SIDES.every(x => FS.set.hide[x[0]])) FS.set.hide[k] = false; fsSave(); fsDraw(); };
 window.fsPick = d => { FS.sel = d; fsDraw(); };
 function fsSvgSide(days, on) {   // A: four bars per day, side by side; net under each day
@@ -464,6 +466,91 @@ function fsSvgBull(days, on) {   // B: bullish sides stacked up, bearish down, y
   return s + `<text x="${L + 3}" y="${Z - R + 9}" fill="#4ade80" font-weight="700" ${halo}>BULL ▲</text><text x="${L + 3}" y="${Z + R - 3}" fill="#f87171" font-weight="700" ${halo}>BEAR ▼</text>`
     + (narrow && days.some(r => !r.logged) ? `<text x="${L + 50}" y="${Z - R + 9}" fill="#64748b" ${halo}>▨ = not logged</text>` : "") + `</svg>`;
 }
+// v6.60 💰 NET FLOW / DELTA tabs (Jardey 12-28: "a toggle or different tabs on the spy flow module so that I can toggle
+// between the current screen as well as the netflow screen ... the line graph going up Criss Crossing and another one
+// that shows Delta flow"; "Build it"). Bot /api/flow_lines: one session in 5-min steps, running net call premium
+// (calls bought − sold), net put premium (puts bought − sold), SPY from the prints, and 0DTE OTM dollar delta (each
+// print's delta saved from 12-28). Lines stop at the time on the chart, so replay works (premium lines from 12-21).
+const fsHm = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")}`; };
+const fsMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+async function fsLoadLines(force) {
+  const P = FS.P; if (!P) return; const s = FS.set;
+  if (typeof SRV !== "function" || !SRV()) { FS.lerr = "Needs the server: set it in the app's Settings."; FS.ldata = null; fsDraw(); return; }
+  const q = `&symbol=${encodeURIComponent(P.sym)}&date=${S.day}&min=${s.min}&dte=${s.ldte}`;
+  if (!force && q === FS.lkey && FS.ldata) { fsDraw(); return; } FS.lkey = q; FS.lerr = ""; if (!FS.ldata || FS.ldata.sym !== P.sym || FS.ldata.date !== S.day) FS.ldata = null; fsDraw();
+  try { const r = await fetch(api("/api/flow_lines", q), { cache: "no-store" });
+    if (q !== FS.lkey) return;
+    if (!r.ok) { FS.lerr = r.status === 404 ? "The server doesn't have this yet (it needs the bot update)." : r.status === 401 ? "The server refused the key." : `Couldn't load (HTTP ${r.status}).`; FS.ldata = null; }
+    else FS.ldata = await r.json();
+  } catch (e) { if (q === FS.lkey) { FS.lerr = "Couldn't reach the server."; FS.ldata = null; } }
+  fsDraw();
+}
+function fsCut(L) {   // the session up to the minute on the chart
+  const mt = fsMt(); let n = L.t.length; if (mt != null) while (n > 0 && fsMin(L.t[n - 1]) > mt) n--;
+  const c = a => a ? a.slice(0, n) : a; return { t: c(L.t), call: c(L.call), put: c(L.put), price: c(L.price), delta: c(L.delta) };
+}
+function fsAxis(L, W, R, H, Tp, ih, xf) {
+  let g = ""; const px = L.price.filter(v => v != null);
+  if (px.length) { const lo = Math.min(...px), hi = Math.max(...px), py = v => Tp + (hi === lo ? ih / 2 : (hi - v) * ih / (hi - lo));
+    g += `<polyline points="${L.price.map((v, i) => v == null ? null : `${xf(i).toFixed(1)},${py(v).toFixed(1)}`).filter(Boolean).join(" ")}" fill="none" stroke="#e2e8f0" stroke-width="1.1" opacity=".75"/>`
+      + `<text x="${W - R + 3}" y="${Tp + 7}" fill="#e2e8f0">${hi.toFixed(2)}</text><text x="${W - R + 3}" y="${Tp + ih}" fill="#e2e8f0">${lo.toFixed(2)}</text>`; }
+  const n = L.t.length; [0, Math.floor((n - 1) / 2), n - 1].filter((v, i, a) => a.indexOf(v) === i).forEach((i, k, a) =>
+    g += `<text x="${xf(i).toFixed(1)}" y="${H - 5}" fill="#94a3b8" text-anchor="${k === 0 ? "start" : k === a.length - 1 ? "end" : "middle"}">${fsHm(L.t[i])}</text>`);
+  return g;
+}
+const fsUsd = v => (v < 0 ? "−" : "+") + fsM(Math.abs(v) / 1000);
+function fsSvgLines(L) {   // net call (green) vs net put (red) running premium, SPY white, ○ at each cross
+  const W = 340, H = 230, Lf = 4, R = 46, Tp = 10, B = 20, iw = W - Lf - R, ih = H - Tp - B, n = L.t.length;
+  const lo = Math.min(0, ...L.call, ...L.put), hi0 = Math.max(0, ...L.call, ...L.put), hi = hi0 === lo ? lo + 1 : hi0;
+  const x = i => Lf + (n === 1 ? iw / 2 : i * iw / (n - 1)), y = v => Tp + (hi - v) * ih / (hi - lo);
+  const pl = a => a.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  let g = `<line x1="${Lf}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="#334155" stroke-dasharray="3 3"/>` + fsAxis(L, W, R, H, Tp, ih, x)
+    + `<polyline points="${pl(L.call)}" fill="none" stroke="#22c55e" stroke-width="2"/><polyline points="${pl(L.put)}" fill="none" stroke="#ef4444" stroke-width="2"/>`;
+  const xs = []; for (let i = 1; i < n; i++) if ((L.call[i] - L.put[i]) * (L.call[i - 1] - L.put[i - 1]) < 0 || (L.call[i - 1] === L.put[i - 1] && i > 1 && L.call[i] !== L.put[i] && (L.call[i] - L.put[i]) * (L.call[i - 2] - L.put[i - 2]) < 0)) xs.push(i);
+  xs.forEach((i, k) => { const up = L.call[i] > L.put[i], col = up ? "#4ade80" : "#f87171";
+    g += `<circle cx="${x(i).toFixed(1)}" cy="${y(L.call[i]).toFixed(1)}" r="4.5" fill="none" stroke="${col}" stroke-width="1.8"/>`;
+    if (k === xs.length - 1) g += `<text x="${Math.min(W - R - 30, Math.max(Lf + 30, x(i))).toFixed(1)}" y="${(y(Math.max(L.call[i], L.put[i])) - 8).toFixed(1)}" fill="${col}" text-anchor="middle" font-weight="700" stroke="#0a0f18" stroke-width="3" paint-order="stroke">${up ? "CALLS ▲" : "PUTS ▼"} ${fsHm(L.t[i])}</text>`; });
+  g += `<text x="${Lf + 2}" y="${Tp + 8}" fill="#94a3b8">${fsUsd(hi0)}</text><text x="${Lf + 2}" y="${Tp + ih - 2}" fill="#94a3b8">${fsUsd(lo)}</text>`;
+  return { svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" font-family="Roboto Mono,monospace" font-size="9">${g}</svg>`, xs };
+}
+function fsSvgDelta(L) {   // running 0DTE OTM dollar delta: green above zero, red below, SPY white
+  const W = 340, H = 230, Lf = 4, R = 46, Tp = 10, B = 20, iw = W - Lf - R, ih = H - Tp - B, n = L.t.length, D = L.delta;
+  const lo = Math.min(0, ...D), hi0 = Math.max(0, ...D), hi = hi0 === lo ? lo + 1 : hi0;
+  const x = i => Lf + (n === 1 ? iw / 2 : i * iw / (n - 1)), y = v => Tp + (hi - v) * ih / (hi - lo), z = y(0);
+  const area = `M${x(0).toFixed(1)},${z.toFixed(1)} ` + D.map((v, i) => `L${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ") + ` L${x(n - 1).toFixed(1)},${z.toFixed(1)} Z`;
+  const g = `<defs><clipPath id="fsdu"><rect x="0" y="0" width="${W}" height="${z.toFixed(1)}"/></clipPath><clipPath id="fsdd"><rect x="0" y="${z.toFixed(1)}" width="${W}" height="${H}"/></clipPath></defs>`
+    + `<path d="${area}" fill="#22c55e" opacity=".45" clip-path="url(#fsdu)"/><path d="${area}" fill="#ef4444" opacity=".45" clip-path="url(#fsdd)"/>`
+    + `<polyline points="${D.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")}" fill="none" stroke="#facc15" stroke-width="1.6"/>`
+    + `<line x1="${Lf}" x2="${W - R}" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" stroke="#475569"/>` + fsAxis(L, W, R, H, Tp, ih, x)
+    + `<text x="${Lf + 2}" y="${Tp + 8}" fill="#4ade80">${fsUsd(hi0)} Δ</text><text x="${Lf + 2}" y="${Tp + ih - 2}" fill="#f87171">${fsUsd(lo)} Δ</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" font-family="Roboto Mono,monospace" font-size="9">${g}</svg>`;
+}
+function fsLinesHtml() {
+  const s = FS.set, dl = s.tab === "delta", mt = fsMt(), P = FS.P, day = fsDay(S.day).join(" ");
+  const chip = (v, l) => `<b class="${s.ldte === v ? "on" : ""}" onclick="fsSet('ldte',${v})">${l}</b>`;
+  let h = `<div class="fs-sub">${day} · ${dl ? "0DTE OTM" : s.ldte ? "0-2 DTE" : "0DTE"} · $${s.min >= 1000 ? s.min / 1000 + "M" : s.min + "K"}+${mt != null && P ? ` · to ${hm(P.d.T[huIdx(P)])}` : ""}</div>`;
+  if (!dl) h += `<div class="fs-chips">${chip(0, "0DTE")}${chip(2, "0-2 DTE")}</div>`;
+  if (FS.lerr) return h + `<div class="fs-msg">${FS.lerr}</div>`;
+  if (!FS.ldata) return h + `<div class="fs-msg">Loading…</div>`;
+  if (S.day < HU_FLOW_FROM) return h + `<div class="fs-msg">No flow saved before 12/21.</div>`;
+  const L = fsCut(FS.ldata), n = L.t.length;
+  if (!n) return h + `<div class="fs-msg">No trades yet${S.day === todayET() ? " today" : " for this day"} that pass these settings.</div>`;
+  const tile = (t, v, c) => `<div><span>${t}</span><b class="${c}">${fsUsd(v)}</b></div>`;
+  if (!dl) {
+    const c = L.call[n - 1], p = L.put[n - 1], G = fsSvgLines(L), last = G.xs[G.xs.length - 1], top = c > p ? "Calls" : c < p ? "Puts" : null;
+    h += `<div class="fs-tot">${tile("Net call", c, c >= 0 ? "g" : "r")}${tile("Net put", p, p > 0 ? "r" : "g")}${tile("Call − put", c - p, c - p >= 0 ? "g" : "r")}</div>` + G.svg
+      + `<div class="fs-day">${top ? `<b class="y">${top} on top ${last != null ? `since ${fsHm(L.t[last])}` : "all day"}</b> · ` : ""}crossed ${G.xs.length} time${G.xs.length === 1 ? "" : "s"}${S.day === todayET() ? " today" : ""}</div>`
+      + `<div class="fs-n"><b class="g">Green</b> net call premium (calls bought − sold), <b class="r">red</b> net put premium (puts bought − sold), running totals from the open; <b style="color:#e2e8f0">white</b> ${FS.ldata.sym}. Green above red leans bullish. ○ marks a cross. Single-leg trades only; mid trades left out.</div>`;
+  } else if (!L.delta) {
+    h += `<div class="fs-msg">Delta isn't saved for this day. The bot began saving each trade's delta on 12/28, so days before that have no delta flow.</div>`;
+  } else {
+    const D = L.delta, v = D[n - 1]; let f = null; for (let i = 1; i < n; i++) if (D[i] * D[i - 1] < 0 || (D[i - 1] === 0 && D[i] !== 0)) f = i;
+    h += `<div class="fs-tot">${tile("Delta now", v, v >= 0 ? "g" : "r")}${tile("Low", Math.min(...D), "r")}${tile("High", Math.max(...D), "g")}</div>` + fsSvgDelta(L)
+      + `<div class="fs-day">${v ? `<b class="y">Delta ${v > 0 ? "positive" : "negative"}${f != null ? ` since ${fsHm(L.t[f])}` : " all day"}</b> · ` : ""}0DTE OTM trades add up to ${fsUsd(v)} of ${FS.ldata.sym} ${v >= 0 ? "bought" : "sold"} (in dollars)</div>`
+      + `<div class="fs-n">Each trade counts the ${FS.ldata.sym} it controls (size × 100 × delta) × price, + when bought, − when sold: calls bought and puts sold add, puts bought and calls sold take away. <b style="color:#e2e8f0">White</b> ${FS.ldata.sym}.</div>`;
+  }
+  return h + (S.day === todayET() ? `<div class="fs-n">Today refreshes every 2 min while this is open.</div>` : "");
+}
 function fsDraw() {
   let el = document.getElementById("nfs");
   if (!FS.open) { if (el) el.remove(); return; }
@@ -472,15 +559,18 @@ function fsDraw() {
   const seg = (t, k, opts, note) => `<div class="fs-r"><div>${t}</div><div class="fs-seg">${opts.map(([v, l]) => `<b class="${s[k] === v ? "on" : ""}" onclick="fsSet('${k}',${typeof v === "number" ? v : `'${v}'`})">${l}</b>`).join("")}</div>${note ? `<div class="fs-n">${note}</div>` : ""}</div>`;
   const leg = `<div class="fs-lg">${FS_SIDES.map(k => `<span class="${s.hide[k[0]] ? "off" : ""}" onclick="fsHide('${k[0]}')"><i style="background:${k[2]}"></i>${k[1]}</span>`).join("")}</div>`;
   const dteT = s.dte === 0 ? "0DTE" : `0-${s.dte} DTE`, upT = s.upto === "now" && mt != null ? `each day to ${hm(P.d.T[huIdx(P)])}` : "full days";
-  let h = `<div class="fs-sh"><div class="fs-hd"><b>💰 ${sym} FLOW · LAST ${s.days} DAYS</b><span><i onclick="fsGear()">⚙</i><i onclick="fsClose()">✕</i></span></div>`;
+  let h = `<div class="fs-sh"><div class="fs-hd"><b>💰 ${sym} FLOW</b><span><i onclick="fsGear()">⚙</i><i onclick="fsClose()">✕</i></span></div>`
+    + `<div class="fs-tabs">${[["bars", `${s.days} DAYS`], ["lines", "NET FLOW"], ["delta", "DELTA"]].map(([k, l]) => `<b class="${s.tab === k ? "on" : ""}" onclick="fsTab('${k}')">${l}</b>`).join("")}</div>`;
   if (FS.gear) {
     h += seg("DAYS", "days", [[3, "3"], [5, "5"], [10, "10"]], "Days before 12/21 show as not logged.")
       + seg("TRADE SIZE AT LEAST", "min", [[25, "$25K"], [100, "$100K"], [250, "$250K"], [1000, "$1M"]], "$25K is the smallest the bot saves.")
       + seg("EXPIRY", "dte", [[0, "0DTE"], [1, "0-1 DTE"], [2, "0-2 DTE"]], "0-2 DTE is the most the bot saves.")
       + seg("EACH DAY UP TO", "upto", [["full", "Full day"], ["now", "Same time as now"]], "Same time: every day is cut at the clock time on the chart, so today compares fairly.")
       + seg("CHART", "chart", [["side", "Side by side"], ["bull", "Bull up / bear down"]])
-      + `<div class="fs-r"><div>SIDES SHOWN (tap one to hide it)</div>${leg}</div><div class="fs-n">The ticker follows the chart. The bot logs SPY, QQQ and IWM. Saved on this device.</div>`
+      + `<div class="fs-r"><div>SIDES SHOWN (tap one to hide it)</div>${leg}</div><div class="fs-n">NET FLOW and DELTA use the trade size too; NET FLOW's expiry is the chip on its tab, DELTA is always 0DTE out of the money. The ticker follows the chart. The bot logs SPY, QQQ and IWM. Saved on this device.</div>`
       + `<div class="fs-btn" onclick="fsGear()">DONE</div>`;
+  } else if (s.tab !== "bars") {
+    h += fsLinesHtml();
   } else {
     h += `<div class="fs-sub">${dteT} · trades $${s.min >= 1000 ? s.min / 1000 + "M" : s.min + "K"}+ · ${upT} · tap a day for its numbers</div>${leg}`;
     if (FS.err) h += `<div class="fs-msg">${FS.err}</div>`;
