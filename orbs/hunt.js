@@ -251,16 +251,38 @@ function huVixAt(mt) {
   let r = null, hi = -1e9, lo = 1e9;
   for (const x of V.rows) { if (x[0] > mt) break; if (x[0] < 570) continue; r = x; hi = Math.max(hi, x[1]); lo = Math.min(lo, x[1]); }
   if (!r) return null;
-  const [, spot, king, tot, flip] = r, a = V.atr, crush = king <= spot;
-  return { spot, king, tot, flip, hi, lo, atr: a, days: V.days, crush, used: a ? (hi - lo) / a : null,
+  const [m, spot, king, tot, flip, lad] = r, a = V.atr, crush = king <= spot;
+  return { m, spot, king, tot, flip, lad, hi, lo, atr: a, days: V.days, crush, used: a ? (hi - lo) / a : null,
     left: a ? Math.max(0, a - (hi - lo)) : null, down: a ? hi - a : null, up: a ? lo + a : null };
 }
 const huM = v => { const a = Math.abs(v), sg = v < 0 ? "−" : "+"; return a >= 1000 ? `${sg}$${(a / 1000).toFixed(a >= 10000 ? 0 : 1)}M` : `${sg}$${Math.round(a)}K`; };
+// v6.54 VIX heat map ladder in the VIX card (Jardey 12-28 picked A): each strike's gamma as a sideways bar from a
+// middle line (blue −γ left, purple +γ right), the King boxed in gold, VIX's price as a dashed line between strikes.
+// lad = [[strike, gex], ...] high to low from bot /api/vix_map (kept each cycle from Dec 28; earlier days only where
+// the bot still had the full maps). More than 13 strikes: the 12 nearest VIX, plus the King if it's further out.
+function huVixLad(v) {
+  let L = (v.lad || []).filter(r => r && r[1] != null);
+  if (!L.length) return `<div class="vl0">No VIX ladder saved for this moment</div>`;
+  if (L.length > 13) { const nr = [...L].sort((a, b) => Math.abs(a[0] - v.spot) - Math.abs(b[0] - v.spot)).slice(0, 12);
+    if (!nr.some(r => r[0] === v.king)) nr.push(...L.filter(r => r[0] === v.king)); L = nr.sort((a, b) => b[0] - a[0]); }
+  const mx = Math.max(...L.map(r => Math.abs(r[1]))) || 1, kM = x => { const a = Math.abs(x), sg = x < 0 ? "−" : "+";
+    return sg + (a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? Math.round(a / 1e3) + "K" : Math.round(a)); };
+  let h = "", px = false;
+  L.forEach((r, i) => {
+    if (!px && r[0] <= v.spot && (i === 0 || L[i - 1][0] > v.spot)) { h += `<div class="vlp"><span>VIX ${(+v.spot).toFixed(2)}</span></div>`; px = true; }
+    const n = r[1] < 0, w = Math.max(0.8, 46 * Math.abs(r[1]) / mx).toFixed(1), kg = r[0] === v.king;
+    h += `<div class="vlr${kg ? " kg" : ""}"><em>${kg ? "👑" : ""}${fmtK(r[0])}</em><div class="vlt"><i class="ax"></i><i class="b ${n ? "n" : "p"}" style="width:${w}%;${n ? "right" : "left"}:50%"></i></div><u class="${n ? "n" : "p"}">${kM(r[1])}</u></div>`;
+  });
+  if (!px) h += `<div class="vlp"><span>VIX ${(+v.spot).toFixed(2)}</span></div>`;
+  return `<div class="vls">VIX heat map at ${hm2(v.m)}</div><div class="vlad">${h}</div>`
+    + `<div class="vlk"><i class="sw n"></i>−γ <i class="sw p"></i>+γ <b class="k">👑 King</b> decides crush</div>`;
+}
+const hm2 = m => m == null ? "—" : `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")}`;
 window.huVxTog = () => { HUNT.vxOpen = !HUNT.vxOpen; PANES.forEach(P => P.d && P.prim.req && P.prim.req()); };
 function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 12-28: the badges covered the phone chart)
   const ch = P.el.querySelector(".ch"); if (!ch) return;
   let sb = P.el.querySelector(".hu-sb"); if (!sb) { sb = document.createElement("div"); sb.className = "hu-sb"; ch.before(sb); }
-  sb.onclick = ev => { if (ev.target.closest(".nfc")) fsOpen(P); else huVxTog(); };   // v6.54 💰 opens the flow pop-up, the rest opens VIX
+  sb.onclick = ev => { if (ev.target.closest(".nfc")) fsOpen(P); else huVxTog(); };   // v6.55 💰 opens the flow pop-up, the rest opens VIX
   let el = ch.querySelector(".hu-bd"); if (!el) { el = document.createElement("div"); el.className = "hu-bd"; ch.appendChild(el); }
   const mt = huMin(P.d, i), f2 = x => x == null ? "—" : (+x).toFixed(2);
   huLoadVix(S.day);
@@ -278,7 +300,7 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
   const strip = gm + nf + vx;
   if (sb.dataset.h !== strip) { sb.innerHTML = strip; sb.dataset.h = strip; }
   let sh = "";
-  if (HUNT.vxOpen && v) sh = `<div class="hb vxs" onclick="huVxTog()"><div class="vt"><b>VIX ${f2(v.spot)} · ${v.crush ? "CRUSH SIDE ▼" : "NOT CRUSH ▲"}</b><span>✕</span></div>`
+  if (HUNT.vxOpen && v) sh = `<div class="hb vxs" onclick="huVxTog()"><div class="vt"><b>VIX ${f2(v.spot)} · ${v.crush ? "CRUSH SIDE ▼" : "NOT CRUSH ▲"}</b><span>✕</span></div>` + huVixLad(v)
     + `<div><span>VIX King</span><b class="k">${fmtK(v.king)}</b> ${v.crush ? "at or below VIX: dealers lean it lower" : "above VIX: room for VIX to rise, SPY down risk"}</div>`
     + `<div><span>VIX gamma</span>${v.tot < 0 ? "−γ" : "+γ"}${v.flip != null ? ` · flip ${fmtK(v.flip)}` : " · no flip near price"}</div>`
     + `<div><span>Today</span>high ${f2(v.hi)} · low ${f2(v.lo)} · range ${f2(v.hi - v.lo)}</div>`
@@ -288,7 +310,7 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
     + `<div class="mu">Crush side means the VIX King sits at or below VIX's price. Only 4 days (Dec 21-24) were stored to test it: it said crush all 4 days and VIX closed below its open each time, in a falling-VIX week. Treat it as a guide.</div></div>`;
   if (el.dataset.h !== sh) { el.innerHTML = sh; el.dataset.h = sh; }
 }
-// v6.54 💰 FLOW SIDES pop-up (Jardey 12-28: "when I click on the netflow button I'd like it to pop up a screen that shows a
+// v6.55 💰 FLOW SIDES pop-up (Jardey 12-28: "when I click on the netflow button I'd like it to pop up a screen that shows a
 // comparison bar chart of put selling call selling call buying put buying over the last 5 days and I'd like it to be
 // adjustable"; picked "Side by side"). Bot /api/flow_sides: per session $K of 0-2 DTE $25K+ single-leg prints by side
 // (strike_flow log, from 12-21; SPY QQQ IWM). Settings (⚙, saved on this device): days 3/5/10, trade size $25K/$100K/
