@@ -915,6 +915,7 @@ window.cbwAlert = () => {
   if (!HUNT.glow.alert && !(typeof SRV === "function" && SRV())) { flash("Set up the live server in Settings first: phone alerts come from it."); return; }
   if (!HUNT.glow.pct) { flash("Pick an odds level first: the alert uses the same setting as the glow."); return; }
   HUNT.glow.alert = !HUNT.glow.alert; cbwSave(true);
+  if (HUNT.glow.alert) agLoad().then(() => { PANES.forEach(P => huntCard(P)); if (agBad()) flash("Saved, but your phone won't buzz yet: see the warning under the switch."); });
 };
 function cbwSettings(P, i) {
   const G = HUNT.glow, seg = (k, opts) => `<span class="cbw-s">${opts.map(([v, t]) => `<button class="${G[k] === v ? "on" : ""}" onclick="cbwGset('${k}',${v})">${t}</button>`).join("")}</span>`;
@@ -923,6 +924,7 @@ function cbwSettings(P, i) {
     + `<div class="cbw-gr"><span>TO TOUCH WITHIN</span>${seg("h", [[30, "30 MIN"], [60, "1 HR"]])}</div>`
     + `<div class="cbw-gr"><span>AND AWAY AT LEAST</span>${seg("dist", [[1.5, "$1.50"], [2, "$2"], [3, "$3"]])}</div>`
     + `<div class="cbw-gr"><span>ALERT MY PHONE TOO</span><button class="cbw-tg${G.alert && G.pct ? " on" : ""}" onclick="cbwAlert()" aria-label="Phone alert ${G.alert && G.pct ? "on" : "off"}"><i></i></button></div>`
+    + (G.alert && G.pct ? agHtml() : "")
     + `<div class="cbw-t">On 17 stored days, 50% in 1 hr and $1.50+ away lit on 12 days (about 23 alerts), and price touched the edge 50% of the time. Lit means a touch is likely, not that the bounce works.</div></div>`;
 }
 window.cbwTog = () => { HUNT.cb = !HUNT.cb; try { localStorage.setItem("ph_cbw", HUNT.cb ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
@@ -985,6 +987,7 @@ window.huntCard = P => {
   if (!HUNT.on) { el.innerHTML = `<button class="hu-off" onclick="huntTog()">🎯 HUNT off · tap to show</button>`; return; }
   if (!HUNT.dna[P.sym] && !HUNT.dnaErr[P.sym]) huLoadDna(P.sym);
   if (DNA_TAB && BL.rules == null && !BL.ask) { BL.ask = 1; blLoad().then(() => blDraw(false)); }   // v6.52 🔔 count on the header bell
+  if (DNA_TAB && HUNT.cb && HUNT.glow.alert && !AG.busy && !AG.ld && Date.now() - AG.t > 120000) { AG.ld = 1; agLoad().then(() => { AG.ld = 0; if (AG.g) PANES.forEach(P2 => huntCard(P2)); }); }   // v6.68
   if (S.day) huLoadDay(P.sym, S.day);
   if (S.day) huLoadFlow(P.sym, S.day);
   const i = huIdx(P), T = huTicket2(P, i), e = huSeries(d).ev[i], H = huSeries(d);
@@ -1026,9 +1029,37 @@ async function blLoad() {
     if (r.ok) { BL.rules = (await r.json()).rules || []; BL.err = ""; } else BL.err = `Couldn't read your alerts (server said ${r.status}).`;
     if (c && c.ok) BL.ctl = await c.json();
   } catch (e) { BL.err = "Couldn't reach your server to read your alerts."; }
+  await agLoad();
 }
 const blPx = sym => (BL.rules || []).filter(r => r.sym === sym && r.kind === "cross" && r.p?.level === "price" && r.on !== false).map(r => +r.p.px);
 const blOff = () => BL.ctl && BL.ctl.requiem_only && !(BL.ctl.allow || []).includes("mine");   // ☩ kill switch keeps 🎯 MY ALERTS off phones
+// v6.68 (Jardey 12-28: "Alerts aren't working on Phoenix DNA"): the 🔔 and 🔮 alerts are 🎯 MY ALERTS rules, and the
+// server or this device can hold them back without a word: ☩ REQUIEM › CONTROL (Requiem only), phone notifications off
+// here, or this device's 🎯 My rules box off. The app (index.html gvAlertGate) says which; agHtml shows it with a fix.
+const AG = { g: null, t: 0, busy: "" };
+async function agLoad() {
+  AG.t = Date.now();
+  try { if (window.parent !== window && window.parent.gvAlertGate) { AG.g = await window.parent.gvAlertGate(); AG.t = Date.now(); } } catch (e) {}
+}
+const agBad = () => { const g = AG.g; return !!(g && g.srv && (g.sw || (g.ok && !g.phone) || g.cat === false)); };
+function agHtml() {
+  const g = AG.g; if (!g || !g.srv) return "";
+  const row = (txt, what, btn) => `<div class="ag-r"><span>${txt}</span>${what ? `<button onclick="event.stopPropagation();agFix('${what}')"${AG.busy ? " disabled" : ""}>${AG.busy === what ? "…" : btn}</button>` : ""}</div>`;
+  let out = "";
+  if (g.sw) out += row(`☩ REQUIEM › CONTROL lets only Requiem reach your phone, so these alerts are held back${g.held ? ` (${g.held} held today)` : ""}.`, "switch", "TURN ON 🎯 MY ALERTS");
+  if (g.ok && !g.phone) out += row(g.perm === "denied" ? "📲 Notifications are blocked for this app on this device. Allow them in the phone's settings for GEX/VEX." : "📲 Phone notifications are off on this device, so nothing buzzes here.", g.perm === "denied" ? "" : "phone", "TURN ON");
+  else if (g.cat === false) out += row("📲 This device has 🎯 My rules switched off.", "cat", "TURN ON");
+  if (!g.ok) out += row("This browser can't take phone notifications. Open the app from the phone's home screen.");
+  const today = !g.log ? "" : `🎯 today: ${g.n} sent${g.hm ? `, last ${g.hm} ET` : ""}${g.held ? ` · ${g.held} held back` : ""}${g.n && g.sent === 0 ? " · 0 reached a phone" : ""}`;
+  return out ? `<div class="ag">${out}${today ? `<div class="ag-t">${today}</div>` : ""}</div>` : today ? `<div class="ag ok"><div class="ag-t">✓ Alerts can reach this phone. ${today}</div></div>` : "";
+}
+window.agFix = async what => {
+  if (AG.busy) return; AG.busy = what; agRedraw();
+  try { AG.g = await window.parent.gvAlertFix(what); AG.t = Date.now(); flash(agBad() ? "Saved. Something else still holds alerts back: see the list." : "🎯 Your PHX DNA alerts can reach this phone now."); }
+  catch (e) { flash(`Not saved: ${e.message}`); }
+  AG.busy = ""; agRedraw();
+};
+function agRedraw() { blDraw(false); PANES.forEach(P => huntCard(P)); }
 window.dnaBellTog = async () => {
   BL.open = !BL.open; blDraw(true);
   if (BL.open) { await blLoad(); blDraw(false); }
@@ -1085,7 +1116,7 @@ function blDraw(scroll) {
   el.innerHTML = `<div class="bl-h"><b>🔔 PRICE ALERT · ${P.sym}</b><button onclick="dnaBellTog()" aria-label="Close">✕</button></div>`
     + `<div class="bl-sub">Tap a strike: your phone buzzes when ${P.sym} crosses it, at most once every 15 min, until you tap 🔔 ✕.${live ? "" : " Alerts watch the live price, not this replay."}</div>`
     + (BL.err ? `<div class="bl-warn">${BL.err}</div>` : "")
-    + (blOff() ? `<div class="bl-warn">☩ REQUIEM › CONTROL lets only Requiem reach your phone, so these alerts won't buzz yet.<button onclick="blAllow()">TURN ON 🎯 MY ALERTS</button></div>` : "")
+    + (AG.g ? agHtml() : blOff() ? `<div class="bl-warn">☩ REQUIEM › CONTROL lets only Requiem reach your phone, so these alerts won't buzz yet.<button onclick="blAllow()">TURN ON 🎯 MY ALERTS</button></div>` : "")
     + `<div class="bl-l" id="blList">${out}</div>`;
   if (!scroll && keep != null) el.querySelector("#blList").scrollTop = keep;
   else if (scroll || !el.dataset.sc) { const L = el.querySelector("#blList"), m = el.querySelector("#blNow"); if (L && m) { L.scrollTop = m.offsetTop - L.offsetTop - L.clientHeight / 2 + m.offsetHeight / 2; el.dataset.sc = 1; } }

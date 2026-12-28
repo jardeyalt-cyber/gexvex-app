@@ -840,6 +840,7 @@
     .ab-c { flex: none; font-size: 10px; color: #64748b; text-align: right; } .ab-c b { color: #facc15; }
     .ab-in { font-size: 9.5px; color: #94a3b8; margin: 3px 0 0 2px; line-height: 1.45; } .ab-in i { font-style: normal; color: #cbd5e1; } .ab-in em { font-style: normal; color: #facc15; }
     .ab-in .w { color: #fbbf24; }
+    .ab-fix { margin-left: 4px; padding: 2px 6px; border: 0; border-radius: 5px; background: #facc15; color: #000; font: 800 10px Roboto Mono, monospace; }
     .ab-g { display: flex; justify-content: space-between; margin: 8px 0 2px; font-size: 10px; font-weight: 700; color: var(--yellow); letter-spacing: .3px; } .ab-g span { color: #64748b; font-weight: 400; }
     .ab-t { padding: 5px 0 6px 8px; border-left: 2px solid #1e293b; margin-bottom: 2px; } .ab-t .vd-b { margin-top: 4px; } .ab-t .vd-b button { padding: 4px 8px; font-size: 10px; }
     .ab-ts { font-size: 9px; color: #64748b; }
@@ -1883,7 +1884,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.66";
+    const APP_VERSION = "v6.68";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -11118,7 +11119,7 @@
       }
       return `<span class="conn ${c}">● ${t}</span>`;
     }
-    function openSettings() { pushRefresh(); ruLoad(); if (REAP.tracks === null) rkLoad().then(pushDraw); renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
+    function openSettings() { pushRefresh(); if (srvUrl()) pushApi("/api/alerts/control").then(c => { AGATE.ctl = c; pushDraw(); }).catch(() => {}); ruLoad(); if (REAP.tracks === null) rkLoad().then(pushDraw); renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
     function openManual() { closeSettings(); activeTab = "manual"; ["0dte", "ghost", "ripster", "darvas", "scores", "lists"].forEach(t => document.getElementById(`tab-${t}`)?.classList.remove("active")); renderView(); window.scrollTo(0, 0); }
     function closeSettings() { document.getElementById("settingsSheet").classList.remove("open"); }
     // 🧪 v5.31 ALERT STUDIO: build an alert from any block in the app, replay it on a real day, and see its 2024-25 backfill
@@ -11413,12 +11414,14 @@
     }
     function pushBoard() {
       const D = liveData?.discord || {}, lg = D.pushlog?.cats || {}, on = PUSH.on, mine = pushCats(), ex = PUSH.extra || [];
-      const live = k => on && (mine.includes(k) || ex.includes(k)) && (!LEAN() || LEAN_CATS.includes(k));
+      const swHeld = k => !!(AGATE.ctl?.requiem_only && k !== "requiem" && !(AGATE.ctl.allow || []).includes(k));   // v6.68 ☩ CONTROL switch
+      const live = k => on && (mine.includes(k) || ex.includes(k)) && (!LEAN() || LEAN_CATS.includes(k)) && !swHeld(k);
       const quietHeld = k => LEAN() && !LEAN_CATS.includes(k);
       const rows = PUSH.list.map(([k, l]) => {
         const a = live(k), g = lg[k] || {}, isOn = mine.includes(k) || ex.includes(k);
         const cnt = !g.n ? "0 today" : a ? `<b>${g.n}</b> today${g.hm ? `<br>last ${g.hm} ET` : ""}` : `${g.n} today<br>none to this phone`;
-        const note = quietHeld(k) ? `<br><span class="w">🔕 No-alerts mode holds these back${g.held ? ` (${g.held} held today)` : ""}.</span>`
+        const note = swHeld(k) && isOn ? `<br><span class="w">☩ REQUIEM › CONTROL lets only Requiem reach phones, so these are held back${g.held ? ` (${g.held} held today)` : ""}.${k === "mine" ? ` <button class="ab-fix" onclick="agSetFix('switch')">TURN ON 🎯</button>` : ""}</span>`
+          : quietHeld(k) ? `<br><span class="w">🔕 No-alerts mode holds these back${g.held ? ` (${g.held} held today)` : ""}.</span>`
           : ex.includes(k) && !mine.includes(k) ? `<br><span class="w">On from an older setup of this phone. Press OFF to stop it.</span>` : "";
         const sw = on ? `<span class="ab-sw"><button class="${isOn ? "on y" : ""}" onclick="pushCat('${k}',true)">ON</button><button class="${isOn ? "" : "on n"}" onclick="pushCat('${k}',false)">OFF</button></span>` : "";
         return `<div class="ab-row ${a ? "" : "off"}"><div class="ab-top">${sw}<span class="ab-n">${l}</span><span class="ab-c">${cnt}</span></div>`
@@ -11502,6 +11505,39 @@
       } catch (e) { say(`Alert not saved: ${e.message}`); }
     }
     window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "cb-alert") qCbAlert(e.data, e.source); });
+    // v6.68 PHX DNA alerts (Jardey 12-28: "Alerts aren't working on Phoenix DNA"). The 🔔 and 🔮 alerts are 🎯 MY ALERTS
+    // rules (push cat "mine"). Three things can drop them without a word: ☩ REQUIEM › CONTROL (requiem_only without "mine"
+    // in allow, the 12-20 default), phone notifications off on this device, or this device's 🎯 My rules box off.
+    // gvAlertGate tells PHX DNA which, plus today's 🎯 count from the bot's push log; gvAlertFix turns one back on.
+    const AGATE = { ctl: null };
+    async function gvAlertGate() {
+      if (!srvUrl()) return { srv: false };
+      try { AGATE.ctl = await pushApi("/api/alerts/control"); } catch (e) {}
+      if (pushOk() && PUSH.cats == null) await Promise.race([pushRefresh(), new Promise(r => setTimeout(r, 4000))]);   // no service worker yet: don't wait forever
+      const ctl = AGATE.ctl, lg = (liveData?.discord?.pushlog?.cats || {}).mine || {}, cats = pushCats();
+      return { srv: true, ok: pushOk(), phone: !!PUSH.on, perm: "Notification" in window ? Notification.permission : "none",
+        cat: PUSH.on ? cats.includes("mine") || (PUSH.extra || []).includes("mine") : null,
+        sw: ctl ? !!(ctl.requiem_only && !(ctl.allow || []).includes("mine")) : null,
+        n: lg.n || 0, sent: lg.sent || 0, held: lg.held || 0, hm: lg.hm || "", last: lg.last || "", log: !!liveData?.discord?.pushlog };
+    }
+    async function gvAlertFix(what) {
+      if (what === "switch") {
+        const allow = [...new Set([...(AGATE.ctl?.allow || []), "mine"])];
+        const j = await pushApi("/api/alerts/control", { allow });
+        if (!j.ok) throw new Error(j.error || "not saved");
+        AGATE.ctl = { ...AGATE.ctl, ...j };
+      } else if (what === "cat") {
+        await new Promise(res => { pushCat("mine", true); const t = setInterval(() => { if (!PUSH.busy) { clearInterval(t); res(); } }, 150); });
+        if (/^Didn't work/.test(PUSH.msg)) throw new Error(PUSH.msg.replace(/^Didn't work: /, ""));
+      } else if (what === "phone") {
+        pushOn();
+        await new Promise(res => { const t = setInterval(() => { if (!PUSH.busy) { clearInterval(t); res(); } }, 150); });
+        if (!PUSH.on) throw new Error(PUSH.msg || "phone notifications stayed off");
+      }
+      return gvAlertGate();
+    }
+    window.gvAlertGate = gvAlertGate; window.gvAlertFix = gvAlertFix;
+    window.agSetFix = async what => { try { await gvAlertFix(what); qaToast("🎯 MY ALERTS can reach your phone again."); } catch (e) { qaToast(`Not saved: ${e.message}`); } pushDraw(); };
     window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "alert") qAlert(e.data.sym, e.data.px, e.data.what, e.source); else if (e.origin === location.origin && e.data?.gexvex === "alert-del") qAlertDel(e.data.sym, e.data.px, e.source); });
     async function ruSave(list, ok) {
       try { RULES.list = (await pushApi("/api/rules", { rules: list })).rules; RULES.msg = ok; }
