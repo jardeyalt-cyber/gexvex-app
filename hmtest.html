@@ -21,4 +21,4 @@ function mk(spot,step,n,seed){const strikes=[];for(let k=Math.round(spot/step)*s
 const LD={weekly:{symbols:["SPY","QQQ","IWM"],by_symbol:{SPY:mk(739.86,1,30,7),QQQ:mk(620.4,1,25,3),IWM:mk(250.1,1,15,5)}}};
 window.gvLiveData=()=>LD;
 </script>
-<iframe id="f" src="orbs/hmtest_inner.html"></iframe><script>if(location.search)f.src+=location.search</script></body></html>
+<iframe id="f" src="orbs/hmtest_inner.html"></iframe><script>if(location.search)f.src+=location.search;const W=new URLSearchParams(location.search).get("w");if(W){f.style.width=W+"px";f.style.height="740px";}</script></body></html>
