@@ -10,7 +10,12 @@
 const HUNT = { nr: (() => { try { return localStorage.getItem("ph_narr") !== "0"; } catch (e) { return true; } })(), on: (() => { try { return localStorage.getItem("ph_hunt") !== "0"; } catch (e) { return true; } })(),
                cache: {}, dna: {}, dnaAt: {}, dnaErr: {},
                ftight: (() => { try { return localStorage.getItem("ph_ftight") === "1"; } catch (e) { return false; } })(),
-               rflt: (() => { try { return localStorage.getItem("ph_rflt") === "1"; } catch (e) { return false; } })() };   // v6.48 Rolls: With the regime   // v6.47 Floor Rolls: Tight
+               rflt: (() => { try { return localStorage.getItem("ph_rflt") === "1"; } catch (e) { return false; } })(),
+               // v6.49 switches (Jardey 12-28): strike flow on the nodes, the lane style, and how many churn letters make SKIP
+               fon: (() => { try { return localStorage.getItem("ph_flow") !== "0"; } catch (e) { return true; } })(),
+               lanes: (() => { try { return localStorage.getItem("ph_lanes") || "none"; } catch (e) { return "none"; } })(),
+               churn: (() => { try { return +(localStorage.getItem("ph_churn") || 3); } catch (e) { return 3; } })(),
+               flow: {}, flowAsk: {}, pick: null };   // v6.48 Rolls: With the regime   // v6.47 Floor Rolls: Tight
 const HU = { touch: 0.35, rearm: 0.8, edge: 0.75, near: 10, roll: 20, minK: 0.25, popMin: 400 };   // $ / minutes; popMin in $0.1M
 const HU_TEST = "On 17 days, bounces off churning nodes hit 5 of 28";
 
@@ -82,7 +87,7 @@ const HU_SAYS = { O: "new contracts opened", F: "traded more than its OI", S: "s
 function huState(L) {
   if (!L) return null;
   if (L.slice(-1) === "S" || (L.match(/S/g) || []).length >= 3) return "FADING";
-  if ((L.match(/F/g) || []).length >= 2) return "CHURNING";
+  if ((L.match(/F/g) || []).length >= (HUNT.churn || 3)) return "CHURNING";   // v6.49: 3 churn letters by default (2 before)
   if ((L.match(/O/g) || []).length >= 2) return "LOADING";
   return "DRIFTING";
 }
@@ -111,6 +116,33 @@ async function huLoadDay(sym, day) {
     if (Object.keys(m).length) HUNT.day[key] = { date: day, m };
   } catch (e) { HUNT.dayAsk[key] = 0; return; }
   PANES.forEach(P => { if (P.sym === sym && P.d) { huntCard(P); P.prim.req && P.prim.req(); } });
+}
+// ---- v6.49 🌊 strike flow (bot /api/strike_flow, logged from 12-21): $25K+ 0-2 DTE prints per minute and strike ----
+const HU_FLOW_FROM = "2026-12-21";
+async function huLoadFlow(sym, day) {
+  const key = sym + "|" + day, live = day === todayET(), at = HUNT.flowAsk[key];
+  if (!HUNT.fon || day < HU_FLOW_FROM || typeof SRV !== "function" || !SRV()) return;
+  if (at && (!live || Date.now() - at < 120000)) return; HUNT.flowAsk[key] = Date.now();
+  try { const r = await fetch(api("/api/strike_flow", `&symbol=${encodeURIComponent(sym)}&date=${day}`), { cache: "no-store" });
+    if (!r.ok) { HUNT.flowAsk[key] = 0; return; }
+    const j = await r.json(), by = {}; for (const [m, k, b, br] of j.rows || []) (by[+k] = by[+k] || []).push([m, b, br]);
+    HUNT.flow[key] = { by, n: (j.rows || []).length };
+  } catch (e) { HUNT.flowAsk[key] = 0; return; }
+  NR.cache = {}; PANES.forEach(P => { if (P.sym === sym && P.d) { huntCard(P); P.prim.req && P.prim.req(); } });
+}
+// [bull $K, bear $K] at strike k from the open up to minute-of-day mt; null when flow is off or not saved for the day
+function huFlowAt(sym, k, mt) {
+  if (!HUNT.fon) return null; const F = HUNT.flow[sym + "|" + S.day]; if (!F) return null;
+  let b = 0, r = 0; for (const [m, x, y] of F.by[k] || []) { if (m > mt) break; b += x; r += y; } return [b, r];
+}
+const huMeter = f => f && f[0] + f[1] > 0 ? Math.round(100 * (f[0] - f[1]) / (f[0] + f[1])) : null;
+const huLean = m => m == null ? null : m > 15 ? ["BULL", "▲", "#4ade80"] : m < -15 ? ["BEAR", "▼", "#f87171"] : ["FLAT", "•", "#cbd5e1"];
+function huFlowTag(sym, k, mt) {
+  if (!HUNT.fon) return "";
+  if (S.day < HU_FLOW_FROM) return `<small class="hu-fl hu-fn">🌊 none before 12/21</small>`;
+  if (!HUNT.flow[sym + "|" + S.day]) return `<small class="hu-fl hu-fn">🌊 ${SRV && SRV() ? "loading flow" : "flow needs the server"}</small>`;
+  const m = huMeter(huFlowAt(sym, k, mt)), L = huLean(m);
+  return L ? `<small class="hu-fl" style="color:${L[2]}">🌊 ${L[1]} ${L[0]} ${m > 0 ? "+" : ""}${m}</small>` : `<small class="hu-fl hu-fn">🌊 no $25K+ prints yet</small>`;
 }
 // letters known at the open of S.day: GHOST's last letter is "today so far" when its file is from that day
 function huDna(sym, k) {
@@ -171,16 +203,48 @@ function huTicket2(P, i) {
 
 
 // ---- on the chart: three lanes along the bottom, the play's lines, and the day's touch plays ----
+// v6.49 one strip: where price is at minute j, in words and a colour (edge verdicts, the middle, or between)
+function huWhere(P, j) {
+  const d = P.d, e = huSeries(d).ev[j], px = d.P[j];
+  if (e.eq != null && Math.abs(px - e.eq) < HU.edge) return { col: "#a16207", txt: "MIDDLE · no trade" };
+  const dc = e.C >= 0 ? d.k[e.C] - px : 99, df = e.F >= 0 ? px - d.k[e.F] : 99;
+  if (Math.min(dc, df) > HU.edge) return { col: "#1e293b", txt: "between the edges" };
+  const up = dc <= df, k = d.k[up ? e.C : e.F], N = huDna(P.sym, k), tn = up ? e.tc : e.tf;
+  return { col: N ? HU_COL[N.st] : "#22c55e", txt: `AT ${up ? "CEILING" : "FLOOR"} ${fmtK(k)}${N ? ` · ${HU_VERD[N.st][0]}` : ""}${tn ? ` · touch ${tn}` : ""}` };
+}
+function huStripRead(P, mode) {
+  let el = P.el.querySelector(".hu-rd");
+  if (mode !== "strip") { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.className = "hu-rd"; P.el.querySelector(".hu-ln").after(el); }
+  const i = huIdx(P), j = HUNT.pick != null && HUNT.pick <= i ? HUNT.pick : i, w = huWhere(P, j);
+  el.innerHTML = `<i>${hm(P.d.T[j])}</i><b style="background:${w.col};color:${w.col === "#1e293b" ? "#e2e8f0" : "#000"}">${w.txt}</b><i>${HUNT.pick != null ? "tapped · tap again for now" : "now · tap the strip to read any moment"}</i>`;
+}
+window.huStripTap = (P, ev) => {
+  const r = ev.currentTarget.getBoundingClientRect(), x = ev.clientX - r.left; let best = null, bd = 1e9;
+  for (const [bx, j] of P.stripX || []) { const dd = Math.abs(bx - x); if (dd < bd) { bd = dd; best = j; } }
+  HUNT.pick = HUNT.pick != null && best === HUNT.pick ? null : best; huStripRead(P, "strip");
+};
 window.huntPaint = (P, c, m) => {
   const d = P.d; if (!HU_ON() || !HUNT.on || !d || !d.g0 || !P.bars.length) return;
   const H = huSeries(d), ts = P.ch.timeScale(), barW = Math.max(2, ts.options().barSpacing || 6), i = huIdx(P), Y = k => P.se.priceToCoordinate(k);
   // the three lanes go in their own strip under the chart (never over the candles)
   let cv = P.el.querySelector(".hu-ln");
   if (!cv) { cv = document.createElement("canvas"); cv.className = "hu-ln"; P.el.querySelector(".ch").after(cv); }
-  const dpr = window.devicePixelRatio || 1, W = P.el.querySelector(".ch").clientWidth, LH = 46;
+  const mode = HUNT.lanes === "old" ? "old" : HUNT.lanes === "strip" ? "strip" : "none";   // v6.49 lane style
+  cv.style.display = mode === "none" ? "none" : ""; huStripRead(P, mode);
+  if (mode === "strip" && !cv.onclick) cv.onclick = ev => huStripTap(P, ev);
+  const dpr = window.devicePixelRatio || 1, W = P.el.querySelector(".ch").clientWidth, LH = mode === "strip" ? 24 : 46;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(LH * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(LH * dpr); cv.style.width = W + "px"; cv.style.height = LH + "px"; }
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, LH);
   const lane = [3, 13, 35], x1 = 40; let anyN = false; const runs = [];
+  P.stripX = [];
+  if (mode === "none") { /* nothing to draw under the chart */ }
+  else if (mode === "strip") {
+    for (const b of P.bars) {
+      const x = ts.timeToCoordinate(b.time); if (b.last > i || x == null || x < 4 || x > m.width) continue;
+      const st = huWhere(P, b.last), w = Math.max(1, barW - 1); g.fillStyle = st.col; g.fillRect(x - barW / 2, 3, w, 18); P.stripX.push([x, b.last]);
+    }
+  } else
   for (const b of P.bars) {
     const x = ts.timeToCoordinate(b.time); if (b.last > i) continue; if (!anyN && H.ev[b.last].C >= 0 && huDna(P.sym, d.k[H.ev[b.last].C])) anyN = true; if (x == null || x < x1 || x > m.width) continue;
     const e = H.ev[b.last], px = d.P[b.last], mid = e.eq != null && Math.abs(px - e.eq) < HU.edge;
@@ -191,20 +255,28 @@ window.huntPaint = (P, c, m) => {
     if (N) { anyN = true; g.fillStyle = HU_COL[N.st]; g.fillRect(x0, lane[1], w + 1, 18); const r = runs[runs.length - 1]; if (r && r.st === N.st && x0 - r.x1 < barW * 1.5) r.x1 = x0 + w; else runs.push({ st: N.st, x0, x1: x0 + w }); }
     g.fillStyle = e.net < 0 ? "#38bdf8" : "#a78bfa"; g.fillRect(x0, lane[2], w, 8);
   }
+  if (mode === "old") {
   g.font = "700 8px Roboto Mono, monospace"; g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = "#94a3b8";
   ["TOUCH", "DNA", "γ"].forEach((t, r) => g.fillText(t, 3, lane[r] + (r === 1 ? 9 : 4.5)));
   g.font = "900 9.5px Roboto Mono, monospace"; g.textAlign = "center"; g.fillStyle = "#000";
   for (const r of runs) { const t = HU_VERD[r.st][0]; if (r.x1 - r.x0 >= g.measureText(t).width + 6) g.fillText(t, (r.x0 + r.x1) / 2, lane[1] + 9.5); }
   g.textAlign = "left"; g.font = "700 8px Roboto Mono, monospace"; g.fillStyle = "#94a3b8";
   if (!anyN) { g.fillStyle = "#64748b"; g.fillText(!LIVE ? "no DNA: server not reached on this device" : HUNT.dnaErr[P.sym] ? `no DNA: ${HUNT.dnaErr[P.sym]}` : "no DNA saved for this day", x1, lane[1] + 9); }
+  }
   c.save();
+  if (mode !== "old") {   // v6.49 gamma as one badge in the chart's top-left corner (the γ lane's job)
+    const pos = H.ev[i].net > 0, t = pos ? "+γ CHOP" : "−γ TREND";
+    c.font = "900 10.5px Roboto Mono, monospace"; c.textAlign = "left"; c.textBaseline = "middle"; const w = c.measureText(t).width + 10;
+    c.fillStyle = pos ? "#a78bfa" : "#38bdf8"; c.beginPath(); c.roundRect ? c.roundRect(6, 6, w, 17, 4) : c.rect(6, 6, w, 17); c.fill();
+    c.fillStyle = "#000"; c.fillText(t, 11, 15);
+  }
   // the day's touch plays so far: ▲ / ▼ at the entry, ✓ or × once it ended
   c.font = "800 11px Roboto Mono, monospace"; c.textAlign = "center";
   for (const p of H.plays) {
     if (p.i > i) continue;
     const t = d.T[p.i] - (d.T[p.i] % (S.tf * 60)), x = ts.timeToCoordinate(t), y = Y(p.entry); if (x == null || y == null) continue;
     const done = p.res && p.x <= i, col = done ? (p.res === "TARGET" ? "#22c55e" : "#fb923c") : "#e2e8f0";
-    c.fillStyle = col; c.fillText((p.side > 0 ? "▲" : "▼") + (done ? (p.res === "TARGET" ? "✓" : "×") : ""), x, y + (p.side > 0 ? 12 : -10));
+    c.fillStyle = col; c.fillText((p.side > 0 ? "▲" : "▼") + p.tap + (done ? (p.res === "TARGET" ? "✓" : "×") : ""), x, y + (p.side > 0 ? 12 : -10));
   }
   // the play now: entry, stop and target lines from the live edge, labels tucked left of the DNA rings
   const T = huTicket2(P, i), last = P.bars[P.bars.length - 1], xn = ts.timeToCoordinate(last.time), xr = m.width - 66;
@@ -225,6 +297,9 @@ window.huntPaint = (P, c, m) => {
     const t = HU_VERD[N.st][0], w = c.measureText(t).width + 10, x1r = m.width - 3;
     c.fillStyle = HU_COL[N.st]; c.beginPath(); c.roundRect ? c.roundRect(x1r - w, y - 8, w, 16, 4) : c.rect(x1r - w, y - 8, w, 16); c.fill();
     c.fillStyle = "#000"; c.fillText(t, x1r - 5, y + 0.5);
+    const L = huLean(huMeter(huFlowAt(P.sym, n.k, huMin(d, i))));   // v6.49 🌊 the strike's flow lean, left of its verdict
+    if (L) { const bx = x1r - w - 20; c.fillStyle = "#0b1220"; c.strokeStyle = L[2]; c.lineWidth = 1.2; c.beginPath(); c.roundRect ? c.roundRect(bx, y - 8, 17, 16, 4) : c.rect(bx, y - 8, 17, 16); c.fill(); c.stroke();
+      c.fillStyle = L[2]; c.textAlign = "center"; c.fillText(L[1], bx + 8.5, y + 0.5); c.textAlign = "right"; }
   }
   c.restore();
 };
@@ -237,7 +312,7 @@ const nrK = k => fmtK(k);
 function nrDnaWord(sym, k) { const N = huDna(sym, k); return N ? HU_WORD[N.st][0].slice(2).toLowerCase() : null; }
 function nrDnaWhy(st) { return { LOADING: "new contracts kept opening there, bounces held more often", DRIFTING: "it only moved with price and time", CHURNING: "it was traded through, bounces there mostly failed", FADING: "it has been shrinking and may give way" }[st] || ""; }
 function huNarr(P) {
-  const d = P.d, key = P.sym + d.date + "|" + d.T.length + "|" + (HUNT.ftight ? "T" : "N") + (HUNT.rflt ? "R" : "A") + "|" + (HUNT.day[P.sym + "|" + S.day] ? 1 : 0) + (HUNT.dna[P.sym] ? 1 : 0);
+  const d = P.d, key = P.sym + d.date + "|" + d.T.length + "|" + (HUNT.ftight ? "T" : "N") + (HUNT.rflt ? "R" : "A") + HUNT.churn + (HUNT.fon ? "f" + (HUNT.flow[P.sym + "|" + S.day]?.n || 0) : "") + "|" + (HUNT.day[P.sym + "|" + S.day] ? 1 : 0) + (HUNT.dna[P.sym] ? 1 : 0);
   if (NR.cache[P.sym] && NR.cache[P.sym].key === key) return NR.cache[P.sym].v;
   const H = huSeries(d), ev = H.ev, n = ev.length, out = [], k = j => j >= 0 ? d.k[j] : null, hold = 10;
   const say = (i, tone, head, body) => out.push({ i, t: hm(d.T[i]), tone, head, body });
@@ -247,6 +322,10 @@ function huNarr(P) {
   say(0, "#94a3b8", `Open ${d.P[0].toFixed(2)}`, `King ${nrK(k(e0.K))}${dnaTxt(k(e0.K))}. Ceiling ${e0.C >= 0 ? nrK(k(e0.C)) : "none near"}, floor ${e0.F >= 0 ? nrK(k(e0.F)) : "none near"}. ${e0.net < 0 ? "Dealers are short gamma, so moves can run." : "Dealers are long gamma, so expect chop between the nodes."}`);
   let K = e0.K, net = Math.sign(e0.net), lastMid = null; const SD = huSteady(d), seen = {};
   let i30 = 0; while (i30 + 1 < n && d.T[i30 + 1] - d.T[0] < 30 * 60) i30++;
+  // v6.49 🌊 flow at the new edge, and one line when a strike near price passes $1M net one way
+  const nrFlow = (kk, i, upMove) => { const m = huMeter(huFlowAt(P.sym, kk, huMin(d, i))), L = huLean(m); if (!L) return "";
+    return ` 🌊 Flow at ${nrK(kk)}: ${L[0]} ${m > 0 ? "+" : ""}${m}${L[0] === "FLAT" ? ", no lean." : (L[0] === "BULL") === upMove ? ", agrees." : ", disagrees."}`; };
+  const FL = HUNT.fon ? HUNT.flow[P.sym + "|" + S.day] : null, bigSaid = {}; let bigLast = -99;
   const nrPos = i => { const m = Math.min(i, i30); let p = 0; for (let j = 0; j <= m; j++) if (ev[j].net > 0) p++; return p * 2 >= m + 1; };   // gamma read from the first 30 min (so far)
   for (let i = 1; i < n; i++) {
     const e = ev[i], px = d.P[i];
@@ -265,8 +344,12 @@ function huNarr(P) {
     const sd = SD[i], sp = SD[i - 1];
     const pos = nrPos(i);   // v6.48 With the regime: positive gamma at the open shows ceiling roll-ups only, negative shows floor roll-downs only
     if (sd.mid != null && sp.mid == null && !(lastMid && lastMid.k === sd.mid && i - lastMid.i < 30)) { say(i, "#facc15", `In the middle at ${px.toFixed(2)}`, `Halfway between the two biggest nodes (${nrK(sd.mid)}). Nothing to trade here: Glitch skips the middle.`); lastMid = { k: sd.mid, i }; }
-    if (sd.C !== sp.C && sd.C >= 0 && sp.C >= 0 && !(seen["C" + sd.C] && i - seen["C" + sd.C] < 30)) { const dn = k(sd.C) < k(sp.C); if (!HUNT.rflt || (pos && !dn)) say(i, dn ? "#f87171" : "#4ade80", `Ceiling ${dn ? "rolled down" : "rolled up"} ${nrK(k(sp.C))} → ${nrK(k(sd.C))}`, dn ? "Sellers are pushing the lid lower." : "Buyers are lifting the lid; the move up has room."); seen["C" + sd.C] = i; }
-    if (sd.F !== sp.F && sd.F >= 0 && sp.F >= 0 && !(seen["F" + sd.F] && i - seen["F" + sd.F] < 30)) { const up = k(sd.F) > k(sp.F); if (!HUNT.rflt || (!pos && !up)) say(i, up ? "#4ade80" : "#f87171", `Floor ${up ? "rolled up" : "rolled down"} ${nrK(k(sp.F))} → ${nrK(k(sd.F))}`, up ? "Buyers are raising the floor under price." : "The floor is giving way lower."); seen["F" + sd.F] = i; }
+    if (sd.C !== sp.C && sd.C >= 0 && sp.C >= 0 && !(seen["C" + sd.C] && i - seen["C" + sd.C] < 30)) { const dn = k(sd.C) < k(sp.C); if (!HUNT.rflt || (pos && !dn)) say(i, dn ? "#f87171" : "#4ade80", `Ceiling ${dn ? "rolled down" : "rolled up"} ${nrK(k(sp.C))} → ${nrK(k(sd.C))}`, (dn ? "Sellers are pushing the lid lower." : "Buyers are lifting the lid; the move up has room.") + nrFlow(k(sd.C), i, !dn)); seen["C" + sd.C] = i; }
+    if (sd.F !== sp.F && sd.F >= 0 && sp.F >= 0 && !(seen["F" + sd.F] && i - seen["F" + sd.F] < 30)) { const up = k(sd.F) > k(sp.F); if (!HUNT.rflt || (!pos && !up)) say(i, up ? "#4ade80" : "#f87171", `Floor ${up ? "rolled up" : "rolled down"} ${nrK(k(sp.F))} → ${nrK(k(sd.F))}`, (up ? "Buyers are raising the floor under price." : "The floor is giving way lower.") + nrFlow(k(sd.F), i, up)); seen["F" + sd.F] = i; }
+    if (FL && i % 3 === 0 && i - bigLast >= 15) for (const kk in FL.by) { const kn = +kk; if (bigSaid[kn] || Math.abs(kn - px) > 10 || i - bigLast < 15) continue;
+      const f = huFlowAt(P.sym, kn, huMin(d, i)), net = f ? f[0] - f[1] : 0, m = huMeter(f);
+      if (Math.abs(net) >= 1000 && Math.abs(m) >= 40) { bigSaid[kn] = 1; bigLast = i; const bull = net > 0;
+        say(i, "#67e8f9", `🌊 Big ${bull ? "buying" : "selling"} at ${nrK(kn)}`, `${bull ? "Calls bought and puts sold" : "Puts bought and calls sold"} there: $${(f[0] / 1000).toFixed(1)}M bull vs $${(f[1] / 1000).toFixed(1)}M bear so far today.`); } }
   }
   // touch plays and how they ended
   for (const p of H.plays) {
@@ -282,6 +365,10 @@ function huNarr(P) {
 window.setFtight = v => { HUNT.ftight = !!v; try { localStorage.setItem("ph_ftight", v ? "1" : "0"); } catch (e) {}
   for (const k in HUNT.cache) { const c = HUNT.cache[k]; if (c && c.v) delete c.v.st; } NR.cache = {}; rows(); PANES.forEach(P => huntCard(P)); };
 window.setRflt = v => { HUNT.rflt = !!v; try { localStorage.setItem("ph_rflt", v ? "1" : "0"); } catch (e) {} NR.cache = {}; rows(); PANES.forEach(P => huntCard(P)); };
+const huSet = (k, ls, v) => { HUNT[k] = v; try { localStorage.setItem(ls, String(v)); } catch (e) {} NR.cache = {}; rows(); PANES.forEach(P => { huntCard(P); P.prim?.req && P.prim.req(); }); };
+window.setFlowOn = v => huSet("fon", "ph_flow", v ? 1 : 0);
+window.setLanes = v => huSet("lanes", "ph_lanes", v);
+window.setChurn = v => huSet("churn", "ph_churn", +v);
 window.nrToggle = () => { HUNT.nr = !HUNT.nr; try { localStorage.setItem("ph_narr", HUNT.nr ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 function nrHtml(P, i) {
   const L = huNarr(P).filter(x => x.i <= i), last = L[L.length - 1];
@@ -306,6 +393,7 @@ window.huntCard = P => {
   if (!HUNT.on) { el.innerHTML = `<button class="hu-off" onclick="huntTog()">🎯 HUNT off · tap to show</button>`; return; }
   if (!HUNT.dna[P.sym] && !HUNT.dnaErr[P.sym]) huLoadDna(P.sym);
   if (S.day) huLoadDay(P.sym, S.day);
+  if (S.day) huLoadFlow(P.sym, S.day);
   const i = huIdx(P), T = huTicket2(P, i), e = huSeries(d).ev[i], H = huSeries(d);
   const chip = (role, j, col) => { if (j < 0) return ""; const k = d.k[j], N = huDna(P.sym, k);
     return `<div class="hu-c" style="border-color:${col}"><i style="color:${col}">${role}</i><b>${fmtK(k)}</b>`
@@ -313,7 +401,7 @@ window.huntCard = P => {
   const done = H.plays.filter(p => p.res && p.x <= i);
   const why = HUNT.dnaErr[P.sym] ? `DNA: ${HUNT.dnaErr[P.sym]}.` : "";
   const ch2 = (role, j, col) => { if (j < 0) return ""; const k = d.k[j], N = huDna(P.sym, k);
-    return `<span class="hu-k" style="border-color:${col}"><span class="hu-kr"><i style="color:${col}">${role}</i>${fmtK(k)}${N ? `<b class="hu-vt" style="background:${HU_COL[N.st]}">${HU_VERD[N.st][0]}</b>` : ""}</span>${N ? `<small style="color:${HU_COL[N.st]}">${HU_VERD[N.st][1]}</small>` : `<small class="mu">no DNA</small>`}</span>`; };
+    return `<span class="hu-k" style="border-color:${col}"><span class="hu-kr"><i style="color:${col}">${role}</i>${fmtK(k)}${N ? `<b class="hu-vt" style="background:${HU_COL[N.st]}">${HU_VERD[N.st][0]}</b>` : ""}</span>${N ? `<small style="color:${HU_COL[N.st]}">${HU_VERD[N.st][1]}</small>` : `<small class="mu">no DNA</small>`}${huFlowTag(P.sym, k, huMin(d, i))}</span>`; };
   const key = `<div class="hu-key">${["LOADING", "DRIFTING", "CHURNING", "FADING"].map(st => `<span><b class="hu-vt" style="background:${HU_COL[st]}">${HU_VERD[st][0]}</b>= ${HU_WORD[st][0].slice(2).toLowerCase()} node</span>`).join("")}</div>`;
   const off = !LIVE ? `<button class="hu-srv" onclick="liveRetry()">⚠ This device isn't reaching your server (${LV.err || "no answer yet"}), so only the days stored in the app show, with no past DNA. Tap to try again.</button>` : "";   // v6.42
   el.innerHTML = off + `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span></div>`
