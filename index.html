@@ -1868,7 +1868,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.55";
+    const APP_VERSION = "v6.56";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -11197,7 +11197,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["requiem", "☩ REQUIEM"], ["0dte", "TERMINAL"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["reaper", "🔨 FORGE"], ["lab", "LAB (in SCORES)"]];
+      const tabs = [["last", "LAST USED"], ["requiem", "☩ REQUIEM"], ["0dte", "TERMINAL"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["reaper", "🔨 FORGE"], ["dna", "🧬 PHX DNA"], ["lab", "LAB (in SCORES)"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
@@ -11515,7 +11515,7 @@
     applyTabs();
     if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
       const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
-      if (["requiem", "0dte", "7dte", "weekly", "ghost", "ripster", "darvas", "scores", "lists", "reaper"].includes(t0) && t0 !== activeTab) setTab(t0);  // 7dte / weekly open their TERMINAL pane
+      if (["requiem", "0dte", "7dte", "weekly", "dna", "trinity", "ghost", "ripster", "darvas", "scores", "lab", "lists", "reaper"].includes(t0) && t0 !== activeTab) setTab(t0);  // 7dte / weekly open their TERMINAL pane; v6.56: PHX DNA, TRINITY and LAB open too
     }
     renderPills();
     captureServerLink();
