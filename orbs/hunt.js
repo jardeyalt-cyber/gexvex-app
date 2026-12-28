@@ -160,7 +160,7 @@ window.huntPaint = (P, c, m) => {
   }
   g.font = "700 8px Roboto Mono, monospace"; g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = "#94a3b8";
   ["TOUCH", "DNA", "γ"].forEach((t, r) => g.fillText(t, 3, lane[r] + 4.5));
-  if (!anyN) { g.fillStyle = "#64748b"; g.fillText(HUNT.dnaErr[P.sym] ? `no DNA: ${HUNT.dnaErr[P.sym]}` : "no DNA saved for this day", x1, lane[1] + 4.5); }
+  if (!anyN) { g.fillStyle = "#64748b"; g.fillText(!LIVE ? "no DNA: server not reached on this device" : HUNT.dnaErr[P.sym] ? `no DNA: ${HUNT.dnaErr[P.sym]}` : "no DNA saved for this day", x1, lane[1] + 4.5); }
   c.save();
   // the day's touch plays so far: ▲ / ▼ at the entry, ✓ or × once it ended
   c.font = "800 11px Roboto Mono, monospace"; c.textAlign = "center";
@@ -217,7 +217,8 @@ window.huntCard = P => {
   const why = HUNT.dnaErr[P.sym] ? `DNA: ${HUNT.dnaErr[P.sym]}.` : "";
   const ch2 = (role, j, col) => { if (j < 0) return ""; const k = d.k[j], N = huDna(P.sym, k);
     return `<span class="hu-k" style="border-color:${col}"><i style="color:${col}">${role}</i>${fmtK(k)}${N ? ` <b style="color:${HU_WORD[N.st][1]}" title="${HU_WORD[N.st][0]} · ${N.L}">${HU_SYM[N.st]}</b>` : ""}</span>`; };
-  el.innerHTML = `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span></div>`
+  const off = !LIVE ? `<button class="hu-srv" onclick="liveRetry()">⚠ This device isn't reaching your server (${LV.err || "no answer yet"}), so only the days stored in the app show, with no past DNA. Tap to try again.</button>` : "";   // v6.42
+  el.innerHTML = off + `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span></div>`
     + `<div class="hu-l">${T.l1}</div>`
     + `<div class="hu-ks">${ch2("♛", e.K, "#facc15")}${ch2("▲", e.C, "#f87171")}${ch2("▼", e.F, "#4ade80")}</div>`
     + `<div class="hu-f"><button class="hu-j" onclick="huntJump(-1)">⏮</button><span>${done.length ? `${done.filter(p => p.res === "TARGET").length} hit · ${done.filter(p => p.res === "STOP").length} stopped today` : "no touch play ended yet"}${why ? ` · ${why}` : ""}</span><button class="hu-j" onclick="huntJump(1)">⏭</button></div></div>`;
