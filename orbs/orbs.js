@@ -278,7 +278,9 @@ function makePane(sym) {
     autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono", fontSize: 11 },
     grid: { vertLines: { color: "#0b1220" }, horzLines: { color: "#0b1220" } },
     rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: ["profile", "combo", "orbs"].includes(S.view) ? 16 : 4 },
-    crosshair: { mode: 0 }, handleScroll: true, handleScale: true });
+    crosshair: { mode: 0 }, handleScale: true,
+    // v6.62 🧬 an up or down drag on the chart scrolls the page (to the 📣 NARRATOR below it); a sideways drag still pans the chart
+    handleScroll: DNA_TAB ? { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false } : true });
   const se = ch.addCandlestickSeries({ upColor: "#22c55e", downColor: "#ef4444", wickUpColor: "#22c55e", wickDownColor: "#ef4444", borderVisible: false, priceLineColor: "#facc15",
     ...(DNA_TAB ? { autoscaleInfoProvider: f => { const r = f(); if (!r || !r.priceRange) return r; const lo = r.priceRange.minValue, hi = r.priceRange.maxValue, mid = (lo + hi) / 2, h = Math.max(1.5, (hi - lo) / 2);
       return { ...r, priceRange: { minValue: mid - h, maxValue: mid + h } }; } } : {}) });   // 🧬 at the open of a replay the scale shows at least $3, not a few cents
