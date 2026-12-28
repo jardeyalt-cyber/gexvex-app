@@ -352,6 +352,29 @@ function huVixLad(v, tags) {
 }
 const hm2 = m => m == null ? "—" : `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")}`;
 window.huVxTog = () => { HUNT.vxOpen = !HUNT.vxOpen; PANES.forEach(P => P.d && P.prim.req && P.prim.req()); };
+function huVxCard(P, v, mt, docked) {   // v6.66 the VIX card on its own, so PHX DNA's 🌡 VIX pane can show it too (docked: no ✕, no tap to close)
+  const f2 = x => x == null ? "—" : (+x).toFixed(2);
+    const fl = HUNT.fon && S.day >= HU_FLOW_FROM, n = fl ? huNetAt(P.sym, mt) : null, pl = huVixPlan(v, n);
+    const ar = t => t < 0 ? "▼" : t > 0 ? "▲" : "–", tr = pl.t10 && pl.t30 ? (pl.t10 < 0 && pl.t30 < 0 ? ["cr", "▼ falling"] : pl.t10 > 0 && pl.t30 > 0 ? ["ex", "▲ rising"] : ["k", "mixed"]) : ["", "warming up"];
+    const chip = (i, b, c, sm) => `<span><i>${i}</i><b class="${c}">${b}</b><small>${sm}</small></span>`;
+    return `<div class="hb vxs"${docked ? "" : ` onclick="huVxTog()"`}><div class="vt"><b>VIX ${f2(v.spot)} · ${v.crush ? "CRUSH SIDE ▼" : "NOT CRUSH ▲"}</b>${docked ? "" : "<span>✕</span>"}</div>`
+      + `<div class="vpl ${pl.c}"><div class="vph">${pl.h}</div>${pl.lines.map(x => `<div>${x}</div>`).join("")}</div>`
+      + `<div class="vch">` + chip("CHART", tr[1], tr[0], `10m ${ar(pl.t10)} 30m ${ar(pl.t30)}${pl.open != null ? ` · open ${f2(pl.open)}` : ""}`)
+      + chip("MAP", `👑 ${fmtK(v.king)} ${v.crush ? "below" : "above"}`, "k", v.crush ? "dealers lean it down" : "room for VIX to rise")
+      + (v.atr ? chip("ROOM", v.used >= 1 ? "past 1 ATR" : `${Math.round(100 * (1 - v.used))}% left`, v.used >= 0.9 ? "ex" : "", `ATR ${f2(v.atr)}, ${Math.round(100 * v.used)}% used`) : chip("ROOM", "—", "", "no VIX ATR yet"))
+      + (fl ? chip(`💰 ${P.sym}`, n == null ? "—" : huM(n), n > 0 ? "cr" : n < 0 ? "ex" : "", pl.flow || "net flow") : "") + `</div>`
+      + huVixLad(v, pl.tags)
+      + `<div class="vsu"><b>How sure?</b> When VIX turned up on the 10m and 30m while over its open, SPY was lower an hour later on <b>17 of 24</b> days (Oct 14 to Dec 28). A falling VIX was a coin flip (SPY higher 19 of 36). The heat-map levels only have stored days from Dec 21.</div>`
+      + `<div class="mu">VIX here is the price VIX's nearest options trade on, so it can sit a little off the VIX on TradingView.</div>`
+      + `<details class="vdt" onclick="event.stopPropagation()"${HUNT.vxDet ? " open" : ""} ontoggle="HUNT.vxDet=this.open"><summary>Details: today's range, ATR, crush and spike room, flip</summary>`
+      + `<div><span>VIX King</span><b class="k">${fmtK(v.king)}</b> ${v.crush ? "at or below VIX: dealers lean it lower" : "above VIX: room for VIX to rise, SPY down risk"}</div>`
+      + `<div><span>VIX gamma</span>${v.tot < 0 ? "−γ" : "+γ"}${v.flip != null ? ` · flip ${fmtK(v.flip)}` : " · no flip near price"}</div>`
+      + `<div><span>Today</span>high ${f2(v.hi)} · low ${f2(v.lo)} · range ${f2(v.hi - v.lo)}</div>`
+      + (v.atr ? `<div><span>VIX ATR</span>${f2(v.atr)} (${v.days} days) · <b>${Math.round(100 * v.used)}% used</b> · ${v.used >= 1 ? "already past 1 ATR, stretched" : f2(v.left) + " left"}</div>`
+        + `<div><span>Crush room</span>down to <b class="cr">${f2(v.down)}</b> (high − 1 ATR)</div><div><span>Spike room</span>up to <b class="ex">${f2(v.up)}</b> (low + 1 ATR)</div>` : "")
+      + (fl ? `<div><span>💰 ${P.sym} net</span>${n == null ? "—" : `<b class="${n > 0 ? "cr" : n < 0 ? "ex" : ""}">${huM(n)}</b> ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"} (0-2 DTE $25K+ prints since the open)`}</div>` : "")
+      + `<div class="mu">Crush side means the VIX King sits at or below VIX's price. Only 4 days (Dec 21-24) were stored to test it: it said crush all 4 days and VIX closed below its open each time, in a falling-VIX week. Treat it as a guide.</div></details></div>`;
+}
 function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 12-28: the badges covered the phone chart)
   const ch = P.el.querySelector(".ch"); if (!ch) return;
   let sb = P.el.querySelector(".hu-sb"); if (!sb) { sb = document.createElement("div"); sb.className = "hu-sb"; ch.before(sb); }
@@ -372,29 +395,7 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
     : `<span class="sc vx">VIX ${f2(v.spot)} <b class="${v.crush ? "cr" : "ex"}">${v.crush ? "CRUSH▼" : "NOT CRUSH▲"}</b>${v.used != null ? ` ATR ${Math.round(100 * v.used)}%` : ""}</span>`;
   const strip = gm + nf + vx + `<span class="sc hmc${HUNT.hmOpen ? " on" : ""}" title="Heat map, every expiry">🔥<em> ALL<i> EXP</i></em></span>`;
   if (sb.dataset.h !== strip) { sb.innerHTML = strip; sb.dataset.h = strip; }
-  let sh = "";
-  if (HUNT.vxOpen && v) {   // v6.65 plan first (Jardey picked A): plan box, four reads, tagged ladder, how sure, details folded
-    const fl = HUNT.fon && S.day >= HU_FLOW_FROM, n = fl ? huNetAt(P.sym, mt) : null, pl = huVixPlan(v, n);
-    const ar = t => t < 0 ? "▼" : t > 0 ? "▲" : "–", tr = pl.t10 && pl.t30 ? (pl.t10 < 0 && pl.t30 < 0 ? ["cr", "▼ falling"] : pl.t10 > 0 && pl.t30 > 0 ? ["ex", "▲ rising"] : ["k", "mixed"]) : ["", "warming up"];
-    const chip = (i, b, c, sm) => `<span><i>${i}</i><b class="${c}">${b}</b><small>${sm}</small></span>`;
-    sh = `<div class="hb vxs" onclick="huVxTog()"><div class="vt"><b>VIX ${f2(v.spot)} · ${v.crush ? "CRUSH SIDE ▼" : "NOT CRUSH ▲"}</b><span>✕</span></div>`
-      + `<div class="vpl ${pl.c}"><div class="vph">${pl.h}</div>${pl.lines.map(x => `<div>${x}</div>`).join("")}</div>`
-      + `<div class="vch">` + chip("CHART", tr[1], tr[0], `10m ${ar(pl.t10)} 30m ${ar(pl.t30)}${pl.open != null ? ` · open ${f2(pl.open)}` : ""}`)
-      + chip("MAP", `👑 ${fmtK(v.king)} ${v.crush ? "below" : "above"}`, "k", v.crush ? "dealers lean it down" : "room for VIX to rise")
-      + (v.atr ? chip("ROOM", v.used >= 1 ? "past 1 ATR" : `${Math.round(100 * (1 - v.used))}% left`, v.used >= 0.9 ? "ex" : "", `ATR ${f2(v.atr)}, ${Math.round(100 * v.used)}% used`) : chip("ROOM", "—", "", "no VIX ATR yet"))
-      + (fl ? chip(`💰 ${P.sym}`, n == null ? "—" : huM(n), n > 0 ? "cr" : n < 0 ? "ex" : "", pl.flow || "net flow") : "") + `</div>`
-      + huVixLad(v, pl.tags)
-      + `<div class="vsu"><b>How sure?</b> When VIX turned up on the 10m and 30m while over its open, SPY was lower an hour later on <b>17 of 24</b> days (Oct 14 to Dec 28). A falling VIX was a coin flip (SPY higher 19 of 36). The heat-map levels only have stored days from Dec 21.</div>`
-      + `<div class="mu">VIX here is the price VIX's nearest options trade on, so it can sit a little off the VIX on TradingView.</div>`
-      + `<details class="vdt" onclick="event.stopPropagation()"${HUNT.vxDet ? " open" : ""} ontoggle="HUNT.vxDet=this.open"><summary>Details: today's range, ATR, crush and spike room, flip</summary>`
-      + `<div><span>VIX King</span><b class="k">${fmtK(v.king)}</b> ${v.crush ? "at or below VIX: dealers lean it lower" : "above VIX: room for VIX to rise, SPY down risk"}</div>`
-      + `<div><span>VIX gamma</span>${v.tot < 0 ? "−γ" : "+γ"}${v.flip != null ? ` · flip ${fmtK(v.flip)}` : " · no flip near price"}</div>`
-      + `<div><span>Today</span>high ${f2(v.hi)} · low ${f2(v.lo)} · range ${f2(v.hi - v.lo)}</div>`
-      + (v.atr ? `<div><span>VIX ATR</span>${f2(v.atr)} (${v.days} days) · <b>${Math.round(100 * v.used)}% used</b> · ${v.used >= 1 ? "already past 1 ATR, stretched" : f2(v.left) + " left"}</div>`
-        + `<div><span>Crush room</span>down to <b class="cr">${f2(v.down)}</b> (high − 1 ATR)</div><div><span>Spike room</span>up to <b class="ex">${f2(v.up)}</b> (low + 1 ATR)</div>` : "")
-      + (fl ? `<div><span>💰 ${P.sym} net</span>${n == null ? "—" : `<b class="${n > 0 ? "cr" : n < 0 ? "ex" : ""}">${huM(n)}</b> ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"} (0-2 DTE $25K+ prints since the open)`}</div>` : "")
-      + `<div class="mu">Crush side means the VIX King sits at or below VIX's price. Only 4 days (Dec 21-24) were stored to test it: it said crush all 4 days and VIX closed below its open each time, in a falling-VIX week. Treat it as a guide.</div></details></div>`;
-  }
+  const sh = HUNT.vxOpen && v ? huVxCard(P, v, mt, false) : "";
   if (el.dataset.h !== sh) { el.innerHTML = sh; el.dataset.h = sh; }
   huHm(P);
 }
@@ -640,8 +641,10 @@ function fsLinesHtml() {
 }
 function fsDraw() {
   let el = document.getElementById("nfs");
-  if (!FS.open) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement("div"); el.id = "nfs"; el.onclick = ev => { if (ev.target === el) fsClose(); }; document.body.appendChild(el); }
+  const dk = FS.dock ? document.querySelector(".fsw") : null;   // v6.66: PHX DNA's 💰 NET FLOW pane shows the same sheet
+  if (!FS.open && el) el.remove();
+  if (!FS.open && !dk) return;
+  if (FS.open && !el) { el = document.createElement("div"); el.id = "nfs"; el.className = "fsx"; el.onclick = ev => { if (ev.target === el) fsClose(); }; document.body.appendChild(el); }
   const s = FS.set, P = FS.P, sym = P ? P.sym : "SPY", mt = fsMt(), D = FS.data, on = FS_SIDES.filter(k => !s.hide[k[0]]);
   const seg = (t, k, opts, note) => `<div class="fs-r"><div>${t}</div><div class="fs-seg">${opts.map(([v, l]) => `<b class="${s[k] === v ? "on" : ""}" onclick="fsSet('${k}',${typeof v === "number" ? v : `'${v}'`})">${l}</b>`).join("")}</div>${note ? `<div class="fs-n">${note}</div>` : ""}</div>`;
   const leg = `<div class="fs-lg">${FS_SIDES.map(k => `<span class="${s.hide[k[0]] ? "off" : ""}" onclick="fsHide('${k[0]}')"><i style="background:${k[2]}"></i>${k[1]}</span>`).join("")}</div>`;
@@ -676,7 +679,7 @@ function fsDraw() {
     }
   }
   h += `</div>`;
-  if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+  for (const t of [FS.open ? el : null, dk]) if (t && t.dataset.h !== h) { t.innerHTML = h; t.dataset.h = h; }
 }
 window.huntPaint = (P, c, m) => {
   const d = P.d; if (!HU_ON() || !HUNT.on || !d || !d.g0 || !P.bars.length) return;
@@ -825,8 +828,16 @@ window.setFlowOn = v => huSet("fon", "ph_flow", v ? 1 : 0);
 window.setLanes = v => huSet("lanes", "ph_lanes", v);
 window.setChurn = v => huSet("churn", "ph_churn", +v);
 window.nrToggle = () => { HUNT.nr = !HUNT.nr; try { localStorage.setItem("ph_narr", HUNT.nr ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
-function nrHtml(P, i) {
+// v6.66 🧬 PHX DNA panes: the narrator has a pane of its own (.nrw); there it shows every note with no header of its own
+// (the pane's header folds it) and no box to scroll inside, so the page scrolls as in v6.62
+function huNrOut(P, i) {
+  const w = P.el.querySelector(".nrw"); if (!w) return nrHtml(P, i);
+  const h = nrHtml(P, i, true); if (w.dataset.h !== h) { w.innerHTML = h; w.dataset.h = h; } return "";
+}
+function nrHtml(P, i, bare) {
   const L = huNarr(P).filter(x => x.i <= i), last = L[L.length - 1];
+  if (bare) return !last ? `<div class="nr-none">No notes yet${S.rp ? " at this minute" : " today"}.</div>`
+    : `<div class="nr">` + L.slice().reverse().map((x, j) => `<div class="nr-l${j ? "" : " now"}"><em>${x.t}</em><div><b style="color:${x.tone}">${x.head}</b><span>${x.body}</span></div></div>`).join("") + `</div>`;
   if (!last) return "";
   if (!HUNT.nr) return `<button class="nr-off" onclick="nrToggle()">📣 NARRATOR · ${last.t} ${last.head} · show ▾</button>`;
   return `<div class="nr"><div class="nr-h"><b>📣 NARRATOR</b><i>${L.length} notes${S.rp ? " so far" : " today"}</i><button onclick="nrToggle()" aria-label="Hide the narrator">▴</button></div>`
@@ -993,13 +1004,13 @@ window.huntCard = P => {
     const h = HUNT.cbH === 60 ? 60 : 30;
     el.innerHTML = off + `<div class="hu cbw"><div class="hu-h"><span class="hu-v cbw-v">CRYSTAL BALL · ${hm(d.T[i])}</span>`
       + `<span class="cbw-s"><button class="${h === 30 ? "on" : ""}" onclick="cbwH(30)">30 MIN</button><button class="${h === 60 ? "on" : ""}" onclick="cbwH(60)">1 HR</button></span>${cbBtn}</div>`
-      + cbwHtml(P, i) + cbwSettings(P, i) + `</div>` + nrHtml(P, i);
+      + cbwHtml(P, i) + cbwSettings(P, i) + `</div>` + huNrOut(P, i);
     return;
   }
   el.innerHTML = off + `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span>${cbBtn}</div>`
     + `<div class="hu-l">${T.l1}</div>`
     + `<div class="hu-ks">${ch2("♛", e.K, "#facc15")}${ch2("▲", e.C, "#f87171")}${ch2("▼", e.F, "#4ade80")}</div>` + key
-    + `<div class="hu-f"><button class="hu-j" onclick="huntJump(-1)">⏮</button><span>${done.length ? `${done.filter(p => p.res === "TARGET").length} hit · ${done.filter(p => p.res === "STOP").length} stopped today` : "no touch play ended yet"}${why ? ` · ${why}` : ""}</span><button class="hu-j" onclick="huntJump(1)">⏭</button></div></div>` + nrHtml(P, i);
+    + `<div class="hu-f"><button class="hu-j" onclick="huntJump(-1)">⏮</button><span>${done.length ? `${done.filter(p => p.res === "TARGET").length} hit · ${done.filter(p => p.res === "STOP").length} stopped today` : "no touch play ended yet"}${why ? ` · ${why}` : ""}</span><button class="hu-j" onclick="huntJump(1)">⏭</button></div></div>` + huNrOut(P, i);
 };
 
 

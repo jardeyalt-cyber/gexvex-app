@@ -141,7 +141,7 @@ body.forge .ph { padding: 3px 8px; } body.forge .lad { padding: 3px 6px; }
 .hu-key { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; font-size: 10.5px; color: #cbd5e1; }
 .hu-key span { display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; }
 /* v6.38 🧬 PHOENIX DNA tab: only the chart, the HUNT card and the replay bar */
-body.dna header, body.dna .res, body.dna .wl, body.dna #ob, body.dna #nf, body.dna #cb, body.dna .spxk, body.dna .lad, body.dna .dock .t2 { display: none !important; }
+body.dna header, body.dna .res, body.dna .wl, body.dna #ob, body.dna #nf, body.dna #cb, body.dna .spxk, body.dna .dock .t2 { display: none !important; }
 body.dna .ph-m { flex: none; font-weight: 800; font-size: 11px; padding: 2px 6px; border-radius: 5px; border: 1px solid #334155; color: #94a3b8; }
 body.dna .ph-m.lv { color: #f87171; border-color: #7f1d1d; } body.dna .ph-m.rp { color: #000; background: #a855f7; border-color: #a855f7; }
 body.dna .ph-st { flex: none; min-width: 30px; height: 26px; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; font: 800 12px Roboto Mono, monospace; padding: 0 6px; } body.dna .ph-st:disabled { opacity: .3; }
@@ -201,7 +201,7 @@ body.dna .hu-ln { cursor: pointer; }
 /* v6.47 PHX DNA layout: settings in MORE, a slim replay row under the header, split screen on wide screens */
 body.dna #rows { display: none; }
 body.dna .ph-more { flex: none; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--yellow); background: var(--yellow); color: #000; font: 800 11px Roboto Mono, monospace; } body.dna .ph-more.on { background: #000; color: var(--yellow); }
-#dmore { position: fixed; top: 40px; right: 6px; z-index: 50; width: 300px; max-width: calc(100vw - 12px); box-sizing: border-box; background: #0b1220; border: 1px solid var(--yellow); border-radius: 10px; padding: 8px 10px; box-shadow: 0 10px 30px #000; }
+#dmore { position: fixed; top: 40px; right: 6px; z-index: 50; width: 300px; max-height: calc(100vh - 48px); overflow-y: auto; max-width: calc(100vw - 12px); box-sizing: border-box; background: #0b1220; border: 1px solid var(--yellow); border-radius: 10px; padding: 8px 10px; box-shadow: 0 10px 30px #000; }
 #dmore[hidden] { display: none; } .dm-h { display: flex; justify-content: space-between; align-items: center; color: var(--yellow); margin-bottom: 2px; } .dm-h button { background: none; border: 0; color: #94a3b8; font-size: 15px; padding: 2px 6px; }
 .dm-r { display: flex; align-items: center; gap: 6px; margin: 7px 0; } .dm-r small { width: 62px; flex: none; color: #64748b; font-size: 9.5px; line-height: 1.2; }
 .dm-n { margin: 0 0 2px 68px; color: #94a3b8; font-size: 10.5px; line-height: 1.35; }
@@ -210,14 +210,6 @@ body.dna .dock[hidden] { display: none !important; } body.dna .dock .bt { paddin
 body.dna .dock input[type=range] { flex: 1 1 auto; min-width: 60px; margin: 0; } body.dna .dk-e { color: #a78bfa; font-size: 10px; flex: none; } body.dna .dk-t { color: #e9d5ff; font-size: 12px; flex: none; min-width: 38px; text-align: right; }
 body.dna .pane { overflow: visible; } body.dna .pane > .ph { position: sticky; top: 0; z-index: 6; background: #000; } body.dna .pane > .dock { position: sticky; top: 33px; z-index: 6; }
 @media (max-width: 520px) { body.dna .dk-15, body.dna .dk-e { display: none; } body.dna .ph-more { padding: 3px 6px; } }
-@media (min-width: 900px) {
-  body.dna { overflow: hidden; } body.dna .panes { flex: 1 1 auto; min-height: 0; }
-  body.dna .pane { display: grid; grid-template-columns: minmax(300px, 32%) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; grid-template-areas: "ph ph" "dk dk" "hu sb" "hu ch" "hu ln" "hu rd"; min-height: 0; overflow: hidden; }
-  body.dna .pane > .ph { grid-area: ph; position: static; } body.dna .pane > .dock { grid-area: dk; position: static; }
-  body.dna .pane > .ch { grid-area: ch; min-height: 0; } body.dna .pane > .hu-ln { grid-area: ln; } body.dna .pane > .hu-rd { grid-area: rd; } body.dna .pane > .hu-sb { grid-area: sb; }
-  body.dna .pane > .hunt { grid-area: hu; min-height: 0; overflow-y: auto; border-right: 1px solid #1d283b; display: flex; flex-direction: column; }
-  body.dna .hunt .nr { max-height: none; flex: 1 0 auto; }
-}
 /* v6.62 phone: the 📣 NARRATOR is no box of its own to scroll. A drag on it used to scroll only its notes inside a 210px box,
    so the box itself stayed cut off under the tab bar (Jardey 12-28). Now its notes run to the end of the page, the page
    scrolls, and there is room under the last note. The header stops sticking: the pane header would cover it. */
@@ -233,29 +225,73 @@ body.dna .pane { overflow: visible; } body.dna .pane > .ph { position: sticky; t
 .hu-bd { position: absolute; left: 6px; top: 6px; z-index: 4; font: 500 10.5px Roboto Mono, monospace; }
 .hu-bd .vxs { width: min(340px, calc(100vw - 28px)); max-height: calc(100% - 12px); overflow-y: auto; background: rgba(8,12,20,.96); border: 1px solid #a855f7; border-radius: 6px; padding: 5px 7px; color: #cbd5e1; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
 .hu-bd .vt { display: flex; justify-content: space-between; gap: 8px; color: #e9d5ff; } .hu-bd .k { color: #facc15; } .hu-bd .vxs span { color: #94a3b8; margin-right: 6px; } .hu-bd .vxs .mu { color: #64748b; font-size: 9.5px; }
+/* v6.66 🧬 PHX DNA PANES (dpanes.js): every part is a pane with a TERMINAL-style header: ▲ ▼ move, ⛶ full screen, HIDE folds */
+body.dna .panes.n1 { grid-template-columns: minmax(0, 1fr); } body.dna .dp-h { min-width: 0; overflow: hidden; }   /* a folded header's read never widens the page */
+body.dna .dps { display: flex; flex-direction: column; flex-shrink: 0; } body.dna .dcol { display: flex; flex-direction: column; min-width: 0; } body.dna .dcol[hidden] { display: none; }
+body.dna .dp { display: flex; flex-direction: column; min-width: 0; } body.dna .dp[hidden] { display: none; } body.dna .dp.dpf > .dp-b { display: none; }
+body.dna .dp-b { display: flex; flex-direction: column; min-width: 0; } body.dna .dp-b > * { flex-shrink: 0; }
+body.dna .dp-h { display: flex; align-items: center; gap: 6px; min-height: 42px; padding: 3px 6px 3px 10px; background: #05070a; border-top: 2px solid #1d283b; border-bottom: 1px solid #1d283b; cursor: pointer; user-select: none; -webkit-user-select: none; }
+body.dna .dp-h > b { flex: none; color: var(--yellow); font-size: 11.5px; letter-spacing: .3px; } body.dna .dp.max > .dp-h { border-top-color: var(--yellow); }
+body.dna .dp-r { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #94a3b8; font-size: 10.5px; }
+body.dna .dp-c { flex: none; display: flex; gap: 5px; align-items: center; }
+body.dna .dp-c button, body.dna .dm-p button { background: #111827; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 5px; font: 700 12px Roboto Mono, monospace; min-width: 32px; height: 32px; padding: 0 6px; }
+body.dna .dp-c button:disabled, body.dna .dm-p button:disabled { opacity: .3; }
+body.dna .dp-c .fd, body.dna .dm-p .fd { background: #1e293b; color: #e2e8f0; border-color: #475569; font-size: 11px; font-weight: 800; min-width: 54px; }
+body.dna .dp-c .fd.show, body.dna .dm-p .fd.show { background: var(--yellow); color: #000; border-color: var(--yellow); }
+body.dna .dp .ch { flex: none; min-height: 0; height: var(--dpch, 260px); }
+body.dna .dp .lad { display: flex; flex-wrap: wrap; overflow: visible; border-top: 0; padding: 6px; } body.dna .dp .lad .bells { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+body.dna .nrw .nr { max-height: none; overflow: visible; margin: 4px 4px 8px; } body.dna .nr-none, body.dna .dp-msg { color: #94a3b8; font-size: 11px; padding: 10px; }
+body.dna .vxw.hu-bd { position: static; padding: 6px 4px; } body.dna .vxw .vxs { width: auto; max-height: none; overflow: visible; cursor: default; }
+body.dna .fsw .fs-sh { max-width: none; max-height: none; overflow: visible; border: 0; border-radius: 0; box-shadow: none; padding: 4px 8px 10px; }
+body.dna .fsw .fs-hd > b, body.dna .fsw .fs-hd i:last-child { display: none; } body.dna .fsw .fs-hd { justify-content: flex-end; }
+.dm-s { margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid #1d283b; color: var(--yellow); font-size: 11px; font-weight: 800; }
+body.dna .dm-p { display: flex; align-items: center; gap: 5px; min-height: 40px; } body.dna .dm-p label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 700; color: #e2e8f0; }
+body.dna .dm-p input { width: 19px; height: 19px; margin: 0; accent-color: #facc15; }
+.dm-rs { width: 100%; margin-top: 6px; min-height: 38px; border-radius: 7px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font: 800 11px Roboto Mono, monospace; }
+body.dna .dp-sw { display: none; }
+/* side by side on a tablet or computer (MORE › PANES › WIDE SCREENS): left column scrolls, the chart fills the right */
+body.dna.dpw { overflow: hidden; } body.dna.dpw .panes { flex: 1 1 auto; min-height: 0; } body.dna.dpw .pane { min-height: 0; overflow: hidden; }
+body.dna.dpw .pane > .ph, body.dna.dpw .pane > .dock { position: static; }
+body.dna.dpw .dps { flex: 1 1 auto; min-height: 0; flex-direction: row; }
+body.dna.dpw .dL { flex: 0 0 auto; width: max(300px, 32%); overflow-y: auto; border-right: 1px solid #1d283b; } body.dna.dpw .dL:last-child { flex: 1 1 auto; width: auto; border-right: 0; }
+body.dna.dpw .dR { flex: 1 1 auto; overflow-y: auto; }
+body.dna.dpw .dR .dp[data-k="chart"]:not(.dpf) { flex: 1 1 auto; min-height: 300px; } body.dna.dpw .dR .dp[data-k="chart"] > .dp-b { flex: 1 1 auto; min-height: 0; }
+body.dna.dpw .dR .dp[data-k="chart"] .ch { flex: 1 1 auto; height: auto; min-height: 220px; }
+/* ⛶ full screen: one pane fills the screen under the header, a SWITCH bar at the bottom */
+body.dna.dpmax { overflow: hidden; } body.dna.dpmax .panes { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+body.dna.dpmax .pane { flex: 1 1 auto; min-height: 0; overflow: hidden; } body.dna.dpmax .pane > .ph, body.dna.dpmax .pane > .dock { position: static; }
+body.dna.dpmax .dps { flex: 1 1 auto; min-height: 0; flex-direction: column; } body.dna.dpmax .dcol:not(.has-max), body.dna.dpmax .dp:not(.max) { display: none; }
+body.dna.dpmax .dcol.has-max { flex: 1 1 auto; min-height: 0; width: auto; border: 0; overflow: hidden; }
+body.dna.dpmax .dp.max { flex: 1 1 auto; min-height: 0; } body.dna.dpmax .dp.max > .dp-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+body.dna.dpmax .dp.max .ch { flex: 1 1 auto; height: auto; min-height: 140px; }
+body.dna.dpmax .dp-sw { display: flex; flex: none; align-items: center; gap: 6px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #1d283b; background: #05070a; overflow-x: auto; scrollbar-width: none; }
+body.dna .dp-sw span { flex: none; color: #94a3b8; font-size: 10px; font-weight: 800; }
+body.dna .dp-sw button { flex: none; min-height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid #334155; background: #0b1220; color: #e2e8f0; font: 800 11px Roboto Mono, monospace; }
+@media (max-width: 380px) { body.dna .dp-h { gap: 4px; padding-left: 7px; } body.dna .dp-c { gap: 4px; } body.dna .dp-c button { min-width: 30px; padding: 0 4px; } body.dna .dp-c .fd { min-width: 48px; } }
+
 /* v6.55 💰 flow sides pop-up */
 .hu-sb .nfc { cursor: pointer; }
 #nfs { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
-#nfs .fs-sh { width: 100%; max-width: 480px; max-height: calc(100% - 48px); overflow-y: auto; box-sizing: border-box; background: #0a0f18; border-top: 2px solid #22c55e; border-radius: 12px 12px 0 0; padding: 8px 10px 14px; color: #cbd5e1; font: 500 11px "Roboto Mono", monospace; box-shadow: 0 -8px 24px #000; }
-@media (min-width: 700px) { #nfs { align-items: center; } #nfs .fs-sh { border: 1px solid #22c55e; border-top-width: 2px; border-radius: 12px; } }
-#nfs .fs-hd { display: flex; justify-content: space-between; align-items: center; color: #e2e8f0; font: 900 12.5px "Roboto Mono", monospace; }
-#nfs .fs-hd i { font-style: normal; color: #94a3b8; font-size: 17px; padding: 2px 6px; margin-left: 4px; cursor: pointer; }
-#nfs .fs-sub, #nfs .fs-n { color: #64748b; font-size: 9.5px; margin: 2px 0 5px; line-height: 1.35; }
-#nfs .fs-lg { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10px; margin: 3px 0; }
-#nfs .fs-lg span { cursor: pointer; } #nfs .fs-lg .off { opacity: .35; text-decoration: line-through; }
-#nfs .fs-lg i, #nfs .fs-tb i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-#nfs .fs-day { margin-top: 4px; border: 1px solid #facc15; border-radius: 6px; padding: 5px 7px; font-size: 10px; line-height: 1.4; }
-#nfs .y { color: #facc15; } #nfs .g { color: #4ade80; } #nfs .r { color: #f87171; }
-#nfs .fs-tb { width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 6px; } #nfs .fs-tb td, #nfs .fs-tb th { padding: 3px 2px; border-bottom: 1px solid #1d283b; text-align: right; }
-#nfs .fs-tb th { color: #64748b; font-weight: 700; } #nfs .fs-tb td:first-child, #nfs .fs-tb th:first-child { text-align: left; }
-#nfs .fs-msg { color: #94a3b8; padding: 30px 6px; text-align: center; }
-#nfs .fs-r { margin: 8px 0; } #nfs .fs-r > div:first-child { color: #94a3b8; font-weight: 700; font-size: 10px; margin-bottom: 3px; }
-#nfs .fs-seg { display: flex; border: 1px solid #334155; border-radius: 6px; overflow: hidden; }
-#nfs .fs-seg b { flex: 1; text-align: center; padding: 7px 0; font: 700 10px "Roboto Mono", monospace; border-right: 1px solid #334155; cursor: pointer; } #nfs .fs-seg b:last-child { border-right: 0; } #nfs .fs-seg b.on { background: #facc15; color: #000; }
-#nfs .fs-tabs { display: flex; border: 1px solid #334155; border-radius: 7px; overflow: hidden; margin: 7px 0 5px; } #nfs .fs-tabs b { flex: 1; text-align: center; padding: 8px 0; font: 800 10.5px "Roboto Mono", monospace; border-right: 1px solid #334155; color: #94a3b8; cursor: pointer; } #nfs .fs-tabs b:last-child { border-right: 0; } #nfs .fs-tabs b.on { background: #facc15; color: #000; }
-#nfs .fs-chips { display: flex; gap: 5px; margin: 3px 0; } #nfs .fs-chips b { border: 1px solid #334155; border-radius: 10px; padding: 3px 10px; font-size: 9.5px; cursor: pointer; } #nfs .fs-chips b.on { color: #facc15; border-color: #facc15; }
-#nfs .fs-tot { display: flex; gap: 6px; margin: 4px 0; } #nfs .fs-tot div { flex: 1; border: 1px solid #1d283b; border-radius: 6px; padding: 4px 5px; font-size: 9.5px; color: #94a3b8; } #nfs .fs-tot b { display: block; font-size: 12px; }
-#nfs .fs-btn { margin-top: 8px; text-align: center; border: 1px solid #facc15; color: #facc15; border-radius: 6px; padding: 7px; font-weight: 900; cursor: pointer; }
+.fsx .fs-sh { width: 100%; max-width: 480px; max-height: calc(100% - 48px); overflow-y: auto; box-sizing: border-box; background: #0a0f18; border-top: 2px solid #22c55e; border-radius: 12px 12px 0 0; padding: 8px 10px 14px; color: #cbd5e1; font: 500 11px "Roboto Mono", monospace; box-shadow: 0 -8px 24px #000; }
+@media (min-width: 700px) { #nfs { align-items: center; } .fsx .fs-sh { border: 1px solid #22c55e; border-top-width: 2px; border-radius: 12px; } }
+.fsx .fs-hd { display: flex; justify-content: space-between; align-items: center; color: #e2e8f0; font: 900 12.5px "Roboto Mono", monospace; }
+.fsx .fs-hd i { font-style: normal; color: #94a3b8; font-size: 17px; padding: 2px 6px; margin-left: 4px; cursor: pointer; }
+.fsx .fs-sub, .fsx .fs-n { color: #64748b; font-size: 9.5px; margin: 2px 0 5px; line-height: 1.35; }
+.fsx .fs-lg { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10px; margin: 3px 0; }
+.fsx .fs-lg span { cursor: pointer; } .fsx .fs-lg .off { opacity: .35; text-decoration: line-through; }
+.fsx .fs-lg i, .fsx .fs-tb i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.fsx .fs-day { margin-top: 4px; border: 1px solid #facc15; border-radius: 6px; padding: 5px 7px; font-size: 10px; line-height: 1.4; }
+.fsx .y { color: #facc15; } .fsx .g { color: #4ade80; } .fsx .r { color: #f87171; }
+.fsx .fs-tb { width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 6px; } .fsx .fs-tb td, .fsx .fs-tb th { padding: 3px 2px; border-bottom: 1px solid #1d283b; text-align: right; }
+.fsx .fs-tb th { color: #64748b; font-weight: 700; } .fsx .fs-tb td:first-child, .fsx .fs-tb th:first-child { text-align: left; }
+.fsx .fs-msg { color: #94a3b8; padding: 30px 6px; text-align: center; }
+.fsx .fs-r { margin: 8px 0; } .fsx .fs-r > div:first-child { color: #94a3b8; font-weight: 700; font-size: 10px; margin-bottom: 3px; }
+.fsx .fs-seg { display: flex; border: 1px solid #334155; border-radius: 6px; overflow: hidden; }
+.fsx .fs-seg b { flex: 1; text-align: center; padding: 7px 0; font: 700 10px "Roboto Mono", monospace; border-right: 1px solid #334155; cursor: pointer; } .fsx .fs-seg b:last-child { border-right: 0; } .fsx .fs-seg b.on { background: #facc15; color: #000; }
+.fsx .fs-tabs { display: flex; border: 1px solid #334155; border-radius: 7px; overflow: hidden; margin: 7px 0 5px; } .fsx .fs-tabs b { flex: 1; text-align: center; padding: 8px 0; font: 800 10.5px "Roboto Mono", monospace; border-right: 1px solid #334155; color: #94a3b8; cursor: pointer; } .fsx .fs-tabs b:last-child { border-right: 0; } .fsx .fs-tabs b.on { background: #facc15; color: #000; }
+.fsx .fs-chips { display: flex; gap: 5px; margin: 3px 0; } .fsx .fs-chips b { border: 1px solid #334155; border-radius: 10px; padding: 3px 10px; font-size: 9.5px; cursor: pointer; } .fsx .fs-chips b.on { color: #facc15; border-color: #facc15; }
+.fsx .fs-tot { display: flex; gap: 6px; margin: 4px 0; } .fsx .fs-tot div { flex: 1; border: 1px solid #1d283b; border-radius: 6px; padding: 4px 5px; font-size: 9.5px; color: #94a3b8; } .fsx .fs-tot b { display: block; font-size: 12px; }
+.fsx .fs-btn { margin-top: 8px; text-align: center; border: 1px solid #facc15; color: #facc15; border-radius: 6px; padding: 7px; font-weight: 900; cursor: pointer; }
 /* v6.54 VIX heat map ladder in the VIX card */
 .hu-bd .vls, .hu-bd .vlk, .hu-bd .vl0 { color: #94a3b8; font-size: 9.5px; } .hu-bd .vlk { color: #64748b; }
 .hu-bd .vlad { display: flex; flex-direction: column; margin: 1px 0 2px; }
@@ -372,5 +408,6 @@ body.dna .ph-sym i { font-style: normal; font-size: 10px; color: #94a3b8; } body
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="orbs.js"></script>
 <script src="hunt.js"></script>
+<script src="dpanes.js"></script>
 </body>
 </html>

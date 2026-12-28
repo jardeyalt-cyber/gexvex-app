@@ -225,7 +225,8 @@ function dnaMore() {
     + `<div class="dm-r"><small>FLOW</small>${seg([[1, "On"], [0, "Off"]], typeof HUNT !== "undefined" && HUNT.fon ? 1 : 0, "setFlowOn")}</div>`
     + `<div class="dm-r"><small>LANES</small>${seg([["none", "None"], ["strip", "One strip"], ["old", "Old 3"]], typeof HUNT !== "undefined" ? HUNT.lanes : "none", "setLanes")}</div>`
     + `<div class="dm-r"><small>SKIP NEEDS</small>${seg([[2, "2 churns"], [3, "3 churns"]], typeof HUNT !== "undefined" ? HUNT.churn : 3, "setChurn")}</div>`
-    + `<p class="dm-n">${ft ? "Tight: a new floor must hold 10 min (not 5) and move at least 2 strikes (not 1)." : "Normal: a new floor counts after holding 5 min. Tight waits 10 min and needs a 2-strike move."}</p><p class="dm-n">${typeof HUNT !== "undefined" && HUNT.rflt ? "With regime: positive gamma at the open shows ceiling roll-ups only; negative shows floor roll-downs only." : "All: every ceiling and floor roll shows in the narrator."}</p><p class="dm-n">Flow: $25K+ prints at each strike (0-2 DTE), saved from Dec 21. BULL = calls bought + puts sold; BEAR = puts bought + calls sold. SKIP needs that many churn letters in the node's last 5 days.</p>`;
+    + `<p class="dm-n">${ft ? "Tight: a new floor must hold 10 min (not 5) and move at least 2 strikes (not 1)." : "Normal: a new floor counts after holding 5 min. Tight waits 10 min and needs a 2-strike move."}</p><p class="dm-n">${typeof HUNT !== "undefined" && HUNT.rflt ? "With regime: positive gamma at the open shows ceiling roll-ups only; negative shows floor roll-downs only." : "All: every ceiling and floor roll shows in the narrator."}</p><p class="dm-n">Flow: $25K+ prints at each strike (0-2 DTE), saved from Dec 21. BULL = calls bought + puts sold; BEAR = puts bought + calls sold. SKIP needs that many churn letters in the node's last 5 days.</p>`
+    + (window.dpMoreHtml ? dpMoreHtml() : "");   // v6.66 🧬 PANES (dpanes.js)
 }
 // v6.57 PHX DNA: tap the ticker for a drop-down of the app's watch lists (Jardey 12-28: "click on that and have a
 // drop-down menu shoot down with all the tickers in the watch list"). Same lists as TERMINAL; viewing another list here
@@ -272,7 +273,13 @@ window.dnaStep = dir => { const ds = daysOf(PANES[0].sym), j = ds.indexOf(S.day)
 window.dnaDay = v => { S.dayPicked = true; S.day = v; S.rp = !(isLive(S.tri ? "SPY" : S.sym, v) && v === todayET()); S.play = false; S.cur = S.rp ? 0 : null; PANES.forEach(p => p.key = ""); rows(); draw(true); };
 function makePane(sym) {
   const el = document.createElement("div"); el.className = "pane";
-  el.innerHTML = `<div class="ph"></div><div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div><div class="lad"></div><div class="hunt"></div>`;   // 🎯 HUNT card (hunt.js), shown only in the 🧬 PHOENIX DNA tab
+  // v6.66 🧬 PHX DNA: every part sits in a pane of its own (header + body), arranged by dpanes.js like TERMINAL's panes
+  const dp = (k, b) => `<section class="dp" data-k="${k}" hidden><div class="dp-h"></div><div class="dp-b">${b}</div></section>`;
+  el.innerHTML = DNA_TAB ? `<div class="ph"></div><div class="dps"><div class="dcol dL">`
+      + dp("chart", `<div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div>`) + dp("watch", `<div class="hunt"></div>`) + dp("narr", `<div class="nrw"></div>`)
+      + dp("flow", `<div class="fsw fsx"></div>`) + dp("nodes", `<div class="lad"></div>`) + dp("vix", `<div class="vxw hu-bd"></div>`)
+      + `</div><div class="dcol dR"></div></div><div class="dp-sw"></div>`
+    : `<div class="ph"></div><div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div><div class="lad"></div><div class="hunt"></div>`;   // 🎯 HUNT card (hunt.js), shown only in the 🧬 PHOENIX DNA tab
   $("panes").appendChild(el);
   const ch = LightweightCharts.createChart(el.querySelector(".ch"), {
     autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono", fontSize: 11 },
@@ -304,6 +311,7 @@ function makePane(sym) {
   };
   se.attachPrimitive(prim); P.prim = prim;
   PANES.push(P);
+  if (DNA_TAB && window.dpApply) dpApply();   // v6.66 panes (dpanes.js; on the first pane it runs once that file loads)
   return P;
 }
 // v5.84: the 🧪 Studio alert this screen was opened for: a dashed line on its candle + a 🔔 tag
