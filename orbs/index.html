@@ -353,6 +353,14 @@ body.dna .ph-bl { position: relative; } body.dna .ph-bl b { position: absolute; 
 #blDrop .bl-h button { background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; width: 32px; height: 28px; font: 800 13px Roboto Mono, monospace; }
 #blDrop .bl-sub { padding: 5px 10px; color: #94a3b8; font-size: 10.5px; line-height: 1.4; }
 #blDrop .bl-warn { margin: 0 8px 6px; padding: 6px 8px; border: 1px solid #9a3412; background: #2a1606; color: #fdba74; border-radius: 7px; font-size: 10.5px; line-height: 1.4; }
+/* v6.68 what holds PHX DNA alerts back (hunt.js agHtml): in the 🔔 drop-down and under the 🔮 phone switch */
+.ag { margin: 0 8px 6px; padding: 6px 8px; border: 1px solid #9a3412; background: #2a1606; color: #fdba74; border-radius: 7px; font-size: 10.5px; line-height: 1.4; }
+.cbw-g .ag { margin: 4px 0 6px; }
+.ag.ok { border-color: #166534; background: #052e16; color: #86efac; }
+.ag-r + .ag-r { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #7c2d12; }
+.ag-r button { display: block; margin-top: 5px; width: 100%; padding: 7px; border-radius: 6px; border: 0; background: #facc15; color: #000; font: 800 11.5px Roboto Mono, monospace; }
+.ag-r button[disabled] { opacity: .6; }
+.ag-t { margin-top: 5px; color: #cbd5e1; font-size: 10px; } .ag.ok .ag-t { margin-top: 0; color: #86efac; }
 #blDrop .bl-warn button { display: block; margin-top: 5px; width: 100%; padding: 7px; border-radius: 6px; border: 0; background: #facc15; color: #000; font: 800 11.5px Roboto Mono, monospace; }
 #blDrop .bl-l { overflow-y: auto; flex: 1 1 auto; min-height: 0; border-top: 1px solid #1d283b; }
 #blDrop .bl-r { display: grid; grid-template-columns: 62px 1fr 58px 62px 52px 40px; align-items: center; gap: 4px; min-height: 40px; padding: 0 8px; border-bottom: 1px solid #0f172a; cursor: pointer; }
