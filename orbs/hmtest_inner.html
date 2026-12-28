@@ -361,4 +361,9 @@ function huHm(P) {
 const esc0 = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const sb=document.querySelector(".hu-sb"); sb.onclick=ev=>{ if(ev.target.closest(".hmc")) huHmTog(P); else document.title="other chip"; };
+const Q=new URLSearchParams(location.search);
+if(Q.get("mode")) HUNT.hmMode=Q.get("mode");
+if(Q.get("open")) document.querySelector(".hu-sb .hmc").click();
+if(Q.get("close")) setTimeout(()=>{ const x=document.querySelector(".hu-hm .hm-x"); x.click(); document.querySelector(".ch div").textContent="closed by ✕: overlay "+(document.querySelector(".hu-hm")?"STILL THERE":"gone")+", chip on="+document.querySelector(".hmc").classList.contains("on"); },800);
+if(Q.get("pick")) setTimeout(()=>{ huHmPick(Q.get("pick")); },500);
 </script></body></html>
