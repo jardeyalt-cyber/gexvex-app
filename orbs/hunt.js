@@ -784,9 +784,9 @@ const CBW_BOUNCE = { LOADING: "Loading node: bounces off loading or steady nodes
 // up"; "an option to set it as an alert"; "there needs to be a minimum ATR. I'm not looking for 50 cent"; "It needs to
 // have a minimum of $2"). The ball lights when the ceiling or floor is at least $G.dist from price and its odds of a
 // touch in G.h minutes reach G.pct %. Tested on 17 stored SPY days (crystal-watch/scripts/glow.py): at $2+ and 60 % in
-// 1 hr it lit on 2 of the 17 days. Edges $1.50+ away touched less often than the odds said (60 %+ said, 44 % came). The phone alert is the bot's ph_odds rule
+// 1 hr it lit on 2 of the 17 days; at $1.50+ and 50 % in 1 hr (the default) it lit on 12 days, ~23 alerts, touched 50 %. The phone alert is the bot's ph_odds rule
 // (same math, phoenix_alerts.py), saved through the app like the 🔔 price alerts.
-const CBW_GLOW0 = { pct: 60, h: 60, dist: 2, alert: false };
+const CBW_GLOW0 = { pct: 50, h: 60, dist: 1.5, alert: false };   // Jardey 12-28 picked 50% in 1 hr, $1.50+
 HUNT.glow = (() => { try { return { ...CBW_GLOW0, ...JSON.parse(localStorage.getItem("ph_cbg") || "{}") }; } catch (e) { return { ...CBW_GLOW0 }; } })();
 function cbwGlow(P, i) {
   const G = HUNT.glow; if (!G.pct) return null;
@@ -825,7 +825,7 @@ function cbwSettings(P, i) {
     + `<div class="cbw-gr"><span>TO TOUCH WITHIN</span>${seg("h", [[30, "30 MIN"], [60, "1 HR"]])}</div>`
     + `<div class="cbw-gr"><span>AND AWAY AT LEAST</span>${seg("dist", [[1.5, "$1.50"], [2, "$2"], [3, "$3"]])}</div>`
     + `<div class="cbw-gr"><span>ALERT MY PHONE TOO</span><button class="cbw-tg${G.alert && G.pct ? " on" : ""}" onclick="cbwAlert()" aria-label="Phone alert ${G.alert && G.pct ? "on" : "off"}"><i></i></button></div>`
-    + `<div class="cbw-t">On 17 stored days, 60% in 1 hr and $2+ away lit on only 2 days. Nodes $1.50+ away were touched less often than the odds said. Lit means a touch is likely, not that the bounce works.</div></div>`;
+    + `<div class="cbw-t">On 17 stored days, 50% in 1 hr and $1.50+ away lit on 12 days (about 23 alerts), and price touched the edge 50% of the time. Lit means a touch is likely, not that the bounce works.</div></div>`;
 }
 window.cbwTog = () => { HUNT.cb = !HUNT.cb; try { localStorage.setItem("ph_cbw", HUNT.cb ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 window.cbwH = h => { HUNT.cbH = h; try { localStorage.setItem("ph_cbw_h", String(h)); } catch (e) {} PANES.forEach(P => huntCard(P)); };
