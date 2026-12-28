@@ -278,13 +278,20 @@ function makePane(sym) {
     autoSize: true, layout: { background: { color: "#000" }, textColor: "#94a3b8", fontFamily: "Roboto Mono", fontSize: 11 },
     grid: { vertLines: { color: "#0b1220" }, horzLines: { color: "#0b1220" } },
     rightPriceScale: { borderColor: "#1d283b" }, timeScale: { borderColor: "#1d283b", timeVisible: true, secondsVisible: false, rightOffset: ["profile", "combo", "orbs"].includes(S.view) ? 16 : 4 },
-    crosshair: { mode: 0 }, handleScale: true,
-    // v6.62 🧬 an up or down drag on the chart scrolls the page (to the 📣 NARRATOR below it); a sideways drag still pans the chart
-    handleScroll: DNA_TAB ? { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false } : true });
+    crosshair: { mode: 0 }, handleScroll: true, handleScale: true });   // 🧬 v6.62/v6.63: see the touch handling under makePane
   const se = ch.addCandlestickSeries({ upColor: "#22c55e", downColor: "#ef4444", wickUpColor: "#22c55e", wickDownColor: "#ef4444", borderVisible: false, priceLineColor: "#facc15",
     ...(DNA_TAB ? { autoscaleInfoProvider: f => { const r = f(); if (!r || !r.priceRange) return r; const lo = r.priceRange.minValue, hi = r.priceRange.maxValue, mid = (lo + hi) / 2, h = Math.max(1.5, (hi - lo) / 2);
       return { ...r, priceRange: { minValue: mid - h, maxValue: mid + h } }; } } : {}) });   // 🧬 at the open of a replay the scale shows at least $3, not a few cents
   const P = { sym, el, ch, se, d: null, bars: [], key: "" };
+  // v6.63 🧬 v6.62 turned the chart's own up-down drag off so the page scrolls, but the chart applies that to its price
+  // scale too, so the price scale on the right could no longer be dragged to stretch it (Jardey 12-28). Now the up-down drag
+  // stays on, and only a finger that lands on the candles turns it off for that drag, so the page scrolls; when the finger
+  // lifts it comes back on. (Turning it on as a finger lands on the price scale is too late: the chart drops that first drag.)
+  if (DNA_TAB) { const box = el.querySelector(".ch"), vDrag = v => { if (P.vDrag !== v) { P.vDrag = v; ch.applyOptions({ handleScroll: { vertTouchDrag: v } }); } };
+    box.addEventListener("touchstart", e => { const t = e.touches[0], r = box.getBoundingClientRect(), w = ch.priceScale("right").width();
+      if (e.touches.length === 1 && t && !(w > 0 && t.clientX >= r.right - w)) vDrag(false); }, { capture: true, passive: true });
+    const lift = e => { if (!e.touches.length) vDrag(true); };
+    box.addEventListener("touchend", lift, { capture: true, passive: true }); box.addEventListener("touchcancel", lift, { capture: true, passive: true }); }
   // orbs: drawn by the chart itself on every repaint, so they never lag a resize or scroll
   const prim = {
     req: null,
