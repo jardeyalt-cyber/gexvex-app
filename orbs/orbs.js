@@ -63,7 +63,7 @@ async function liveIdx() {
     S.day = LIVE.date; S.cur = null; S.play = false; S.rp = false;
     try { rows(); wl(); draw(true); } catch (e) {}
   } else if (LIVE && !was) { try { wl(); } catch (e) {} }
-  else { try { PANES.forEach(P => P.d && ladder(P)); } catch (e) {} }   // repaint the NOT LIVE chip with the latest reason
+  else { try { PANES.forEach(P => P.d && ladder(P)); } catch (e) {} }   // repaint the NOT LIVE chip with the latest reason (ladder also redraws the 🧬 HUNT card)
 }
 // v5.94: ⚠ NOT LIVE chip: one press checks the server again
 window.liveRetry = async () => { flash("Checking the server for today's maps…"); await liveIdx();
