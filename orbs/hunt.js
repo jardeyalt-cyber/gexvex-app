@@ -780,6 +780,53 @@ const CBW_BOUNCE = { LOADING: "Loading node: bounces off loading or steady nodes
   DRIFTING: "Steady node: bounces off steady or loading nodes hit their target 10 of 26.",
   CHURNING: "Churning node: bounces off churning nodes hit 5 of 28. Skip a bounce here.",
   FADING: "Fading node: bounces off fading nodes hit 9 of 25, and it may break." };
+// v6.61 🔮 GLOW + ALERT (Jardey 12-28: "when the crystal ball ... gets to a certain amount of probability the logo lights
+// up"; "an option to set it as an alert"; "there needs to be a minimum ATR. I'm not looking for 50 cent"; "It needs to
+// have a minimum of $2"). The ball lights when the ceiling or floor is at least $G.dist from price and its odds of a
+// touch in G.h minutes reach G.pct %. Tested on 17 stored SPY days (crystal-watch/scripts/glow.py): at $2+ and 60 % in
+// 1 hr it lit on 2 of the 17 days; at $1.50+ and 50 % in 1 hr (the default) it lit on 12 days, ~23 alerts, touched 50 %. The phone alert is the bot's ph_odds rule
+// (same math, phoenix_alerts.py), saved through the app like the 🔔 price alerts.
+const CBW_GLOW0 = { pct: 50, h: 60, dist: 1.5, alert: false };   // Jardey 12-28 picked 50% in 1 hr, $1.50+
+HUNT.glow = (() => { try { return { ...CBW_GLOW0, ...JSON.parse(localStorage.getItem("ph_cbg") || "{}") }; } catch (e) { return { ...CBW_GLOW0 }; } })();
+function cbwGlow(P, i) {
+  const G = HUNT.glow; if (!G.pct) return null;
+  const d = P.d, e = huSeries(d).ev[i], px = d.P[i], h = G.h === 30 ? 30 : 60;
+  const left = (CBW.half.includes(S.day) ? 13 : 16) * 60 - huMin(d, i), mins = Math.min(h, left), vol = cbwVol(d, i);
+  if (mins <= 0 || !vol) return null;
+  let best = null;
+  for (const [role, j] of [["C", e.C], ["F", e.F]]) {
+    if (j < 0) continue;
+    const k = d.k[j], dist = Math.abs(k - px);
+    if (dist <= CBW.touch || dist < G.dist) continue;
+    const p = cbwOdds(dist, vol * CBW.f[h], mins);
+    if (p != null && p * 100 >= G.pct && (!best || p > best.p)) best = { role, k, p, dist };
+  }
+  return best;
+}
+function cbwSave(send) {
+  try { localStorage.setItem("ph_cbg", JSON.stringify(HUNT.glow)); } catch (e) {}
+  const G = HUNT.glow, P = PANES[0];
+  if (send && P) {
+    if (window.parent === window) flash("Open PHX DNA from the app's tab to set phone alerts.");
+    else window.parent.postMessage({ gexvex: "cb-alert", sym: P.sym, on: !!(G.alert && G.pct), pct: G.pct || 60, mins: G.h, dist: G.dist }, location.origin);
+  }
+  PANES.forEach(P2 => huntCard(P2));
+}
+window.cbwGset = (k, v) => { HUNT.glow[k] = v; cbwSave(HUNT.glow.alert); };
+window.cbwAlert = () => {
+  if (!HUNT.glow.alert && !(typeof SRV === "function" && SRV())) { flash("Set up the live server in Settings first: phone alerts come from it."); return; }
+  if (!HUNT.glow.pct) { flash("Pick an odds level first: the alert uses the same setting as the glow."); return; }
+  HUNT.glow.alert = !HUNT.glow.alert; cbwSave(true);
+};
+function cbwSettings(P, i) {
+  const G = HUNT.glow, seg = (k, opts) => `<span class="cbw-s">${opts.map(([v, t]) => `<button class="${G[k] === v ? "on" : ""}" onclick="cbwGset('${k}',${v})">${t}</button>`).join("")}</span>`;
+  return `<div class="cbw-g"><div class="cbw-gh">THE BALL LIGHTS UP WHEN THE CEILING OR FLOOR IS</div>`
+    + `<div class="cbw-gr"><span>ODDS AT LEAST</span>${seg("pct", [[50, "50%"], [60, "60%"], [70, "70%"], [80, "80%"], [0, "OFF"]])}</div>`
+    + `<div class="cbw-gr"><span>TO TOUCH WITHIN</span>${seg("h", [[30, "30 MIN"], [60, "1 HR"]])}</div>`
+    + `<div class="cbw-gr"><span>AND AWAY AT LEAST</span>${seg("dist", [[1.5, "$1.50"], [2, "$2"], [3, "$3"]])}</div>`
+    + `<div class="cbw-gr"><span>ALERT MY PHONE TOO</span><button class="cbw-tg${G.alert && G.pct ? " on" : ""}" onclick="cbwAlert()" aria-label="Phone alert ${G.alert && G.pct ? "on" : "off"}"><i></i></button></div>`
+    + `<div class="cbw-t">On 17 stored days, 50% in 1 hr and $1.50+ away lit on 12 days (about 23 alerts), and price touched the edge 50% of the time. Lit means a touch is likely, not that the bounce works.</div></div>`;
+}
 window.cbwTog = () => { HUNT.cb = !HUNT.cb; try { localStorage.setItem("ph_cbw", HUNT.cb ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 window.cbwH = h => { HUNT.cbH = h; try { localStorage.setItem("ph_cbw_h", String(h)); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 window.cbwPick = r => { HUNT.cbSel = r; PANES.forEach(P => huntCard(P)); };
@@ -852,12 +899,14 @@ window.huntCard = P => {
     return `<span class="hu-k" style="border-color:${col}"><span class="hu-kr"><i style="color:${col}">${role}</i>${fmtK(k)}${N ? `<b class="hu-vt" style="background:${HU_COL[N.st]}">${HU_VERD[N.st][0]}</b>` : ""}</span>${N ? `<small style="color:${HU_COL[N.st]}">${HU_VERD[N.st][1]}</small>` : `<small class="mu">no DNA</small>`}${huFlowTag(P.sym, k, huMin(d, i))}</span>`; };
   const key = `<div class="hu-key">${["LOADING", "DRIFTING", "CHURNING", "FADING"].map(st => `<span><b class="hu-vt" style="background:${HU_COL[st]}">${HU_VERD[st][0]}</b>= ${HU_WORD[st][0].slice(2).toLowerCase()} node</span>`).join("")}</div>`;
   const off = !LIVE ? `<button class="hu-srv" onclick="liveRetry()">⚠ This device isn't reaching your server (${LV.err || "no answer yet"}), so only the days stored in the app show, with no past DNA. Tap to try again.</button>` : "";   // v6.42
-  const cbBtn = `<button class="cbw-b${HUNT.cb ? " on" : ""}" onclick="cbwTog()" aria-label="${HUNT.cb ? "Close the crystal ball" : "Open the crystal ball"}">${CBW_ICON}</button>`;   // v6.57
+  const gl = cbwGlow(P, i);   // v6.61: lit when an edge passes the glow setting
+  const cbBtn = (gl && !HUNT.cb ? `<b class="cbw-badge">${gl.role === "C" ? "▲" : "▼"}${fmtK(gl.k)} ${cbwPct(gl.p)}</b>` : "")
+    + `<button class="cbw-b${HUNT.cb ? " on" : ""}${gl ? " lit" : ""}" onclick="cbwTog()" aria-label="${HUNT.cb ? "Close the crystal ball" : "Open the crystal ball"}${gl ? `: ${gl.role === "C" ? "ceiling" : "floor"} ${fmtK(gl.k)} at ${cbwPct(gl.p)}` : ""}">${CBW_ICON}</button>`;   // v6.57
   if (HUNT.cb) {
     const h = HUNT.cbH === 60 ? 60 : 30;
     el.innerHTML = off + `<div class="hu cbw"><div class="hu-h"><span class="hu-v cbw-v">CRYSTAL BALL · ${hm(d.T[i])}</span>`
       + `<span class="cbw-s"><button class="${h === 30 ? "on" : ""}" onclick="cbwH(30)">30 MIN</button><button class="${h === 60 ? "on" : ""}" onclick="cbwH(60)">1 HR</button></span>${cbBtn}</div>`
-      + cbwHtml(P, i) + `</div>` + nrHtml(P, i);
+      + cbwHtml(P, i) + cbwSettings(P, i) + `</div>` + nrHtml(P, i);
     return;
   }
   el.innerHTML = off + `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span>${cbBtn}</div>`
