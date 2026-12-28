@@ -297,7 +297,7 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
   const v = huVixAt(mt);
   const vx = !v ? `<span class="sc s0">VIX ${HUNT.vix[S.day] ? "no map" : SRV && SRV() ? "…" : "no server"}</span>`
     : `<span class="sc vx">VIX ${f2(v.spot)} <b class="${v.crush ? "cr" : "ex"}">${v.crush ? "CRUSH▼" : "NOT CRUSH▲"}</b>${v.used != null ? ` ATR ${Math.round(100 * v.used)}%` : ""}</span>`;
-  const strip = gm + nf + vx + `<span class="sc hmc${HUNT.hmOpen ? " on" : ""}" title="Heat map, every expiry">🔥<em> ALL EXP</em></span>`;
+  const strip = gm + nf + vx + `<span class="sc hmc${HUNT.hmOpen ? " on" : ""}" title="Heat map, every expiry">🔥<em> ALL<i> EXP</i></em></span>`;
   if (sb.dataset.h !== strip) { sb.innerHTML = strip; sb.dataset.h = strip; }
   let sh = "";
   if (HUNT.vxOpen && v) sh = `<div class="hb vxs" onclick="huVxTog()"><div class="vt"><b>VIX ${f2(v.spot)} · ${v.crush ? "CRUSH SIDE ▼" : "NOT CRUSH ▲"}</b><span>✕</span></div>` + huVixLad(v)
