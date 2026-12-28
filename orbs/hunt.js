@@ -7,7 +7,7 @@
    loading / drifting 10 of 26. So HUNT shows three lanes (TOUCH, DNA, REGIME), skips a churning node, and says so.
    Always on the nearest expiry's GEX (g0), whatever map is picked above. Nothing here is a tested edge yet. */
 "use strict";
-const HUNT = { on: (() => { try { return localStorage.getItem("ph_hunt") !== "0"; } catch (e) { return true; } })(),
+const HUNT = { nr: (() => { try { return localStorage.getItem("ph_narr") !== "0"; } catch (e) { return true; } })(), on: (() => { try { return localStorage.getItem("ph_hunt") !== "0"; } catch (e) { return true; } })(),
                cache: {}, dna: {}, dnaAt: {}, dnaErr: {} };
 const HU = { touch: 0.35, rearm: 0.8, edge: 0.75, near: 10, roll: 20, minK: 0.25, popMin: 400 };   // $ / minutes; popMin in $0.1M
 const HU_TEST = "On 17 days, bounces off churning nodes hit 5 of 28";
@@ -136,6 +136,47 @@ function huTicket(P, i) {
   return { head: "WAIT · no edge in reach", tone: "#facc15", l1: `Ceiling ${e.C >= 0 ? fmtK(k(e.C)) : "—"} is ${dc < 99 ? dc.toFixed(2) : "—"} up · floor ${e.F >= 0 ? fmtK(k(e.F)) : "—"} is ${df < 99 ? df.toFixed(2) : "—"} down.`, dir: 0 };
 }
 const mat0 = (d, i) => d.g0[i] || [];
+// v6.44 steadier play: the card follows the day's touch plays, not the minute-by-minute distance to an edge.
+// A play opens on a 1st or 2nd touch of a ceiling or floor (not churning), stays up until its stop or target (45 min at
+// most), shows its result for 10 min, and in between the card watches the ceiling and floor that held 5 minutes.
+const HU_HOLD = 45, HU_SHOW = 10, HU_EDGE_HOLD = 5;
+function huSteady(d) {   // per-minute steady ceiling / floor (a new one must hold 5 minutes)
+  const H = huSeries(d); if (H.st) return H.st;
+  const ev = H.ev, n = ev.length, st = []; let C = ev[0].C, F = ev[0].F, mid = 0;
+  for (let i = 0; i < n; i++) {
+    const e = ev[i];
+    if (e.C !== C && ev.slice(Math.max(0, i - HU_EDGE_HOLD + 1), i + 1).every(x => x.C === e.C)) C = e.C;
+    if (e.F !== F && ev.slice(Math.max(0, i - HU_EDGE_HOLD + 1), i + 1).every(x => x.F === e.F)) F = e.F;
+    const inMid = e.eq != null && Math.abs(d.P[i] - e.eq) < HU.edge; mid = inMid ? mid + 1 : 0;
+    st.push({ C, F, mid: mid >= 3 ? e.eq : null });
+  }
+  return (H.st = st);
+}
+function huTicket2(P, i) {
+  const d = P.d, H = huSeries(d), px = d.P[i], k = j => j >= 0 ? d.k[j] : null;
+  const ok = p => p.i <= i && p.tap <= 2 && !(huDna(P.sym, p.k)?.st === "CHURNING");
+  const plays = H.plays.filter(ok), p = plays[plays.length - 1];
+  if (p) {
+    const end = p.res ? p.x : null, age = i - p.i;
+    if ((end == null || end > i) && age <= HU_HOLD) {
+      const N = huDna(P.sym, p.k), up = p.side < 0;
+      return { head: `${up ? "SHORT ▼" : "LONG ▲"} off ${fmtK(p.k)} · touch ${p.tap}`, tone: up ? "#fb923c" : "#22c55e", dir: p.side, node: p.k, stop: p.stop, tgt: p.tgt,
+               l1: `In since ${hm(d.T[p.i])} at ${p.entry.toFixed(2)}. Stop ${fmtK(p.stop)} · target ${fmtK(p.tgt)}, the next big node ${up ? "below" : "above"}${N ? ` · node ${HU_WORD[N.st][0].slice(2).toLowerCase()}` : ""}.` };
+    }
+    const doneAt = end != null && end <= i ? end : p.i + HU_HOLD;
+    if (i - doneAt <= HU_SHOW) {
+      const res = end != null && end <= i ? p.res : "TIME", g = res === "TARGET" ? p.tgt - p.entry : res === "STOP" ? p.stop - p.entry : px - p.entry;
+      return { head: res === "TARGET" ? `✓ TARGET ${fmtK(p.tgt)} hit` : res === "STOP" ? `× STOPPED at ${fmtK(p.stop)}` : `⌛ ${fmtK(p.k)} play timed out`, tone: res === "TARGET" ? "#22c55e" : res === "STOP" ? "#fb923c" : "#94a3b8", dir: 0, node: p.k,
+               l1: `${(g * p.side >= 0 ? "+" : "−")}${Math.abs(g).toFixed(2)} from the ${p.entry.toFixed(2)} entry at ${hm(d.T[p.i])}. Watching for the next touch.` };
+    }
+  }
+  const s = huSteady(d)[i];
+  if (s.mid != null) return { head: "WAIT · in the middle", tone: "#facc15", dir: 0, node: s.mid, l1: `Price is halfway between the two biggest nodes (${fmtK(s.mid)}). Nothing to trade until it reaches one.` };
+  const dc = s.C >= 0 ? k(s.C) - px : null, df = s.F >= 0 ? px - k(s.F) : null;
+  return { head: `WATCH · ${s.C >= 0 ? `▲${fmtK(k(s.C))}` : "no ceiling"} · ${s.F >= 0 ? `▼${fmtK(k(s.F))}` : "no floor"}`, tone: "#facc15", dir: 0, node: (s.C + 1) * 1000 + s.F,
+           l1: `A 1st or 2nd touch of either opens a play. Ceiling ${dc != null ? dc.toFixed(2) + " up" : "none near"} · floor ${df != null ? df.toFixed(2) + " down" : "none near"}.` };
+}
+
 
 // ---- on the chart: three lanes along the bottom, the play's lines, and the day's touch plays ----
 window.huntPaint = (P, c, m) => {
@@ -171,7 +212,7 @@ window.huntPaint = (P, c, m) => {
     c.fillStyle = col; c.fillText((p.side > 0 ? "▲" : "▼") + (done ? (p.res === "TARGET" ? "✓" : "×") : ""), x, y + (p.side > 0 ? 12 : -10));
   }
   // the play now: entry, stop and target lines from the live edge, labels tucked left of the DNA rings
-  const T = huTicket(P, i), last = P.bars[P.bars.length - 1], xn = ts.timeToCoordinate(last.time), xr = m.width - 22;
+  const T = huTicket2(P, i), last = P.bars[P.bars.length - 1], xn = ts.timeToCoordinate(last.time), xr = m.width - 22;
   if (T.dir && xn != null) {
     const used = [];
     [[T.node, "#facc15", [], "IN"], [T.tgt, "#22c55e", [4, 3], "TGT"], [T.stop, "#fb923c", [4, 3], "STOP"]].forEach(([k, col, dash, lab]) => {
@@ -193,6 +234,63 @@ window.huntPaint = (P, c, m) => {
   c.restore();
 };
 
+
+// ---- v6.44 📣 NARRATOR in PHX DNA: what the map and the DNA are doing, minute by minute, in plain words ----
+// Built from the same series as the lanes, so it works the same live and in replay (only lines up to the minute on screen).
+const NR = { cache: {} };
+const nrK = k => fmtK(k);
+function nrDnaWord(sym, k) { const N = huDna(sym, k); return N ? HU_WORD[N.st][0].slice(2).toLowerCase() : null; }
+function nrDnaWhy(st) { return { LOADING: "new contracts kept opening there", DRIFTING: "it only moved with price and time", CHURNING: "it was traded through, a bounce there failed most often", FADING: "it has been shrinking" }[st] || ""; }
+function huNarr(P) {
+  const d = P.d, key = P.sym + d.date + "|" + d.T.length + "|" + (HUNT.day[P.sym + "|" + S.day] ? 1 : 0) + (HUNT.dna[P.sym] ? 1 : 0);
+  if (NR.cache[P.sym] && NR.cache[P.sym].key === key) return NR.cache[P.sym].v;
+  const H = huSeries(d), ev = H.ev, n = ev.length, out = [], k = j => j >= 0 ? d.k[j] : null, hold = 10;
+  const say = (i, tone, head, body) => out.push({ i, t: hm(d.T[i]), tone, head, body });
+  const dnaTxt = kk => { const N = huDna(P.sym, kk); return N ? ` (${HU_WORD[N.st][0].slice(2).toLowerCase()}: ${nrDnaWhy(N.st)})` : ""; };
+  // the open
+  const e0 = ev[0];
+  say(0, "#94a3b8", `Open ${d.P[0].toFixed(2)}`, `King ${nrK(k(e0.K))}${dnaTxt(k(e0.K))}. Ceiling ${e0.C >= 0 ? nrK(k(e0.C)) : "none near"}, floor ${e0.F >= 0 ? nrK(k(e0.F)) : "none near"}. ${e0.net < 0 ? "Dealers are short gamma, so moves can run." : "Dealers are long gamma, so expect chop between the nodes."}`);
+  let K = e0.K, net = Math.sign(e0.net), lastMid = null; const SD = huSteady(d), seen = {};
+  for (let i = 1; i < n; i++) {
+    const e = ev[i], px = d.P[i];
+    // a new King that holds 5 minutes
+    if (e.K >= 0 && e.K !== K && i >= hold && ev.slice(i - hold + 1, i + 1).every(x => x.K === e.K)) {
+      say(i, "#facc15", `King moved ${nrK(k(K))} → ${nrK(k(e.K))}`, `The biggest node is now ${nrK(k(e.K))}${dnaTxt(k(e.K))}. ${k(e.K) > px ? "It sits above price and can pull it up." : "It sits below price and can pull it down."}`);
+      K = e.K;
+    }
+    // gamma regime flip that holds 5 minutes
+    const sg = Math.sign(e.net);
+    if (sg && sg !== net && i >= hold && ev.slice(i - hold + 1, i + 1).every(x => Math.sign(x.net) === sg)) {
+      say(i, sg < 0 ? "#38bdf8" : "#a78bfa", sg < 0 ? "Gamma flipped negative" : "Gamma flipped positive", sg < 0 ? "Dealers now chase price, so moves can run further than usual." : "Dealers now lean against price, so expect it to stall at the nodes.");
+      net = sg;
+    }
+    // the middle (held 3 minutes) and the steady ceiling / floor (held 5 minutes); no repeat of the same note within 30 minutes
+    const sd = SD[i], sp = SD[i - 1];
+    if (sd.mid != null && sp.mid == null && !(lastMid && lastMid.k === sd.mid && i - lastMid.i < 30)) { say(i, "#facc15", `In the middle at ${px.toFixed(2)}`, `Halfway between the two biggest nodes (${nrK(sd.mid)}). Nothing to trade here: Glitch skips the middle.`); lastMid = { k: sd.mid, i }; }
+    if (sd.C !== sp.C && sd.C >= 0 && sp.C >= 0 && !(seen["C" + sd.C] && i - seen["C" + sd.C] < 30)) { const dn = k(sd.C) < k(sp.C); say(i, dn ? "#f87171" : "#4ade80", `Ceiling ${dn ? "rolled down" : "rolled up"} ${nrK(k(sp.C))} → ${nrK(k(sd.C))}`, dn ? "Sellers are pushing the lid lower." : "Buyers are lifting the lid; the move up has room."); seen["C" + sd.C] = i; }
+    if (sd.F !== sp.F && sd.F >= 0 && sp.F >= 0 && !(seen["F" + sd.F] && i - seen["F" + sd.F] < 30)) { const up = k(sd.F) > k(sp.F); say(i, up ? "#4ade80" : "#f87171", `Floor ${up ? "rolled up" : "rolled down"} ${nrK(k(sp.F))} → ${nrK(k(sd.F))}`, up ? "Buyers are raising the floor under price." : "The floor is giving way lower."); seen["F" + sd.F] = i; }
+  }
+  // touch plays and how they ended
+  for (const p of H.plays) {
+    const N = huDna(P.sym, p.k), edge = p.side < 0 ? "ceiling" : "floor";
+    if (N && N.st === "CHURNING") say(p.i, "#fbbf24", `Touch ${p.tap} on ${edge} ${nrK(p.k)}: skip`, `It's churning (traded through lately), and bounces there mostly failed.`);
+    else if (p.tap >= 3) continue;
+    else say(p.i, p.side < 0 ? "#fb923c" : "#22c55e", `${p.side < 0 ? "SHORT ▼" : "LONG ▲"} off ${nrK(p.k)} · touch ${p.tap}`, `Price touched the ${edge}${N ? ` (${HU_WORD[N.st][0].slice(2).toLowerCase()})` : ""}. Stop ${nrK(p.stop)}, target ${nrK(p.tgt)}, the next big node.`);
+    if (p.res && !(N && N.st === "CHURNING")) say(p.x, p.res === "TARGET" ? "#22c55e" : "#fb923c", p.res === "TARGET" ? `✓ Target ${nrK(p.tgt)} hit` : `× Stopped at ${nrK(p.stop)}`, `${p.res === "TARGET" ? "+" : "−"}${Math.abs((p.res === "TARGET" ? p.tgt : p.stop) - p.entry).toFixed(2)} from the ${p.entry.toFixed(2)} entry.`);
+  }
+  out.sort((a, b) => a.i - b.i);
+  NR.cache[P.sym] = { key, v: out }; return out;
+}
+window.nrToggle = () => { HUNT.nr = !HUNT.nr; try { localStorage.setItem("ph_narr", HUNT.nr ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
+function nrHtml(P, i) {
+  const L = huNarr(P).filter(x => x.i <= i), last = L[L.length - 1];
+  if (!last) return "";
+  const style = (localStorage.getItem("ph_narr_style") || "feed");
+  if (!HUNT.nr) return `<button class="nr-off" onclick="nrToggle()">📣 NARRATOR · ${last.t} ${last.head} · show ▾</button>`;
+  if (style === "cap") return `<div class="nr-cap" style="border-color:${last.tone}"><b style="color:${last.tone}">📣 ${last.t} ${last.head}</b><span>${last.body}</span><button onclick="nrToggle()" aria-label="Hide the narrator">▴</button></div>`;
+  return `<div class="nr"><div class="nr-h"><b>📣 NARRATOR</b><i>${L.length} notes${S.rp ? " so far" : " today"}</i><button onclick="nrToggle()" aria-label="Hide the narrator">▴</button></div>`
+    + L.slice(-12).reverse().map((x, j) => `<div class="nr-l${j ? "" : " now"}"><em>${x.t}</em><div><b style="color:${x.tone}">${x.head}</b><span>${x.body}</span></div></div>`).join("") + `</div>`;
+}
 // ---- the HUNT card under the node ladder ----
 window.huntTog = () => { HUNT.on = !HUNT.on; try { localStorage.setItem("ph_hunt", HUNT.on ? "1" : "0"); } catch (e) {} PANES.forEach(P => { huntCard(P); P.prim.req && P.prim.req(); }); };
 window.huntJump = dir => { const P = PANES[0], d = P?.d; if (!d) return;
@@ -209,7 +307,7 @@ window.huntCard = P => {
   if (!HUNT.on) { el.innerHTML = `<button class="hu-off" onclick="huntTog()">🎯 HUNT off · tap to show</button>`; return; }
   if (!HUNT.dna[P.sym] && !HUNT.dnaErr[P.sym]) huLoadDna(P.sym);
   if (S.day) huLoadDay(P.sym, S.day);
-  const i = huIdx(P), T = huTicket(P, i), e = huSeries(d).ev[i], H = huSeries(d);
+  const i = huIdx(P), T = huTicket2(P, i), e = huSeries(d).ev[i], H = huSeries(d);
   const chip = (role, j, col) => { if (j < 0) return ""; const k = d.k[j], N = huDna(P.sym, k);
     return `<div class="hu-c" style="border-color:${col}"><i style="color:${col}">${role}</i><b>${fmtK(k)}</b>`
       + (N ? `<em style="color:${HU_WORD[N.st][1]}">${HU_WORD[N.st][0]}</em><span title="${[...N.L].map(x => HU_SAYS[x] || x).join(" · ")}">${[...N.L].map(x => `<s style="background:${HU_DOT(x)}"></s>`).join("")}</span>` : `<em class="mu">no DNA</em>`) + `</div>`; };
@@ -221,5 +319,5 @@ window.huntCard = P => {
   el.innerHTML = off + `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span></div>`
     + `<div class="hu-l">${T.l1}</div>`
     + `<div class="hu-ks">${ch2("♛", e.K, "#facc15")}${ch2("▲", e.C, "#f87171")}${ch2("▼", e.F, "#4ade80")}</div>`
-    + `<div class="hu-f"><button class="hu-j" onclick="huntJump(-1)">⏮</button><span>${done.length ? `${done.filter(p => p.res === "TARGET").length} hit · ${done.filter(p => p.res === "STOP").length} stopped today` : "no touch play ended yet"}${why ? ` · ${why}` : ""}</span><button class="hu-j" onclick="huntJump(1)">⏭</button></div></div>`;
+    + `<div class="hu-f"><button class="hu-j" onclick="huntJump(-1)">⏮</button><span>${done.length ? `${done.filter(p => p.res === "TARGET").length} hit · ${done.filter(p => p.res === "STOP").length} stopped today` : "no touch play ended yet"}${why ? ` · ${why}` : ""}</span><button class="hu-j" onclick="huntJump(1)">⏭</button></div></div>` + nrHtml(P, i);
 };

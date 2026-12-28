@@ -144,6 +144,16 @@ body.dna .dk-h { flex: 1 0 100%; color: #e9d5ff; font-size: 12px; } body.dna .dk
 body.dna .dock .t { display: none; } body.dna .dock input[type=range] { flex: 1 0 100%; }
 body.dna .dk-r { flex: 1 0 100%; display: flex; justify-content: space-between; color: #a78bfa; font-size: 10px; margin-top: -4px; padding-left: 0; }
 body.dna .hu-srv { display: block; width: calc(100% - 8px); margin: 3px 4px 0; text-align: left; background: #2a1606; border: 1px solid #9a3412; color: #fdba74; border-radius: 7px; padding: 5px 8px; font: 700 11px Roboto Mono, monospace; line-height: 1.35; }
+body.dna .nr { margin: 0 4px 4px; border: 1px solid #334155; border-radius: 9px; background: #05070a; max-height: 210px; overflow-y: auto; }
+body.dna .nr-h { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 5px 8px; background: #0b1220; border-bottom: 1px solid #1d283b; }
+body.dna .nr-h b { color: var(--yellow); font-size: 11px; } body.dna .nr-h i { flex: 1; font-style: normal; color: #64748b; font-size: 10.5px; }
+body.dna .nr-h button, body.dna .nr-cap button { background: none; border: 1px solid #334155; color: #94a3b8; border-radius: 6px; padding: 1px 8px; }
+body.dna .nr-l { display: flex; gap: 8px; padding: 5px 8px; border-bottom: 1px solid #0f172a; font-size: 11.5px; line-height: 1.4; }
+body.dna .nr-l em { flex: none; font-style: normal; color: #64748b; width: 38px; } body.dna .nr-l b { display: block; font-size: 12px; } body.dna .nr-l span { color: #cbd5e1; }
+body.dna .nr-l.now { background: #0b1220; }
+body.dna .nr-cap { margin: 0 4px 4px; border: 1px solid; border-radius: 9px; background: #05070a; padding: 6px 8px; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 11.5px; line-height: 1.4; }
+body.dna .nr-cap b { font-size: 12.5px; } body.dna .nr-cap span { grid-column: 1; color: #cbd5e1; } body.dna .nr-cap button { grid-row: 1 / 3; grid-column: 2; align-self: start; }
+body.dna .nr-off { margin: 0 4px 4px; width: calc(100% - 8px); text-align: left; background: #0b1220; border: 1px solid #1e3a5f; border-radius: 8px; color: #94a3b8; padding: 6px 8px; font: 700 11px Roboto Mono, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.dna .ch { min-height: 260px; } body.dna .dock { padding: 4px 8px; } body.dna .rows { padding: 4px 8px 2px; } body.dna .ph { padding: 3px 8px; }
 body.dna .hu { margin: 3px 4px 4px; gap: 4px; padding: 5px 7px; } body.dna .hu-j { padding: 4px 12px; }
 </style>
