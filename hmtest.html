@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head><body>
+<script>
+const SET={palette:"viridis"};
+const PALETTES={viridis:{stops:[[68,1,84],[72,40,120],[62,74,137],[49,104,142],[38,130,142],[31,158,137],[53,183,121],[109,205,89],[180,222,44],[223,227,24],[253,231,37]]}};
+function viridis(x){x=Math.max(0,Math.min(1,x));const P=PALETTES.viridis.stops;const f=x*10,i=Math.min(9,Math.floor(f)),t=f-i,lo=P[i],hi=P[i+1];return lo.map((v,j)=>Math.round(v+(hi[j]-v)*t));}
+function heatCellStyle(val,minNeg,maxPos,king=false,greek="gex"){
+ if(king&&greek==="vex")return "background-color:#22d3ee;color:#000000;font-weight:800;";
+ if(king&&Number(val)<0)return "background-color:#a855f7;color:#ffffff;font-weight:800;box-shadow:inset 0 0 0 2px #e9d5ff;";
+ if(king)return "background-color:#fde725;color:#000000;font-weight:800;";
+ const n=Number(val)||0;let x=0.45;
+ if(n<0&&minNeg<0)x=0.45-0.45*Math.pow(Math.min(1,n/minNeg),0.6);else if(n>0&&maxPos>0)x=0.45+0.47*Math.pow(Math.min(1,n/maxPos),0.6);
+ const [r,g,b]=viridis(x);const tc=(0.299*r+0.587*g+0.114*b)>150?"#000000":"#ffffff";
+ return `background-color:rgb(${r},${g},${b});color:${tc};font-weight:${n!==0?600:400};`;}
+function mk(spot,step,n,seed){const strikes=[];for(let k=Math.round(spot/step)*step+n*step;k>=Math.round(spot/step)*step-n*step;k-=step)strikes.push(+k.toFixed(2));
+ const exps=["2026-12-24","2026-12-28","2026-12-29","2026-12-30","2026-12-31","2027-01-02","2027-01-08","2027-01-15","2027-01-22","2027-01-29","2027-02-19","2027-03-19","2027-06-18"];
+ let s=seed;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280;};
+ const g=strikes.map(k=>exps.map((e,c)=>({v:Math.round((k%5===0?3:1)*(rnd()-0.4)*2e7*Math.exp(-Math.abs(k-spot)/(spot*0.01))*(c===4?4:1))})));
+ const v=strikes.map(k=>exps.map(()=>({v:Math.round((rnd()-0.5)*5e6)})));
+ return {spot,strikes,expiries:exps,gex:g,vex:v};}
+const LD={weekly:{symbols:["SPY","QQQ","IWM"],by_symbol:{SPY:mk(739.86,1,30,7),QQQ:mk(620.4,1,25,3),IWM:mk(250.1,1,15,5)}}};
+window.gvLiveData=()=>LD;
+</script>
+<iframe src="orbs/index.html?tab=1&dna=1"></iframe></body></html>
