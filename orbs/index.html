@@ -185,6 +185,18 @@ body.dna .hu-ln { cursor: pointer; }
 .cbw-ff p { margin: 0; display: flex; height: 8px; border-radius: 4px; overflow: hidden; } .cbw-ff p i { display: block; }
 .cbw-p { border: 1px solid #3b0764; border-radius: 7px; background: #120a1e; padding: 6px 7px; display: flex; flex-direction: column; gap: 3px; font-size: 11px; line-height: 1.45; }
 .cbw-p b { color: #d8b4fe; } .cbw-p .mu { color: #cbd5e1; }
+/* v6.61 🔮 glow + alert */
+@keyframes cbwGlow { from { box-shadow: 0 0 4px 1px rgba(192,132,252,.5); } to { box-shadow: 0 0 14px 4px rgba(192,132,252,.9); } }
+.cbw-b.lit { background: #7e22ce; border-color: #e9d5ff; color: #fff; box-shadow: 0 0 14px 4px rgba(192,132,252,.9); animation: cbwGlow 1.2s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .cbw-b.lit { animation: none; } }
+.cbw-badge { flex: none; background: #7e22ce; color: #fff; border-radius: 6px; padding: 2px 6px; font-size: 11px; font-weight: 800; white-space: nowrap; margin-left: auto; }
+.cbw-badge + .cbw-b { margin-left: 0; }
+.cbw-g { border-top: 1px solid #3b0764; padding-top: 6px; display: flex; flex-direction: column; gap: 5px; }
+.cbw-gr { display: flex; align-items: center; gap: 6px; } .cbw-gr > span:first-child { flex: 1; min-width: 0; color: #d8b4fe; font-size: 10.5px; font-weight: 800; }
+.cbw-tg { width: 58px; height: 34px; border-radius: 17px; border: 1px solid #6b21a8; background: #1e1036; padding: 3px; display: flex; justify-content: flex-start; cursor: pointer; }
+.cbw-tg i { display: block; width: 26px; height: 26px; border-radius: 50%; background: #94a3b8; } .cbw-tg.on { background: #7e22ce; border-color: #c084fc; justify-content: flex-end; } .cbw-tg.on i { background: #fff; }
+.cbw-g .cbw-t { border-top: 0; padding-top: 0; }
+.cbw-gh { color: #94a3b8; font-size: 10px; font-weight: 800; letter-spacing: .3px; } .cbw-gh i { font-style: normal; font-weight: 600; color: #94a3b8; margin-left: 4px; }
 .cbw-t { border-top: 1px dashed #334155; padding-top: 5px; font-size: 10.5px; line-height: 1.45; color: #94a3b8; } .cbw-t b { color: #cbd5e1; }
 /* v6.47 PHX DNA layout: settings in MORE, a slim replay row under the header, split screen on wide screens */
 body.dna #rows { display: none; }
