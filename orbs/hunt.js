@@ -71,7 +71,11 @@ function huNext(ks, row, k, dir) {
 const HU_DOT = c => c === "O" ? "#4ade80" : c === "F" ? "#fbbf24" : c === "S" ? "#f87171" : c === "-" ? "#1e293b" : "#64748b";
 const HU_ON = () => document.body.classList.contains("dna");   // v6.38: HUNT runs only in the 🧬 PHOENIX DNA tab; PHOENIX itself is as it was before v6.37
 const HU_SYM = { LOADING: "⇡", DRIFTING: "≈", CHURNING: "⟳", FADING: "⇣" };
-const HU_WORD = { LOADING: ["▲ LOADING", "#4ade80"], DRIFTING: ["≈ DRIFTING", "#cbd5e1"], CHURNING: ["⟳ CHURNING", "#fbbf24"], FADING: ["▼ FADING", "#f87171"] };
+const HU_WORD = { LOADING: ["▲ LOADING", "#4ade80"], DRIFTING: ["≈ STEADY", "#94a3b8"], CHURNING: ["⟳ CHURNING", "#fbbf24"], FADING: ["▼ FADING", "#f87171"] };
+// v6.44 plain verdicts (Jardey 12-28): what to do with a node, not its DNA name. From the 17-day lane test (small samples):
+// bounces off loading nodes held 10 of 26, off churning nodes 5 of 28, off fading nodes 9 of 25.
+const HU_VERD = { LOADING: ["✓ HOLDS", "bounce holds"], DRIFTING: ["· OK", "bounce OK"], CHURNING: ["✗ SKIP", "skip it"], FADING: ["⚠ WEAK", "may break"] };
+const HU_COL = { LOADING: "#4ade80", DRIFTING: "#94a3b8", CHURNING: "#fbbf24", FADING: "#f87171" };
 const HU_SAYS = { O: "new contracts opened", F: "traded more than its OI", S: "shrank", P: "price came closer", T: "time to expiry", V: "IV moved it", M: "price, IV or time", "=": "flat", "-": "no reading" };
 function huState(L) {
   if (!L) return null;
@@ -146,7 +150,7 @@ function huTicket2(P, i) {
     if ((end == null || end > i) && age <= HU_HOLD) {
       const N = huDna(P.sym, p.k), up = p.side < 0;
       return { head: `${up ? "SHORT ▼" : "LONG ▲"} off ${fmtK(p.k)} · touch ${p.tap}`, tone: up ? "#fb923c" : "#22c55e", dir: p.side, node: p.k, stop: p.stop, tgt: p.tgt,
-               l1: `In since ${hm(d.T[p.i])} at ${p.entry.toFixed(2)}. Stop ${fmtK(p.stop)} · target ${fmtK(p.tgt)}, the next big node ${up ? "below" : "above"}${N ? ` · node ${HU_WORD[N.st][0].slice(2).toLowerCase()}` : ""}.` };
+               l1: `In since ${hm(d.T[p.i])} at ${p.entry.toFixed(2)}. Stop ${fmtK(p.stop)} · target ${fmtK(p.tgt)}, the next big node ${up ? "below" : "above"}${N ? ` · node ${HU_VERD[N.st][0]}` : ""}.` };
     }
     const doneAt = end != null && end <= i ? end : p.i + HU_HOLD;
     if (i - doneAt <= HU_SHOW) {
@@ -170,10 +174,10 @@ window.huntPaint = (P, c, m) => {
   // the three lanes go in their own strip under the chart (never over the candles)
   let cv = P.el.querySelector(".hu-ln");
   if (!cv) { cv = document.createElement("canvas"); cv.className = "hu-ln"; P.el.querySelector(".ch").after(cv); }
-  const dpr = window.devicePixelRatio || 1, W = P.el.querySelector(".ch").clientWidth, LH = 34;
+  const dpr = window.devicePixelRatio || 1, W = P.el.querySelector(".ch").clientWidth, LH = 46;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(LH * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(LH * dpr); cv.style.width = W + "px"; cv.style.height = LH + "px"; }
   const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, LH);
-  const lane = [3, 13, 23], x1 = 40; let anyN = false;
+  const lane = [3, 13, 35], x1 = 40; let anyN = false; const runs = [];
   for (const b of P.bars) {
     const x = ts.timeToCoordinate(b.time); if (b.last > i) continue; if (!anyN && H.ev[b.last].C >= 0 && huDna(P.sym, d.k[H.ev[b.last].C])) anyN = true; if (x == null || x < x1 || x > m.width) continue;
     const e = H.ev[b.last], px = d.P[b.last], mid = e.eq != null && Math.abs(px - e.eq) < HU.edge;
@@ -181,12 +185,15 @@ window.huntPaint = (P, c, m) => {
     const tn = edge ? Math.max(1, (up ? e.tc : e.tf) + (Math.min(dc, df) <= HU.touch ? 0 : 1)) : 0, N = j >= 0 ? huDna(P.sym, d.k[j]) : null;
     const w = Math.max(1, barW - 1), x0 = x - barW / 2;
     g.fillStyle = mid ? "#a16207" : edge ? (N?.st === "CHURNING" ? "#fbbf24" : tn <= 2 ? "#22c55e" : "#fb923c") : "#111827"; g.fillRect(x0, lane[0], w, 8);
-    if (N) { anyN = true; g.fillStyle = { LOADING: "#4ade80", DRIFTING: "#64748b", CHURNING: "#fbbf24", FADING: "#f87171" }[N.st]; g.fillRect(x0, lane[1], w, 8); }
+    if (N) { anyN = true; g.fillStyle = HU_COL[N.st]; g.fillRect(x0, lane[1], w + 1, 18); const r = runs[runs.length - 1]; if (r && r.st === N.st && x0 - r.x1 < barW * 1.5) r.x1 = x0 + w; else runs.push({ st: N.st, x0, x1: x0 + w }); }
     g.fillStyle = e.net < 0 ? "#38bdf8" : "#a78bfa"; g.fillRect(x0, lane[2], w, 8);
   }
   g.font = "700 8px Roboto Mono, monospace"; g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = "#94a3b8";
-  ["TOUCH", "DNA", "γ"].forEach((t, r) => g.fillText(t, 3, lane[r] + 4.5));
-  if (!anyN) { g.fillStyle = "#64748b"; g.fillText(!LIVE ? "no DNA: server not reached on this device" : HUNT.dnaErr[P.sym] ? `no DNA: ${HUNT.dnaErr[P.sym]}` : "no DNA saved for this day", x1, lane[1] + 4.5); }
+  ["TOUCH", "DNA", "γ"].forEach((t, r) => g.fillText(t, 3, lane[r] + (r === 1 ? 9 : 4.5)));
+  g.font = "900 9.5px Roboto Mono, monospace"; g.textAlign = "center"; g.fillStyle = "#000";
+  for (const r of runs) { const t = HU_VERD[r.st][0]; if (r.x1 - r.x0 >= g.measureText(t).width + 6) g.fillText(t, (r.x0 + r.x1) / 2, lane[1] + 9.5); }
+  g.textAlign = "left"; g.font = "700 8px Roboto Mono, monospace"; g.fillStyle = "#94a3b8";
+  if (!anyN) { g.fillStyle = "#64748b"; g.fillText(!LIVE ? "no DNA: server not reached on this device" : HUNT.dnaErr[P.sym] ? `no DNA: ${HUNT.dnaErr[P.sym]}` : "no DNA saved for this day", x1, lane[1] + 9); }
   c.save();
   // the day's touch plays so far: ▲ / ▼ at the entry, ✓ or × once it ended
   c.font = "800 11px Roboto Mono, monospace"; c.textAlign = "center";
@@ -197,7 +204,7 @@ window.huntPaint = (P, c, m) => {
     c.fillStyle = col; c.fillText((p.side > 0 ? "▲" : "▼") + (done ? (p.res === "TARGET" ? "✓" : "×") : ""), x, y + (p.side > 0 ? 12 : -10));
   }
   // the play now: entry, stop and target lines from the live edge, labels tucked left of the DNA rings
-  const T = huTicket2(P, i), last = P.bars[P.bars.length - 1], xn = ts.timeToCoordinate(last.time), xr = m.width - 22;
+  const T = huTicket2(P, i), last = P.bars[P.bars.length - 1], xn = ts.timeToCoordinate(last.time), xr = m.width - 66;
   if (T.dir && xn != null) {
     const used = [];
     [[T.node, "#facc15", [], "IN"], [T.tgt, "#22c55e", [4, 3], "TGT"], [T.stop, "#fb923c", [4, 3], "STOP"]].forEach(([k, col, dash, lab]) => {
@@ -208,13 +215,13 @@ window.huntPaint = (P, c, m) => {
       c.fillStyle = "rgba(0,0,0,.75)"; c.fillRect(xr - w - 4, ly - 6, w + 4, 11); c.fillStyle = col; c.fillText(t, xr - 2, ly);
     });
   }
-  // 🧬 one DNA symbol per node, in a column at the right edge
-  c.font = "800 11px Roboto Mono, monospace"; c.textAlign = "center";
+  // 🧬 one verdict tag per node, right-aligned at the edge (✓ HOLDS · OK ✗ SKIP ⚠ WEAK)
+  c.font = "900 11px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "middle";
   for (const n of nodesAt(d, i)) {
     const N = huDna(P.sym, n.k), y = Y(n.k); if (!N || y == null) continue;
-    const col = HU_WORD[N.st][1], cx = m.width - 10;
-    c.fillStyle = "rgba(5,7,10,.92)"; c.beginPath(); c.arc(cx, y, 7.5, 0, 7); c.fill();
-    c.strokeStyle = col; c.lineWidth = 1.3; c.stroke(); c.fillStyle = col; c.fillText(HU_SYM[N.st], cx, y + 0.5);
+    const t = HU_VERD[N.st][0], w = c.measureText(t).width + 10, x1r = m.width - 3;
+    c.fillStyle = HU_COL[N.st]; c.beginPath(); c.roundRect ? c.roundRect(x1r - w, y - 8, w, 16, 4) : c.rect(x1r - w, y - 8, w, 16); c.fill();
+    c.fillStyle = "#000"; c.fillText(t, x1r - 5, y + 0.5);
   }
   c.restore();
 };
@@ -225,13 +232,13 @@ window.huntPaint = (P, c, m) => {
 const NR = { cache: {} };
 const nrK = k => fmtK(k);
 function nrDnaWord(sym, k) { const N = huDna(sym, k); return N ? HU_WORD[N.st][0].slice(2).toLowerCase() : null; }
-function nrDnaWhy(st) { return { LOADING: "new contracts kept opening there", DRIFTING: "it only moved with price and time", CHURNING: "it was traded through, a bounce there failed most often", FADING: "it has been shrinking" }[st] || ""; }
+function nrDnaWhy(st) { return { LOADING: "new contracts kept opening there, bounces held more often", DRIFTING: "it only moved with price and time", CHURNING: "it was traded through, bounces there mostly failed", FADING: "it has been shrinking and may give way" }[st] || ""; }
 function huNarr(P) {
   const d = P.d, key = P.sym + d.date + "|" + d.T.length + "|" + (HUNT.day[P.sym + "|" + S.day] ? 1 : 0) + (HUNT.dna[P.sym] ? 1 : 0);
   if (NR.cache[P.sym] && NR.cache[P.sym].key === key) return NR.cache[P.sym].v;
   const H = huSeries(d), ev = H.ev, n = ev.length, out = [], k = j => j >= 0 ? d.k[j] : null, hold = 10;
   const say = (i, tone, head, body) => out.push({ i, t: hm(d.T[i]), tone, head, body });
-  const dnaTxt = kk => { const N = huDna(P.sym, kk); return N ? ` (${HU_WORD[N.st][0].slice(2).toLowerCase()}: ${nrDnaWhy(N.st)})` : ""; };
+  const dnaTxt = kk => { const N = huDna(P.sym, kk); return N ? ` (${HU_VERD[N.st][0]}, ${HU_WORD[N.st][0].slice(2).toLowerCase()}: ${nrDnaWhy(N.st)})` : ""; };
   // the open
   const e0 = ev[0];
   say(0, "#94a3b8", `Open ${d.P[0].toFixed(2)}`, `King ${nrK(k(e0.K))}${dnaTxt(k(e0.K))}. Ceiling ${e0.C >= 0 ? nrK(k(e0.C)) : "none near"}, floor ${e0.F >= 0 ? nrK(k(e0.F)) : "none near"}. ${e0.net < 0 ? "Dealers are short gamma, so moves can run." : "Dealers are long gamma, so expect chop between the nodes."}`);
@@ -260,7 +267,7 @@ function huNarr(P) {
     const N = huDna(P.sym, p.k), edge = p.side < 0 ? "ceiling" : "floor";
     if (N && N.st === "CHURNING") say(p.i, "#fbbf24", `Touch ${p.tap} on ${edge} ${nrK(p.k)}: skip`, `It's churning (traded through lately), and bounces there mostly failed.`);
     else if (p.tap >= 3) continue;
-    else say(p.i, p.side < 0 ? "#fb923c" : "#22c55e", `${p.side < 0 ? "SHORT ▼" : "LONG ▲"} off ${nrK(p.k)} · touch ${p.tap}`, `Price touched the ${edge}${N ? ` (${HU_WORD[N.st][0].slice(2).toLowerCase()})` : ""}. Stop ${nrK(p.stop)}, target ${nrK(p.tgt)}, the next big node.`);
+    else say(p.i, p.side < 0 ? "#fb923c" : "#22c55e", `${p.side < 0 ? "SHORT ▼" : "LONG ▲"} off ${nrK(p.k)} · touch ${p.tap}`, `Price touched the ${edge}${N ? ` (${HU_VERD[N.st][0]}: ${HU_VERD[N.st][1]})` : ""}. Stop ${nrK(p.stop)}, target ${nrK(p.tgt)}, the next big node.`);
     if (p.res && !(N && N.st === "CHURNING")) say(p.x, p.res === "TARGET" ? "#22c55e" : "#fb923c", p.res === "TARGET" ? `✓ Target ${nrK(p.tgt)} hit` : `× Stopped at ${nrK(p.stop)}`, `${p.res === "TARGET" ? "+" : "−"}${Math.abs((p.res === "TARGET" ? p.tgt : p.stop) - p.entry).toFixed(2)} from the ${p.entry.toFixed(2)} entry.`);
   }
   out.sort((a, b) => a.i - b.i);
@@ -297,10 +304,11 @@ window.huntCard = P => {
   const done = H.plays.filter(p => p.res && p.x <= i);
   const why = HUNT.dnaErr[P.sym] ? `DNA: ${HUNT.dnaErr[P.sym]}.` : "";
   const ch2 = (role, j, col) => { if (j < 0) return ""; const k = d.k[j], N = huDna(P.sym, k);
-    return `<span class="hu-k" style="border-color:${col}"><i style="color:${col}">${role}</i>${fmtK(k)}${N ? ` <b style="color:${HU_WORD[N.st][1]}" title="${HU_WORD[N.st][0]} · ${N.L}">${HU_SYM[N.st]}</b>` : ""}</span>`; };
+    return `<span class="hu-k" style="border-color:${col}"><span class="hu-kr"><i style="color:${col}">${role}</i>${fmtK(k)}${N ? `<b class="hu-vt" style="background:${HU_COL[N.st]}">${HU_VERD[N.st][0]}</b>` : ""}</span>${N ? `<small style="color:${HU_COL[N.st]}">${HU_VERD[N.st][1]}</small>` : `<small class="mu">no DNA</small>`}</span>`; };
+  const key = `<div class="hu-key">${["LOADING", "DRIFTING", "CHURNING", "FADING"].map(st => `<span><b class="hu-vt" style="background:${HU_COL[st]}">${HU_VERD[st][0]}</b>= ${HU_WORD[st][0].slice(2).toLowerCase()} node</span>`).join("")}</div>`;
   const off = !LIVE ? `<button class="hu-srv" onclick="liveRetry()">⚠ This device isn't reaching your server (${LV.err || "no answer yet"}), so only the days stored in the app show, with no past DNA. Tap to try again.</button>` : "";   // v6.42
   el.innerHTML = off + `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span></div>`
     + `<div class="hu-l">${T.l1}</div>`
-    + `<div class="hu-ks">${ch2("♛", e.K, "#facc15")}${ch2("▲", e.C, "#f87171")}${ch2("▼", e.F, "#4ade80")}</div>`
+    + `<div class="hu-ks">${ch2("♛", e.K, "#facc15")}${ch2("▲", e.C, "#f87171")}${ch2("▼", e.F, "#4ade80")}</div>` + key
     + `<div class="hu-f"><button class="hu-j" onclick="huntJump(-1)">⏮</button><span>${done.length ? `${done.filter(p => p.res === "TARGET").length} hit · ${done.filter(p => p.res === "STOP").length} stopped today` : "no touch play ended yet"}${why ? ` · ${why}` : ""}</span><button class="hu-j" onclick="huntJump(1)">⏭</button></div></div>` + nrHtml(P, i);
 };
