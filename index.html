@@ -11405,7 +11405,7 @@
         // v5.81 🔥 PHOENIX alerts (built in 🧪 Alert Studio › 🔥 PHOENIX ALERTS)
         ph_grow: `🔥 a node (≥${p.share}% of King) grows ≥ ${p.pct}% in ${p.mins} min`, ph_pop: "🔥 ⚡ pop (2× in 15 min)", ph_rail: `🔥 STEADY ${p.which} moves`,
         ph_wbk: `🔥 a node reaches ${p.share}% of the King`, ph_near: `🔥 price within $${p.dist} of the ${p.level}`, ph_cross: `🔥 price crosses the ${p.level}`,
-        ph_odds: `🔮 ceiling or floor ${p.atr} ATR+ away reaches ${p.pct}% in ${p.mins === 30 ? "30 min" : "1 hr"}` }[r.kind] || r.kind;
+        ph_odds: `🔮 ceiling or floor $${p.dist}+ away reaches ${p.pct}% in ${p.mins === 30 ? "30 min" : "1 hr"}` }[r.kind] || r.kind;
     }
     function ruSyms() {
       const s = liveData?.rules?.syms;
@@ -11450,7 +11450,7 @@
     async function qCbAlert(d, from) {
       const say = m => { if (from) from.postMessage({ gexvex: "alert-ok", msg: m }, location.origin); else qaToast(m); };
       if (!srvUrl()) { say("Set up the live server in Settings first: alerts come from it."); return; }
-      const sym = String(d.sym).toUpperCase(), p = { pct: +d.pct || 60, mins: +d.mins === 30 ? 30 : 60, atr: +d.atr || 0 };
+      const sym = String(d.sym).toUpperCase(), p = { pct: +d.pct || 60, mins: +d.mins === 30 ? 30 : 60, dist: +d.dist || 2 };
       try {
         RULES.list = (await pushApi("/api/rules")).rules || [];
         const keep = RULES.list.filter(r => !(r.sym === sym && r.kind === "ph_odds"));

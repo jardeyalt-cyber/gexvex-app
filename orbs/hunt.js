@@ -781,33 +781,23 @@ const CBW_BOUNCE = { LOADING: "Loading node: bounces off loading or steady nodes
   CHURNING: "Churning node: bounces off churning nodes hit 5 of 28. Skip a bounce here.",
   FADING: "Fading node: bounces off fading nodes hit 9 of 25, and it may break." };
 // v6.61 🔮 GLOW + ALERT (Jardey 12-28: "when the crystal ball ... gets to a certain amount of probability the logo lights
-// up"; "an option to set it as an alert"; "there needs to be a minimum ATR. I'm not looking for 50 cent"; picked
-// "60% in 1 hr, $1+ away"). The ball lights when the ceiling or floor is at least G.atr × daily ATR from price and its
-// odds of a touch in G.h minutes reach G.pct %. Tested on 17 stored SPY days (crystal-watch/scripts/glow.py): 60 % in
-// 1 hr and 0.08 ATR (~$1.05) away lit ~23 min a day on 15 of 17 days, and price touched that edge within the hour 58 %
-// of the time. At 70 % in 30 min almost every light was a node ~55¢ away. The phone alert is the bot's ph_odds rule
+// up"; "an option to set it as an alert"; "there needs to be a minimum ATR. I'm not looking for 50 cent"; "It needs to
+// have a minimum of $2"). The ball lights when the ceiling or floor is at least $G.dist from price and its odds of a
+// touch in G.h minutes reach G.pct %. Tested on 17 stored SPY days (crystal-watch/scripts/glow.py): at $2+ and 60 % in
+// 1 hr it lit on 2 of the 17 days. Edges $1.50+ away touched less often than the odds said (60 %+ said, 44 % came). The phone alert is the bot's ph_odds rule
 // (same math, phoenix_alerts.py), saved through the app like the 🔔 price alerts.
-const CBW_GLOW0 = { pct: 60, h: 60, atr: 0.08, alert: false };
+const CBW_GLOW0 = { pct: 60, h: 60, dist: 2, alert: false };
 HUNT.glow = (() => { try { return { ...CBW_GLOW0, ...JSON.parse(localStorage.getItem("ph_cbg") || "{}") }; } catch (e) { return { ...CBW_GLOW0 }; } })();
-function cbwAtr(sym, px) {   // the bot's daily ATR from the crystal-ball read (/api/crystal, SPY); else 1.8% of price
-  if (typeof CB !== "undefined") {
-    if (CB.sym === sym && CB.snap?.atr) return CB.snap.atr;
-    if (CB.sym !== sym && !CB.busy && !HUNT.cbAtrAsk?.[sym] && typeof SRV === "function" && SRV() && (S.tri ? "SPY" : S.sym) === sym) {
-      HUNT.cbAtrAsk = { ...(HUNT.cbAtrAsk || {}), [sym]: 1 }; cbLoad(true).then(() => PANES.forEach(P => huntCard(P)));
-    }
-  }
-  return px * 0.018;
-}
 function cbwGlow(P, i) {
   const G = HUNT.glow; if (!G.pct) return null;
   const d = P.d, e = huSeries(d).ev[i], px = d.P[i], h = G.h === 30 ? 30 : 60;
   const left = (CBW.half.includes(S.day) ? 13 : 16) * 60 - huMin(d, i), mins = Math.min(h, left), vol = cbwVol(d, i);
   if (mins <= 0 || !vol) return null;
-  const a = cbwAtr(P.sym, px); let best = null;
+  let best = null;
   for (const [role, j] of [["C", e.C], ["F", e.F]]) {
     if (j < 0) continue;
     const k = d.k[j], dist = Math.abs(k - px);
-    if (dist <= CBW.touch || dist < G.atr * a) continue;
+    if (dist <= CBW.touch || dist < G.dist) continue;
     const p = cbwOdds(dist, vol * CBW.f[h], mins);
     if (p != null && p * 100 >= G.pct && (!best || p > best.p)) best = { role, k, p, dist };
   }
@@ -818,7 +808,7 @@ function cbwSave(send) {
   const G = HUNT.glow, P = PANES[0];
   if (send && P) {
     if (window.parent === window) flash("Open PHX DNA from the app's tab to set phone alerts.");
-    else window.parent.postMessage({ gexvex: "cb-alert", sym: P.sym, on: !!(G.alert && G.pct), pct: G.pct || 60, mins: G.h, atr: G.atr }, location.origin);
+    else window.parent.postMessage({ gexvex: "cb-alert", sym: P.sym, on: !!(G.alert && G.pct), pct: G.pct || 60, mins: G.h, dist: G.dist }, location.origin);
   }
   PANES.forEach(P2 => huntCard(P2));
 }
@@ -829,13 +819,13 @@ window.cbwAlert = () => {
   HUNT.glow.alert = !HUNT.glow.alert; cbwSave(true);
 };
 function cbwSettings(P, i) {
-  const G = HUNT.glow, a = cbwAtr(P.sym, P.d.P[i]), seg = (k, opts) => `<span class="cbw-s">${opts.map(([v, t]) => `<button class="${G[k] === v ? "on" : ""}" onclick="cbwGset('${k}',${v})">${t}</button>`).join("")}</span>`;
-  return `<div class="cbw-g"><div class="cbw-gh">THE BALL LIGHTS UP WHEN THE CEILING OR FLOOR IS <i>daily ATR $${a.toFixed(2)}</i></div>`
+  const G = HUNT.glow, seg = (k, opts) => `<span class="cbw-s">${opts.map(([v, t]) => `<button class="${G[k] === v ? "on" : ""}" onclick="cbwGset('${k}',${v})">${t}</button>`).join("")}</span>`;
+  return `<div class="cbw-g"><div class="cbw-gh">THE BALL LIGHTS UP WHEN THE CEILING OR FLOOR IS</div>`
     + `<div class="cbw-gr"><span>ODDS AT LEAST</span>${seg("pct", [[50, "50%"], [60, "60%"], [70, "70%"], [80, "80%"], [0, "OFF"]])}</div>`
     + `<div class="cbw-gr"><span>TO TOUCH WITHIN</span>${seg("h", [[30, "30 MIN"], [60, "1 HR"]])}</div>`
-    + `<div class="cbw-gr"><span>AND AWAY AT LEAST</span>${seg("atr", [[0.05, "$" + (0.05 * a).toFixed(2)], [0.08, "$" + (0.08 * a).toFixed(2)], [0.1, "$" + (0.1 * a).toFixed(2)]])}</div>`
+    + `<div class="cbw-gr"><span>AND AWAY AT LEAST</span>${seg("dist", [[1.5, "$1.50"], [2, "$2"], [3, "$3"]])}</div>`
     + `<div class="cbw-gr"><span>ALERT MY PHONE TOO</span><button class="cbw-tg${G.alert && G.pct ? " on" : ""}" onclick="cbwAlert()" aria-label="Phone alert ${G.alert && G.pct ? "on" : "off"}"><i></i></button></div>`
-    + `<div class="cbw-t">Tested at 60% in 1 hr, $1+ away: lit about 23 min a day, touched within the hour 58% of the time. Lit means a touch is likely, not that the bounce works.</div></div>`;
+    + `<div class="cbw-t">On 17 stored days, 60% in 1 hr and $2+ away lit on only 2 days. Nodes $1.50+ away were touched less often than the odds said. Lit means a touch is likely, not that the bounce works.</div></div>`;
 }
 window.cbwTog = () => { HUNT.cb = !HUNT.cb; try { localStorage.setItem("ph_cbw", HUNT.cb ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 window.cbwH = h => { HUNT.cbH = h; try { localStorage.setItem("ph_cbw_h", String(h)); } catch (e) {} PANES.forEach(P => huntCard(P)); };
