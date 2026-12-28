@@ -8,7 +8,8 @@
    Always on the nearest expiry's GEX (g0), whatever map is picked above. Nothing here is a tested edge yet. */
 "use strict";
 const HUNT = { nr: (() => { try { return localStorage.getItem("ph_narr") !== "0"; } catch (e) { return true; } })(), on: (() => { try { return localStorage.getItem("ph_hunt") !== "0"; } catch (e) { return true; } })(),
-               cache: {}, dna: {}, dnaAt: {}, dnaErr: {} };
+               cache: {}, dna: {}, dnaAt: {}, dnaErr: {},
+               ftight: (() => { try { return localStorage.getItem("ph_ftight") === "1"; } catch (e) { return false; } })() };   // v6.47 Floor Rolls: Tight
 const HU = { touch: 0.35, rearm: 0.8, edge: 0.75, near: 10, roll: 20, minK: 0.25, popMin: 400 };   // $ / minutes; popMin in $0.1M
 const HU_TEST = "On 17 days, bounces off churning nodes hit 5 of 28";
 
@@ -135,7 +136,8 @@ function huSteady(d) {   // per-minute steady ceiling / floor (a new one must ho
   for (let i = 0; i < n; i++) {
     const e = ev[i];
     if (e.C !== C && ev.slice(Math.max(0, i - HU_EDGE_HOLD + 1), i + 1).every(x => x.C === e.C)) C = e.C;
-    if (e.F !== F && ev.slice(Math.max(0, i - HU_EDGE_HOLD + 1), i + 1).every(x => x.F === e.F)) F = e.F;
+    const fh = HUNT.ftight ? 10 : HU_EDGE_HOLD, fstep = HUNT.ftight ? 2 : 0;   // v6.47 Tight: a new floor holds 10 min and moves 2+ strikes
+    if (e.F !== F && ev.slice(Math.max(0, i - fh + 1), i + 1).every(x => x.F === e.F) && (F < 0 || e.F < 0 || Math.abs(d.k[e.F] - d.k[F]) >= fstep)) F = e.F;
     const inMid = e.eq != null && Math.abs(d.P[i] - e.eq) < HU.edge; mid = inMid ? mid + 1 : 0;
     st.push({ C, F, mid: mid >= 3 ? e.eq : null });
   }
@@ -234,7 +236,7 @@ const nrK = k => fmtK(k);
 function nrDnaWord(sym, k) { const N = huDna(sym, k); return N ? HU_WORD[N.st][0].slice(2).toLowerCase() : null; }
 function nrDnaWhy(st) { return { LOADING: "new contracts kept opening there, bounces held more often", DRIFTING: "it only moved with price and time", CHURNING: "it was traded through, bounces there mostly failed", FADING: "it has been shrinking and may give way" }[st] || ""; }
 function huNarr(P) {
-  const d = P.d, key = P.sym + d.date + "|" + d.T.length + "|" + (HUNT.day[P.sym + "|" + S.day] ? 1 : 0) + (HUNT.dna[P.sym] ? 1 : 0);
+  const d = P.d, key = P.sym + d.date + "|" + d.T.length + "|" + (HUNT.ftight ? "T" : "N") + "|" + (HUNT.day[P.sym + "|" + S.day] ? 1 : 0) + (HUNT.dna[P.sym] ? 1 : 0);
   if (NR.cache[P.sym] && NR.cache[P.sym].key === key) return NR.cache[P.sym].v;
   const H = huSeries(d), ev = H.ev, n = ev.length, out = [], k = j => j >= 0 ? d.k[j] : null, hold = 10;
   const say = (i, tone, head, body) => out.push({ i, t: hm(d.T[i]), tone, head, body });
@@ -273,6 +275,8 @@ function huNarr(P) {
   out.sort((a, b) => a.i - b.i);
   NR.cache[P.sym] = { key, v: out }; return out;
 }
+window.setFtight = v => { HUNT.ftight = !!v; try { localStorage.setItem("ph_ftight", v ? "1" : "0"); } catch (e) {}
+  for (const k in HUNT.cache) { const c = HUNT.cache[k]; if (c && c.v) delete c.v.st; } NR.cache = {}; rows(); PANES.forEach(P => huntCard(P)); };
 window.nrToggle = () => { HUNT.nr = !HUNT.nr; try { localStorage.setItem("ph_narr", HUNT.nr ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 function nrHtml(P, i) {
   const L = huNarr(P).filter(x => x.i <= i), last = L[L.length - 1];

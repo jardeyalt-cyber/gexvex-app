@@ -207,6 +207,22 @@ function dnaRest(P) {
   const out = []; for (let t = b[b.length - 1].time + st; t <= end - (end % st); t += st) out.push({ time: t }); return out;
 }
 const dnaDate = day => new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+// v6.47 PHX DNA's MORE menu: expiry, map, candle and the Floor Rolls switch, out of the way of the chart
+let DMORE = false;
+window.dnaMoreTog = () => { DMORE = !DMORE; dnaMore(); };
+function dnaMore() {
+  let el = document.getElementById("dmore");
+  if (!el) { el = document.createElement("div"); el.id = "dmore"; document.body.appendChild(el); }
+  el.hidden = !DMORE;
+  if (!DMORE) { el.innerHTML = ""; return; }
+  const ft = typeof HUNT !== "undefined" && HUNT.ftight;
+  el.innerHTML = `<div class="dm-h"><b>MORE</b><button onclick="dnaMoreTog()" aria-label="Close">✕</button></div>`
+    + `<div class="dm-r"><small>EXP</small>${seg([["0", "0DTE"], ["A", "ALL"]], S.exp, "setExp")}</div>`
+    + `<div class="dm-r"><small>MAP</small>${seg([["g", "GEX"], ["v", "VEX"]], S.greek, "setGreek")}</div>`
+    + `<div class="dm-r"><small>CANDLE</small>${seg([[1, "1m"], [3, "3m"], [5, "5m"], [15, "15m"]], S.tf, "setTf")}</div>`
+    + `<div class="dm-r"><small>FLOOR ROLLS</small>${seg([[0, "Normal"], [1, "Tight"]], ft ? 1 : 0, "setFtight")}</div>`
+    + `<p class="dm-n">${ft ? "Tight: a new floor must hold 10 min (not 5) and move at least 2 strikes (not 1)." : "Normal: a new floor counts after holding 5 min. Tight waits 10 min and needs a 2-strike move."}</p>`;
+}
 // v6.46 ◀ ▶ beside the day: one tap to the session before or after, no list to open
 window.dnaStep = dir => { const ds = daysOf(PANES[0].sym), j = ds.indexOf(S.day) + dir; if (j >= 0 && j < ds.length) dnaDay(ds[j]); };
 window.dnaDay = v => { S.dayPicked = true; S.day = v; S.rp = !(isLive(S.tri ? "SPY" : S.sym, v) && v === todayET()); S.play = false; S.cur = S.rp ? 0 : null; PANES.forEach(p => p.key = ""); rows(); draw(true); };
@@ -624,7 +640,7 @@ function ladder(P) {
       + `<select class="ph-day" onchange="dnaDay(this.value)" aria-label="Day">${ds.map(x => `<option value="${x}"${x === S.day ? " selected" : ""}>${LIVE && x === LIVE.date && x === todayET() ? "● " : ""}${dnaDate(x)}</option>`).join("")}</select>`
       + `<button class="ph-st" onclick="dnaStep(1)" aria-label="Day after"${ds.indexOf(S.day) <= 0 ? " disabled" : ""}>▶</button>`
       + `<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET</span>`
-      + `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? (live ? "● GO LIVE" : "✕ END") : `⏪<span class="ph-rt"> REPLAY</span>`}</button>`;
+      + `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? (live ? "● GO LIVE" : "✕ END") : `⏪<span class="ph-rt"> REPLAY</span>`}</button>` + `<button class="ph-more${DMORE ? " on" : ""}" onclick="dnaMoreTog()">MORE ▾</button>`;
   } else
   P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${d.live ? `<span class="lv">● LIVE</span>` : ""}${notLive ? `<button class="ph-nl" onclick="liveRetry()" title="${LV.err || "no live data"}">⚠ NOT LIVE · ${d.date.slice(5)} · ${LV.err || "no live data"} ↻</button>` : ""}<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>${P === PANES[0] ? `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? "✕ REPLAY" : "⏪ REPLAY"}</button>` : ""}`;
   // v5.52: one tap = an alert. The bell row holds the King and the ceiling / floor rails at this moment; every node card is a bell too.
@@ -895,6 +911,7 @@ function cbPaint() {
 }
 function rows() {
   wl();
+  if (DNA_TAB) { $("rows").innerHTML = ""; dnaMore(); return; }   // v6.47 PHX DNA: the settings live in MORE
   const days = daysOf(S.tri ? "SPY" : S.sym);
   if (FOLD.get("ctl")) {   // v5.75: folded = one clean row of the switches used most, one tap each
     $("rows").innerHTML = `<div class="qbar"><button class="qgear" onclick="togFold('ctl')" title="all controls">⚙</button>`
@@ -921,6 +938,15 @@ function dock() {
   const d = PANES[0]?.d; if (!d) return;
   const n = d.T.length;
   $("dock").hidden = !S.rp;
+  if (DNA_TAB) {   // v6.47 PHX DNA: one slim row under the header, so pausing never needs a scroll
+    const ph = PANES[0].el.querySelector(".ph"); if (ph && ph.nextElementSibling !== $("dock")) ph.after($("dock"));
+    $("dock").innerHTML = !S.rp ? "" : `<button class="bt" onclick="step(-n0())" aria-label="Back to the open">⏮</button><button class="bt dk-15" onclick="step(-15)">−15</button>`
+      + `<button class="bt on dk-pp" onclick="togPlay()" aria-label="${S.play ? "Pause" : "Play"}">${S.play ? "❚❚" : "▶"}</button><button class="bt dk-15" onclick="step(15)">+15</button>`
+      + `<button class="bt dk-sp" onclick="setSpeed(${({ 1: 5, 5: 15, 15: 60, 60: 1 })[S.speed] || 1})" aria-label="Speed">${S.speed}×</button>`
+      + `<span class="dk-e">${hm(d.T[0])}</span><input type="range" min="0" max="${n - 1}" value="${S.cur}" oninput="seek(+this.value)"><span class="dk-e">${hm(d.T[n - 1])}</span>`
+      + `<b class="dk-t">${hm(d.T[S.cur])}</b>`;
+    return;
+  }
   $("dock").innerHTML = !S.rp ? ""
     : (DNA_TAB ? `<div class="dk-h">⏪ Replaying <b>${dnaDate(S.day)}</b> · <b>${hm(d.T[S.cur])} ET</b> <i>(${hm(d.T[0])} to ${hm(d.T[n - 1])}${isLive(PANES[0].sym, S.day) && S.day === todayET() ? " so far" : ""})</i></div>` : "")
       + `<span class="t">${hm(d.T[S.cur])}</span><button class="bt" onclick="step(-n0())">⏮</button><button class="bt" onclick="step(-15)">−15m</button>`
