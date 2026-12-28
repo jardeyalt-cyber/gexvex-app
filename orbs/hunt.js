@@ -456,6 +456,7 @@ window.huntCard = P => {
   if (!d || !d.g0) { el.innerHTML = ""; return; }
   if (!HUNT.on) { el.innerHTML = `<button class="hu-off" onclick="huntTog()">🎯 HUNT off · tap to show</button>`; return; }
   if (!HUNT.dna[P.sym] && !HUNT.dnaErr[P.sym]) huLoadDna(P.sym);
+  if (DNA_TAB && BL.rules == null && !BL.ask) { BL.ask = 1; blLoad().then(() => blDraw(false)); }   // v6.52 🔔 count on the header bell
   if (S.day) huLoadDay(P.sym, S.day);
   if (S.day) huLoadFlow(P.sym, S.day);
   const i = huIdx(P), T = huTicket2(P, i), e = huSeries(d).ev[i], H = huSeries(d);
@@ -473,3 +474,82 @@ window.huntCard = P => {
     + `<div class="hu-ks">${ch2("♛", e.K, "#facc15")}${ch2("▲", e.C, "#f87171")}${ch2("▼", e.F, "#4ade80")}</div>` + key
     + `<div class="hu-f"><button class="hu-j" onclick="huntJump(-1)">⏮</button><span>${done.length ? `${done.filter(p => p.res === "TARGET").length} hit · ${done.filter(p => p.res === "STOP").length} stopped today` : "no touch play ended yet"}${why ? ` · ${why}` : ""}</span><button class="hu-j" onclick="huntJump(1)">⏭</button></div></div>` + nrHtml(P, i);
 };
+
+
+// ---- v6.52 🔔 PRICE ALERT in PHX DNA (Jardey 12-28: "a bell button at the top ... drop down shows all the strikes, click
+// one and it sets an alert"). The header's 🔔 opens a list of the map's strikes, highest first, scrolled to price. One tap
+// saves a "price crosses this strike" rule in 🎯 MY ALERTS through the app (qAlert, same as PHOENIX's one-tap bells);
+// ✕ takes it off again. Phones only, never Discord. The bot checks rules on live prices, so replay only picks the strike.
+const BL = { open: false, rules: null, ctl: null, err: "", busy: {} };
+async function blLoad() {
+  if (!SRV()) { BL.err = "Set up the live server in Settings first: alerts come from it."; return; }
+  try {
+    const [r, c] = await Promise.all([fetch(api("/api/rules"), { cache: "no-store" }), fetch(api("/api/alerts/control"), { cache: "no-store" }).catch(() => null)]);
+    if (r.ok) { BL.rules = (await r.json()).rules || []; BL.err = ""; } else BL.err = `Couldn't read your alerts (server said ${r.status}).`;
+    if (c && c.ok) BL.ctl = await c.json();
+  } catch (e) { BL.err = "Couldn't reach your server to read your alerts."; }
+}
+const blPx = sym => (BL.rules || []).filter(r => r.sym === sym && r.kind === "cross" && r.p?.level === "price" && r.on !== false).map(r => +r.p.px);
+const blOff = () => BL.ctl && BL.ctl.requiem_only && !(BL.ctl.allow || []).includes("mine");   // ☩ kill switch keeps 🎯 MY ALERTS off phones
+window.dnaBellTog = async () => {
+  BL.open = !BL.open; blDraw(true);
+  if (BL.open) { await blLoad(); blDraw(false); }
+};
+window.blTap = (k, what) => {
+  const P = PANES[0]; if (!P || BL.busy[k]) return;
+  if (window.parent === window) { flash("Open PHX DNA from the app's tab to set alerts."); return; }
+  BL.busy[k] = "set"; blDraw(false);
+  window.parent.postMessage({ gexvex: "alert", sym: P.sym, px: k, what }, location.origin);
+};
+window.blDel = k => {
+  const P = PANES[0]; if (!P || BL.busy[k]) return;
+  if (window.parent === window) return;
+  BL.busy[k] = "del"; blDraw(false);
+  window.parent.postMessage({ gexvex: "alert-del", sym: P.sym, px: k }, location.origin);
+};
+window.blAllow = async () => {
+  try { const r = await fetch(api("/api/alerts/control"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ allow: [...new Set([...(BL.ctl?.allow || []), "mine"])] }) });
+    const j = await r.json(); if (!r.ok || !j.ok) throw new Error(j.error || `server said ${r.status}`); BL.ctl = { ...BL.ctl, ...j }; flash("🎯 MY ALERTS can reach your phone again."); }
+  catch (e) { flash(`Not saved: ${e.message}`); }
+  blDraw(false);
+};
+window.addEventListener("message", async e => {
+  if (e.origin !== location.origin || e.data?.gexvex !== "alert-ok") return;
+  BL.busy = {}; await blLoad(); blDraw(false);
+});
+function blBtn(sym) { const n = blPx(sym).length; return `<button class="ph-bl${BL.open ? " on" : ""}" onclick="dnaBellTog()" aria-label="Price alerts">🔔${n ? `<b>${n}</b>` : ""}</button>`; }
+function blDraw(scroll) {
+  let el = document.getElementById("blDrop");
+  const P = PANES[0], d = P && P.d;
+  const hb = P && P.el.querySelector(".ph-bl"); if (hb) hb.outerHTML = blBtn(P.sym);
+  if (!BL.open || !d) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "blDrop"; document.body.appendChild(el); }
+  const ph = P.el.querySelector(".ph").getBoundingClientRect(); el.style.top = Math.round(ph.bottom + 2) + "px";
+  const i = huIdx(P), row = mat(d)[i] || [], px = d.P[i], e = huSeries(d).ev[i] || {}, set = new Set(blPx(P.sym));
+  let mx = 0; for (const v of row) mx = Math.max(mx, Math.abs(v || 0));
+  const role = j => j === e.K ? ["♛", "king", "#facc15"] : j === e.C ? ["▲", "ceiling", "#f87171"] : j === e.F ? ["▼", "floor", "#4ade80"] : null;
+  const ks = d.k.map((k, j) => ({ k, j, v: row[j] || 0 })).sort((a, b) => b.k - a.k);
+  let now = false, out = "";
+  for (const n of ks) {
+    if (!now && n.k < px) { out += `<div class="bl-now" id="blNow">── ${P.sym} ${px.toFixed(2)} now ──</div>`; now = true; }
+    const R = role(n.j), N = huDna(P.sym, n.k), on = set.has(n.k), b = BL.busy[n.k], dist = n.k - px, w = mx ? Math.round(Math.abs(n.v) / mx * 100) : 0;
+    out += `<div class="bl-r${on ? " on" : ""}" onclick="${on ? "" : `blTap(${n.k},'${R ? R[1] : "strike"}')`}">`
+      + `<b class="bl-k">${R ? `<i style="color:${R[2]}">${R[0]}</i>` : ""}${fmtK(n.k)}</b>`
+      + `<span class="bl-bar"><s class="${n.v < 0 ? "n" : "p"}" style="width:${w}%"></s></span>`
+      + `<span class="bl-v">${n.v ? fmtM(n.v) : ""}</span>`
+      + (N ? `<b class="bl-dna" style="background:${HU_COL[N.st]}">${HU_VERD[N.st][0]}</b>` : `<span class="bl-dna"></span>`)
+      + `<span class="bl-d ${dist >= 0 ? "u" : "dn"}">${dist >= 0 ? "+" : "−"}${Math.abs(dist).toFixed(2)}</span>`
+      + (b ? `<span class="bl-s">…</span>` : on ? `<button class="bl-s on" onclick="event.stopPropagation();blDel(${n.k})" aria-label="Remove the alert at ${fmtK(n.k)}">🔔 ✕</button>` : `<span class="bl-s">🔔</span>`)
+      + `</div>`;
+  }
+  if (!now) out += `<div class="bl-now" id="blNow">── ${P.sym} ${px.toFixed(2)} now ──</div>`;
+  const live = !S.rp && S.day === todayET(), keep = el.querySelector("#blList")?.scrollTop;
+  el.innerHTML = `<div class="bl-h"><b>🔔 PRICE ALERT · ${P.sym}</b><button onclick="dnaBellTog()" aria-label="Close">✕</button></div>`
+    + `<div class="bl-sub">Tap a strike: your phone buzzes when ${P.sym} crosses it, at most once every 15 min, until you tap 🔔 ✕.${live ? "" : " Alerts watch the live price, not this replay."}</div>`
+    + (BL.err ? `<div class="bl-warn">${BL.err}</div>` : "")
+    + (blOff() ? `<div class="bl-warn">☩ REQUIEM › CONTROL lets only Requiem reach your phone, so these alerts won't buzz yet.<button onclick="blAllow()">TURN ON 🎯 MY ALERTS</button></div>` : "")
+    + `<div class="bl-l" id="blList">${out}</div>`;
+  if (!scroll && keep != null) el.querySelector("#blList").scrollTop = keep;
+  else if (scroll || !el.dataset.sc) { const L = el.querySelector("#blList"), m = el.querySelector("#blNow"); if (L && m) { L.scrollTop = m.offsetTop - L.offsetTop - L.clientHeight / 2 + m.offsetHeight / 2; el.dataset.sc = 1; } }
+}
+document.addEventListener("click", ev => { if (BL.open && !ev.composedPath().some(n => n.id === "blDrop" || (n.classList && n.classList.contains("ph-bl")))) { BL.open = false; blDraw(false); } });

@@ -1868,7 +1868,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.51";
+    const APP_VERSION = "v6.52";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -11409,7 +11409,20 @@
       let el = document.getElementById("qaToast"); if (!el) { el = document.createElement("div"); el.id = "qaToast"; document.body.appendChild(el); }
       el.textContent = m; el.classList.add("on"); clearTimeout(qaToast.t); qaToast.t = setTimeout(() => el.classList.remove("on"), 3500);
     }
-    window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "alert") qAlert(e.data.sym, e.data.px, e.data.what, e.source); });
+    // v6.52 🔔 PHX DNA price-alert list: ✕ takes a "price crosses" rule off again
+    async function qAlertDel(sym, px, from) {
+      const say = m => { if (from) from.postMessage({ gexvex: "alert-ok", msg: m }, location.origin); else qaToast(m); };
+      if (!srvUrl()) { say("Set up the live server in Settings first: alerts come from it."); return; }
+      sym = String(sym).toUpperCase(); px = +(+px).toFixed(2);
+      try {
+        RULES.list = (await pushApi("/api/rules")).rules || [];
+        const keep = RULES.list.filter(r => !(r.sym === sym && r.kind === "cross" && r.p?.level === "price" && +r.p.px === px));
+        if (keep.length === RULES.list.length) { say(`🔔 No alert at ${px} to take off.`); return; }
+        RULES.list = (await pushApi("/api/rules", { rules: keep })).rules;
+        say(`🔕 Alert off: ${sym} crosses ${px}.`);
+      } catch (e) { say(`Not changed: ${e.message}`); }
+    }
+    window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "alert") qAlert(e.data.sym, e.data.px, e.data.what, e.source); else if (e.origin === location.origin && e.data?.gexvex === "alert-del") qAlertDel(e.data.sym, e.data.px, e.source); });
     async function ruSave(list, ok) {
       try { RULES.list = (await pushApi("/api/rules", { rules: list })).rules; RULES.msg = ok; }
       catch (e) { RULES.msg = `Not saved: ${e.message}`; }
