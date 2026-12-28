@@ -231,8 +231,8 @@ body.dna .pane { overflow: visible; } body.dna .pane > .ph { position: sticky; t
 /* v6.58 🔥 ALL EXPIRIES heat map: a chip at the end of the strip (never squeezed off; the VIX chip gives way first) opens
    the bot's strike x expiry sheet over the chart area, ✕ / Esc closes it */
 .hu-sb .vx { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .hu-sb .sc { flex-shrink: 0; } .hu-sb .vx { flex-shrink: 1; }
-.hu-sb .hmc { color: #fdba74; border-color: #f97316; } .hu-sb .hmc em { font-style: normal; } .hu-sb .hmc.on { background: #f97316; color: #000; }
-@media (max-width: 420px) { .hu-sb .hmc em { display: none; } }
+.hu-sb .hmc { color: #fdba74; border-color: #f97316; } .hu-sb .hmc em, .hu-sb .hmc i { font-style: normal; } .hu-sb .hmc.on { background: #f97316; color: #000; }
+@media (max-width: 420px) { .hu-sb .hmc i { display: none; } }
 .hu-hm { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; background: #03060b; color: #cbd5e1; font: 500 10.5px "Roboto Mono", monospace; }
 .hu-hm .hm-hd { display: flex; align-items: center; gap: 8px; padding: 5px 6px 4px 8px; border-bottom: 1px solid #7c2d12; flex-shrink: 0; }
 .hu-hm .hm-hd b { color: #fdba74; font-weight: 800; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
