@@ -1868,7 +1868,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.42";
+    const APP_VERSION = "v6.43";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -10830,6 +10830,12 @@
       u = u.replace(/[\/?#].*$/, "");                   // drop paths like /api, ?key=, #...
       return u ? "https://" + u.toLowerCase() : "";
     }
+    // v6.43: copy the saved key so another device (an iPad's home-screen app keeps its own storage) can paste it in
+    async function settingsCopyKey(btn) {
+      const k = srvKey(); if (!k) return;
+      try { await navigator.clipboard.writeText(k); if (btn) btn.textContent = "COPIED ✓"; }
+      catch (e) { const i = document.getElementById("setSrvKey"); if (i) { i.type = "text"; i.focus(); i.select(); } if (btn) btn.textContent = "COPY BY HAND"; }
+    }
     function captureServerLink() {
       try {
         const q = new URLSearchParams(window.location.search);
@@ -11198,8 +11204,8 @@
         ${row("OPEN ON", `<div class="set-opts">${tabs.filter(([v]) => tabShown(v)).map(([v, l]) => opt("startTab", v, l)).join("")}</div>`)}
         ${row(`DATA SOURCE (GIST ID) ${connDot("gist")}`, `<div class="set-gist"><input id="setGist" value="${gid.replace(/"/g, "")}" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveGist()">SAVE</button></div>`)}
         ${row(`LIVE SERVER (PUSH) ${connDot("srv")}`, `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
-          <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
-          `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. When the server is unreachable the app uses the Gist.`)}
+          <div class="set-gist" style="margin-top:6px;"><input id="setSrvKey" type="password" value="${srvKey().replace(/"/g, "")}" placeholder="private key" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveServer()">SAVE</button>${srvKey() ? `<button class="set-btn" onclick="settingsCopyKey(this)" title="Copy this key to paste on another device">COPY KEY</button>` : ""}${srvUrl() ? `<button class="set-btn" onclick="settingsServerOff()">OFF</button>` : ""}</div>`,
+          `Status: <b>${srvStatusText()}</b>. Opening the link the server setup printed fills this in. To set up another device (an iPad), press COPY KEY here, paste it into the key box there and press SAVE; each device keeps its own copy. When the server is unreachable the app uses the Gist.`)}
         ${row("📲 PHONE NOTIFICATIONS", pushRow(), "Every source that can reach this phone's lock screen, with ON / OFF for this phone and what each sent today. Board alerts only go out for types that pass the Discord gate. Needs the live server above, and the app opened from its home-screen icon. A notification opens the app on that tab. SCORES › DISCORD lists today's alerts.")}
         ${row("🔥 PHOENIX", `<div class="set-opts"><button onclick="closeSettings&&closeSettings();setTab('phoenix')">🔨 OPEN THE FORGE ›</button></div>`, "The gamma map on the candles: King, ceiling and floor rails with the profile on the right edge, plus replay. Runs on the bot's stored 1-minute maps (Dec 2–11), not live yet. Hide or show the tab in TABS above.")}
         ${LEAN() ? "" : row("🧪 ALERT STUDIO", `<div class="set-opts"><button onclick="openStudio()">🧪 OPEN ALERT STUDIO ›</button></div>`, "Build an alert from any block in the app, replay it on a real day and see its 2024-25 hit rate against just being long. Every option is one button. Runs on the bars bundled with the app (Jan 2024 to Dec 11 2026), not on live data, and saves nothing.")}
