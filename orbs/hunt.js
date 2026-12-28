@@ -655,6 +655,85 @@ function nrHtml(P, i) {
   return `<div class="nr"><div class="nr-h"><b>📣 NARRATOR</b><i>${L.length} notes${S.rp ? " so far" : " today"}</i><button onclick="nrToggle()" aria-label="Hide the narrator">▴</button></div>`
     + L.slice().reverse().map((x, j) => `<div class="nr-l${j ? "" : " now"}"><em>${x.t}</em><div><b style="color:${x.tone}">${x.head}</b><span>${x.body}</span></div></div>`).join("") + `</div>`;
 }
+// ---- v6.59 🔮 CRYSTAL BALL on the card (Jardey 12-28: "a little crystal ball on the top right corner of the watch card.
+// When you click it ... analysis is performed on the probabilities and the different paths to each card"; picked A,
+// odds on the card). For the King, ceiling and floor on the card: the odds price touches each (within $0.35) in the next
+// 30 min or hour, which edge comes first, the walls on the way, and how bounces off that kind of node went.
+// Odds = 2·(1 − Φ((distance − 0.35) / (σ·f·√minutes))), σ = the last 30 minutes' price moves (2-min steps, RMS per √min),
+// f = 0.80 for 30 min, 0.75 for 1 hr (fitted on Dec 2-15). Checked on Dec 16-24 (7 days, 919 node checks): said
+// 19/40/60/80/96% → came 18/43/53/72/83% in 30 min, so the card shows 85% at most. Odds to the close tested poorly and
+// are left out. Which first = floor distance ÷ (ceiling + floor distance): came 22/53/74% when it said 23/51/78%,
+// right side 65% (17 days). Only minutes up to the one on screen are used, so a replay never sees what came later.
+// Research: gexvex-research/crystal-watch (paths.py, rv.py).
+const CBW = { f: { 30: 0.8, 60: 0.75 }, touch: 0.35, look: 1800, half: ["2026-11-27", "2026-12-24", "2027-11-26", "2027-12-24"] };
+HUNT.cb = (() => { try { return localStorage.getItem("ph_cbw") === "1"; } catch (e) { return false; } })();
+HUNT.cbH = (() => { try { return +(localStorage.getItem("ph_cbw_h") || 30); } catch (e) { return 30; } })();
+HUNT.cbSel = null;
+const cbwPhi = x => { const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2);
+  return 0.5 * (1 + (x < 0 ? -y : y)); };
+function cbwVol(d, i) {   // RMS price move per √minute over the last 30 min, on steps of 2+ minutes (as tested)
+  let s = 0, last = i, n = 0;
+  for (let j = i - 1; j >= 0 && d.T[i] - d.T[j] <= CBW.look; j--) {
+    if (d.T[last] - d.T[j] < 110) continue;
+    s += (d.P[last] - d.P[j]) ** 2; last = j; n++;
+  }
+  const mins = (d.T[i] - d.T[last]) / 60;
+  return n >= 5 && mins >= 10 ? Math.sqrt(s / mins) : null;
+}
+function cbwOdds(dist, vol, mins) {
+  if (dist <= CBW.touch) return 1;
+  if (!vol || mins <= 0) return null;
+  return 2 * (1 - cbwPhi((dist - CBW.touch) / (vol * mins ** 0.5)));
+}
+const cbwPct = p => p == null ? "—" : p >= 0.85 ? "85%+" : p < 0.005 ? "<1%" : Math.round(p * 100) + "%";
+const CBW_BOUNCE = { LOADING: "Loading node: bounces off loading or steady nodes hit their target 10 of 26.",
+  DRIFTING: "Steady node: bounces off steady or loading nodes hit their target 10 of 26.",
+  CHURNING: "Churning node: bounces off churning nodes hit 5 of 28. Skip a bounce here.",
+  FADING: "Fading node: bounces off fading nodes hit 9 of 25, and it may break." };
+window.cbwTog = () => { HUNT.cb = !HUNT.cb; try { localStorage.setItem("ph_cbw", HUNT.cb ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
+window.cbwH = h => { HUNT.cbH = h; try { localStorage.setItem("ph_cbw_h", String(h)); } catch (e) {} PANES.forEach(P => huntCard(P)); };
+window.cbwPick = r => { HUNT.cbSel = r; PANES.forEach(P => huntCard(P)); };
+const CBW_ICON = `<svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="13" cy="11" r="8"/><path d="M9 8.5a4.5 4.5 0 0 1 3-2.6"/><path d="M7 22h12l-1.6-3.6H8.6z"/></svg>`;
+function cbwHtml(P, i) {
+  const d = P.d, e = huSeries(d).ev[i], px = d.P[i], row = mat0(d, i), h = HUNT.cbH === 60 ? 60 : 30;
+  const end = (CBW.half.includes(S.day) ? 13 : 16) * 60, left = end - huMin(d, i), mins = Math.min(h, left);
+  const vol = cbwVol(d, i), sig = vol ? vol * CBW.f[h] : null;
+  const kingG = Math.abs(row[e.K] || 0);
+  const node = (role, j) => {
+    if (j < 0) return null;
+    const k = d.k[j], dist = Math.abs(k - px), N = huDna(P.sym, k), dir = k > px ? 1 : -1;
+    const way = d.k.map((x, q) => [x, q]).filter(([x, q]) => (dir > 0 ? x > px + 0.15 && x < k - 0.15 : x < px - 0.15 && x > k + 0.15) && Math.abs(row[q] || 0) >= HU.minK * kingG)
+      .sort((a, b) => dir * (a[0] - b[0]));
+    return { role, j, k, dist, N, dir, way, p: left <= 0 ? null : cbwOdds(dist, sig, mins), p2: left <= 0 ? null : cbwOdds(dist, vol ? vol * CBW.f[h === 30 ? 60 : 30] : null, Math.min(h === 30 ? 60 : 30, left)) };
+  };
+  const L = [node("K", e.K), node("C", e.C), node("F", e.F)].filter(Boolean);
+  let sel = L.find(n => n.role === HUNT.cbSel);
+  if (!sel) sel = L.filter(n => n.dist > CBW.touch).sort((a, b) => a.dist - b.dist)[0] || L[0];
+  const RC = { K: ["♛", "#facc15", "KING"], C: ["▲", "#f87171", "CEILING"], F: ["▼", "#4ade80", "FLOOR"] };
+  const chips = L.map(n => { const at = n.dist <= CBW.touch, on = n === sel;
+    return `<button class="cbw-c${on ? " on" : ""}" style="${on ? "" : `border-color:${RC[n.role][1]}`}" onclick="cbwPick('${n.role}')"><span class="cbw-k"><i style="color:${RC[n.role][1]}">${RC[n.role][0]}</i> ${fmtK(n.k)}</span>`
+      + `<b>${at ? "AT IT" : cbwPct(n.p)}</b><small>${at ? "on it now" : `${h === 30 ? "1 hr" : "30 min"} ${cbwPct(n.p2)}`}</small>`
+      + (n.N ? `<em class="hu-vt" style="background:${HU_COL[n.N.st]}">${HU_VERD[n.N.st][0]}</em>` : `<em class="cbw-nd">no DNA</em>`) + `</button>`; }).join("");
+  const c = L.find(n => n.role === "C"), f = L.find(n => n.role === "F");
+  let first = "";
+  if (c && f && c.dist > CBW.touch && f.dist > CBW.touch) {
+    const pf = Math.round(100 * c.dist / (c.dist + f.dist));
+    first = `<div class="cbw-ff"><div><span>WHICH FIRST</span><span><b style="color:#4ade80">▼${fmtK(f.k)} ${pf}%</b> · <b style="color:#f87171">▲${fmtK(c.k)} ${100 - pf}%</b></span></div>`
+      + `<p><i style="width:${pf}%;background:#4ade80"></i><i style="width:${100 - pf}%;background:#f87171"></i></p></div>`;
+  }
+  const wv = ([x, q]) => { const N = huDna(P.sym, x); return `${fmtK(x)} (${fmtM(row[q])}${N ? ", " + HU_VERD[N.st][0] : ""})`; };
+  const at = sel.dist <= CBW.touch;
+  const head = at ? `${RC[sel.role][0]} ${RC[sel.role][2]} ${fmtK(sel.k)}: PRICE IS ON IT` : `PATH TO ${RC[sel.role][0]}${fmtK(sel.k)} · ${sel.dist.toFixed(2)} ${sel.dir > 0 ? "UP" : "DOWN"}`;
+  const way = at ? `${px.toFixed(2)} is within $0.35, so it counts as touching now.`
+    : sel.way.length ? `Through ${sel.way.slice(0, 3).map(wv).join(", then ")} first${sel.way.length > 3 ? `, and ${sel.way.length - 3} more` : ""}.` : `Straight ${sel.dir > 0 ? "up" : "down"}. No big node in between.`;
+  const there = sel.N ? CBW_BOUNCE[sel.N.st] : "No DNA for this node yet, so no bounce record.";
+  const note = left <= 0 ? "The session is over: no odds." : !vol ? "Needs 10 minutes of prices first." : left < h ? `Only ${left} min left today, so the odds are to the close.` : "";
+  return `<div class="cbw-l">Odds that price touches each node in the ${h === 30 ? "next 30 minutes" : "next hour"}.${note ? " " + note : ""} Tap a node for its path.</div>`
+    + `<div class="cbw-cs">${chips}</div>${first}`
+    + `<div class="cbw-p"><b>${head}</b><span>${way}</span><span class="mu">${there}</span></div>`
+    + `<div class="cbw-t"><b>How sure:</b> on 7 test days the 30-min odds held within about 7 points up to 70%, so it shows 85% at most. Which first was right 65% of the time.</div>`;
+}
+
 // ---- the HUNT card under the node ladder ----
 window.huntTog = () => { HUNT.on = !HUNT.on; try { localStorage.setItem("ph_hunt", HUNT.on ? "1" : "0"); } catch (e) {} PANES.forEach(P => { huntCard(P); P.prim.req && P.prim.req(); }); };
 window.huntJump = dir => { const P = PANES[0], d = P?.d; if (!d) return;
@@ -683,7 +762,15 @@ window.huntCard = P => {
     return `<span class="hu-k" style="border-color:${col}"><span class="hu-kr"><i style="color:${col}">${role}</i>${fmtK(k)}${N ? `<b class="hu-vt" style="background:${HU_COL[N.st]}">${HU_VERD[N.st][0]}</b>` : ""}</span>${N ? `<small style="color:${HU_COL[N.st]}">${HU_VERD[N.st][1]}</small>` : `<small class="mu">no DNA</small>`}${huFlowTag(P.sym, k, huMin(d, i))}</span>`; };
   const key = `<div class="hu-key">${["LOADING", "DRIFTING", "CHURNING", "FADING"].map(st => `<span><b class="hu-vt" style="background:${HU_COL[st]}">${HU_VERD[st][0]}</b>= ${HU_WORD[st][0].slice(2).toLowerCase()} node</span>`).join("")}</div>`;
   const off = !LIVE ? `<button class="hu-srv" onclick="liveRetry()">⚠ This device isn't reaching your server (${LV.err || "no answer yet"}), so only the days stored in the app show, with no past DNA. Tap to try again.</button>` : "";   // v6.42
-  el.innerHTML = off + `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span></div>`
+  const cbBtn = `<button class="cbw-b${HUNT.cb ? " on" : ""}" onclick="cbwTog()" aria-label="${HUNT.cb ? "Close the crystal ball" : "Open the crystal ball"}">${CBW_ICON}</button>`;   // v6.57
+  if (HUNT.cb) {
+    const h = HUNT.cbH === 60 ? 60 : 30;
+    el.innerHTML = off + `<div class="hu cbw"><div class="hu-h"><span class="hu-v cbw-v">CRYSTAL BALL · ${hm(d.T[i])}</span>`
+      + `<span class="cbw-s"><button class="${h === 30 ? "on" : ""}" onclick="cbwH(30)">30 MIN</button><button class="${h === 60 ? "on" : ""}" onclick="cbwH(60)">1 HR</button></span>${cbBtn}</div>`
+      + cbwHtml(P, i) + `</div>` + nrHtml(P, i);
+    return;
+  }
+  el.innerHTML = off + `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span>${cbBtn}</div>`
     + `<div class="hu-l">${T.l1}</div>`
     + `<div class="hu-ks">${ch2("♛", e.K, "#facc15")}${ch2("▲", e.C, "#f87171")}${ch2("▼", e.F, "#4ade80")}</div>` + key
     + `<div class="hu-f"><button class="hu-j" onclick="huntJump(-1)">⏮</button><span>${done.length ? `${done.filter(p => p.res === "TARGET").length} hit · ${done.filter(p => p.res === "STOP").length} stopped today` : "no touch play ended yet"}${why ? ` · ${why}` : ""}</span><button class="hu-j" onclick="huntJump(1)">⏭</button></div></div>` + nrHtml(P, i);
