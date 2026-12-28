@@ -244,10 +244,10 @@ body.dna .pane { overflow: visible; } body.dna .pane > .ph { position: sticky; t
 .hu-hm .hm-sm { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 4px 8px; font-size: 10px; color: #94a3b8; border-bottom: 1px solid #1d283b; flex-shrink: 0; }
 .hu-hm .hm-sm b { color: #e2e8f0; } .hu-hm b.p, .hu-hm th.p { color: #fde047; } .hu-hm b.n, .hu-hm th.n { color: #d8b4fe; } .hu-hm b.y { color: #facc15; } .hu-hm .mu { color: #64748b; }
 .hu-hm .hm-box { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-.hu-hm table { border-collapse: separate; border-spacing: 0; font-size: 10px; }
+.hu-hm table { border-collapse: separate; border-spacing: 0; font-size: 10px; min-width: 100%; }
 .hu-hm th, .hu-hm td { padding: 2px 5px; text-align: right; white-space: nowrap; min-width: 50px; border-bottom: 1px solid #0b1220; }
 .hu-hm thead th { position: sticky; z-index: 2; background: #0a0f18; color: #94a3b8; font-weight: 700; font-size: 9.5px; }
-.hu-hm thead tr:nth-child(1) th { top: 0; height: 30px; } .hu-hm thead tr:nth-child(2) th { top: 30px; } .hu-hm thead tr:nth-child(3) th { top: 48px; border-bottom: 1px solid #334155; }
+.hu-hm thead th { top: 0; } .hu-hm thead tr:nth-child(3) th { border-bottom: 1px solid #334155; }   /* rows 2-3: top set from the row heights after drawing */
 .hu-hm thead th span { display: block; color: #e2e8f0; } .hu-hm thead th em { display: block; font-style: normal; font-size: 8.5px; font-weight: 900; }
 .hu-hm thead th em.z { color: #f87171; } .hu-hm thead th em.o { color: #facc15; }
 .hu-hm th:first-child, .hu-hm td:first-child { position: sticky; left: 0; z-index: 1; background: #0a0f18; text-align: left; min-width: 58px; color: #e2e8f0; font-weight: 700; }

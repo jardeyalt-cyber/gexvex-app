@@ -385,6 +385,7 @@ function huHm(P) {
     + `<div class="hm-ft">Colours scale per expiry · ★ +γ king · ☆ −γ king · · = under 1% of its column · same sheet as TERMINAL › HEATMAP › ALL</div>`;
   el.innerHTML = h;
   const box = el.querySelector(".hm-box");
+  let top = 0; box.querySelectorAll("thead tr").forEach(tr => { tr.querySelectorAll("th").forEach(th => th.style.top = top + "px"); top += tr.offsetHeight; });   // sticky header rows stack
   if (keepS && keepS[0] != null) { box.scrollLeft = keepS[0]; box.scrollTop = keepS[1]; }
   else { const row = box.querySelector(`tr[data-r="${sIdx}"]`); if (row) box.scrollTop = Math.max(0, row.offsetTop - box.clientHeight / 2); }
   el.dataset.c = sym + md;
