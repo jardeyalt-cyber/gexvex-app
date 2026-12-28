@@ -237,9 +237,27 @@ async function huLoadVix(day) {
   if (at && (!live || Date.now() - at < 120000)) return; HUNT.vixAsk[day] = Date.now();
   try { const r = await fetch(api("/api/vix_map", `&date=${day}`), { cache: "no-store" });
     if (!r.ok) { HUNT.vixAsk[day] = 0; return; }
-    const j = await r.json(); HUNT.vix[day] = { rows: j.rows || [], atr: j.atr, days: j.days, pc: j.prev_close };
+    const j = await r.json(), old = HUNT.vix[day];
+    HUNT.vix[day] = { rows: j.rows || [], atr: j.atr, days: j.days, pc: j.prev_close, seed: old ? old.seed : null };
   } catch (e) { HUNT.vixAsk[day] = 0; return; }
   PANES.forEach(P => P.d && P.prim.req && P.prim.req());
+  huVixSeed(day);
+}
+// v6.65 the VIX plan's chart read needs VIX prices from before the open to warm up its 30m averages: the last
+// trading day the bot saved, found by stepping back over weekends and holidays (4 tries at most), loaded once.
+async function huVixSeed(day) {
+  const V = HUNT.vix[day]; if (!V || V.seed || V.seedAsk) return; V.seedAsk = 1;
+  let d = new Date(day + "T12:00:00Z");
+  for (let n = 0; n < 6; n++) {
+    d = new Date(d.getTime() - 86400000); if (d.getUTCDay() === 0 || d.getUTCDay() === 6) { n--; continue; }
+    const k = d.toISOString().slice(0, 10);
+    try { const r = await fetch(api("/api/vix_map", `&date=${k}`), { cache: "no-store" }); if (!r.ok) break;
+      const rows = ((await r.json()).rows || []).filter(x => x && x[0] >= 570 && x[0] <= 960 && x[1] != null);
+      if (rows.length) { V.seed = rows.map(x => [x[0], x[1]]); PANES.forEach(P => P.d && P.prim.req && P.prim.req()); return; }
+    } catch (e) { break; }
+    if (n >= 3) break;
+  }
+  V.seed = [];
 }
 function huNetAt(sym, mt) {
   const F = HUNT.fon ? HUNT.flow[sym + "|" + S.day] : null; if (!F) return null;
@@ -255,12 +273,67 @@ function huVixAt(mt) {
   return { m, spot, king, tot, flip, lad, hi, lo, atr: a, days: V.days, crush, used: a ? (hi - lo) / a : null,
     left: a ? Math.max(0, a - (hi - lo)) : null, down: a ? hi - a : null, up: a ? lo + a : null };
 }
+// v6.65 VIX plan (Jardey 12-28: "intuitive enough to read the chart and the heat maps and come up with a plan"; picked A,
+// plan first). CHART = VIX's 10m and 30m 5/12 EMAs (the GexVex+Clouds table's 5-12 columns) on the VIX prices the bot
+// saves each cycle, warmed up on the last saved day; MAP = where the VIX King sits; ROOM = VIX ATR left; 💰 = SPY net flow.
+// Backtest Oct 14-Dec 28 (TradingView VIX + SPY, 10m bars): the first time each day VIX's 10m and 30m both turned up while
+// VIX was over its open, SPY was lower an hour later on 17 of 24 days. Falling VIX was a coin flip (SPY higher 19 of 36).
+function huVixEma(xs, n) { const a = 2 / (n + 1); let e = null; for (const x of xs) e = e == null ? x : e + a * (x - e); return e; }
+function huVixTrend(pts, size) {   // pts = [[minute, price], ...] in time order, days kept apart by a 1440 offset
+  const c = []; let b = null;
+  for (const [m, px] of pts) { const k = Math.floor(m / size); if (k !== b) { c.push(px); b = k; } else c[c.length - 1] = px; }
+  if (c.length < 12) return 0;
+  const f = huVixEma(c, 5), s = huVixEma(c, 12); return f < s ? -1 : f > s ? 1 : 0;
+}
+function huVixPlan(v, net) {
+  const V = HUNT.vix[S.day], pts = [];
+  for (const x of (V && V.seed) || []) pts.push([x[0] - 1440, x[1]]);
+  let open = null;
+  for (const x of (V && V.rows) || []) { if (x[0] > v.m) break; if (x[1] == null) continue; if (x[0] >= 570 && open == null) open = x[1]; if (x[0] >= 420) pts.push([x[0], x[1]]); }
+  const t10 = huVixTrend(pts, 10), t30 = huVixTrend(pts, 30), over = open != null && v.spot >= open;
+  const L = (v.lad || []).filter(r => r && r[1] != null), mx = Math.max(1, ...L.map(r => Math.abs(r[1])));
+  const big = L.filter(r => Math.abs(r[1]) >= 0.02 * mx);
+  const above = [...L].filter(r => r[0] > v.spot).sort((a, b) => a[0] - b[0])[0];
+  const onK = Math.abs(v.spot - v.king) <= 0.15, f = x => fmtK(x);
+  const P = { t10, t30, open, over, tags: {}, lines: [] };
+  const rise = t10 > 0 && t30 > 0 && over, fall = t10 < 0 && t30 < 0 && !over;
+  if (rise) {
+    P.c = "r"; P.h = "SPY: PROTECT LONGS · SHORT ▼ SCALP OK";
+    const up = big.filter(r => r[0] > v.spot).sort((a, b) => a[0] - b[0]).slice(0, 2);
+    P.lines.push(`VIX is rising on the 10m and 30m, over its open${up.length ? `, toward ${up.map(r => `<b class="ex">${f(r[0])}</b>`).join(" then ")}` : ""}.`);
+    if (open != null) P.lines.push(`Rethink if VIX drops back under its open <b class="cr">${(+open).toFixed(2)}</b>.`);
+    up.forEach((r, i) => P.tags[r[0]] = i ? "then" : "next up");
+  } else if (fall && v.crush) {
+    P.c = "g"; P.h = "SPY: DON'T SHORT · LONGS OK";
+    const tg = (v.king < v.spot - 0.15 ? [v.king] : []).concat(big.filter(r => r[0] < Math.min(v.king, v.spot - 0.15)).map(r => r[0]).sort((a, b) => b - a)).slice(0, 2);
+    P.lines.push(onK ? `VIX is falling and sitting on its King <b class="k">${f(v.king)}</b>${tg.length ? `; under it ${f(tg[0])}` : ""}.`
+      : `VIX is falling${tg.length ? ` toward ${v.king === tg[0] ? "its King " : ""}<b class="k">${f(tg[0])}</b>${tg[1] != null ? `, then ${f(tg[1])}` : ""}` : ""}.`);
+    if (above) { P.lines.push(`Rethink if VIX gets back over <b class="ex">${f(above[0])}</b>.`); P.tags[above[0]] = "rethink above"; }
+    tg.forEach((k, i) => P.tags[k] = i ? "then" : "target");
+  } else {
+    P.c = "a";
+    const why = !t10 || !t30 ? "the chart read needs more VIX prices saved today"
+      : fall ? `VIX is falling but its King ${f(v.king)} is above it, so the map pulls it back up`
+      : t10 > 0 && t30 > 0 ? "VIX is rising but still under its open"
+      : t10 < 0 && t30 < 0 ? "VIX is falling but still over its open"
+      : `the 10m and 30m disagree (10m ${t10 < 0 ? "▼" : "▲"}, 30m ${t30 < 0 ? "▼" : "▲"})`;
+    P.h = onK ? `SPY: WAIT · VIX STUCK AT ${f(v.king)}` : "SPY: WAIT · NO VIX LEAN";
+    P.lines.push(onK ? `VIX is sitting on its King ${f(v.king)}, and ${why}.` : `No plan yet: ${why}.`);
+    if (above) P.tags[above[0]] = "over: VIX up";
+    P.tags[v.king] = "King";
+  }
+  if (v.used != null && v.used >= 0.9) P.lines.push(`VIX has already moved ${Math.round(100 * v.used)}% of a normal day, so expect a pause.`);
+  P.flow = net == null ? null : P.c === "g" ? (net > 0 ? "flow agrees" : net < 0 ? "flow disagrees" : "flow even")
+    : P.c === "r" ? (net < 0 ? "flow agrees" : net > 0 ? "flow disagrees" : "flow even") : net > 0 ? "calls lead" : net < 0 ? "puts lead" : "even";
+  return P;
+}
 const huM = v => { const a = Math.abs(v), sg = v < 0 ? "−" : "+"; return a >= 1000 ? `${sg}$${(a / 1000).toFixed(a >= 10000 ? 0 : 1)}M` : `${sg}$${Math.round(a)}K`; };
 // v6.54 VIX heat map ladder in the VIX card (Jardey 12-28 picked A): each strike's gamma as a sideways bar from a
 // middle line (blue −γ left, purple +γ right), the King boxed in gold, VIX's price as a dashed line between strikes.
 // lad = [[strike, gex], ...] high to low from bot /api/vix_map (kept each cycle from Dec 28; earlier days only where
 // the bot still had the full maps). More than 13 strikes: the 12 nearest VIX, plus the King if it's further out.
-function huVixLad(v) {
+function huVixLad(v, tags) {
+  tags = tags || {};
   let L = (v.lad || []).filter(r => r && r[1] != null);
   if (!L.length) return `<div class="vl0">No VIX ladder saved for this moment</div>`;
   if (L.length > 13) { const nr = [...L].sort((a, b) => Math.abs(a[0] - v.spot) - Math.abs(b[0] - v.spot)).slice(0, 12);
@@ -271,10 +344,10 @@ function huVixLad(v) {
   L.forEach((r, i) => {
     if (!px && r[0] <= v.spot && (i === 0 || L[i - 1][0] > v.spot)) { h += `<div class="vlp"><span>VIX ${(+v.spot).toFixed(2)}</span></div>`; px = true; }
     const n = r[1] < 0, w = Math.max(0.8, 46 * Math.abs(r[1]) / mx).toFixed(1), kg = r[0] === v.king;
-    h += `<div class="vlr${kg ? " kg" : ""}"><em>${kg ? "👑" : ""}${fmtK(r[0])}</em><div class="vlt"><i class="ax"></i><i class="b ${n ? "n" : "p"}" style="width:${w}%;${n ? "right" : "left"}:50%"></i></div><u class="${n ? "n" : "p"}">${kM(r[1])}</u></div>`;
+    h += `<div class="vlr${kg ? " kg" : ""}"><em>${kg ? "👑" : ""}${fmtK(r[0])}</em><div class="vlt"><i class="ax"></i><i class="b ${n ? "n" : "p"}" style="width:${w}%;${n ? "right" : "left"}:50%"></i></div><u class="${n ? "n" : "p"}">${kM(r[1])}</u>${tags[r[0]] ? `<s>${tags[r[0]]}</s>` : "<s></s>"}</div>`;
   });
   if (!px) h += `<div class="vlp"><span>VIX ${(+v.spot).toFixed(2)}</span></div>`;
-  return `<div class="vls">VIX heat map at ${hm2(v.m)}</div><div class="vlad">${h}</div>`
+  return `<div class="vls">VIX heat map at ${hm2(v.m)}</div><div class="vlad tg">${h}</div>`
     + `<div class="vlk"><i class="sw n"></i>−γ <i class="sw p"></i>+γ <b class="k">👑 King</b> decides crush</div>`;
 }
 const hm2 = m => m == null ? "—" : `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")}`;
@@ -300,14 +373,28 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
   const strip = gm + nf + vx + `<span class="sc hmc${HUNT.hmOpen ? " on" : ""}" title="Heat map, every expiry">🔥<em> ALL<i> EXP</i></em></span>`;
   if (sb.dataset.h !== strip) { sb.innerHTML = strip; sb.dataset.h = strip; }
   let sh = "";
-  if (HUNT.vxOpen && v) sh = `<div class="hb vxs" onclick="huVxTog()"><div class="vt"><b>VIX ${f2(v.spot)} · ${v.crush ? "CRUSH SIDE ▼" : "NOT CRUSH ▲"}</b><span>✕</span></div>` + huVixLad(v)
-    + `<div><span>VIX King</span><b class="k">${fmtK(v.king)}</b> ${v.crush ? "at or below VIX: dealers lean it lower" : "above VIX: room for VIX to rise, SPY down risk"}</div>`
-    + `<div><span>VIX gamma</span>${v.tot < 0 ? "−γ" : "+γ"}${v.flip != null ? ` · flip ${fmtK(v.flip)}` : " · no flip near price"}</div>`
-    + `<div><span>Today</span>high ${f2(v.hi)} · low ${f2(v.lo)} · range ${f2(v.hi - v.lo)}</div>`
-    + (v.atr ? `<div><span>VIX ATR</span>${f2(v.atr)} (${v.days} days) · <b>${Math.round(100 * v.used)}% used</b> · ${v.used >= 1 ? "already past 1 ATR, stretched" : f2(v.left) + " left"}</div>`
-      + `<div><span>Crush room</span>down to <b class="cr">${f2(v.down)}</b> (high − 1 ATR)</div><div><span>Spike room</span>up to <b class="ex">${f2(v.up)}</b> (low + 1 ATR)</div>` : "")
-    + (HUNT.fon && S.day >= HU_FLOW_FROM ? `<div><span>💰 ${P.sym} net</span>${(() => { const n = huNetAt(P.sym, mt); return n == null ? "—" : `<b class="${n > 0 ? "cr" : n < 0 ? "ex" : ""}">${huM(n)}</b> ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"} (0-2 DTE $25K+ prints since the open)`; })()}</div>` : "")
-    + `<div class="mu">Crush side means the VIX King sits at or below VIX's price. Only 4 days (Dec 21-24) were stored to test it: it said crush all 4 days and VIX closed below its open each time, in a falling-VIX week. Treat it as a guide.</div></div>`;
+  if (HUNT.vxOpen && v) {   // v6.65 plan first (Jardey picked A): plan box, four reads, tagged ladder, how sure, details folded
+    const fl = HUNT.fon && S.day >= HU_FLOW_FROM, n = fl ? huNetAt(P.sym, mt) : null, pl = huVixPlan(v, n);
+    const ar = t => t < 0 ? "▼" : t > 0 ? "▲" : "–", tr = pl.t10 && pl.t30 ? (pl.t10 < 0 && pl.t30 < 0 ? ["cr", "▼ falling"] : pl.t10 > 0 && pl.t30 > 0 ? ["ex", "▲ rising"] : ["k", "mixed"]) : ["", "warming up"];
+    const chip = (i, b, c, sm) => `<span><i>${i}</i><b class="${c}">${b}</b><small>${sm}</small></span>`;
+    sh = `<div class="hb vxs" onclick="huVxTog()"><div class="vt"><b>VIX ${f2(v.spot)} · ${v.crush ? "CRUSH SIDE ▼" : "NOT CRUSH ▲"}</b><span>✕</span></div>`
+      + `<div class="vpl ${pl.c}"><div class="vph">${pl.h}</div>${pl.lines.map(x => `<div>${x}</div>`).join("")}</div>`
+      + `<div class="vch">` + chip("CHART", tr[1], tr[0], `10m ${ar(pl.t10)} 30m ${ar(pl.t30)}${pl.open != null ? ` · open ${f2(pl.open)}` : ""}`)
+      + chip("MAP", `👑 ${fmtK(v.king)} ${v.crush ? "below" : "above"}`, "k", v.crush ? "dealers lean it down" : "room for VIX to rise")
+      + (v.atr ? chip("ROOM", v.used >= 1 ? "past 1 ATR" : `${Math.round(100 * (1 - v.used))}% left`, v.used >= 0.9 ? "ex" : "", `ATR ${f2(v.atr)}, ${Math.round(100 * v.used)}% used`) : chip("ROOM", "—", "", "no VIX ATR yet"))
+      + (fl ? chip(`💰 ${P.sym}`, n == null ? "—" : huM(n), n > 0 ? "cr" : n < 0 ? "ex" : "", pl.flow || "net flow") : "") + `</div>`
+      + huVixLad(v, pl.tags)
+      + `<div class="vsu"><b>How sure?</b> When VIX turned up on the 10m and 30m while over its open, SPY was lower an hour later on <b>17 of 24</b> days (Oct 14 to Dec 28). A falling VIX was a coin flip (SPY higher 19 of 36). The heat-map levels only have stored days from Dec 21.</div>`
+      + `<div class="mu">VIX here is the price VIX's nearest options trade on, so it can sit a little off the VIX on TradingView.</div>`
+      + `<details class="vdt" onclick="event.stopPropagation()"${HUNT.vxDet ? " open" : ""} ontoggle="HUNT.vxDet=this.open"><summary>Details: today's range, ATR, crush and spike room, flip</summary>`
+      + `<div><span>VIX King</span><b class="k">${fmtK(v.king)}</b> ${v.crush ? "at or below VIX: dealers lean it lower" : "above VIX: room for VIX to rise, SPY down risk"}</div>`
+      + `<div><span>VIX gamma</span>${v.tot < 0 ? "−γ" : "+γ"}${v.flip != null ? ` · flip ${fmtK(v.flip)}` : " · no flip near price"}</div>`
+      + `<div><span>Today</span>high ${f2(v.hi)} · low ${f2(v.lo)} · range ${f2(v.hi - v.lo)}</div>`
+      + (v.atr ? `<div><span>VIX ATR</span>${f2(v.atr)} (${v.days} days) · <b>${Math.round(100 * v.used)}% used</b> · ${v.used >= 1 ? "already past 1 ATR, stretched" : f2(v.left) + " left"}</div>`
+        + `<div><span>Crush room</span>down to <b class="cr">${f2(v.down)}</b> (high − 1 ATR)</div><div><span>Spike room</span>up to <b class="ex">${f2(v.up)}</b> (low + 1 ATR)</div>` : "")
+      + (fl ? `<div><span>💰 ${P.sym} net</span>${n == null ? "—" : `<b class="${n > 0 ? "cr" : n < 0 ? "ex" : ""}">${huM(n)}</b> ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"} (0-2 DTE $25K+ prints since the open)`}</div>` : "")
+      + `<div class="mu">Crush side means the VIX King sits at or below VIX's price. Only 4 days (Dec 21-24) were stored to test it: it said crush all 4 days and VIX closed below its open each time, in a falling-VIX week. Treat it as a guide.</div></details></div>`;
+  }
   if (el.dataset.h !== sh) { el.innerHTML = sh; el.dataset.h = sh; }
   huHm(P);
 }
