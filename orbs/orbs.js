@@ -222,7 +222,10 @@ function dnaMore() {
     + `<div class="dm-r"><small>CANDLE</small>${seg([[1, "1m"], [3, "3m"], [5, "5m"], [15, "15m"]], S.tf, "setTf")}</div>`
     + `<div class="dm-r"><small>FLOOR ROLLS</small>${seg([[0, "Normal"], [1, "Tight"]], ft ? 1 : 0, "setFtight")}</div>`
     + `<div class="dm-r"><small>ROLLS SHOWN</small>${seg([[0, "All"], [1, "With regime"]], typeof HUNT !== "undefined" && HUNT.rflt ? 1 : 0, "setRflt")}</div>`
-    + `<p class="dm-n">${ft ? "Tight: a new floor must hold 10 min (not 5) and move at least 2 strikes (not 1)." : "Normal: a new floor counts after holding 5 min. Tight waits 10 min and needs a 2-strike move."}</p><p class="dm-n">${typeof HUNT !== "undefined" && HUNT.rflt ? "With regime: positive gamma at the open shows ceiling roll-ups only; negative shows floor roll-downs only." : "All: every ceiling and floor roll shows in the narrator."}</p>`;
+    + `<div class="dm-r"><small>FLOW</small>${seg([[1, "On"], [0, "Off"]], typeof HUNT !== "undefined" && HUNT.fon ? 1 : 0, "setFlowOn")}</div>`
+    + `<div class="dm-r"><small>LANES</small>${seg([["none", "None"], ["strip", "One strip"], ["old", "Old 3"]], typeof HUNT !== "undefined" ? HUNT.lanes : "none", "setLanes")}</div>`
+    + `<div class="dm-r"><small>SKIP NEEDS</small>${seg([[2, "2 churns"], [3, "3 churns"]], typeof HUNT !== "undefined" ? HUNT.churn : 3, "setChurn")}</div>`
+    + `<p class="dm-n">${ft ? "Tight: a new floor must hold 10 min (not 5) and move at least 2 strikes (not 1)." : "Normal: a new floor counts after holding 5 min. Tight waits 10 min and needs a 2-strike move."}</p><p class="dm-n">${typeof HUNT !== "undefined" && HUNT.rflt ? "With regime: positive gamma at the open shows ceiling roll-ups only; negative shows floor roll-downs only." : "All: every ceiling and floor roll shows in the narrator."}</p><p class="dm-n">Flow: $25K+ prints at each strike (0-2 DTE), saved from Dec 21. BULL = calls bought + puts sold; BEAR = puts bought + calls sold. SKIP needs that many churn letters in the node's last 5 days.</p>`;
 }
 // v6.46 ◀ ▶ beside the day: one tap to the session before or after, no list to open
 window.dnaStep = dir => { const ds = daysOf(PANES[0].sym), j = ds.indexOf(S.day) + dir; if (j >= 0 && j < ds.length) dnaDay(ds[j]); };

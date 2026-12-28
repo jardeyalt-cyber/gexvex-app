@@ -163,6 +163,10 @@ body.dna { overflow-y: auto; } body.dna .panes { flex: 1 0 auto; } body.dna .pan
 body.dna .pane > *:not(.ch), body.dna .dock, body.dna .rows { flex-shrink: 0; } body.dna .ch { flex: 1 0 260px; }
 body.dna .hu { margin: 3px 4px 4px; gap: 4px; padding: 5px 7px; } body.dna .hu-j { padding: 4px 12px; }
 @media (max-width: 520px) { body.dna .ph { gap: 5px; padding: 3px 5px; } body.dna .ph .mu { display: none; } body.dna .ph-m { font-size: 10px; padding: 2px 4px; } body.dna .ph-m.rp { display: none; } body.dna .ph-rt { display: none; } body.dna .ph-st { min-width: 24px; padding: 0 3px; } body.dna .ph-day { font-size: 10.5px; padding: 2px 0; } }
+/* v6.49 flow tag on the chips, one-strip readout */
+.hu-fl { display: block; font-weight: 900; font-size: 10.5px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hu-fl.hu-fn { color: #64748b; font-weight: 600; }
+.hu-rd { display: flex; align-items: center; gap: 8px; padding: 3px 8px 5px; font-size: 11px; background: #05070a; } .hu-rd b { border-radius: 5px; padding: 2px 7px; font-weight: 900; } .hu-rd i { color: #64748b; font-style: normal; font-size: 10px; }
+body.dna .hu-ln { cursor: pointer; }
 /* v6.47 PHX DNA layout: settings in MORE, a slim replay row under the header, split screen on wide screens */
 body.dna #rows { display: none; }
 body.dna .ph-more { flex: none; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--yellow); background: var(--yellow); color: #000; font: 800 11px Roboto Mono, monospace; } body.dna .ph-more.on { background: #000; color: var(--yellow); }
@@ -177,9 +181,9 @@ body.dna .pane { overflow: visible; } body.dna .pane > .ph { position: sticky; t
 @media (max-width: 520px) { body.dna .dk-15, body.dna .dk-e { display: none; } body.dna .ph-more { padding: 3px 6px; } }
 @media (min-width: 900px) {
   body.dna { overflow: hidden; } body.dna .panes { flex: 1 1 auto; min-height: 0; }
-  body.dna .pane { display: grid; grid-template-columns: minmax(300px, 32%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "ph ph" "dk dk" "hu ch" "hu ln"; min-height: 0; overflow: hidden; }
+  body.dna .pane { display: grid; grid-template-columns: minmax(300px, 32%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "ph ph" "dk dk" "hu ch" "hu ln" "hu rd"; min-height: 0; overflow: hidden; }
   body.dna .pane > .ph { grid-area: ph; position: static; } body.dna .pane > .dock { grid-area: dk; position: static; }
-  body.dna .pane > .ch { grid-area: ch; min-height: 0; } body.dna .pane > .hu-ln { grid-area: ln; }
+  body.dna .pane > .ch { grid-area: ch; min-height: 0; } body.dna .pane > .hu-ln { grid-area: ln; } body.dna .pane > .hu-rd { grid-area: rd; }
   body.dna .pane > .hunt { grid-area: hu; min-height: 0; overflow-y: auto; border-right: 1px solid #1d283b; display: flex; flex-direction: column; }
   body.dna .hunt .nr { max-height: none; flex: 1 0 auto; }
 }
