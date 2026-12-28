@@ -195,6 +195,26 @@ body.dna .pane { overflow: visible; } body.dna .pane > .ph { position: sticky; t
 .hu-bd { position: absolute; left: 6px; top: 6px; z-index: 4; font: 500 10.5px Roboto Mono, monospace; }
 .hu-bd .vxs { width: min(310px, 82vw); background: rgba(8,12,20,.96); border: 1px solid #a855f7; border-radius: 6px; padding: 5px 7px; color: #cbd5e1; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
 .hu-bd .vt { display: flex; justify-content: space-between; gap: 8px; color: #e9d5ff; } .hu-bd .k { color: #facc15; } .hu-bd .vxs span { color: #94a3b8; margin-right: 6px; } .hu-bd .vxs .mu { color: #64748b; font-size: 9.5px; }
+/* v6.54 💰 flow sides pop-up */
+.hu-sb .nfc { cursor: pointer; }
+#nfs { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+#nfs .fs-sh { width: 100%; max-width: 480px; max-height: calc(100% - 48px); overflow-y: auto; box-sizing: border-box; background: #0a0f18; border-top: 2px solid #22c55e; border-radius: 12px 12px 0 0; padding: 8px 10px 14px; color: #cbd5e1; font: 500 11px "Roboto Mono", monospace; box-shadow: 0 -8px 24px #000; }
+@media (min-width: 700px) { #nfs { align-items: center; } #nfs .fs-sh { border: 1px solid #22c55e; border-top-width: 2px; border-radius: 12px; } }
+#nfs .fs-hd { display: flex; justify-content: space-between; align-items: center; color: #e2e8f0; font: 900 12.5px "Roboto Mono", monospace; }
+#nfs .fs-hd i { font-style: normal; color: #94a3b8; font-size: 17px; padding: 2px 6px; margin-left: 4px; cursor: pointer; }
+#nfs .fs-sub, #nfs .fs-n { color: #64748b; font-size: 9.5px; margin: 2px 0 5px; line-height: 1.35; }
+#nfs .fs-lg { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10px; margin: 3px 0; }
+#nfs .fs-lg span { cursor: pointer; } #nfs .fs-lg .off { opacity: .35; text-decoration: line-through; }
+#nfs .fs-lg i, #nfs .fs-tb i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+#nfs .fs-day { margin-top: 4px; border: 1px solid #facc15; border-radius: 6px; padding: 5px 7px; font-size: 10px; line-height: 1.4; }
+#nfs .y { color: #facc15; } #nfs .g { color: #4ade80; } #nfs .r { color: #f87171; }
+#nfs .fs-tb { width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 6px; } #nfs .fs-tb td, #nfs .fs-tb th { padding: 3px 2px; border-bottom: 1px solid #1d283b; text-align: right; }
+#nfs .fs-tb th { color: #64748b; font-weight: 700; } #nfs .fs-tb td:first-child, #nfs .fs-tb th:first-child { text-align: left; }
+#nfs .fs-msg { color: #94a3b8; padding: 30px 6px; text-align: center; }
+#nfs .fs-r { margin: 8px 0; } #nfs .fs-r > div:first-child { color: #94a3b8; font-weight: 700; font-size: 10px; margin-bottom: 3px; }
+#nfs .fs-seg { display: flex; border: 1px solid #334155; border-radius: 6px; overflow: hidden; }
+#nfs .fs-seg b { flex: 1; text-align: center; padding: 7px 0; font: 700 10px "Roboto Mono", monospace; border-right: 1px solid #334155; cursor: pointer; } #nfs .fs-seg b:last-child { border-right: 0; } #nfs .fs-seg b.on { background: #facc15; color: #000; }
+#nfs .fs-btn { margin-top: 8px; text-align: center; border: 1px solid #facc15; color: #facc15; border-radius: 6px; padding: 7px; font-weight: 900; cursor: pointer; }
 @media (max-width: 380px) { .hu-sb { font-size: 9.5px; gap: 3px; padding: 3px 4px; } .hu-sb .sc { padding: 2px 4px; } }
 /* v6.52 🔔 PRICE ALERT drop-down (PHX DNA header) */
 .ph-bl { display: none; } body.dna .ph-bl { display: inline-flex; align-items: center; gap: 2px; flex: none; height: 26px; padding: 0 7px; border-radius: 6px; border: 1px solid #facc15; background: #1a1505; color: #facc15; font: 800 13px Roboto Mono, monospace; }

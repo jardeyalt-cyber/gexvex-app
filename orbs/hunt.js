@@ -259,17 +259,18 @@ const huM = v => { const a = Math.abs(v), sg = v < 0 ? "−" : "+"; return a >= 
 window.huVxTog = () => { HUNT.vxOpen = !HUNT.vxOpen; PANES.forEach(P => P.d && P.prim.req && P.prim.req()); };
 function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 12-28: the badges covered the phone chart)
   const ch = P.el.querySelector(".ch"); if (!ch) return;
-  let sb = P.el.querySelector(".hu-sb"); if (!sb) { sb = document.createElement("div"); sb.className = "hu-sb"; sb.onclick = () => huVxTog(); ch.before(sb); }
+  let sb = P.el.querySelector(".hu-sb"); if (!sb) { sb = document.createElement("div"); sb.className = "hu-sb"; ch.before(sb); }
+  sb.onclick = ev => { if (ev.target.closest(".nfc")) fsOpen(P); else huVxTog(); };   // v6.54 💰 opens the flow pop-up, the rest opens VIX
   let el = ch.querySelector(".hu-bd"); if (!el) { el = document.createElement("div"); el.className = "hu-bd"; ch.appendChild(el); }
   const mt = huMin(P.d, i), f2 = x => x == null ? "—" : (+x).toFixed(2);
   huLoadVix(S.day);
   const pos = H.ev[i].net > 0, gm = `<span class="sc ${pos ? "gp" : "gn"}">${pos ? "+γ CHOP" : "−γ TREND"}</span>`;
   let nf = "";
   if (HUNT.fon) {
-    if (S.day < HU_FLOW_FROM) nf = `<span class="sc s0">💰 none before 12/21</span>`;
+    if (S.day < HU_FLOW_FROM) nf = `<span class="sc s0 nfc">💰 none before 12/21</span>`;
     else { const n = huNetAt(P.sym, mt);
-      nf = n == null ? `<span class="sc s0">💰 ${SRV && SRV() ? "…" : "no server"}</span>`
-        : `<span class="sc ${n > 0 ? "nfu" : n < 0 ? "nfd" : "s0"}">💰 ${huM(n)} ${n > 0 ? "▲" : n < 0 ? "▼" : "·"}</span>`; }
+      nf = n == null ? `<span class="sc s0 nfc">💰 ${SRV && SRV() ? "…" : "no server"}</span>`
+        : `<span class="sc nfc ${n > 0 ? "nfu" : n < 0 ? "nfd" : "s0"}">💰 ${huM(n)} ${n > 0 ? "▲" : n < 0 ? "▼" : "·"}</span>`; }
   }
   const v = huVixAt(mt);
   const vx = !v ? `<span class="sc s0">VIX ${HUNT.vix[S.day] ? "no map" : SRV && SRV() ? "…" : "no server"}</span>`
@@ -286,6 +287,116 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
     + (HUNT.fon && S.day >= HU_FLOW_FROM ? `<div><span>💰 ${P.sym} net</span>${(() => { const n = huNetAt(P.sym, mt); return n == null ? "—" : `<b class="${n > 0 ? "cr" : n < 0 ? "ex" : ""}">${huM(n)}</b> ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"} (0-2 DTE $25K+ prints since the open)`; })()}</div>` : "")
     + `<div class="mu">Crush side means the VIX King sits at or below VIX's price. Only 4 days (Dec 21-24) were stored to test it: it said crush all 4 days and VIX closed below its open each time, in a falling-VIX week. Treat it as a guide.</div></div>`;
   if (el.dataset.h !== sh) { el.innerHTML = sh; el.dataset.h = sh; }
+}
+// v6.54 💰 FLOW SIDES pop-up (Jardey 12-28: "when I click on the netflow button I'd like it to pop up a screen that shows a
+// comparison bar chart of put selling call selling call buying put buying over the last 5 days and I'd like it to be
+// adjustable"; picked "Side by side"). Bot /api/flow_sides: per session $K of 0-2 DTE $25K+ single-leg prints by side
+// (strike_flow log, from 12-21; SPY QQQ IWM). Settings (⚙, saved on this device): days 3/5/10, trade size $25K/$100K/
+// $250K/$1M, expiry 0DTE/0-1/0-2, each day up to full day or the clock time on screen, chart side by side or bull up /
+// bear down, sides shown (tap the colour key). Tapping 💰 in the strip opens it; the rest of the strip still opens VIX.
+const FS_SIDES = [["cb", "Call buying", "#22c55e"], ["ps", "Put selling", "#2dd4bf"], ["pb", "Put buying", "#ef4444"], ["cs", "Call selling", "#fb923c"]];
+const FS_DEF = { days: 5, min: 25, dte: 2, upto: "full", chart: "side", hide: {} };
+const FS = { set: (() => { try { return { ...FS_DEF, ...JSON.parse(localStorage.getItem("ph_nfs") || "{}") }; } catch (e) { return { ...FS_DEF }; } })(),
+             open: false, gear: false, P: null, data: null, err: "", key: "", sel: null, timer: null };
+const fsSave = () => { try { localStorage.setItem("ph_nfs", JSON.stringify(FS.set)); } catch (e) {} };
+const fsM = k => { const a = Math.abs(k) / 1000; return `$${a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)}M`; };
+const fsAx = k => fsM(k).replace(/\.0+M$/, "M");
+const fsSg = k => (k > 0 ? "+" : k < 0 ? "−" : "") + fsM(k);
+const fsNet = r => r.cb + r.ps - r.pb - r.cs;
+const fsDay = s => { const d = new Date(s + "T12:00:00Z"); return [["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()], `${d.getUTCMonth() + 1}/${d.getUTCDate()}`]; };
+const fsMt = () => { const P = FS.P; return P && P.d ? huMin(P.d, huIdx(P)) : null; };
+async function fsLoad(force) {
+  const P = FS.P; if (!P) return; const s = FS.set, mt = fsMt();
+  if (typeof SRV !== "function" || !SRV()) { FS.err = "Needs the server: set it in the app's Settings."; FS.data = null; fsDraw(); return; }
+  const q = `&symbol=${encodeURIComponent(P.sym)}&date=${S.day}&days=${s.days}&min=${s.min}&dte=${s.dte}` + (s.upto === "now" && mt != null ? `&upto=${mt}` : "");
+  if (!force && q === FS.key && FS.data) return; FS.key = q; FS.err = ""; if (!FS.data || FS.data.sym !== P.sym) FS.data = null; fsDraw();
+  try { const r = await fetch(api("/api/flow_sides", q), { cache: "no-store" });
+    if (q !== FS.key) return;
+    if (!r.ok) { FS.err = r.status === 404 ? "The server doesn't have this yet (it needs the bot update)." : r.status === 401 ? "The server refused the key." : `Couldn't load (HTTP ${r.status}).`; FS.data = null; }
+    else { FS.data = await r.json(); FS.at = Date.now(); if (!FS.data.days.some(d => d.date === FS.sel)) FS.sel = FS.data.days.length ? FS.data.days[FS.data.days.length - 1].date : null; }
+  } catch (e) { if (q === FS.key) { FS.err = "Couldn't reach the server."; FS.data = null; } }
+  fsDraw();
+}
+window.fsOpen = P => { FS.P = P; FS.open = true; FS.gear = false; fsLoad(false);
+  clearInterval(FS.timer); FS.timer = setInterval(() => { if (FS.open && S.day === todayET() && !FS.gear) fsLoad(true); }, 120000); };
+window.fsClose = () => { FS.open = false; clearInterval(FS.timer); fsDraw(); };
+window.fsGear = () => { FS.gear = !FS.gear; fsDraw(); };
+window.fsSet = (k, v) => { FS.set[k] = v; fsSave(); if (k === "chart") fsDraw(); else fsLoad(false); };
+window.fsHide = k => { FS.set.hide = { ...FS.set.hide, [k]: !FS.set.hide[k] }; if (FS_SIDES.every(x => FS.set.hide[x[0]])) FS.set.hide[k] = false; fsSave(); fsDraw(); };
+window.fsPick = d => { FS.sel = d; fsDraw(); };
+function fsSvgSide(days, on) {   // A: four bars per day, side by side; net under each day
+  const W = 340, H = 248, L = 40, B = 196, T = 12, mx0 = Math.max(1, ...days.flatMap(r => on.map(k => r[k[0]])));
+  const st = [1, 2, 2.5, 5, 10].map(m => m * 10 ** Math.floor(Math.log10(mx0 / 3))).find(x => mx0 / x <= 3.2), mx = Math.ceil(mx0 / st) * st, sc = v => (B - T) * v / mx;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" font-family="Roboto Mono,monospace" font-size="9"><defs><pattern id="nfh" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#1e293b" stroke-width="3"/></pattern></defs>`;
+  for (let v = 0; v <= mx + 1e-9; v += st) { const y = B - sc(v); s += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="#1d283b"/><text x="${L - 4}" y="${y + 3}" fill="#64748b" text-anchor="end">${v ? fsAx(v) : "0"}</text>`; }
+  const gw = (W - L) / days.length, pad = Math.min(8, gw * 0.12), bw = (gw - 2 * pad) / on.length, narrow = days.length > 5;
+  if (narrow && days.some(r => !r.logged)) s += `<text x="${L + 4}" y="${T + 30}" fill="#64748b">▨ = not logged</text>`;
+  days.forEach((r, i) => { const x0 = L + i * gw + pad, cx = L + i * gw + gw / 2, sel = r.date === FS.sel, [a, b] = fsDay(r.date);
+    s += `<g onclick="fsPick('${r.date}')" style="cursor:pointer"><rect x="${L + i * gw}" y="${T - 8}" width="${gw}" height="${H - T + 8}" fill="transparent"/>`;
+    if (!r.logged) s += `<rect x="${x0}" y="${T + 40}" width="${gw - 2 * pad}" height="${B - T - 40}" fill="url(#nfh)" stroke="#334155" stroke-dasharray="3 3"/>` + (narrow ? "" : `<text x="${cx}" y="${B - 60}" fill="#64748b" text-anchor="middle">not</text><text x="${cx}" y="${B - 49}" fill="#64748b" text-anchor="middle">logged</text>`);
+    else if (!r.n) s += `<text x="${cx}" y="${B - 6}" fill="#64748b" text-anchor="middle">none</text>`;
+    else on.forEach((k, j) => { const h = Math.max(r[k[0]] ? 1 : 0, sc(r[k[0]])); s += `<rect x="${x0 + j * bw}" y="${B - h}" width="${Math.max(1, bw - 1.5)}" height="${h}" rx="1.5" fill="${k[2]}"/>`; });
+    if (sel) s += `<rect x="${L + i * gw + 2}" y="${T - 6}" width="${gw - 4}" height="${B - T + 8}" fill="none" stroke="#facc15" rx="3"/>`;
+    const col = sel ? "#facc15" : "#94a3b8", fz = narrow ? ' font-size="7.5"' : ""; s += `<text x="${cx}" y="${B + 13}" fill="${col}" text-anchor="middle"${fz}>${a}${r.half ? " ½" : ""}</text><text x="${cx}" y="${B + 24}" fill="${col}" text-anchor="middle"${fz}>${b}</text>`;
+    if (r.logged && r.n) { const n = fsNet(r); s += `<text x="${cx}" y="${B + 36}" fill="${n > 0 ? "#4ade80" : n < 0 ? "#f87171" : "#94a3b8"}" text-anchor="middle" font-weight="700"${narrow ? ' font-size="7.5"' : ""}>${narrow ? (n < 0 ? "−" : "+") + (Math.abs(n) / 1000).toFixed(Math.abs(n) >= 10000 ? 0 : 1) : fsSg(n)}</text>`; }
+    s += `</g>`; });
+  return s + `<text x="${W}" y="${H - 1}" fill="#64748b" text-anchor="end">net${narrow ? " $M" : ""} under each day = bull − bear</text></svg>`;
+}
+function fsSvgBull(days, on) {   // B: bullish sides stacked up, bearish down, yellow net line
+  const W = 340, H = 250, L = 46, Z = 112, R = 92, up = on.filter(k => k[0] === "cb" || k[0] === "ps"), dn = on.filter(k => k[0] === "pb" || k[0] === "cs");
+  const mx0 = Math.max(1, ...days.map(r => Math.max(up.reduce((a, k) => a + r[k[0]], 0), dn.reduce((a, k) => a + r[k[0]], 0))));
+  const mx = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(m => m * 10 ** Math.floor(Math.log10(mx0))).find(x => x >= mx0), sc = v => R * v / mx;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" font-family="Roboto Mono,monospace" font-size="9">`;
+  for (const f of [-1, -0.5, 0, 0.5, 1]) { const y = Z - R * f; s += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="${f ? "#1d283b" : "#475569"}"/><text x="${L - 4}" y="${y + 3}" fill="#64748b" text-anchor="end">${f ? (f > 0 ? "+" : "−") + fsAx(Math.abs(f) * mx) : "0"}</text>`; }
+  const gw = (W - L) / days.length, narrow = days.length > 5;
+  days.forEach((r, i) => { const bw = gw * 0.56, x0 = L + i * gw + gw * 0.22, cx = x0 + bw / 2, sel = r.date === FS.sel, [a, b] = fsDay(r.date);
+    s += `<g onclick="fsPick('${r.date}')" style="cursor:pointer"><rect x="${L + i * gw}" y="0" width="${gw}" height="${H}" fill="transparent"/>`;
+    if (!r.logged) s += narrow ? `<text x="${cx}" y="${Z + 3}" fill="#64748b" text-anchor="middle">▨</text>` : `<text x="${cx}" y="${Z - 4}" fill="#64748b" text-anchor="middle">not</text><text x="${cx}" y="${Z + 8}" fill="#64748b" text-anchor="middle">logged</text>`;
+    else { let y = Z; for (const k of up) { const h = sc(r[k[0]]); y -= h; s += `<rect x="${x0}" y="${y}" width="${bw}" height="${h}" fill="${k[2]}"/>`; }
+      y = Z; for (const k of dn) { const h = sc(r[k[0]]); s += `<rect x="${x0}" y="${y}" width="${bw}" height="${h}" fill="${k[2]}"/>`; y += h; }
+      if (r.n) { const n = up.reduce((a, k) => a + r[k[0]], 0) - dn.reduce((a, k) => a + r[k[0]], 0); s += `<line x1="${x0 - 4}" x2="${x0 + bw + 4}" y1="${Z - sc(n)}" y2="${Z - sc(n)}" stroke="#facc15" stroke-width="2.5"/>`; } }
+    if (sel) s += `<rect x="${L + i * gw + 2}" y="2" width="${gw - 4}" height="${H - 30}" fill="none" stroke="#facc15" rx="3"/>`;
+    const col = sel ? "#facc15" : "#94a3b8", fz = narrow ? ' font-size="7.5"' : ""; s += `<text x="${cx}" y="${H - 18}" fill="${col}" text-anchor="middle"${fz}>${a}${r.half ? " ½" : ""}</text><text x="${cx}" y="${H - 7}" fill="${col}" text-anchor="middle"${fz}>${b}</text></g>`; });
+  const halo = 'stroke="#0a0f18" stroke-width="3" paint-order="stroke"';
+  return s + `<text x="${L + 3}" y="${Z - R + 9}" fill="#4ade80" font-weight="700" ${halo}>BULL ▲</text><text x="${L + 3}" y="${Z + R - 3}" fill="#f87171" font-weight="700" ${halo}>BEAR ▼</text>`
+    + (narrow && days.some(r => !r.logged) ? `<text x="${L + 50}" y="${Z - R + 9}" fill="#64748b" ${halo}>▨ = not logged</text>` : "") + `</svg>`;
+}
+function fsDraw() {
+  let el = document.getElementById("nfs");
+  if (!FS.open) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "nfs"; el.onclick = ev => { if (ev.target === el) fsClose(); }; document.body.appendChild(el); }
+  const s = FS.set, P = FS.P, sym = P ? P.sym : "SPY", mt = fsMt(), D = FS.data, on = FS_SIDES.filter(k => !s.hide[k[0]]);
+  const seg = (t, k, opts, note) => `<div class="fs-r"><div>${t}</div><div class="fs-seg">${opts.map(([v, l]) => `<b class="${s[k] === v ? "on" : ""}" onclick="fsSet('${k}',${typeof v === "number" ? v : `'${v}'`})">${l}</b>`).join("")}</div>${note ? `<div class="fs-n">${note}</div>` : ""}</div>`;
+  const leg = `<div class="fs-lg">${FS_SIDES.map(k => `<span class="${s.hide[k[0]] ? "off" : ""}" onclick="fsHide('${k[0]}')"><i style="background:${k[2]}"></i>${k[1]}</span>`).join("")}</div>`;
+  const dteT = s.dte === 0 ? "0DTE" : `0-${s.dte} DTE`, upT = s.upto === "now" && mt != null ? `each day to ${hm(P.d.T[huIdx(P)])}` : "full days";
+  let h = `<div class="fs-sh"><div class="fs-hd"><b>💰 ${sym} FLOW · LAST ${s.days} DAYS</b><span><i onclick="fsGear()">⚙</i><i onclick="fsClose()">✕</i></span></div>`;
+  if (FS.gear) {
+    h += seg("DAYS", "days", [[3, "3"], [5, "5"], [10, "10"]], "Days before 12/21 show as not logged.")
+      + seg("TRADE SIZE AT LEAST", "min", [[25, "$25K"], [100, "$100K"], [250, "$250K"], [1000, "$1M"]], "$25K is the smallest the bot saves.")
+      + seg("EXPIRY", "dte", [[0, "0DTE"], [1, "0-1 DTE"], [2, "0-2 DTE"]], "0-2 DTE is the most the bot saves.")
+      + seg("EACH DAY UP TO", "upto", [["full", "Full day"], ["now", "Same time as now"]], "Same time: every day is cut at the clock time on the chart, so today compares fairly.")
+      + seg("CHART", "chart", [["side", "Side by side"], ["bull", "Bull up / bear down"]])
+      + `<div class="fs-r"><div>SIDES SHOWN (tap one to hide it)</div>${leg}</div><div class="fs-n">The ticker follows the chart. The bot logs SPY, QQQ and IWM. Saved on this device.</div>`
+      + `<div class="fs-btn" onclick="fsGear()">DONE</div>`;
+  } else {
+    h += `<div class="fs-sub">${dteT} · trades $${s.min >= 1000 ? s.min / 1000 + "M" : s.min + "K"}+ · ${upT} · tap a day for its numbers</div>${leg}`;
+    if (FS.err) h += `<div class="fs-msg">${FS.err}</div>`;
+    else if (!D) h += `<div class="fs-msg">Loading…</div>`;
+    else {
+      h += s.chart === "bull" ? fsSvgBull(D.days, on) : fsSvgSide(D.days, on);
+      const r = D.days.find(x => x.date === FS.sel);
+      if (r) { const [a, b] = fsDay(r.date), today = r.date === todayET();
+        h += `<div class="fs-day"><b class="y">${a} ${b}${r.half ? " (half day)" : ""}${today ? " so far" : ""}</b> · ` + (!r.logged ? `not logged: the trade log began ${D.first ? fsDay(D.first).join(" ") : "12/21"}` : !r.n ? "no trades that pass these settings" :
+          `calls bought <b class="g">${fsM(r.cb)}</b> · puts sold <b class="g">${fsM(r.ps)}</b> · puts bought <b class="r">${fsM(r.pb)}</b> · calls sold <b class="r">${fsM(r.cs)}</b> · net <b class="${fsNet(r) >= 0 ? "g" : "r"}">${fsSg(fsNet(r))}</b> · ${r.n} trades`) + `</div>`; }
+      const L = D.days.filter(x => x.logged), tot = k => L.reduce((a, x) => a + x[k], 0), all = FS_SIDES.reduce((a, k) => a + tot(k[0]), 0);
+      if (all > 0) h += `<table class="fs-tb"><tr><th>${L.length}-day total</th><th>$</th><th>share</th></tr>` + FS_SIDES.map(k => `<tr><td><i style="background:${k[2]}"></i>${k[1]}</td><td>${fsM(tot(k[0]))}</td><td>${Math.round(100 * tot(k[0]) / all)}%</td></tr>`).join("")
+        + `<tr><td><b>Net bull − bear</b></td><td class="${tot("cb") + tot("ps") - tot("pb") - tot("cs") >= 0 ? "g" : "r"}"><b>${fsSg(tot("cb") + tot("ps") - tot("pb") - tot("cs"))}</b></td><td></td></tr></table>`;
+      const miss = D.days.filter(x => !x.logged).length;
+      h += `<div class="fs-n">${miss ? `${miss} of ${D.days.length} days are before the trade log began (${D.first ? fsDay(D.first).join(" ") : "12/21"}), so they have no bars. ` : ""}Single-leg trades only; trades at the mid count for neither side.${S.day === todayET() ? " Today refreshes every 2 min while this is open." : ""}</div>`;
+    }
+  }
+  h += `</div>`;
+  if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
 }
 window.huntPaint = (P, c, m) => {
   const d = P.d; if (!HU_ON() || !HUNT.on || !d || !d.g0 || !P.bars.length) return;
