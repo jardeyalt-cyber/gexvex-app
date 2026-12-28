@@ -9,7 +9,8 @@
 "use strict";
 const HUNT = { nr: (() => { try { return localStorage.getItem("ph_narr") !== "0"; } catch (e) { return true; } })(), on: (() => { try { return localStorage.getItem("ph_hunt") !== "0"; } catch (e) { return true; } })(),
                cache: {}, dna: {}, dnaAt: {}, dnaErr: {},
-               ftight: (() => { try { return localStorage.getItem("ph_ftight") === "1"; } catch (e) { return false; } })() };   // v6.47 Floor Rolls: Tight
+               ftight: (() => { try { return localStorage.getItem("ph_ftight") === "1"; } catch (e) { return false; } })(),
+               rflt: (() => { try { return localStorage.getItem("ph_rflt") === "1"; } catch (e) { return false; } })() };   // v6.48 Rolls: With the regime   // v6.47 Floor Rolls: Tight
 const HU = { touch: 0.35, rearm: 0.8, edge: 0.75, near: 10, roll: 20, minK: 0.25, popMin: 400 };   // $ / minutes; popMin in $0.1M
 const HU_TEST = "On 17 days, bounces off churning nodes hit 5 of 28";
 
@@ -236,7 +237,7 @@ const nrK = k => fmtK(k);
 function nrDnaWord(sym, k) { const N = huDna(sym, k); return N ? HU_WORD[N.st][0].slice(2).toLowerCase() : null; }
 function nrDnaWhy(st) { return { LOADING: "new contracts kept opening there, bounces held more often", DRIFTING: "it only moved with price and time", CHURNING: "it was traded through, bounces there mostly failed", FADING: "it has been shrinking and may give way" }[st] || ""; }
 function huNarr(P) {
-  const d = P.d, key = P.sym + d.date + "|" + d.T.length + "|" + (HUNT.ftight ? "T" : "N") + "|" + (HUNT.day[P.sym + "|" + S.day] ? 1 : 0) + (HUNT.dna[P.sym] ? 1 : 0);
+  const d = P.d, key = P.sym + d.date + "|" + d.T.length + "|" + (HUNT.ftight ? "T" : "N") + (HUNT.rflt ? "R" : "A") + "|" + (HUNT.day[P.sym + "|" + S.day] ? 1 : 0) + (HUNT.dna[P.sym] ? 1 : 0);
   if (NR.cache[P.sym] && NR.cache[P.sym].key === key) return NR.cache[P.sym].v;
   const H = huSeries(d), ev = H.ev, n = ev.length, out = [], k = j => j >= 0 ? d.k[j] : null, hold = 10;
   const say = (i, tone, head, body) => out.push({ i, t: hm(d.T[i]), tone, head, body });
@@ -245,6 +246,8 @@ function huNarr(P) {
   const e0 = ev[0];
   say(0, "#94a3b8", `Open ${d.P[0].toFixed(2)}`, `King ${nrK(k(e0.K))}${dnaTxt(k(e0.K))}. Ceiling ${e0.C >= 0 ? nrK(k(e0.C)) : "none near"}, floor ${e0.F >= 0 ? nrK(k(e0.F)) : "none near"}. ${e0.net < 0 ? "Dealers are short gamma, so moves can run." : "Dealers are long gamma, so expect chop between the nodes."}`);
   let K = e0.K, net = Math.sign(e0.net), lastMid = null; const SD = huSteady(d), seen = {};
+  let i30 = 0; while (i30 + 1 < n && d.T[i30 + 1] - d.T[0] < 30 * 60) i30++;
+  const nrPos = i => { const m = Math.min(i, i30); let p = 0; for (let j = 0; j <= m; j++) if (ev[j].net > 0) p++; return p * 2 >= m + 1; };   // gamma read from the first 30 min (so far)
   for (let i = 1; i < n; i++) {
     const e = ev[i], px = d.P[i];
     // a new King that holds 5 minutes
@@ -260,9 +263,10 @@ function huNarr(P) {
     }
     // the middle (held 3 minutes) and the steady ceiling / floor (held 5 minutes); no repeat of the same note within 30 minutes
     const sd = SD[i], sp = SD[i - 1];
+    const pos = nrPos(i);   // v6.48 With the regime: positive gamma at the open shows ceiling roll-ups only, negative shows floor roll-downs only
     if (sd.mid != null && sp.mid == null && !(lastMid && lastMid.k === sd.mid && i - lastMid.i < 30)) { say(i, "#facc15", `In the middle at ${px.toFixed(2)}`, `Halfway between the two biggest nodes (${nrK(sd.mid)}). Nothing to trade here: Glitch skips the middle.`); lastMid = { k: sd.mid, i }; }
-    if (sd.C !== sp.C && sd.C >= 0 && sp.C >= 0 && !(seen["C" + sd.C] && i - seen["C" + sd.C] < 30)) { const dn = k(sd.C) < k(sp.C); say(i, dn ? "#f87171" : "#4ade80", `Ceiling ${dn ? "rolled down" : "rolled up"} ${nrK(k(sp.C))} → ${nrK(k(sd.C))}`, dn ? "Sellers are pushing the lid lower." : "Buyers are lifting the lid; the move up has room."); seen["C" + sd.C] = i; }
-    if (sd.F !== sp.F && sd.F >= 0 && sp.F >= 0 && !(seen["F" + sd.F] && i - seen["F" + sd.F] < 30)) { const up = k(sd.F) > k(sp.F); say(i, up ? "#4ade80" : "#f87171", `Floor ${up ? "rolled up" : "rolled down"} ${nrK(k(sp.F))} → ${nrK(k(sd.F))}`, up ? "Buyers are raising the floor under price." : "The floor is giving way lower."); seen["F" + sd.F] = i; }
+    if (sd.C !== sp.C && sd.C >= 0 && sp.C >= 0 && !(seen["C" + sd.C] && i - seen["C" + sd.C] < 30)) { const dn = k(sd.C) < k(sp.C); if (!HUNT.rflt || (pos && !dn)) say(i, dn ? "#f87171" : "#4ade80", `Ceiling ${dn ? "rolled down" : "rolled up"} ${nrK(k(sp.C))} → ${nrK(k(sd.C))}`, dn ? "Sellers are pushing the lid lower." : "Buyers are lifting the lid; the move up has room."); seen["C" + sd.C] = i; }
+    if (sd.F !== sp.F && sd.F >= 0 && sp.F >= 0 && !(seen["F" + sd.F] && i - seen["F" + sd.F] < 30)) { const up = k(sd.F) > k(sp.F); if (!HUNT.rflt || (!pos && !up)) say(i, up ? "#4ade80" : "#f87171", `Floor ${up ? "rolled up" : "rolled down"} ${nrK(k(sp.F))} → ${nrK(k(sd.F))}`, up ? "Buyers are raising the floor under price." : "The floor is giving way lower."); seen["F" + sd.F] = i; }
   }
   // touch plays and how they ended
   for (const p of H.plays) {
@@ -277,6 +281,7 @@ function huNarr(P) {
 }
 window.setFtight = v => { HUNT.ftight = !!v; try { localStorage.setItem("ph_ftight", v ? "1" : "0"); } catch (e) {}
   for (const k in HUNT.cache) { const c = HUNT.cache[k]; if (c && c.v) delete c.v.st; } NR.cache = {}; rows(); PANES.forEach(P => huntCard(P)); };
+window.setRflt = v => { HUNT.rflt = !!v; try { localStorage.setItem("ph_rflt", v ? "1" : "0"); } catch (e) {} NR.cache = {}; rows(); PANES.forEach(P => huntCard(P)); };
 window.nrToggle = () => { HUNT.nr = !HUNT.nr; try { localStorage.setItem("ph_narr", HUNT.nr ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 function nrHtml(P, i) {
   const L = huNarr(P).filter(x => x.i <= i), last = L[L.length - 1];
