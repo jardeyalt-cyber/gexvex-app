@@ -227,6 +227,46 @@ function dnaMore() {
     + `<div class="dm-r"><small>SKIP NEEDS</small>${seg([[2, "2 churns"], [3, "3 churns"]], typeof HUNT !== "undefined" ? HUNT.churn : 3, "setChurn")}</div>`
     + `<p class="dm-n">${ft ? "Tight: a new floor must hold 10 min (not 5) and move at least 2 strikes (not 1)." : "Normal: a new floor counts after holding 5 min. Tight waits 10 min and needs a 2-strike move."}</p><p class="dm-n">${typeof HUNT !== "undefined" && HUNT.rflt ? "With regime: positive gamma at the open shows ceiling roll-ups only; negative shows floor roll-downs only." : "All: every ceiling and floor roll shows in the narrator."}</p><p class="dm-n">Flow: $25K+ prints at each strike (0-2 DTE), saved from Dec 21. BULL = calls bought + puts sold; BEAR = puts bought + calls sold. SKIP needs that many churn letters in the node's last 5 days.</p>`;
 }
+// v6.57 PHX DNA: tap the ticker for a drop-down of the app's watch lists (Jardey 12-28: "click on that and have a
+// drop-down menu shoot down with all the tickers in the watch list"). Same lists as TERMINAL; viewing another list here
+// doesn't change the app's active one. Greyed = no map (not in the bot's 0DTE 40 scan). The pick is kept for next time.
+const SD = { open: false, list: null };
+const sdOk = t => /^[A-Z0-9.^\/-]{1,12}$/.test(t);
+const sdEsc = t => String(t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+window.dnaSymTog = () => { SD.open = !SD.open; if (SD.open) { SD.list = null; if (DMORE) dnaMoreTog(); } sdDraw(); };
+window.sdList = n => { SD.list = n; sdDraw(); };
+function sdDraw() {
+  let el = document.getElementById("sdDrop"); const P = PANES[0];
+  const hb = P && P.el.querySelector(".ph-sym"); if (hb) hb.classList.toggle("on", SD.open);
+  if (!SD.open || !P) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "sdDrop"; document.body.appendChild(el); }
+  el.style.top = Math.round(P.el.querySelector(".ph").getBoundingClientRect().bottom + 2) + "px";
+  const Ls = lsAll(), L = Ls.find(x => x.name === SD.list) || lsCur(), cur = S.tri ? "" : P.sym;
+  const IX = ["SPY", "QQQ", "IWM"], t = (L.t || []).map(x => String(x).trim().toUpperCase()).filter((x, i, a) => sdOk(x) && a.indexOf(x) === i);
+  const chip = v => { const has = hasSym(v), lv = has && LIVE && LIVE.syms.has(v);
+    return `<button class="sd-c${v === cur ? " on" : ""}${has ? "" : " off"}"${has ? ` onclick="dnaSym('${v}')"` : " disabled"}>${v}<i class="${lv ? "lv" : ""}">${lv ? "● live" : has ? "○ past" : "no map"}</i></button>`; };
+  const off = t.filter(v => !hasSym(v)).length;
+  el.innerHTML = `<div class="sd-h"><b>TICKER</b><button onclick="dnaSymTog()" aria-label="Close">✕</button></div>`
+    + (Ls.length > 1 ? `<div class="sd-tabs">${Ls.map(x => `<button class="sd-t${x === L ? " on" : ""}" data-n="${sdEsc(x.name)}" onclick="sdList(this.dataset.n)">${sdEsc(x.name)}</button>`).join("")}</div>` : "")
+    + `<div class="sd-l"><small class="sd-k">${sdEsc(L.name)} · ${t.length} ticker${t.length === 1 ? "" : "s"}</small>`
+    + (t.length ? `<div class="sd-g">${t.map(chip).join("")}</div>` : `<p class="sd-n">This list is empty. Add tickers in the app's LISTS.</p>`)
+    + `<small class="sd-k">INDEX</small><div class="sd-g">${IX.map(chip).join("")}</div>`
+    + `<p class="sd-n">● live today · ○ past days only${off ? ` · ${off} greyed: no map, not in the bot's 0DTE 40 scan` : ""}</p></div>`;
+}
+window.dnaSym = async v => {
+  SD.open = false; sdDraw();
+  const P0 = PANES[0]; if (!P0 || (v === P0.sym && !S.tri)) return;
+  if (!hasSym(v)) { flash(`No map for ${v}: it isn't in the bot's 0DTE 40 scan.`); return; }
+  const at = S.rp && P0.d && S.cur != null ? P0.d.T[Math.min(S.cur, P0.d.T.length - 1)] : null, day0 = S.day;
+  S.hl = null; S.tri = false; S.sym = v; S.play = false;
+  const ds = daysOf(v); if (!ds.includes(S.day)) S.day = ds[ds.length - 1];
+  S.cur = S.rp ? 0 : null;   // REPLAY, LIVE or CLOSED stays as it was
+  PANES.forEach(p => p.key = "");
+  try { localStorage.setItem("ph_dna_sym", v); } catch (e) {}
+  rows(); await draw(true);
+  if (S.rp && at != null && S.day === day0 && PANES[0]?.d) { const T = PANES[0].d.T, i = T.findIndex(x => x >= at); seek(i < 0 ? T.length - 1 : i); }   // a replay stays on its minute
+};
+document.addEventListener("click", ev => { if (SD.open && !ev.composedPath().some(n => n.id === "sdDrop" || (n.classList && n.classList.contains("ph-sym")))) { SD.open = false; sdDraw(); } });
 // v6.46 ◀ ▶ beside the day: one tap to the session before or after, no list to open
 window.dnaStep = dir => { const ds = daysOf(PANES[0].sym), j = ds.indexOf(S.day) + dir; if (j >= 0 && j < ds.length) dnaDay(ds[j]); };
 window.dnaDay = v => { S.dayPicked = true; S.day = v; S.rp = !(isLive(S.tri ? "SPY" : S.sym, v) && v === todayET()); S.play = false; S.cur = S.rp ? 0 : null; PANES.forEach(p => p.key = ""); rows(); draw(true); };
@@ -639,7 +679,7 @@ function ladder(P) {
   const notLive = P === PANES[0] && !d.live && !LIVE && !S.dayPicked && !LINK.day && !S.rp;   // v5.94: fell back to a stored day
   if (DNA_TAB && P === PANES[0]) {   // 🧬 the DNA tab's header: LIVE or REPLAY, the day (pick another), price and time
     const ds = daysOf(P.sym).slice().reverse(), live = isLive(P.sym, S.day) && S.day === todayET();
-    P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${S.rp ? `<span class="ph-m rp">⏪ REPLAY</span>` : live ? `<span class="ph-m lv">● LIVE</span>` : `<span class="ph-m">CLOSED</span>`}`
+    P.el.querySelector(".ph").innerHTML = `<button class="ph-sym${SD.open ? " on" : ""}" onclick="dnaSymTog()" aria-label="Pick a ticker from your watch list">${P.sym}<i>▾</i></button>${S.rp ? `<span class="ph-m rp">⏪ REPLAY</span>` : live ? `<span class="ph-m lv">● LIVE</span>` : `<span class="ph-m">CLOSED</span>`}`
       + `<button class="ph-st" onclick="dnaStep(-1)" aria-label="Day before"${ds.indexOf(S.day) >= ds.length - 1 ? " disabled" : ""}>◀</button>`
       + `<select class="ph-day" onchange="dnaDay(this.value)" aria-label="Day">${ds.map(x => `<option value="${x}"${x === S.day ? " selected" : ""}>${LIVE && x === LIVE.date && x === todayET() ? "● " : ""}${dnaDate(x)}</option>`).join("")}</select>`
       + `<button class="ph-st" onclick="dnaStep(1)" aria-label="Day after"${ds.indexOf(S.day) <= 0 ? " disabled" : ""}>▶</button>`
@@ -1025,6 +1065,8 @@ $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" },
   await liveIdx();
   S.day = LIVE && LIVE.syms.has("SPY") ? LIVE.date : IDX.SPY[IDX.SPY.length - 1];
   if (LINK.sym) { S.sym = LINK.sym; S.tri = false; }
+  else if (DNA_TAB) { let v = null; try { v = localStorage.getItem("ph_dna_sym"); } catch (e) {}   // v6.57: PHX DNA opens on the last ticker you picked
+    if (v && sdOk(v) && hasSym(v)) { S.sym = v; S.tri = false; const ds = daysOf(v); if (!ds.includes(S.day)) S.day = ds[ds.length - 1]; } }
   if (LINK.day) { S.day = LINK.day; S.dayPicked = true; }
   if (LINK.view) S.view = LINK.view;   // not saved: a Studio link doesn't change your PHOENIX view
   if (LINK.embed) { const b = $("back"); if (b) b.style.display = "none"; }
