@@ -206,6 +206,7 @@ function dnaRest(P) {
   const day0 = T[0] - (T[0] % 86400), end = isLive(P.sym, S.day) && S.day === todayET() ? Math.max(day0 + 16 * 3600, T[T.length - 1]) : T[T.length - 1];
   const out = []; for (let t = b[b.length - 1].time + st; t <= end - (end % st); t += st) out.push({ time: t }); return out;
 }
+const dnaDateS = day => { const [, m, dd] = day.split("-"); return `${["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][new Date(day + "T12:00:00Z").getUTCDay()]} ${+m}/${+dd}`; };   // v6.70 phones: "Mo 12/28"
 const dnaDate = day => new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 // v6.47 PHX DNA's MORE menu: expiry, map, candle and the Floor Rolls switch, out of the way of the chart
 let DMORE = false;
@@ -696,9 +697,9 @@ function ladder(P) {
   const notLive = P === PANES[0] && !d.live && !LIVE && !S.dayPicked && !LINK.day && !S.rp;   // v5.94: fell back to a stored day
   if (DNA_TAB && P === PANES[0]) {   // 🧬 the DNA tab's header: LIVE or REPLAY, the day (pick another), price and time
     const ds = daysOf(P.sym).slice().reverse(), live = isLive(P.sym, S.day) && S.day === todayET();
-    P.el.querySelector(".ph").innerHTML = `<button class="ph-sym${SD.open ? " on" : ""}" onclick="dnaSymTog()" aria-label="Pick a ticker from your watch list">${P.sym}<i>▾</i></button>${S.rp ? `<span class="ph-m rp">⏪ REPLAY</span>` : live ? `<span class="ph-m lv">● LIVE</span>` : `<span class="ph-m">CLOSED</span>`}`
+    P.el.querySelector(".ph").innerHTML = `<button class="ph-sym${SD.open ? " on" : ""}" onclick="dnaSymTog()" aria-label="Pick a ticker from your watch list">${P.sym}<i>▾</i></button>${S.rp ? `<span class="ph-m rp">⏪ REPLAY</span>` : live ? `<span class="ph-m lv">●<span class="ph-lt"> LIVE</span></span>` : `<span class="ph-m">○<span class="ph-lt"> CLOSED</span></span>`}`
       + `<button class="ph-st" onclick="dnaStep(-1)" aria-label="Day before"${ds.indexOf(S.day) >= ds.length - 1 ? " disabled" : ""}>◀</button>`
-      + `<select class="ph-day" onchange="dnaDay(this.value)" aria-label="Day">${ds.map(x => `<option value="${x}"${x === S.day ? " selected" : ""}>${LIVE && x === LIVE.date && x === todayET() ? "● " : ""}${dnaDate(x)}</option>`).join("")}</select>`
+      + `<select class="ph-day" onchange="dnaDay(this.value)" aria-label="Day">${ds.map(x => `<option value="${x}"${x === S.day ? " selected" : ""}>${LIVE && x === LIVE.date && x === todayET() ? "● " : ""}${innerWidth <= 430 ? dnaDateS(x) : dnaDate(x)}</option>`).join("")}</select>`
       + `<button class="ph-st" onclick="dnaStep(1)" aria-label="Day after"${ds.indexOf(S.day) <= 0 ? " disabled" : ""}>▶</button>`
       + `<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET</span>`
       + `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? (live ? "● GO LIVE" : `✕<span class="ph-rt"> END</span>`) : `⏪<span class="ph-rt"> REPLAY</span>`}</button>` + (window.blBtn ? blBtn(P.sym) : "") + `<button class="ph-more${DMORE ? " on" : ""}" onclick="dnaMoreTog()">MORE ▾</button>`;

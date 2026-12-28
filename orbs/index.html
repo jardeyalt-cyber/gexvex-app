@@ -373,6 +373,12 @@ body.dna .ph-bl { position: relative; } body.dna .ph-bl b { position: absolute; 
 #blDrop .bl-s { justify-self: end; text-align: center; font-size: 15px; opacity: .35; } #blDrop button.bl-s.on { opacity: 1; font: 800 11px Roboto Mono, monospace; color: #000; background: #facc15; border: 0; border-radius: 6px; padding: 5px 4px; }
 #blDrop .bl-now { padding: 3px 8px; text-align: center; color: #facc15; font-weight: 800; font-size: 11px; background: #0b1220; border-bottom: 1px solid #1d283b; }
 @media (max-width: 520px) { body.dna .ph-bl { padding: 0 5px; } }
+/* v6.70 (Jardey 12-28 phone shot, v6.69 LIVE: "The alert button is cut off"): the header ran past the right edge, so 🔔 and
+   MORE were cut off. On phones LIVE / CLOSED are just ● / ○, the day reads "Mo 12/28", the day steppers go (the day list picks any day), the day list
+   shrinks before anything else, and the ⏪ 🔔 MORE group never shrinks. */
+body.dna .ph .px, body.dna .ph-rp { flex: none; }
+@media (max-width: 520px) { body.dna .ph-lt { display: none; } body.dna .ph-day { flex: 0 1 auto; min-width: 0; max-width: 118px; } }
+@media (max-width: 430px) { body.dna .ph-st { display: none; } body.dna .ph-rp { padding: 3px 6px; } }
 @media (max-width: 380px) { body.dna .ph { gap: 4px; padding: 3px 4px; } body.dna .ph-bl { padding: 0 4px; } body.dna .ph-more { padding: 3px 4px; font-size: 10.5px; } body.dna .ph .px { font-size: 11px; } }
 @media (max-width: 520px) { #blDrop .bl-r { grid-template-columns: 60px 1fr 54px 58px 50px 40px; padding: 0 6px; } }
 /* v6.57 PHX DNA: the ticker opens a drop-down of the watch lists */
