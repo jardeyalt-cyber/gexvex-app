@@ -221,7 +221,8 @@ function dnaMore() {
     + `<div class="dm-r"><small>MAP</small>${seg([["g", "GEX"], ["v", "VEX"]], S.greek, "setGreek")}</div>`
     + `<div class="dm-r"><small>CANDLE</small>${seg([[1, "1m"], [3, "3m"], [5, "5m"], [15, "15m"]], S.tf, "setTf")}</div>`
     + `<div class="dm-r"><small>FLOOR ROLLS</small>${seg([[0, "Normal"], [1, "Tight"]], ft ? 1 : 0, "setFtight")}</div>`
-    + `<p class="dm-n">${ft ? "Tight: a new floor must hold 10 min (not 5) and move at least 2 strikes (not 1)." : "Normal: a new floor counts after holding 5 min. Tight waits 10 min and needs a 2-strike move."}</p>`;
+    + `<div class="dm-r"><small>ROLLS SHOWN</small>${seg([[0, "All"], [1, "With regime"]], typeof HUNT !== "undefined" && HUNT.rflt ? 1 : 0, "setRflt")}</div>`
+    + `<p class="dm-n">${ft ? "Tight: a new floor must hold 10 min (not 5) and move at least 2 strikes (not 1)." : "Normal: a new floor counts after holding 5 min. Tight waits 10 min and needs a 2-strike move."}</p><p class="dm-n">${typeof HUNT !== "undefined" && HUNT.rflt ? "With regime: positive gamma at the open shows ceiling roll-ups only; negative shows floor roll-downs only." : "All: every ceiling and floor roll shows in the narrator."}</p>`;
 }
 // v6.46 ◀ ▶ beside the day: one tap to the session before or after, no list to open
 window.dnaStep = dir => { const ds = daysOf(PANES[0].sym), j = ds.indexOf(S.day) + dir; if (j >= 0 && j < ds.length) dnaDay(ds[j]); };
