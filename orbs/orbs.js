@@ -207,6 +207,8 @@ function dnaRest(P) {
   const out = []; for (let t = b[b.length - 1].time + st; t <= end - (end % st); t += st) out.push({ time: t }); return out;
 }
 const dnaDate = day => new Date(day + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+// v6.46 ◀ ▶ beside the day: one tap to the session before or after, no list to open
+window.dnaStep = dir => { const ds = daysOf(PANES[0].sym), j = ds.indexOf(S.day) + dir; if (j >= 0 && j < ds.length) dnaDay(ds[j]); };
 window.dnaDay = v => { S.dayPicked = true; S.day = v; S.rp = !(isLive(S.tri ? "SPY" : S.sym, v) && v === todayET()); S.play = false; S.cur = S.rp ? 0 : null; PANES.forEach(p => p.key = ""); rows(); draw(true); };
 function makePane(sym) {
   const el = document.createElement("div"); el.className = "pane";
@@ -618,9 +620,11 @@ function ladder(P) {
   if (DNA_TAB && P === PANES[0]) {   // 🧬 the DNA tab's header: LIVE or REPLAY, the day (pick another), price and time
     const ds = daysOf(P.sym).slice().reverse(), live = isLive(P.sym, S.day) && S.day === todayET();
     P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${S.rp ? `<span class="ph-m rp">⏪ REPLAY</span>` : live ? `<span class="ph-m lv">● LIVE</span>` : `<span class="ph-m">CLOSED</span>`}`
+      + `<button class="ph-st" onclick="dnaStep(-1)" aria-label="Day before"${ds.indexOf(S.day) >= ds.length - 1 ? " disabled" : ""}>◀</button>`
       + `<select class="ph-day" onchange="dnaDay(this.value)" aria-label="Day">${ds.map(x => `<option value="${x}"${x === S.day ? " selected" : ""}>${LIVE && x === LIVE.date && x === todayET() ? "● " : ""}${dnaDate(x)}</option>`).join("")}</select>`
+      + `<button class="ph-st" onclick="dnaStep(1)" aria-label="Day after"${ds.indexOf(S.day) <= 0 ? " disabled" : ""}>▶</button>`
       + `<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET</span>`
-      + `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? (live ? "● GO LIVE" : "✕ END") : "⏪ REPLAY"}</button>`;
+      + `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? (live ? "● GO LIVE" : "✕ END") : `⏪<span class="ph-rt"> REPLAY</span>`}</button>`;
   } else
   P.el.querySelector(".ph").innerHTML = `<b>${P.sym}</b>${d.live ? `<span class="lv">● LIVE</span>` : ""}${notLive ? `<button class="ph-nl" onclick="liveRetry()" title="${LV.err || "no live data"}">⚠ NOT LIVE · ${d.date.slice(5)} · ${LV.err || "no live data"} ↻</button>` : ""}<span class="px">${d.P[i].toFixed(2)}</span><span class="mu">${hm(d.T[i])} ET · ${S.exp === "0" ? "0DTE " + d.exp0.slice(5) : `all ${d.nexp} expiries`} · ${S.greek === "g" ? "GEX" : "VEX"}</span>${P === PANES[0] ? `<button class="ph-rp${S.rp ? " on" : ""}" onclick="setRp(${S.rp ? 0 : 1})">${S.rp ? "✕ REPLAY" : "⏪ REPLAY"}</button>` : ""}`;
   // v5.52: one tap = an alert. The bell row holds the King and the ceiling / floor rails at this moment; every node card is a bell too.

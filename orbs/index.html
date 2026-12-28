@@ -144,6 +144,7 @@ body.forge .ph { padding: 3px 8px; } body.forge .lad { padding: 3px 6px; }
 body.dna header, body.dna .res, body.dna .wl, body.dna #ob, body.dna #nf, body.dna #cb, body.dna .spxk, body.dna .lad, body.dna .dock .t2 { display: none !important; }
 body.dna .ph-m { flex: none; font-weight: 800; font-size: 11px; padding: 2px 6px; border-radius: 5px; border: 1px solid #334155; color: #94a3b8; }
 body.dna .ph-m.lv { color: #f87171; border-color: #7f1d1d; } body.dna .ph-m.rp { color: #000; background: #a855f7; border-color: #a855f7; }
+body.dna .ph-st { flex: none; min-width: 30px; height: 26px; background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; font: 800 12px Roboto Mono, monospace; padding: 0 6px; } body.dna .ph-st:disabled { opacity: .3; }
 body.dna .ph-day { flex: none; background: #0b1220; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; font: 700 11.5px Roboto Mono, monospace; padding: 2px 4px; }
 body.dna .dk-h { flex: 1 0 100%; color: #e9d5ff; font-size: 12px; } body.dna .dk-h b { color: #fff; } body.dna .dk-h i { font-style: normal; color: #a78bfa; font-size: 10.5px; }
 body.dna .dock .t { display: none; } body.dna .dock input[type=range] { flex: 1 0 100%; }
@@ -161,6 +162,7 @@ body.dna .ch { min-height: 260px; } body.dna .dock { padding: 4px 8px; } body.dn
 body.dna { overflow-y: auto; } body.dna .panes { flex: 1 0 auto; } body.dna .pane { min-height: auto; }
 body.dna .pane > *:not(.ch), body.dna .dock, body.dna .rows { flex-shrink: 0; } body.dna .ch { flex: 1 0 260px; }
 body.dna .hu { margin: 3px 4px 4px; gap: 4px; padding: 5px 7px; } body.dna .hu-j { padding: 4px 12px; }
+@media (max-width: 520px) { body.dna .ph { gap: 5px; padding: 3px 5px; } body.dna .ph .mu { display: none; } body.dna .ph-m { font-size: 10px; padding: 2px 4px; } body.dna .ph-m.rp { display: none; } body.dna .ph-rt { display: none; } body.dna .ph-st { min-width: 24px; padding: 0 3px; } body.dna .ph-day { font-size: 10.5px; padding: 2px 0; } }
 </style>
 </head>
 <body>
