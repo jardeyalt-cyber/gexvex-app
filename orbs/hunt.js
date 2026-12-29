@@ -83,6 +83,7 @@ const HU_SYM = { LOADING: "⇡", DRIFTING: "≈", CHURNING: "⟳", FADING: "⇣"
 const HU_WORD = { LOADING: ["▲ LOADING", "#4ade80"], DRIFTING: ["≈ STEADY", "#94a3b8"], CHURNING: ["⟳ CHURNING", "#fbbf24"], FADING: ["▼ FADING", "#f87171"] };
 // v6.44 plain verdicts (Jardey 12-28): what to do with a node, not its DNA name. From the 17-day lane test (small samples):
 // bounces off loading nodes held 10 of 26, off churning nodes 5 of 28, off fading nodes 9 of 25.
+const HU_ICON = { LOADING: "✓", DRIFTING: "•", CHURNING: "✗", FADING: "−" };   // v6.76 chart icons
 const HU_VERD = { LOADING: ["✓ HOLDS", "bounce holds"], DRIFTING: ["· OK", "bounce OK"], CHURNING: ["✗ SKIP", "skip it"], FADING: ["⚠ WEAK", "may break"] };
 const HU_COL = { LOADING: "#4ade80", DRIFTING: "#94a3b8", CHURNING: "#fbbf24", FADING: "#f87171" };
 const HU_SAYS = { O: "new contracts opened", F: "traded more than its OI", S: "shrank", P: "price came closer", T: "time to expiry", V: "IV moved it", M: "price, IV or time", "=": "flat", "-": "no reading" };
@@ -741,7 +742,7 @@ window.huntPaint = (P, c, m) => {
     c.fillStyle = "#000"; c.fillText(t, 11, 15);
   }
   huBadges(P, i, H);
-  if (window.botPaint) try { botPaint(P, c, m, i); } catch (e) { console.warn("bot chart", e); }   // v6.74 📡 King path, flow dots, OI, pins
+  if (window.botPaint) try { botPaint(P, c, m, i); } catch (e) { console.warn("bot chart", e); }   // v6.76 📡 OI labels (strike flow is in the ladder)
   // the day's touch plays so far: ▲ / ▼ at the entry, ✓ or × once it ended (v6.74: only with ENTRY MARKS on in MORE)
   c.font = "800 11px Roboto Mono, monospace"; c.textAlign = "center";
   if (HUNT.marks) for (const p of H.plays) {
@@ -762,16 +763,18 @@ window.huntPaint = (P, c, m) => {
       c.fillStyle = "rgba(0,0,0,.75)"; c.fillRect(xr - w - 4, ly - 6, w + 4, 11); c.fillStyle = col; c.fillText(t, xr - 2, ly);
     });
   }
-  // 🧬 one verdict tag per node, right-aligned at the edge (✓ HOLDS · OK ✗ SKIP ⚠ WEAK)
+  // 🧬 one verdict icon per node, right-aligned at the edge (✓ holds · • OK · ✗ skip · − weak)
+  // v6.76 (Jardey 12-29: "should have their own little column so that it doesn't cover anything"): the icons sit in a
+  // skinny 18px column at the right edge; the GexVex ladder ends left of it (orbs.js x0)
+  c.fillStyle = "rgba(8,12,20,.94)"; c.fillRect(m.width - 18, 0, 18, m.height); c.fillStyle = "#1e293b"; c.fillRect(m.width - 18, 0, 1, m.height);
   c.font = "900 11px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "middle";
   for (const n of nodesAt(d, i)) {
     const N = huDna(P.sym, n.k), y = Y(n.k); if (!N || y == null) continue;
-    const t = HU_VERD[N.st][0], w = c.measureText(t).width + 10, x1r = m.width - 3;
-    c.fillStyle = HU_COL[N.st]; c.beginPath(); c.roundRect ? c.roundRect(x1r - w, y - 8, w, 16, 4) : c.rect(x1r - w, y - 8, w, 16); c.fill();
-    c.fillStyle = "#000"; c.fillText(t, x1r - 5, y + 0.5);
-    const L = huLean(huMeter(huFlowAt(P.sym, n.k, huMin(d, i))));   // v6.49 🌊 the strike's flow lean, left of its verdict
-    if (L) { const bx = x1r - w - 20; c.fillStyle = "#0b1220"; c.strokeStyle = L[2]; c.lineWidth = 1.2; c.beginPath(); c.roundRect ? c.roundRect(bx, y - 8, 17, 16, 4) : c.rect(bx, y - 8, 17, 16); c.fill(); c.stroke();
-      c.fillStyle = L[2]; c.textAlign = "center"; c.fillText(L[1], bx + 8.5, y + 0.5); c.textAlign = "right"; }
+    // v6.76 (Jardey 12-29): just the icon, ✓ holds · • OK · ✗ skip · − weak; the WATCH card's key still spells them out
+    const t = HU_ICON[N.st], cx = m.width - 8.5;
+    c.fillStyle = HU_COL[N.st]; c.beginPath(); c.arc(cx, y, 7, 0, 2 * Math.PI); c.fill();
+    c.font = "900 10px Roboto Mono, monospace"; c.fillStyle = "#000"; c.textAlign = "center"; c.fillText(t, cx, y + 0.5); c.textAlign = "right";
+    // v6.76: the 🌊 lean box that sat left of the tag is gone; the flow bar under each ladder bar shows it
   }
   c.restore();
 };

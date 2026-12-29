@@ -215,52 +215,54 @@ function botFold(P, i) { const all = botEvents(P).out.filter(x => x.m <= huMin(P
 window.botF = k => { BOT.f = k; try { localStorage.setItem("ph_botf", k); } catch (e) {} PANES.forEach(P => P.d && huntCard(P)); };
 window.botSm = () => { BOT.small = !BOT.small; PANES.forEach(P => P.d && huntCard(P)); };
 
-// ---- the clean chart: King path, contested band, flow at each strike, overnight OI and the key notes as pins ----
+// ---- the clean chart: overnight OI here; strike flow sits in the GexVex ladder (v6.76). v6.75 (Jardey 12-29: "These dotted lines are driving me nuts
+// I don't need to track the king node I can do that by looking at the chart"): no King path, contested band or note pins ----
 window.botPaint = (P, c, m, i) => {
-  const d = P.d, ts = P.ch.timeScale(), Y = k => P.se.priceToCoordinate(k), H = huSeries(d), ev = H.ev, barW = Math.max(2, ts.options().barSpacing || 6), B = botEvents(P), mt = huMin(d, i);
+  const d = P.d, Y = k => P.se.priceToCoordinate(k), B = botEvents(P), mt = huMin(d, i);
   c.save();
-  // contested bands first (under everything)
-  for (const cn of B.cons) {
-    const a = cn.flips[0]; if (a > i || cn.flips.filter(j => j <= i).length < 2) continue;
-    const b = Math.min(i, cn.i1 != null ? cn.i1 : i), xa = botX(P, a), xb = botX(P, b), ya = Y(Math.max(cn.a, cn.b)), yb = Y(Math.min(cn.a, cn.b));
-    if (xa == null || xb == null || ya == null || yb == null) continue;
-    c.fillStyle = "rgba(250,204,21,.08)"; c.fillRect(xa, ya, Math.max(2, xb - xa), yb - ya);
-    c.font = "700 9px Roboto Mono, monospace"; c.textAlign = "left"; c.textBaseline = "top"; c.fillStyle = "#fb923c"; c.fillText("contested", xa + 3, ya + 2);
-  }
-  // King path: the King strike under every candle so far
-  c.strokeStyle = "#facc15"; c.lineWidth = 1.6; c.setLineDash([5, 3]); c.beginPath(); let py = null;
-  for (const b of P.bars) {
-    if (b.last > i) break; const e = ev[b.last]; if (!e || e.K < 0) continue;
-    const x = ts.timeToCoordinate(b.time), y = Y(d.k[e.K]); if (x == null || y == null) continue;
-    if (py == null) c.moveTo(x - barW / 2, y); else if (Math.abs(py - y) > 0.5) c.lineTo(x - barW / 2, y); else c.lineTo(x - barW / 2, y);
-    c.lineTo(x + barW / 2, y); py = y;
-  }
-  c.stroke(); c.setLineDash([]);
-  // today's net flow at each strike so far: a dot left of the node tags, sized by $
-  const F = HUNT.fon ? HUNT.flow[P.sym + "|" + S.day] : null, xr = m.width - 98;
-  if (F) {
-    const nets = Object.keys(F.by).map(kk => { const f = huFlowAt(P.sym, +kk, mt); return f ? [+kk, f[0] - f[1]] : null; }).filter(r => r && Math.abs(r[1]) >= 100).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 10);
-    c.font = "700 9px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "middle";
-    nets.forEach(([kk, v], j) => { const y = Y(kk); if (y == null || y < 4 || y > m.height - 4) return;
-      const r = Math.min(13, 3 + Math.sqrt(Math.abs(v) / 1000) * 3.2), col = v > 0 ? "74,222,128" : "248,113,113";
-      c.fillStyle = `rgba(${col},.35)`; c.strokeStyle = `rgb(${col})`; c.lineWidth = 1; c.beginPath(); c.arc(xr - r, y, r, 0, 2 * Math.PI); c.fill(); c.stroke();
-      if (j < (m.width < 500 ? 0 : 4)) { c.fillStyle = `rgb(${col})`; c.fillText(botUsd(v), xr - 2 * r - 4, y); } });   // no $ labels on a phone
-  }
+  // v6.76: strike flow now sits inside the GexVex ladder (botLadFlow, called from orbs.js); here only the OI labels
+  const ph = m.width < 500; let xr = m.width - 98;
+  try { const V = S.view, ts = P.ch.timeScale(), xl = P.bars.length ? ts.timeToCoordinate(P.bars[P.bars.length - 1].time) : null,
+    W = (V === "combo" || V === "orbs") && xl != null ? Math.max(26, Math.min(m.width * 0.16, m.width - 29 - xl)) : m.width * 0.2;
+    xr = Math.min(xr, m.width - 21 - W - 22); } catch (e) {}
   // OI built overnight (today only)
   const oi = (B.out.find(x => x.kind === "oi") || {}).oi;
   if (oi) { c.font = "800 9px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "bottom"; c.fillStyle = "#67e8f9";
-    for (const [kk, dv] of oi) { const y = Y(kk); if (y == null) continue; c.fillText(`OI +${dv >= 1000 ? (dv / 1000).toFixed(1) + "K" : dv}`, xr - 30, y - 6); } }
-  // key notes as pins along the top
-  c.textAlign = "center"; c.textBaseline = "middle"; c.font = "800 9px Roboto Mono, monospace";
-  const used = [];
-  for (const x of B.out) {
-    if (x.tier !== "high" || x.m > mt || (x.usym && x.usym !== P.sym)) continue;
-    const j = botIdx(d, x.m); if (j < 0) continue; const px = botX(P, j); if (px == null || px < 8 || px > m.width - 8) continue;
-    let row = 0; while (used.some(u => u[1] === row && Math.abs(u[0] - px) < 16)) row++; used.push([px, row]);
-    const tg = BOT_TAG[x.con ? "con" : x.kind] || ["•", "#94a3b8"], y = 10 + row * 17;
-    c.strokeStyle = tg[1]; c.globalAlpha = .35; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(px, y + 7); c.lineTo(px, m.height); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
-    c.fillStyle = "#000"; c.beginPath(); c.arc(px, y, 7, 0, 2 * Math.PI); c.fill(); c.stroke(); c.fillStyle = tg[1]; c.fillText(tg[0], px, y + 0.5);
-  }
+    for (const [kk, dv] of oi) { const y = Y(kk); if (y == null) continue; c.fillText(`OI +${dv >= 1000 ? (dv / 1000).toFixed(1) + "K" : dv}`, xr - 30, y - 11); } }
   c.restore();
 };
-function botX(P, j) { const d = P.d, t = d.T[j] - (d.T[j] % (S.tf * 60)); return P.ch.timeScale().timeToCoordinate(t); }
+
+// ---- v6.76 strike flow in the GexVex ladder (Jardey 12-29: "we put the flow bars below the gexvex bars", circling the
+// empty space under each ladder bar). Per strike: today's net $25K+ 0-2 DTE flow so far, the last 15 min, and BUILDING
+// (x = last 15 min ÷ its own 15-min pace) when that runs 2.5× or more with at least $250K (SPY/QQQ) or $100K, from 10:15 ----
+const BLF = { key: "", map: null };
+function botStrikeFlow(P) {
+  const d = P.d, F = HUNT.fon ? HUNT.flow[P.sym + "|" + S.day] : null; if (!d || !F) return null;
+  const mt = huMin(d, huIdx(P)), key = [P.sym, S.day, mt, F.n].join("|"); if (BLF.key === key) return BLF.map;
+  const fl = P.sym === "SPY" || P.sym === "QQQ" ? 250 : 100, map = {}; let mx = 0;
+  for (const kk of Object.keys(F.by)) {
+    let tot = 0, last = 0, past = 0; const bk = {};
+    for (const [mm, x, y] of F.by[kk]) { if (mm > mt) break; const v = x - y; tot += v;
+      if (mm > mt - 15) last += v; else { const q = Math.floor((mm - 570) / 15); bk[q] = (bk[q] || 0) + v; } }
+    const nq = Math.max(1, Math.floor((mt - 15 - 570) / 15)); for (const q in bk) past += Math.abs(bk[q]);
+    const pace = past / nq, x = mt >= 615 && Math.abs(last) >= fl && pace > 0 && Math.abs(last) >= 2.5 * pace ? Math.abs(last) / pace : 0;
+    map[+kk] = { tot, last, x }; mx = Math.max(mx, Math.abs(tot));
+  }
+  const hot = Object.entries(map).filter(([, r]) => r.x).sort((a, b) => b[1].x - a[1].x).slice(2); for (const [, r] of hot) r.x = 0;   // 2 at most
+  map.mx = mx; BLF.key = key; BLF.map = map; return map;
+}
+// one ladder row: the flow bar under the GexVex bar, right-aligned like it; BUILDING gets a yellow outline and a tag left of the row
+window.botLadFlow = (P, c, k, x0, W, y, h, fh, big) => {
+  if (!DNA_TAB) return; const map = botStrikeFlow(P), r = map && map[k]; if (!r || !map.mx || Math.abs(r.tot) < 25) return;
+  const cap = h >= 24 ? Math.max(20, W - 104) : W - 4, w = Math.max(3, cap * Math.sqrt(Math.abs(r.tot) / map.mx));   // square root so a $300K strike still shows next to a $4M one
+  const bh = big ? Math.max(3, Math.min(7, h - fh - 4)) : 3, by = big ? y + fh + 2 : y + h - bh;
+  const col = r.tot >= 0 ? "#4ade80" : "#f87171";
+  c.save(); c.fillStyle = col; c.globalAlpha = .9; c.fillRect(x0 - w, by, w, bh); c.globalAlpha = 1;
+  if (r.x) { const up = r.last > 0, t = `⚡×${r.x.toFixed(1)} ${up ? "▲" : "▼"} ${botUsd(r.last)}`;
+    c.strokeStyle = "#facc15"; c.lineWidth = 1.5; c.strokeRect(x0 - w - 1.5, by - 1.5, w + 3, bh + 3);
+    c.font = "800 9.5px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "middle";
+    const tw = c.measureText(t).width, tx = x0 - W - 3, ty = y + h / 2;
+    c.fillStyle = "rgba(5,7,10,.88)"; c.fillRect(tx - tw - 5, ty - 8, tw + 7, 16); c.strokeStyle = "#facc15"; c.lineWidth = 1; c.strokeRect(tx - tw - 5, ty - 8, tw + 7, 16);
+    c.fillStyle = "#facc15"; c.fillText(t, tx - 1, ty + 0.5); }
+  c.restore();
+};
