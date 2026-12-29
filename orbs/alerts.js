@@ -29,10 +29,11 @@ const AL_GVL = Object.fromEntries(AL_GV.flatMap(g => g[1]));
 const AL_LV = [["WALLS", [["Call wall moves", "level_move", { level: "call_wall" }], ["Put wall moves", "level_move", { level: "put_wall" }],
     ["Price crosses the call wall", "cross", { level: "call_wall" }], ["Price crosses the put wall", "cross", { level: "put_wall" }]]],
   ["KINGS", [["GEX King moves", "king_move", { which: "gex" }], ["VEX King moves", "king_move", { which: "vex" }], ["Price crosses the GEX King", "cross", { level: "gex_king" }]]],
-  ["γ REGIME", [["Gamma flips negative (the 📡 BOT note)", "bot_note", { note: "gamma_neg" }], ["Gamma flips positive (the 📡 BOT note)", "bot_note", { note: "gamma_pos" }]]]];
+  ["GAMMA FLIP NOTES", [["Gamma flips negative (the 📡 BOT note)", "bot_note", { note: "gamma_neg" }], ["Gamma flips positive (the 📡 BOT note)", "bot_note", { note: "gamma_pos" }]]]];
 // Jardey 12-29: "regime flip is a two-part alert that gives you an early warning alert when you're approaching the flip".
 // The PHOENIX γ flip line (orbs.js flipAt, held 3 candles; the bot's phoenix_alerts.py): part 1 = price within $x of it
-// (ph_near), part 2 = price crosses it (ph_cross), each at most once in 15 min.
+// (ph_near), part 2 = price crosses it (ph_cross), each at most once in 15 min. v6.90: named "γ flip line", not "regime flip":
+// the regime chip is another measure (they agreed 86% of the time; Dec 28 price crossed the line 28 times, chip +γ all day).
 const AL_FDIST = [0.5, 1, 2];
 const AL_COOL = { bot_note: 0, gv35: 0 };   // each note / signal is its own event; level rules wait 15 min between alerts
 
@@ -102,11 +103,11 @@ function alGvTab() {
 function alFlip(sym) {
   const dist = BL.fdist || 1, near = ["ph_near", { level: "flip", dist }], cross = ["ph_cross", { level: "flip" }];
   const chips = `<span class="al-ch">${AL_FDIST.map(v => `<button class="${v === dist ? "on" : ""}" onclick="alFd(${v})">$${v < 1 ? v.toFixed(2) : v}</button>`).join("")}</span>`;
-  let out = alGrp(`γ FLIP: EARLY WARNING, THEN THE FLIP`);
-  out += `<div class="al-sub">Warn me when ${sym} gets within ${chips} of the γ flip.</div>`;
-  out += alRow(`Both parts: warning, then the flip`, "two", sym, { parts: [near, cross] });
-  out += alRow(`1 · Early warning: within $${dist} of the flip`, near[0], sym, near[1]);
-  out += alRow(`2 · Price crosses the flip (regime flips)`, cross[0], sym, cross[1]);
+  let out = alGrp(`γ FLIP LINE: EARLY WARNING, THEN THE CROSS`);
+  out += `<div class="al-sub">Warn me when ${sym} gets within ${chips} of the γ flip line on the chart. It's not the regime chip, and on choppy days price can cross it many times.</div>`;
+  out += alRow(`Both parts: warning, then the cross`, "two", sym, { parts: [near, cross] });
+  out += alRow(`1 · Early warning: within $${dist} of the γ flip line`, near[0], sym, near[1]);
+  out += alRow(`2 · Price crosses the γ flip line`, cross[0], sym, cross[1]);
   return out;
 }
 window.alFd = v => { BL.fdist = v; blDraw(false); };
