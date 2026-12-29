@@ -287,7 +287,7 @@ function makePane(sym) {
   // v6.66 🧬 PHX DNA: every part sits in a pane of its own (header + body), arranged by dpanes.js like TERMINAL's panes
   const dp = (k, b) => `<section class="dp" data-k="${k}" hidden><div class="dp-h"></div><div class="dp-b">${b}</div></section>`;
   el.innerHTML = DNA_TAB ? `<div class="ph"></div><div class="dps"><div class="dcol dL">`
-      + dp("chart", `<div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div>`) + dp("gv35", `<div class="gvw"></div>`) + dp("watch", `<div class="hunt"></div>`) + dp("narr", `<div class="nrw"></div>`) + dp("bargain", `<div class="bgw"></div>`)
+      + dp("chart", `<div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div><div class="hunt"></div>`) + dp("gv35", `<div class="gvw"></div>`) + dp("narr", `<div class="nrw"></div>`) + dp("bargain", `<div class="bgw"></div>`)
       + dp("flow", `<div class="fsw fsx"></div>`) + dp("nodes", `<div class="lad"></div>`) + dp("vix", `<div class="vxw hu-bd"></div>`)
       + `</div><div class="dcol dR"></div></div><div class="dp-sw"></div>`
     : `<div class="ph"></div><div class="ch"><button class="spxk" hidden onclick="togSpx()"></button></div><div class="lad"></div><div class="hunt"></div>`;   // 🎯 HUNT card (hunt.js), shown only in the 🧬 PHOENIX DNA tab

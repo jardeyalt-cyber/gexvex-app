@@ -236,6 +236,20 @@ body.dna .dp-r { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsi
 body.dna .dp-c { flex: none; display: flex; gap: 5px; align-items: center; }
 body.dna .dp-c button, body.dna .dm-p button { background: #111827; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 5px; font: 700 12px Roboto Mono, monospace; min-width: 32px; height: 32px; padding: 0 6px; }
 body.dna .dp-c button:disabled, body.dna .dm-p button:disabled { opacity: .3; }
+/* v6.86 the WATCH read in the 📈 CHART header: verdict, then ♛ ▲ ▼ with their ✓ • ✗ − icons; two lines on a phone, one on a wide screen */
+body.dna .dp-r.dp-w { color: #e2e8f0; font-size: 11px; font-weight: 800; text-overflow: clip; letter-spacing: -.4px; }
+body.dna .hw { display: flex; flex-direction: column; gap: 1px; min-width: 0; line-height: 15px; }
+body.dna .hw-v, body.dna .hw-ns { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+body.dna .hw-ns { display: flex; gap: 8px; } .hw-n { white-space: nowrap; } .hw-n i { font-style: normal; margin-right: 1px; } .hw-n b { margin-left: 2px; font-weight: 900; }
+body.dna .dp-c .hw-cb { width: 32px; min-width: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border-color: #7e22ce; background: #1e1036; color: #d8b4fe; }
+body.dna .dp-c .hw-cb svg { width: 22px; height: 22px; }
+body.dna .dp-c .hw-cb.on { background: #581c87; border-color: #c084fc; color: #f3e8ff; }
+body.dna .dp-c .hw-cb.lit { background: #7e22ce; border-color: #e9d5ff; color: #fff; box-shadow: 0 0 10px 3px rgba(192,132,252,.9); animation: cbwGlow 1.2s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { body.dna .dp-c .hw-cb.lit { animation: none; } }
+@media (max-width: 699px) { body.dna .dp-lt { display: none; } }
+@media (max-width: 380px) { body.dna .dp-r.dp-w { font-size: 10.5px; letter-spacing: -.5px; } body.dna .hw-ns { gap: 5px; } }
+@media (min-width: 700px) { body.dna .hw { flex-direction: row; align-items: center; gap: 12px; } }
+.hu-ws { display: flex; gap: 10px; font-weight: 800; font-size: 12px; }
 body.dna .dp-c .fd, body.dna .dm-p .fd { background: #1e293b; color: #e2e8f0; border-color: #475569; font-size: 11px; font-weight: 800; min-width: 54px; }
 body.dna .dp-c .fd.show, body.dna .dm-p .fd.show { background: var(--yellow); color: #000; border-color: var(--yellow); }
 body.dna .dp .ch { flex: none; min-height: 0; height: var(--dpch, 260px); }

@@ -771,7 +771,7 @@ window.huntPaint = (P, c, m) => {
   c.font = "900 11px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "middle";
   for (const n of nodesAt(d, i)) {
     const N = huDna(P.sym, n.k), y = Y(n.k); if (!N || y == null) continue;
-    // v6.76 (Jardey 12-29): just the icon, ✓ holds · • OK · ✗ skip · − weak; the WATCH card's key still spells them out
+    // v6.76 (Jardey 12-29): just the icon, ✓ holds · • OK · ✗ skip · − weak; v6.86 the 📈 CHART header shows the same icons
     const t = HU_ICON[N.st], cx = m.width - 8.5;
     c.fillStyle = HU_COL[N.st]; c.beginPath(); c.arc(cx, y, 7, 0, 2 * Math.PI); c.fill();
     c.font = "900 10px Roboto Mono, monospace"; c.fillStyle = "#000"; c.textAlign = "center"; c.fillText(t, cx, y + 0.5); c.textAlign = "right";
@@ -991,6 +991,35 @@ function cbwHtml(P, i) {
     + `<div class="cbw-t"><b>How sure:</b> on 7 test days the 30-min odds held within about 7 points up to 70%, so it shows 85% at most. Which first was right 65% of the time.</div>`;
 }
 
+// ---- v6.86 the WATCH read in one or two short lines: the verdict, then the King, ceiling and floor with their icons
+// (✓ holds · • OK · ✗ skip · − weak, the chart's skinny column). No key, no jump buttons, no touch-play tally.
+function huWatchNodes(P, i) {
+  const d = P.d, e = huSeries(d).ev[i];
+  const one = (s, j, col) => { if (j < 0) return ""; const k = d.k[j], N = huDna(P.sym, k);
+    return `<span class="hw-n"><i style="color:${col}">${s}</i>${fmtK(k)}${N ? `<b style="color:${HU_COL[N.st]}">${HU_ICON[N.st]}</b>` : ""}</span>`; };
+  return one("♛", e.K, "#facc15") + one("▲", e.C, "#f87171") + one("▼", e.F, "#4ade80");
+}
+function huWatchHead(P, i) {
+  const d = P.d, H = huSeries(d), px = d.P[i], T = huTicket2(P, i);
+  if (/^WATCH /.test(T.head)) {   // between plays: how far the ceiling and floor are
+    const e = H.ev[i], up = e.C >= 0 ? d.k[e.C] - px : null, dn = e.F >= 0 ? px - d.k[e.F] : null;   // the same ▲ ▼ as the line under it
+    return { t: `WATCH${up != null ? ` ▲+${up.toFixed(2)}` : ""}${dn != null ? ` ▼−${dn.toFixed(2)}` : ""}`, c: T.tone };
+  }
+  if (T.stop != null && T.tgt != null) return { t: `${T.dir < 0 ? "SHORT" : "LONG"} ${fmtK(T.node)}→${fmtK(T.tgt)} stop ${fmtK(T.stop)}`, c: T.tone };
+  return { t: T.head.replace(" · in the middle", " · middle").replace(" play timed out", " timed out").replace(" hit", ""), c: T.tone };
+}
+window.huWatch = P => {
+  const d = P && P.d; if (!HU_ON() || !HUNT.on || !d || !d.g0 || !d.T || !d.T.length) return "";
+  if (!HUNT.dna[P.sym] && !HUNT.dnaErr[P.sym]) huLoadDna(P.sym);
+  const i = huIdx(P), h = huWatchHead(P, i);
+  return `<span class="hw"><b class="hw-v" style="color:${h.c}" title="${h.t}">${h.t}</b><span class="hw-ns">${huWatchNodes(P, i)}</span></span>`;
+};
+window.huWatchBtn = P => {
+  if (!HU_ON() || !HUNT.on || !P || !P.d || !P.d.g0) return "";
+  const gl = cbwGlow(P, huIdx(P));
+  return `<button class="hw-cb${HUNT.cb ? " on" : ""}${gl ? " lit" : ""}" onclick="event.stopPropagation();cbwTog()" aria-label="${HUNT.cb ? "Close the crystal ball" : "Open the crystal ball"}${gl ? `: ${gl.role === "C" ? "ceiling" : "floor"} ${fmtK(gl.k)} at ${cbwPct(gl.p)}` : ""}">${CBW_ICON}</button>`;
+};
+
 // ---- the HUNT card under the node ladder ----
 window.huntTog = () => { HUNT.on = !HUNT.on; try { localStorage.setItem("ph_hunt", HUNT.on ? "1" : "0"); } catch (e) {} PANES.forEach(P => { huntCard(P); P.prim.req && P.prim.req(); }); };
 window.huntJump = dir => { const P = PANES[0], d = P?.d; if (!d) return;
@@ -1010,15 +1039,7 @@ window.huntCard = P => {
   if (DNA_TAB && HUNT.cb && HUNT.glow.alert && !AG.busy && !AG.ld && Date.now() - AG.t > 120000) { AG.ld = 1; agLoad().then(() => { AG.ld = 0; if (AG.g) PANES.forEach(P2 => huntCard(P2)); }); }   // v6.68
   if (S.day) huLoadDay(P.sym, S.day);
   if (S.day) huLoadFlow(P.sym, S.day);
-  const i = huIdx(P), T = huTicket2(P, i), e = huSeries(d).ev[i], H = huSeries(d);
-  const chip = (role, j, col) => { if (j < 0) return ""; const k = d.k[j], N = huDna(P.sym, k);
-    return `<div class="hu-c" style="border-color:${col}"><i style="color:${col}">${role}</i><b>${fmtK(k)}</b>`
-      + (N ? `<em style="color:${HU_WORD[N.st][1]}">${HU_WORD[N.st][0]}</em><span title="${[...N.L].map(x => HU_SAYS[x] || x).join(" · ")}">${[...N.L].map(x => `<s style="background:${HU_DOT(x)}"></s>`).join("")}</span>` : `<em class="mu">no DNA</em>`) + `</div>`; };
-  const done = H.plays.filter(p => p.res && p.x <= i);
-  const why = HUNT.dnaErr[P.sym] ? `DNA: ${HUNT.dnaErr[P.sym]}.` : "";
-  const ch2 = (role, j, col) => { if (j < 0) return ""; const k = d.k[j], N = huDna(P.sym, k);
-    return `<span class="hu-k" style="border-color:${col}"><span class="hu-kr"><i style="color:${col}">${role}</i>${fmtK(k)}${N ? `<b class="hu-vt" style="background:${HU_COL[N.st]}">${HU_VERD[N.st][0]}</b>` : ""}</span>${N ? `<small style="color:${HU_COL[N.st]}">${HU_VERD[N.st][1]}</small>` : `<small class="mu">no DNA</small>`}${huFlowTag(P.sym, k, huMin(d, i))}</span>`; };
-  const key = `<div class="hu-key">${["LOADING", "DRIFTING", "CHURNING", "FADING"].map(st => `<span><b class="hu-vt" style="background:${HU_COL[st]}">${HU_VERD[st][0]}</b>= ${HU_WORD[st][0].slice(2).toLowerCase()} node</span>`).join("")}</div>`;
+  const i = huIdx(P);
   const off = !LIVE ? `<button class="hu-srv" onclick="liveRetry()">⚠ This device isn't reaching your server (${LV.err || "no answer yet"}), so only the days stored in the app show, with no past DNA. Tap to try again.</button>` : "";   // v6.42
   const gl = cbwGlow(P, i);   // v6.61: lit when an edge passes the glow setting
   const cbBtn = (gl && !HUNT.cb ? `<b class="cbw-badge">${gl.role === "C" ? "▲" : "▼"}${fmtK(gl.k)} ${cbwPct(gl.p)}</b>` : "")
@@ -1030,10 +1051,13 @@ window.huntCard = P => {
       + cbwHtml(P, i) + cbwSettings(P, i) + `</div>` + huNrOut(P, i);
     return;
   }
+  // v6.86 (Jardey 12-29: "the watch tab ... takes up way too much space", "it could literally be in the header of the
+  // chart tab"): in 🧬 PHX DNA the WATCH read sits in the 📈 CHART header (huWatch, drawn by dpHeads) and its window is gone.
+  // This box keeps only the server warning; the crystal ball opens here, under the chart, from the 🔮 in that header.
+  if (DNA_TAB) { el.innerHTML = off + huNrOut(P, i); return; }
+  const T = huTicket2(P, i);
   el.innerHTML = off + `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span>${cbBtn}</div>`
-    + `<div class="hu-l">${T.l1}</div>`
-    + `<div class="hu-ks">${ch2("♛", e.K, "#facc15")}${ch2("▲", e.C, "#f87171")}${ch2("▼", e.F, "#4ade80")}</div>` + key
-    + `<div class="hu-f"><button class="hu-j" onclick="huntJump(-1)">⏮</button><span>${done.length ? `${done.filter(p => p.res === "TARGET").length} hit · ${done.filter(p => p.res === "STOP").length} stopped today` : "no touch play ended yet"}${why ? ` · ${why}` : ""}</span><button class="hu-j" onclick="huntJump(1)">⏭</button></div></div>` + huNrOut(P, i);
+    + `<div class="hu-ws">${huWatchNodes(P, i)}</div></div>` + huNrOut(P, i);
 };
 
 
