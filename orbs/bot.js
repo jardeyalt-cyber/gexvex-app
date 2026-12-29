@@ -261,12 +261,12 @@ function botStrikeFlow(P) {
   const mt = huMin(d, huIdx(P)), key = [P.sym, S.day, mt, F.n].join("|"); if (BLF.key === key) return BLF.map;
   const fl = P.sym === "SPY" || P.sym === "QQQ" ? 250 : 100, map = {}; let mx = 0;
   for (const kk of Object.keys(F.by)) {
-    let tot = 0, last = 0, past = 0; const bk = {};
+    let tot = 0, last = 0, past = 0, ago = 0; const bk = {};
     for (const [mm, x, y] of F.by[kk]) { if (mm > mt) break; const v = x - y; tot += v;
-      if (mm > mt - 15) last += v; else { const q = Math.floor((mm - 570) / 15); bk[q] = (bk[q] || 0) + v; } }
+      if (mm > mt - 15) last += v; else { ago += v; const q = Math.floor((mm - 570) / 15); bk[q] = (bk[q] || 0) + v; } }
     const nq = Math.max(1, Math.floor((mt - 15 - 570) / 15)); for (const q in bk) past += Math.abs(bk[q]);
     const pace = past / nq, x = mt >= 615 && Math.abs(last) >= fl && pace > 0 && Math.abs(last) >= 2.5 * pace ? Math.abs(last) / pace : 0;
-    map[+kk] = { tot, last, x }; mx = Math.max(mx, Math.abs(tot));
+    map[+kk] = { tot, last, x, ago }; mx = Math.max(mx, Math.abs(tot), Math.abs(ago));
   }
   const hot = Object.entries(map).filter(([, r]) => r.x).sort((a, b) => b[1].x - a[1].x).slice(2); for (const [, r] of hot) r.x = 0;   // 2 at most
   map.mx = mx; BLF.key = key; BLF.map = map; return map;
@@ -274,10 +274,17 @@ function botStrikeFlow(P) {
 // one ladder row: the flow bar under the GexVex bar, right-aligned like it; BUILDING gets a yellow outline and a tag left of the row
 window.botLadFlow = (P, c, k, x0, W, y, h, fh, big) => {
   if (!DNA_TAB) return; const map = botStrikeFlow(P), r = map && map[k]; if (!r || !map.mx || Math.abs(r.tot) < 25) return;
-  const cap = h >= 24 ? Math.max(20, W - 104) : W - 4, w = Math.max(3, cap * Math.sqrt(Math.abs(r.tot) / map.mx));   // square root so a $300K strike still shows next to a $4M one
+  const cap = h >= 24 ? Math.max(20, W - 104) : W - 4, wd = v => Math.max(3, cap * Math.sqrt(Math.abs(v) / map.mx)), w = wd(r.tot);   // square root so a $300K strike still shows next to a $4M one
   const bh = big ? Math.max(3, Math.min(7, h - fh - 4)) : 3, by = big ? y + fh + 2 : y + h - bh;
   const col = r.tot >= 0 ? "#4ade80" : "#f87171";
-  c.save(); c.fillStyle = col; c.globalAlpha = .9; c.fillRect(x0 - w, by, w, bh); c.globalAlpha = 1;
+  // v6.95 SHADOW (Jardey 12-29: "how I know that the flow bars are increasing in size", then "Add the shadow"): the part of the
+  // bar that was already there 15 minutes ago is dimmed, so the bright tip on the left is what came in since. A bar that
+  // shrank (or flipped side) shows a thin outline out to where it reached 15 minutes ago.
+  const wa = Math.abs(r.ago) >= 25 ? wd(r.ago) : 0, same = r.ago * r.tot > 0;
+  c.save(); c.fillStyle = col; c.globalAlpha = .9; c.fillRect(x0 - w, by, w, bh);
+  if (wa && same) { const wo = Math.min(w, wa); c.globalAlpha = .6; c.fillStyle = "#05070a"; c.fillRect(x0 - wo, by, wo, bh); }
+  if (wa && (!same || wa > w + 1)) { c.globalAlpha = .75; c.strokeStyle = r.ago >= 0 ? "#4ade80" : "#f87171"; c.lineWidth = 1; c.setLineDash([2, 2]); c.strokeRect(x0 - wa + .5, by + .5, wa - 1, bh - 1); c.setLineDash([]); }
+  c.globalAlpha = 1;
   if (r.x) { const up = r.last > 0, t = `⚡×${r.x.toFixed(1)} ${up ? "▲" : "▼"} ${botUsd(r.last)}`;
     c.strokeStyle = "#facc15"; c.lineWidth = 1.5; c.strokeRect(x0 - w - 1.5, by - 1.5, w + 3, bh + 3);
     c.font = "800 9.5px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "middle";
