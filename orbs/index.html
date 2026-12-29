@@ -242,6 +242,26 @@ body.dna .dp .ch { flex: none; min-height: 0; height: var(--dpch, 260px); }
 body.dna .dp .lad { display: flex; flex-wrap: wrap; overflow: visible; border-top: 0; padding: 6px; } body.dna .dp .lad .bells { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
 body.dna .nrw .nr { max-height: none; overflow: visible; margin: 4px 4px 8px; }
 /* v6.74 📡 BOT feed */
+body.dna .bgw { font-size: 11.5px; line-height: 1.45; color: #e5e7eb; }
+body.dna .bg-top { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; color: #94a3b8; font: 700 10.5px Roboto Mono, monospace; border-bottom: 1px solid #1d283b; }
+body.dna .bg-top button, body.dna .bg-n button { background: #0b1220; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 12px; font: 700 12px Roboto Mono, monospace; min-width: 32px; min-height: 28px; cursor: pointer; }
+body.dna .bg-g { padding: 6px 8px; border-bottom: 1px solid #1d283b; } body.dna .bg-ch { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+body.dna .bg-ch button { background: #0b1220; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 12px; font: 700 10.5px Roboto Mono, monospace; padding: 4px 9px; min-height: 28px; cursor: pointer; }
+body.dna .bg-ch button.on { background: #facc15; color: #000; border-color: #facc15; }
+body.dna .bg-n { display: flex; align-items: center; gap: 8px; } body.dna .bg-n b { min-width: 16px; text-align: center; }
+body.dna .bg-c { margin: 6px; padding: 7px 9px; border: 1px solid #1d283b; border-radius: 8px; background: #0b1220; cursor: pointer; }
+body.dna .bg-c.open { border-color: #facc15; } body.dna .bg-c.tag { border-color: #4ade80; } body.dna .bg-c.exp { opacity: .7; }
+body.dna .bg-h { display: flex; justify-content: space-between; align-items: center; gap: 6px; } body.dna .bg-h b { font-size: 13px; }
+body.dna .bg-x { background: #3a300c; color: #facc15; border-radius: 10px; padding: 1px 7px; font: 800 10.5px Roboto Mono, monospace; white-space: nowrap; }
+body.dna .bg-l { display: flex; justify-content: space-between; gap: 6px; color: #cbd5e1; margin-top: 2px; } body.dna .bg-l em { font-style: normal; color: #94a3b8; font-size: 10.5px; white-space: nowrap; }
+body.dna .bg-s { color: #94a3b8; font-size: 10.5px; margin-top: 3px; } body.dna .bg-s i { font-style: normal; font-weight: 800; margin-right: 4px; }
+body.dna .bg-open { color: #facc15; } body.dna .bg-tag { color: #4ade80; } body.dna .bg-exp { color: #f87171; }
+body.dna .bg-d { margin-top: 6px; padding-top: 6px; border-top: 1px solid #1d283b; } body.dna .bg-d p { margin: 0 0 6px; }
+body.dna .bg-k { display: grid; grid-template-columns: 16px 1fr; gap: 2px 6px; margin-bottom: 8px; } body.dna .bg-k .ok { color: #4ade80; font-weight: 800; } body.dna .bg-k .no { color: #f87171; font-weight: 800; }
+body.dna .bg-bl { color: #cbd5e1; font-size: 11px; } body.dna .bg-bar { position: relative; height: 18px; border-radius: 5px; background: #0f172a; margin: 2px 0 6px; overflow: hidden; }
+body.dna .bg-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; } body.dna .bg-bar b { position: absolute; right: 6px; top: 1px; font-size: 10.5px; }
+body.dna .bg-m { color: #94a3b8; font-size: 10.5px; } body.dna .bg-foot { padding: 4px 8px 8px; margin: 0; }
+body.dna .bg-sub { color: #94a3b8; font: 700 10px Roboto Mono, monospace; padding: 6px 8px 0; }
 body.dna .bt-now { margin: 6px 6px 4px; padding: 7px 9px; border: 1px solid #facc15; border-radius: 8px; background: #0f0d02; font-size: 11.5px; line-height: 1.5; color: #e5e7eb; }
 body.dna .bt-now b { display: block; color: #facc15; font-size: 11px; margin-bottom: 2px; }
 body.dna .bt-f { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px 6px; border-bottom: 1px solid #1d283b; }
@@ -436,6 +456,7 @@ body.dna .ph-sym i { font-style: normal; font-size: 10px; color: #94a3b8; } body
 <script src="orbs.js"></script>
 <script src="hunt.js"></script>
 <script src="bot.js"></script>
+<script src="bargain.js"></script>
 <script src="dpanes.js"></script>
 </body>
 </html>
