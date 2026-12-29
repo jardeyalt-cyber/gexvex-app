@@ -15,6 +15,8 @@ const HUNT = { nr: (() => { try { return localStorage.getItem("ph_narr") !== "0"
                fon: (() => { try { return localStorage.getItem("ph_flow") !== "0"; } catch (e) { return true; } })(),
                lanes: (() => { try { return localStorage.getItem("ph_lanes") || "none"; } catch (e) { return "none"; } })(),
                churn: (() => { try { return +(localStorage.getItem("ph_churn") || 3); } catch (e) { return 3; } })(),
+               // v6.74 clean chart (Jardey 12-29: "I no longer want the chart screen to display entry and exits"): off unless turned back on in MORE
+               marks: (() => { try { return localStorage.getItem("ph_marks") === "1"; } catch (e) { return false; } })(),
                flow: {}, flowAsk: {}, vix: {}, vixAsk: {}, vxOpen: false, pick: null };   // v6.48 Rolls: With the regime   // v6.47 Floor Rolls: Tight
 const HU = { touch: 0.35, rearm: 0.8, edge: 0.75, near: 10, roll: 20, minK: 0.25, popMin: 400 };   // $ / minutes; popMin in $0.1M
 const HU_TEST = "On 17 days, bounces off churning nodes hit 5 of 28";
@@ -739,9 +741,10 @@ window.huntPaint = (P, c, m) => {
     c.fillStyle = "#000"; c.fillText(t, 11, 15);
   }
   huBadges(P, i, H);
-  // the day's touch plays so far: ▲ / ▼ at the entry, ✓ or × once it ended
+  if (window.botPaint) try { botPaint(P, c, m, i); } catch (e) { console.warn("bot chart", e); }   // v6.74 📡 King path, flow dots, OI, pins
+  // the day's touch plays so far: ▲ / ▼ at the entry, ✓ or × once it ended (v6.74: only with ENTRY MARKS on in MORE)
   c.font = "800 11px Roboto Mono, monospace"; c.textAlign = "center";
-  for (const p of H.plays) {
+  if (HUNT.marks) for (const p of H.plays) {
     if (p.i > i) continue;
     const t = d.T[p.i] - (d.T[p.i] % (S.tf * 60)), x = ts.timeToCoordinate(t), y = Y(p.entry); if (x == null || y == null) continue;
     const done = p.res && p.x <= i, col = done ? (p.res === "TARGET" ? "#22c55e" : "#fb923c") : "#e2e8f0";
@@ -749,7 +752,7 @@ window.huntPaint = (P, c, m) => {
   }
   // the play now: entry, stop and target lines from the live edge, labels tucked left of the DNA rings
   const T = huTicket2(P, i), last = P.bars[P.bars.length - 1], xn = ts.timeToCoordinate(last.time), xr = m.width - 66;
-  if (T.dir && xn != null) {
+  if (HUNT.marks && T.dir && xn != null) {
     const used = [];
     [[T.node, "#facc15", [], "IN"], [T.tgt, "#22c55e", [4, 3], "TGT"], [T.stop, "#fb923c", [4, 3], "STOP"]].forEach(([k, col, dash, lab]) => {
       const y = Y(k); if (y == null) return;
@@ -838,6 +841,7 @@ const huSet = (k, ls, v) => { HUNT[k] = v; try { localStorage.setItem(ls, String
 window.setFlowOn = v => huSet("fon", "ph_flow", v ? 1 : 0);
 window.setLanes = v => huSet("lanes", "ph_lanes", v);
 window.setChurn = v => huSet("churn", "ph_churn", +v);
+window.setMarks = v => huSet("marks", "ph_marks", v ? 1 : 0);
 window.nrToggle = () => { HUNT.nr = !HUNT.nr; try { localStorage.setItem("ph_narr", HUNT.nr ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 // v6.66 🧬 PHX DNA panes: the narrator has a pane of its own (.nrw); there it shows every note with no header of its own
 // (the pane's header folds it) and no box to scroll inside, so the page scrolls as in v6.62
@@ -846,6 +850,7 @@ function huNrOut(P, i) {
   const h = nrHtml(P, i, true); if (w.dataset.h !== h) { w.innerHTML = h; w.dataset.h = h; } return "";
 }
 function nrHtml(P, i, bare) {
+  if (typeof botHtml === "function") return botHtml(P, i, bare);   // v6.74 📡 BOT replaces the narrator's notes
   const L = huNarr(P).filter(x => x.i <= i), last = L[L.length - 1];
   if (bare) return !last ? `<div class="nr-none">No notes yet${S.rp ? " at this minute" : " today"}.</div>`
     : `<div class="nr">` + L.slice().reverse().map((x, j) => `<div class="nr-l${j ? "" : " now"}"><em>${x.t}</em><div><b style="color:${x.tone}">${x.head}</b><span>${x.body}</span></div></div>`).join("") + `</div>`;

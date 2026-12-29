@@ -6,7 +6,7 @@
 // a pane to the other side) or one stack. New panes beside the chart, WATCH and NARRATOR: 💰 NET FLOW (the same sheet as
 // the 💰 chip's pop-up), 🧱 NODES (PHOENIX's node ladder, one tap = a price alert) and 🌡 VIX (the VIX chip's card).
 // Saved on this device (ph_dna_panes); full screen is not saved. v6.69: folding gives the room to the chart (dpApply). Only the 🧬 PHX DNA tab (orbs/index.html?dna=1) has panes.
-const DP_IDS = [["chart", "📈 CHART"], ["watch", "🎯 WATCH"], ["narr", "📣 NARRATOR"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
+const DP_IDS = [["chart", "📈 CHART"], ["watch", "🎯 WATCH"], ["narr", "📡 BOT"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
 const DP_LBL = Object.fromEntries(DP_IDS);
 const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, watch: 1, narr: 1 }, fold: {}, col: { chart: "R" }, ht: "M", wide: "side" };
 const DP_HT = { S: 200, M: 260, L: 380 };
@@ -70,7 +70,7 @@ function dpRead(P, k) {
   try {
     if (k === "chart") return `${P.sym} ${d.P[i].toFixed(2)} · ${hm(d.T[i])} ET`;
     if (k === "watch") return HUNT.cb ? "🔮 crystal ball open" : d.g0 ? huTicket2(P, i).head.replace(/^WATCH · /, "") : "";
-    if (k === "narr") { const L = huNarr(P).filter(x => x.i <= i), x = L[L.length - 1]; return x ? `${x.t} ${x.head}` : "no notes yet"; }
+    if (k === "narr") { if (typeof botFold === "function") return botFold(P, i); const L = huNarr(P).filter(x => x.i <= i), x = L[L.length - 1]; return x ? `${x.t} ${x.head}` : "no notes yet"; }
     if (k === "flow") { { const no = huNoLog(P.sym, S.day); if (no) return no; } const n = huNetAt(P.sym, mt); return n == null ? "…" : `${huM(n)} ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"}`; }
     if (k === "nodes") { const e = huSeries(d).ev[i], f = (j, s) => j >= 0 ? `${s}${fmtK(d.k[j])}` : ""; return [f(e.K, "♛"), f(e.C, "▲"), f(e.F, "▼")].filter(Boolean).join(" · "); }
     if (k === "vix") { const v = huVixAt(mt); return v ? `VIX ${(+v.spot).toFixed(2)} · ${v.crush ? "CRUSH ▼" : "NOT CRUSH ▲"}` : "no VIX map yet"; }
