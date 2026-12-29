@@ -948,12 +948,20 @@ function cbwSettings(P, i) {
     + (G.alert && G.pct ? agHtml() : "")
     + `<div class="cbw-t">On 17 stored days, 50% in 1 hr and $1.50+ away lit on 12 days (about 23 alerts), and price touched the edge 50% of the time. Lit means a touch is likely, not that the bounce works.</div></div>`;
 }
-window.cbwTog = () => { HUNT.cb = !HUNT.cb; if (HUNT.cb && typeof DP !== "undefined" && DP.fold && DP.fold.chart && window.dpFold) dpFold("chart");   // v6.88 it opens under the chart, so a folded chart opens too
+// v6.94 in TERMINAL the crystal ball is a pane of its own (🔮 CRYSTAL BALL, dpanes.js): the 🔮 opens, folds or unfolds it
+const cbOpen = () => DNA_TAB ? typeof dpShown === "function" && dpShown("cb") : HUNT.cb;
+window.cbwTog = () => {
+  if (DNA_TAB && typeof DP !== "undefined" && window.dpFold) {
+    if (!DP.on.cb) dpOn("cb", 1); else dpFold("cb");
+    if (cbOpen()) { const P = PANES[0]; P && P.el.querySelector('.dp[data-k="cb"]')?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    return;
+  }
+  HUNT.cb = !HUNT.cb; if (HUNT.cb && typeof DP !== "undefined" && DP.fold && DP.fold.chart && window.dpFold) dpFold("chart");   // v6.88 it opens under the chart, so a folded chart opens too
   try { localStorage.setItem("ph_cbw", HUNT.cb ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 window.cbwH = h => { HUNT.cbH = h; try { localStorage.setItem("ph_cbw_h", String(h)); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 window.cbwPick = r => { HUNT.cbSel = r; PANES.forEach(P => huntCard(P)); };
 const CBW_ICON = `<svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="13" cy="11" r="8"/><path d="M9 8.5a4.5 4.5 0 0 1 3-2.6"/><path d="M7 22h12l-1.6-3.6H8.6z"/></svg>`;
-function cbwHtml(P, i) {
+function cbwCalc(P, i) {   // v6.94 the odds per node, shared by the card and the pane's folded line
   const d = P.d, e = huSeries(d).ev[i], px = d.P[i], row = mat0(d, i), h = HUNT.cbH === 60 ? 60 : 30;
   const end = (CBW.half.includes(S.day) ? 13 : 16) * 60, left = end - huMin(d, i), mins = Math.min(h, left);
   const vol = cbwVol(d, i), sig = vol ? vol * CBW.f[h] : null;
@@ -965,7 +973,25 @@ function cbwHtml(P, i) {
       .sort((a, b) => dir * (a[0] - b[0]));
     return { role, j, k, dist, N, dir, way, p: left <= 0 ? null : cbwOdds(dist, sig, mins), p2: left <= 0 ? null : cbwOdds(dist, vol ? vol * CBW.f[h === 30 ? 60 : 30] : null, Math.min(h === 30 ? 60 : 30, left)) };
   };
-  const L = [node("K", e.K), node("C", e.C), node("F", e.F)].filter(Boolean);
+  return { L: [node("K", e.K), node("C", e.C), node("F", e.F)].filter(Boolean), h, left, vol, px, row };
+}
+window.cbwRead = (P, i) => {   // the folded 🔮 pane's one line: each node's odds to touch in 30 min (or 1 hr)
+  if (!HU_ON() || !P || !P.d || !P.d.g0) return "";
+  const { L, h, left, vol } = cbwCalc(P, i), RS = { K: "♛", C: "▲", F: "▼" }, gl = cbwGlow(P, i);
+  if (left <= 0) return "session over: no odds";
+  if (!vol) return "needs 10 minutes of prices first";
+  const ord = ["C", "F", "K"].map(r => L.find(n => n.role === r)).filter(Boolean);
+  return `${gl ? "✨ " : ""}${h === 30 ? "30 MIN" : "1 HR"} · ` + ord.map(n => `${RS[n.role]}${fmtK(n.k)} ${n.dist <= CBW.touch ? "AT IT" : cbwPct(n.p)}`).join(" · ");
+};
+window.cbwPane = P => {   // the 🔮 pane's body: the same card as under the chart, without its own 🔮 button
+  if (!HU_ON() || !P || !P.d || !P.d.g0) return `<div class="dp-msg">The crystal ball needs the day's gamma map.</div>`;
+  const i = huIdx(P), h = HUNT.cbH === 60 ? 60 : 30;
+  return `<div class="hu cbw"><div class="hu-h"><span class="hu-v cbw-v">${hm(P.d.T[i])} ET</span>`
+    + `<span class="cbw-s"><button class="${h === 30 ? "on" : ""}" onclick="cbwH(30)">30 MIN</button><button class="${h === 60 ? "on" : ""}" onclick="cbwH(60)">1 HR</button></span></div>`
+    + cbwHtml(P, i) + cbwSettings(P, i) + `</div>`;
+};
+function cbwHtml(P, i) {
+  const d = P.d, { L, h, left, vol, px, row } = cbwCalc(P, i);
   let sel = L.find(n => n.role === HUNT.cbSel);
   if (!sel) sel = L.filter(n => n.dist > CBW.touch).sort((a, b) => a.dist - b.dist)[0] || L[0];
   const RC = { K: ["♛", "#facc15", "KING"], C: ["▲", "#f87171", "CEILING"], F: ["▼", "#4ade80", "FLOOR"] };
@@ -1019,7 +1045,7 @@ window.huWatch = P => {
 window.huWatchBtn = P => {
   if (!HU_ON() || !HUNT.on || !P || !P.d || !P.d.g0) return "";
   const gl = cbwGlow(P, huIdx(P));
-  return `<button class="hw-cb${HUNT.cb ? " on" : ""}${gl ? " lit" : ""}" onclick="event.stopPropagation();cbwTog()" aria-label="${HUNT.cb ? "Close the crystal ball" : "Open the crystal ball"}${gl ? `: ${gl.role === "C" ? "ceiling" : "floor"} ${fmtK(gl.k)} at ${cbwPct(gl.p)}` : ""}">${CBW_ICON}</button>`;
+  return `<button class="hw-cb${cbOpen() ? " on" : ""}${gl ? " lit" : ""}" onclick="event.stopPropagation();cbwTog()" aria-label="${cbOpen() ? "Fold the crystal ball" : "Open the crystal ball"}${gl ? `: ${gl.role === "C" ? "ceiling" : "floor"} ${fmtK(gl.k)} at ${cbwPct(gl.p)}` : ""}">${CBW_ICON}</button>`;
 };
 
 // ---- the HUNT card under the node ladder ----
@@ -1038,7 +1064,7 @@ window.huntCard = P => {
   if (!HUNT.on) { el.innerHTML = `<button class="hu-off" onclick="huntTog()">🎯 HUNT off · tap to show</button>`; return; }
   if (!HUNT.dna[P.sym] && !HUNT.dnaErr[P.sym]) huLoadDna(P.sym);
   if (DNA_TAB && BL.rules == null && !BL.ask) { BL.ask = 1; blLoad().then(() => blDraw(false)); }   // v6.52 🔔 count on the header bell
-  if (DNA_TAB && HUNT.cb && HUNT.glow.alert && !AG.busy && !AG.ld && Date.now() - AG.t > 120000) { AG.ld = 1; agLoad().then(() => { AG.ld = 0; if (AG.g) PANES.forEach(P2 => huntCard(P2)); }); }   // v6.68
+  if (DNA_TAB && cbOpen() && HUNT.glow.alert && !AG.busy && !AG.ld && Date.now() - AG.t > 120000) { AG.ld = 1; agLoad().then(() => { AG.ld = 0; if (AG.g) PANES.forEach(P2 => huntCard(P2)); }); }   // v6.68
   if (S.day) huLoadDay(P.sym, S.day);
   if (S.day) huLoadFlow(P.sym, S.day);
   const i = huIdx(P);
@@ -1046,7 +1072,7 @@ window.huntCard = P => {
   const gl = cbwGlow(P, i);   // v6.61: lit when an edge passes the glow setting
   const cbBtn = (gl && !HUNT.cb ? `<b class="cbw-badge">${gl.role === "C" ? "▲" : "▼"}${fmtK(gl.k)} ${cbwPct(gl.p)}</b>` : "")
     + `<button class="cbw-b${HUNT.cb ? " on" : ""}${gl ? " lit" : ""}" onclick="cbwTog()" aria-label="${HUNT.cb ? "Close the crystal ball" : "Open the crystal ball"}${gl ? `: ${gl.role === "C" ? "ceiling" : "floor"} ${fmtK(gl.k)} at ${cbwPct(gl.p)}` : ""}">${CBW_ICON}</button>`;   // v6.57
-  if (HUNT.cb) {
+  if (HUNT.cb && !DNA_TAB) {   // v6.94 TERMINAL draws it in its own 🔮 pane (cbwPane)
     const h = HUNT.cbH === 60 ? 60 : 30;
     el.innerHTML = off + `<div class="hu cbw"><div class="hu-h"><span class="hu-v cbw-v">CRYSTAL BALL · ${hm(d.T[i])}</span>`
       + `<span class="cbw-s"><button class="${h === 30 ? "on" : ""}" onclick="cbwH(30)">30 MIN</button><button class="${h === 60 ? "on" : ""}" onclick="cbwH(60)">1 HR</button></span>${cbBtn}</div>`
@@ -1055,7 +1081,7 @@ window.huntCard = P => {
   }
   // v6.86 (Jardey 12-29: "the watch tab ... takes up way too much space", "it could literally be in the header of the
   // chart tab"): in 🧬 PHX DNA the WATCH read sits in the 📈 CHART header (huWatch, drawn by dpHeads) and its window is gone.
-  // This box keeps only the server warning; the crystal ball opens here, under the chart, from the 🔮 in that header.
+  // This box keeps only the server warning; v6.94: the crystal ball is its own 🔮 pane, opened from the 🔮 in that header.
   if (DNA_TAB) { el.innerHTML = off + huNrOut(P, i); return; }
   const T = huTicket2(P, i);
   el.innerHTML = off + `<div class="hu" style="border-color:${T.tone}"><div class="hu-h"><span class="hu-v" style="color:${T.tone}">${T.head}</span>${cbBtn}</div>`
