@@ -269,6 +269,15 @@ window.dnaSym = async v => {
   rows(); await draw(true);
   if (S.rp && at != null && S.day === day0 && PANES[0]?.d) { const T = PANES[0].d.T, i = T.findIndex(x => x >= at); seek(i < 0 ? T.length - 1 : i); }   // a replay stays on its minute
 };
+// v6.85 ◀ ▶ beside the ticker (Jardey 12-29: "just an arrow on each side"): one tap to the ticker before or after, in the
+// drop-down's order (the active watch list, then SPY QQQ IWM if they aren't in it), skipping tickers with no map, wrapping round.
+const dnaSeq = () => { const L = lsCur() || { t: [] }, IX = ["SPY", "QQQ", "IWM"];
+  const t = (L.t || []).map(x => String(x).trim().toUpperCase()).filter((x, i, a) => sdOk(x) && a.indexOf(x) === i);
+  return t.concat(IX.filter(v => !t.includes(v))).filter(hasSym); };
+window.dnaSymStep = dir => { if (!PANES[0]) return;
+  const q = dnaSeq(), cur = S.tri ? "" : S.sym; if (!q.length) return;
+  let i = q.indexOf(cur); i = i < 0 ? (dir > 0 ? 0 : q.length - 1) : (i + dir + q.length) % q.length;
+  if (q[i] !== cur) dnaSym(q[i]); };
 document.addEventListener("click", ev => { if (SD.open && !ev.composedPath().some(n => n.id === "sdDrop" || (n.classList && n.classList.contains("ph-sym")))) { SD.open = false; sdDraw(); } });
 // v6.46 ◀ ▶ beside the day: one tap to the session before or after, no list to open
 window.dnaStep = dir => { const ds = daysOf(PANES[0].sym), j = ds.indexOf(S.day) + dir; if (j >= 0 && j < ds.length) dnaDay(ds[j]); };
@@ -699,7 +708,7 @@ function ladder(P) {
   const notLive = P === PANES[0] && !d.live && !LIVE && !S.dayPicked && !LINK.day && !S.rp;   // v5.94: fell back to a stored day
   if (DNA_TAB && P === PANES[0]) {   // 🧬 the DNA tab's header: LIVE or REPLAY, the day (pick another), price and time
     const ds = daysOf(P.sym).slice().reverse(), live = isLive(P.sym, S.day) && S.day === todayET();
-    P.el.querySelector(".ph").innerHTML = `<button class="ph-sym${SD.open ? " on" : ""}" onclick="dnaSymTog()" aria-label="Pick a ticker from your watch list">${P.sym}<i>▾</i></button>${S.rp ? `<span class="ph-m rp">⏪ REPLAY</span>` : live ? `<span class="ph-m lv">●<span class="ph-lt"> LIVE</span></span>` : `<span class="ph-m">○<span class="ph-lt"> CLOSED</span></span>`}`
+    P.el.querySelector(".ph").innerHTML = `<button class="ph-ts" onclick="dnaSymStep(-1)" aria-label="Previous ticker">◀</button><button class="ph-sym${SD.open ? " on" : ""}" onclick="dnaSymTog()" aria-label="Pick a ticker from your watch list">${P.sym}<i>▾</i></button><button class="ph-ts" onclick="dnaSymStep(1)" aria-label="Next ticker">▶</button>${S.rp ? `<span class="ph-m rp">⏪ REPLAY</span>` : live ? `<span class="ph-m lv">●<span class="ph-lt"> LIVE</span></span>` : `<span class="ph-m">○<span class="ph-lt"> CLOSED</span></span>`}`
       + `<button class="ph-st" onclick="dnaStep(-1)" aria-label="Day before"${ds.indexOf(S.day) >= ds.length - 1 ? " disabled" : ""}>◀</button>`
       + `<select class="ph-day" onchange="dnaDay(this.value)" aria-label="Day">${ds.map(x => `<option value="${x}"${x === S.day ? " selected" : ""}>${LIVE && x === LIVE.date && x === todayET() ? "● " : ""}${innerWidth <= 430 ? dnaDateS(x) : dnaDate(x)}</option>`).join("")}</select>`
       + `<button class="ph-st" onclick="dnaStep(1)" aria-label="Day after"${ds.indexOf(S.day) <= 0 ? " disabled" : ""}>▶</button>`
