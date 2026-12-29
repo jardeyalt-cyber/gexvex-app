@@ -1106,7 +1106,7 @@ window.agFix = async what => {
 };
 function agRedraw() { blDraw(false); PANES.forEach(P => huntCard(P)); }
 window.dnaBellTog = async () => {
-  BL.open = !BL.open; blDraw(true);
+  BL.open = !BL.open; if (BL.open) { BL.tab = "price"; BL.note = null; } blDraw(true);
   if (BL.open) { await blLoad(); blDraw(false); }
 };
 window.blTap = (k, what) => {
@@ -1131,7 +1131,7 @@ window.addEventListener("message", async e => {
   if (e.origin !== location.origin || e.data?.gexvex !== "alert-ok") return;
   BL.busy = {}; await blLoad(); blDraw(false);
 });
-function blBtn(sym) { const n = blPx(sym).length; return `<button class="ph-bl${BL.open ? " on" : ""}" onclick="dnaBellTog()" aria-label="Price alerts">🔔${n ? `<b>${n}</b>` : ""}</button>`; }
+function blBtn(sym) { const n = typeof alCount === "function" ? alCount(sym) : blPx(sym).length; return `<button class="ph-bl${BL.open ? " on" : ""}" onclick="dnaBellTog()" aria-label="Alerts">🔔${n ? `<b>${n}</b>` : ""}</button>`; }
 function blDraw(scroll) {
   let el = document.getElementById("blDrop");
   const P = PANES[0], d = P && P.d;
@@ -1158,7 +1158,18 @@ function blDraw(scroll) {
   }
   if (!now) out += `<div class="bl-now" id="blNow">── ${P.sym} ${px.toFixed(2)} now ──</div>`;
   const live = !S.rp && S.day === todayET(), keep = el.querySelector("#blList")?.scrollTop;
-  el.innerHTML = `<div class="bl-h"><b>🔔 PRICE ALERT · ${P.sym}</b><button onclick="dnaBellTog()" aria-label="Close">✕</button></div>`
+  // v6.89 🔔 ALERTS (alerts.js): tabs PRICE / NOTE / BOT / 3.5 / LEVELS / MINE; PRICE is the strike list below
+  const AL = typeof alHtml === "function" ? alHtml() : { bar: "", body: null }, head = `<div class="bl-h"><b>🔔 ALERTS · ${P.sym}</b><button onclick="dnaBellTog()" aria-label="Close">✕</button></div>`;
+  const gate = BL.err ? `<div class="bl-warn">${BL.err}</div>` : "";
+  const ag = AG.g ? agHtml() : blOff() ? `<div class="bl-warn">☩ REQUIEM › CONTROL lets only Requiem reach your phone, so these alerts won't buzz yet.<button onclick="blAllow()">TURN ON 🎯 MY ALERTS</button></div>` : "";
+  if (AL.body != null) {
+    const keepA = el.querySelector("#alList")?.scrollTop;
+    el.innerHTML = head + AL.bar + gate + ag + `<div class="bl-l al-l" id="alList">${AL.body}</div>`;
+    if (!scroll && keepA != null) el.querySelector("#alList").scrollTop = keepA;
+    const tb = el.querySelector(".al-tabs"), on = tb && tb.querySelector("button.on"); if (on && on.offsetLeft + on.offsetWidth > tb.clientWidth) tb.scrollLeft = on.offsetLeft - 8;
+    el.dataset.sc = ""; return;
+  }
+  el.innerHTML = head + AL.bar
     + `<div class="bl-sub">Tap a strike: your phone buzzes when ${P.sym} crosses it, at most once every 15 min, until you tap 🔔 ✕.${live ? "" : " Alerts watch the live price, not this replay."}</div>`
     + (BL.err ? `<div class="bl-warn">${BL.err}</div>` : "")
     + (AG.g ? agHtml() : blOff() ? `<div class="bl-warn">☩ REQUIEM › CONTROL lets only Requiem reach your phone, so these alerts won't buzz yet.<button onclick="blAllow()">TURN ON 🎯 MY ALERTS</button></div>` : "")
@@ -1166,4 +1177,4 @@ function blDraw(scroll) {
   if (!scroll && keep != null) el.querySelector("#blList").scrollTop = keep;
   else if (scroll || !el.dataset.sc) { const L = el.querySelector("#blList"), m = el.querySelector("#blNow"); if (L && m) { L.scrollTop = m.offsetTop - L.offsetTop - L.clientHeight / 2 + m.offsetHeight / 2; el.dataset.sc = 1; } }
 }
-document.addEventListener("click", ev => { if (BL.open && !ev.composedPath().some(n => n.id === "blDrop" || (n.classList && n.classList.contains("ph-bl")))) { BL.open = false; blDraw(false); } });
+document.addEventListener("click", ev => { if (BL.open && !ev.composedPath().some(n => n.id === "blDrop" || (n.classList && (n.classList.contains("ph-bl") || n.classList.contains("bt-c") || n.classList.contains("al-open"))))) { BL.open = false; blDraw(false); } });
