@@ -1884,7 +1884,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.88";
+    const APP_VERSION = "v6.89";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -11443,20 +11443,30 @@
     const RK = { king_dist: "King far from spot", king_move: "King changes strike", king_sign: "King flips +γ / −γ", node_grow: "A node grows fast",
       near: "Price near a level", cross: "Price crosses a level", conf: "CONFLUENCE label", desk: "DESK setup goes GO", ghost: "GHOST №1 magnet changes",
       net_flow: "Net flow passes $", print: "Big opening print",
-      ph_grow: "🔥 PHOENIX node grows", ph_pop: "🔥 PHOENIX pop", ph_rail: "🔥 PHOENIX rail moves", ph_wbk: "🔥 PHOENIX would-be King", ph_near: "🔥 PHOENIX price near a rail", ph_cross: "🔥 PHOENIX price crosses a rail" };
+      ph_grow: "🔥 PHOENIX node grows", ph_pop: "🔥 PHOENIX pop", ph_rail: "🔥 PHOENIX rail moves", ph_wbk: "🔥 PHOENIX would-be King", ph_near: "🔥 PHOENIX price near a rail", ph_cross: "🔥 PHOENIX price crosses a rail",
+      bot_note: "📡 BOT note (set in TERMINAL 🔔)", gv35: "📐 GexVex 3.5 signal (set in TERMINAL 🔔)", level_move: "Call / put wall moves" };
+    // v6.89 PHX DNA 🔔 ALERTS (orbs/alerts.js): labels for the new kinds
+    const RU_NOTE = { king_move: "KING MOVED", king_con: "KING CONTESTED", king_set: "KING SETTLED", gamma_neg: "Gamma flips negative", gamma_pos: "Gamma flips positive",
+      flow_up: "FLOW BUILDING ▲", flow_dn: "FLOW BUILDING ▼", unu: "UNUSUAL print", trim: "TRIM ZONE", top: "Flag top", reload: "RELOAD ZONE", broke: "FLAG BROKE", fail: "Flag failed",
+      delta_pos: "SPY Δ turned positive", delta_neg: "SPY Δ turned negative", delta_up: "SPY Δ turning up", delta_dn: "SPY Δ turning down",
+      vix_rise: "VIX RISING", vix_crush: "VIX CRUSH", vix_flat: "VIX: NO LEAN", oi: "OI BUILT OVERNIGHT" };
+    const RU_GV = { buy: "BUY", sell: "SELL", trend_out: "Trend out", "1h_buy": "BUY 1H", "1h_sell": "SELL 1H", "1h_tp": "1H TP", box_buy: "BOX BUY", box_sell: "BOX SELL",
+      box_tp: "BOX TP", box_stop: "BOX STOP", fade_buy: "Fade BUY", fade_sell: "Fade SELL", fade_out: "Fade out", any_in: "any BUY or SELL", any_out: "any exit" };
     const RLV = [["gex_king", "GEX king"], ["vex_king", "VEX king"], ["call_wall", "call wall"], ["put_wall", "put wall"], ["flip", "γ flip"], ["price", "a price"]];
     const RUSD = [25e4, 5e5, 1e6, 2e6, 5e6, 1e7, 2.5e7, 5e7, 1e8, 2.5e8, 5e8, 1e9];
     const ruMoney = v => v >= 1e9 ? `$${v / 1e9}B` : v >= 1e6 ? `$${v / 1e6}M` : `$${v / 1e3}K`;
     function ruDesc(r) {
       const p = r.p || {}, w = (p.which || "gex").toUpperCase(), lv = p.level === "price" ? p.px : (RLV.find(x => x[0] === p.level) || ["", ""])[1];
-      return { king_dist: p.dist != null ? `${w} king ≥ $${p.dist} from spot` : `${w} king ≥ ${p.pct}% from spot`, king_move: `${w} king changes strike`, king_sign: `${w} king flips +γ/−γ`,
+      return ({ king_dist: p.dist != null ? `${w} king ≥ $${p.dist} from spot` : `${w} king ≥ ${p.pct}% from spot`, king_move: `${w} king changes strike`, king_sign: `${w} king flips +γ/−γ`,
         node_grow: `a node grows ≥ ${p.pct}% in ${p.tf}`, near: p.dist != null ? `price within $${p.dist} of ${lv}` : `price within ${p.pct}% of ${lv}`, cross: `price crosses ${lv}`,
         conf: `CONFLUENCE turns ${(p.labels || []).join("/")}`, desk: `DESK ${p.side === "ANY" ? "" : p.side + " "}setup goes GO${p.star ? " with ⭐" : ""}`,
         ghost: "GHOST №1 magnet changes", net_flow: `net flow today passes ±${ruMoney(p.usd)}`, print: `opening print ≥ ${ruMoney(p.usd)}`,
         // v5.81 🔥 PHOENIX alerts (built in 🧪 Alert Studio › 🔥 PHOENIX ALERTS)
         ph_grow: `🔥 a node (≥${p.share}% of King) grows ≥ ${p.pct}% in ${p.mins} min`, ph_pop: "🔥 ⚡ pop (2× in 15 min)", ph_rail: `🔥 STEADY ${p.which} moves`,
         ph_wbk: `🔥 a node reaches ${p.share}% of the King`, ph_near: `🔥 price within $${p.dist} of the ${p.level}`, ph_cross: `🔥 price crosses the ${p.level}`,
-        ph_odds: `🔮 ceiling or floor $${p.dist}+ away reaches ${p.pct}% in ${p.mins === 30 ? "30 min" : "1 hr"}` }[r.kind] || r.kind;
+        ph_odds: `🔮 ceiling or floor $${p.dist}+ away reaches ${p.pct}% in ${p.mins === 30 ? "30 min" : "1 hr"}`,
+        bot_note: `📡 ${RU_NOTE[p.note] || p.note}`, gv35: `📐 3.5 ${RU_GV[p.sig] || p.sig}`, level_move: `${p.level === "put_wall" ? "put" : "call"} wall moves` }[r.kind] || r.kind)
+        + (r.once ? (r.on === false && r.fired ? ` (once, fired ${r.fired.slice(5)})` : " (once)") : "");
     }
     function ruSyms() {
       const s = liveData?.rules?.syms;
@@ -11511,6 +11521,35 @@
       } catch (e) { say(`Alert not saved: ${e.message}`); }
     }
     window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "cb-alert") qCbAlert(e.data, e.source); });
+    // v6.89 PHX DNA 🔔 ALERTS (orbs/alerts.js): add rules (replacing the same alert, so ONCE <-> EVERY TIME swaps) or take one off
+    const ruSame = (a, b) => a.kind === b.kind && a.sym === b.sym && ["note", "sig", "level", "which", "px"].every(k => String(a.p?.[k] ?? "") === String(b.p?.[k] ?? ""));
+    async function qRuleSet(d, from) {
+      const say = m => { if (from) from.postMessage({ gexvex: "alert-ok", msg: m }, location.origin); else qaToast(m); };
+      if (!srvUrl()) { say("Set up the live server in Settings first: alerts come from it."); return; }
+      const add = (d.rules || []).filter(r => r && r.kind && r.sym).map(r => ({ ...r, sym: String(r.sym).toUpperCase() }));
+      if (!add.length) { say("Nothing to save."); return; }
+      try {
+        RULES.list = (await pushApi("/api/rules")).rules || [];
+        const keep = RULES.list.filter(r => !add.some(a => ruSame(r, a)));
+        RULES.list = (await pushApi("/api/rules", { rules: [...keep, ...add] })).rules;
+        const one = add.length === 1 ? `${add[0].sym} ${ruDesc(add[0])}` : `${add.length} alerts on ${add[0].sym}`;
+        say(`🔔 Set: ${one}.${PUSH.on ? "" : " Turn on 📲 phone notifications in Settings to get it."}`);
+      } catch (e) { say(`Alert not saved: ${e.message}`); }
+    }
+    async function qRuleDel(d, from) {
+      const say = m => { if (from) from.postMessage({ gexvex: "alert-ok", msg: m }, location.origin); else qaToast(m); };
+      if (!srvUrl()) { say("Set up the live server in Settings first: alerts come from it."); return; }
+      try {
+        RULES.list = (await pushApi("/api/rules")).rules || [];
+        const gone = RULES.list.find(r => r.id === d.id);
+        if (!gone) { say("That alert was already gone."); return; }
+        RULES.list = (await pushApi("/api/rules", { rules: RULES.list.filter(r => r.id !== d.id) })).rules;
+        say(`🔕 Off: ${gone.sym} ${ruDesc(gone)}.`);
+      } catch (e) { say(`Not changed: ${e.message}`); }
+    }
+    window.gvRuleDesc = r => ruDesc(r);
+    window.addEventListener("message", e => { if (e.origin !== location.origin) return;
+      if (e.data?.gexvex === "rule-set") qRuleSet(e.data, e.source); else if (e.data?.gexvex === "rule-del") qRuleDel(e.data, e.source); });
     // v6.68 PHX DNA alerts (Jardey 12-28: "Alerts aren't working on Phoenix DNA"). The 🔔 and 🔮 alerts are 🎯 MY ALERTS
     // rules (push cat "mine"). Three things can drop them without a word: ☩ REQUIEM › CONTROL (requiem_only without "mine"
     // in allow, the 12-20 default), phone notifications off on this device, or this device's 🎯 My rules box off.
@@ -11558,6 +11597,7 @@
     function ruAdd() {
       const v = id => document.getElementById(id)?.value, b = RULES.b, p = {}, kd = b.kind;
       if (["king_dist", "king_move", "king_sign"].includes(kd)) p.which = v("ruWhich");
+      if (kd === "level_move") p.level = v("ruWall");
       if (kd === "king_dist") p.dist = parseFloat(v("ruDist"));
       if (kd === "node_grow") p.pct = parseFloat(v("ruPct"));
       if (kd === "near") p.dist = parseFloat(v("ruDist"));
@@ -11585,6 +11625,7 @@
       const sel = (id, opts, cur, js) => `<select id="${id}" ${js ? `onchange="${js}"` : ""}>${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${l}</option>`).join("")}</select>`;
       const k = b.kind, f = [];
       if (["king_dist", "king_move", "king_sign"].includes(k)) f.push(sel("ruWhich", [["gex", "GEX king"], ["vex", "VEX king"]], "gex"));
+      if (k === "level_move") f.push(sel("ruWall", [["call_wall", "call wall"], ["put_wall", "put wall"]], "call_wall"));
       if (k === "king_dist") f.push(`<label>at least $ <input id="ruDist" type="number" inputmode="decimal" step="0.5" min="0.5" value="4" style="width:60px"> from spot</label>`);
       if (k === "node_grow") f.push(`<label>grows <input id="ruPct" type="number" step="5" min="5" value="50" style="width:60px"> %</label>`, sel("ruTf", [["10m", "in 10 min"], ["1h", "in 1 hour"]], "10m"));
       if (["near", "cross"].includes(k)) {

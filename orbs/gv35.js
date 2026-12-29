@@ -234,7 +234,7 @@ function gvLegend() {
   el.innerHTML = (narrow   // TradingView's phone legend: the name, then the price and the change
     ? `<div class="gv-l1"><b>${dpEsc(GVS.sym || "")} · 10</b></div><div class="gv-l1" style="color:${col}">${f(b.c)} ${chg}</div>`
     : `<div class="gv-l1"><b>${dpEsc(GVS.sym || "")} · 10</b> <span style="color:${col}">O<i>${f(b.o)}</i> H<i>${f(b.h)}</i> L<i>${f(b.l)}</i> C<i>${f(b.c)}</i> ${chg}</span></div>`)
-    + `<div class="gv-l2"><span class="gv-nm">GexVex v3.5</span><button class="gv-gear" onclick="gvSet(true)" aria-label="Settings">⚙</button>`
+    + `<div class="gv-l2"><span class="gv-nm">GexVex v3.5</span><button class="gv-gear" onclick="gvSet(true)" aria-label="Settings">⚙</button><button class="gv-gear al-open" onclick="alOpen('gv35')" aria-label="Alerts for these signals">🔔</button>`
     + `<span style="color:rgba(0,188,212,.8)">${f(pm && pm[0])}</span> <span style="color:rgba(255,152,0,.8)">${f(pm && pm[1])}</span> `
     + `<span style="color:#00BCD4">${f(cl && cl[0])}</span> <span style="color:#2962FF">${f(cl && cl[1])}</span></div>`;
 }

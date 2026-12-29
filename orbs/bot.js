@@ -16,6 +16,7 @@
 const BOT_CORE = ["SPY", "QQQ", "IWM", "NVDA", "AAPL", "TSLA", "MSFT", "SMH"];
 const BOT_KINDS = [["all", "ALL"], ["king", "KING"], ["flow", "FLOW"], ["flag", "FLAGS"], ["delta", "SPY Δ"], ["vix", "VIX"], ["unu", "UNUSUAL"], ["oi", "OI"]];
 const BOT = { f: (() => { try { return localStorage.getItem("ph_botf") || "all"; } catch (e) { return "all"; } })(), small: false,
+              n: (() => { try { return +localStorage.getItem("ph_botn") || 0; } catch (e) { return 0; } })(),   // v6.89 notes shown: 3 / 5 / 10 / 0 = all
               dl: {}, dlAsk: {}, cache: {} };
 const BOT_TAG = { king: ["K", "#facc15"], con: ["K", "#fb923c"], flow: ["F", "#67e8f9"], delta: ["Δ", "#4ade80"], vix: ["V", "#38bdf8"], unu: ["U", "#a78bfa"], oi: ["O", "#67e8f9"], flag: ["⚑", "#f87171"], trim: ["✂", "#facc15"] };
 const botEsc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -63,17 +64,17 @@ function botEvents(P) {
       else if (recent) {
         con = { a: ok, b: nk, flips: [hist[hist.length - 1].i, i], last: i, i0: hist[hist.length - 1].i, i1: null };
         cons.push(con);
-        add(m, "king", "high", `KING CONTESTED ${fmtK(Math.min(ok, nk))} ↔ ${fmtK(Math.max(ok, nk))}`, "", { con });
+        add(m, "king", "high", `KING CONTESTED ${fmtK(Math.min(ok, nk))} ↔ ${fmtK(Math.max(ok, nk))}`, "", { con, nt: "king_con", k: nk });
       } else {
         const r = row(i), pct = K >= 0 && r[e.K] ? Math.round(100 * Math.abs(r[K] || 0) / Math.abs(r[e.K])) : null;
         add(m, "king", "high", `KING MOVED ${fmtK(ok)} → ${fmtK(nk)}`,
-          `The biggest node is now ${fmtK(nk)}${dnaTxt(nk)}, $${Math.abs(nk - px).toFixed(2)} ${nk > px ? "above price: it can pull price up" : "below price: it can pull price down"}.${pct != null && pct <= 100 ? ` Old King ${fmtK(ok)} is ${pct}% of it now.` : ""}`);
+          `The biggest node is now ${fmtK(nk)}${dnaTxt(nk)}, $${Math.abs(nk - px).toFixed(2)} ${nk > px ? "above price: it can pull price up" : "below price: it can pull price down"}.${pct != null && pct <= 100 ? ` Old King ${fmtK(ok)} is ${pct}% of it now.` : ""}`, { nt: "king_move", k: nk });
         con = null;
       }
       hist.push({ i, from: ok, to: nk }); K = e.K;
     }
     if (con && con.i1 == null && d.T[i] - d.T[con.last] >= 1800 && ev.slice(Math.max(0, i - 29), i + 1).every(x => x.K === K)) {
-      con.i1 = i; add(m, "king", "high", `KING SETTLED AT ${fmtK(k(K))}`, `It held 30 min after ${con.flips.length} flips. ${k(K) > px ? `$${(k(K) - px).toFixed(2)} above price.` : `$${(px - k(K)).toFixed(2)} below price.`}`, { settle: 1 });
+      con.i1 = i; add(m, "king", "high", `KING SETTLED AT ${fmtK(k(K))}`, `It held 30 min after ${con.flips.length} flips. ${k(K) > px ? `$${(k(K) - px).toFixed(2)} above price.` : `$${(px - k(K)).toFixed(2)} below price.`}`, { settle: 1, nt: "king_set", k: k(K) });
       con = null;
     }
   }
@@ -81,7 +82,7 @@ function botEvents(P) {
   for (const x of huNarr(P)) {
     const h = x.head, m = huMin(d, x.i);
     if (/^(Ceiling|Floor)/.test(h)) add(m, "king", "small", h, x.body);
-    else if (/^Gamma flipped/.test(h)) add(m, "king", "small", h, x.body);
+    else if (/^Gamma flipped/.test(h)) add(m, "king", "small", h, x.body, { nt: /negative/.test(h) ? "gamma_neg" : "gamma_pos" });
     else if (/Big (buying|selling)/.test(h)) add(m, "flow", "small", h.replace("🌊 ", ""), x.body);
   }
   // FLOW building: last 15 min of this ticker's net flow vs its 15-min average so far today
@@ -98,7 +99,7 @@ function botEvents(P) {
         last[sg] = m; let top = null, tv = 0;
         for (const kk in byK) { let s = 0; for (const [mm, b, r] of byK[kk]) if (mm > m - 15 && mm <= m) s += b - r; if (sg * s > tv) { tv = sg * s; top = +kk; } }
         add(m, "flow", "high", `FLOW BUILDING ${sg > 0 ? "▲" : "▼"} ×${(Math.abs(v) / base).toFixed(1)}`,
-          `${botUsd(v)} ${sg > 0 ? "bull" : "bear"} in 15 min, ${(Math.abs(v) / base).toFixed(1)}× ${sym}'s 15-min average today${top != null ? `. Most at ${fmtK(top)} (${botUsd(sg * tv)})` : ""}.`);
+          `${botUsd(v)} ${sg > 0 ? "bull" : "bear"} in 15 min, ${(Math.abs(v) / base).toFixed(1)}× ${sym}'s 15-min average today${top != null ? `. Most at ${fmtK(top)} (${botUsd(sg * tv)})` : ""}.`, { nt: sg > 0 ? "flow_up" : "flow_dn", k: top });
       }
       sum += Math.abs(v); cnt++;
     }
@@ -113,14 +114,14 @@ function botEvents(P) {
       const sg = Math.sign(v);
       if (j >= 1 && sg && sg !== sg0 && Math.sign(pts[j - 1][1]) === sg && sg0 !== 0) {
         add(m, "delta", "high", `SPY Δ FLOW TURNED ${sg > 0 ? "POSITIVE" : "NEGATIVE"}`,
-          `0DTE out-of-the-money delta is ${botDol(v)}, ${sg > 0 ? `up ${botDol(v - lo).slice(1)} from its ${botHm(loM)} low. Calls are leading.` : `down ${botDol(hi - v).slice(1)} from its ${botHm(hiM)} high. Puts are leading.`}`);
+          `0DTE out-of-the-money delta is ${botDol(v)}, ${sg > 0 ? `up ${botDol(v - lo).slice(1)} from its ${botHm(loM)} low. Calls are leading.` : `down ${botDol(hi - v).slice(1)} from its ${botHm(hiM)} high. Puts are leading.`}`, { nt: sg > 0 ? "delta_pos" : "delta_neg" });
         sg0 = sg; turned = 0;
       } else if (!sg0 && j >= 1 && sg && Math.sign(pts[j - 1][1]) === sg) sg0 = sg;
       const sw = Math.max(hi - lo, 1);
       if (m >= 600 && turned <= 0 && v - lo >= Math.max(0.35 * sw, 5e7) && loM < m && v < 0) { turned = 1;
-        add(m, "delta", "small", "SPY Δ FLOW TURNING UP", `${botDol(v - lo)} off its ${botHm(loM)} low, still below zero.`); }
+        add(m, "delta", "small", "SPY Δ FLOW TURNING UP", `${botDol(v - lo)} off its ${botHm(loM)} low, still below zero.`, { nt: "delta_up" }); }
       if (m >= 600 && turned >= 0 && hi - v >= Math.max(0.35 * sw, 5e7) && hiM < m && v > 0) { turned = -1;
-        add(m, "delta", "small", "SPY Δ FLOW TURNING DOWN", `${botDol(v - hi)} off its ${botHm(hiM)} high, still above zero.`); }
+        add(m, "delta", "small", "SPY Δ FLOW TURNING DOWN", `${botDol(v - hi)} off its ${botHm(hiM)} high, still above zero.`, { nt: "delta_dn" }); }
     }
   }
   // VIX plan state (🌡 card), checked every 5 min, said when it holds 10 min
@@ -133,9 +134,9 @@ function botEvents(P) {
       if (p.c !== cand) { cand = p.c; since = m; }
       if (cand !== said && m - since >= 10) {
         said = cand;
-        if (cand === "r") add(m, "vix", "high", `VIX RISING ${v.spot.toFixed(2)} · PROTECT LONGS`, `VIX is up on the 10m and 30m and over its open.`, { rec: "Oct–Dec test: SPY lower an hour later on 17 of 24 days like this." });
-        else if (cand === "g") add(m, "vix", "small", `VIX CRUSH ${v.spot.toFixed(2)} ▼`, `VIX is falling on the 10m and 30m, on the crush side of its King ${fmtK(v.king)}${v.used != null ? `, ${Math.round(100 * v.used)}% of its ATR used` : ""}.`, { rec: "Alone this was a coin flip for SPY (higher next hour 19 of 36 days)." });
-        else add(m, "vix", "small", `VIX: NO LEAN ${v.spot.toFixed(2)}`, p.h.replace(/^SPY: /, ""));
+        if (cand === "r") add(m, "vix", "high", `VIX RISING ${v.spot.toFixed(2)} · PROTECT LONGS`, `VIX is up on the 10m and 30m and over its open.`, { rec: "Oct–Dec test: SPY lower an hour later on 17 of 24 days like this.", nt: "vix_rise" });
+        else if (cand === "g") add(m, "vix", "small", `VIX CRUSH ${v.spot.toFixed(2)} ▼`, `VIX is falling on the 10m and 30m, on the crush side of its King ${fmtK(v.king)}${v.used != null ? `, ${Math.round(100 * v.used)}% of its ATR used` : ""}.`, { rec: "Alone this was a coin flip for SPY (higher next hour 19 of 36 days).", nt: "vix_crush" });
+        else add(m, "vix", "small", `VIX: NO LEAN ${v.spot.toFixed(2)}`, p.h.replace(/^SPY: /, ""), { nt: "vix_flat" });
       }
     }
   }
@@ -156,7 +157,7 @@ function botEvents(P) {
       const ex = r.expiry ? `${+r.expiry.slice(5, 7)}/${+r.expiry.slice(8, 10)}` : "", ct = `${ex} ${fmtK(+r.strike)}${r.type === "call" ? "C" : "P"}`;
       const kNow = r.symbol === sym && n ? k(ev[Math.min(n - 1, botIdx(d, m))].K) : null;
       add(m, "unu", r.premium >= 1e6 ? "high" : "small", `UNUSUAL · ${why}`,
-        `${botEsc(ct)}, ${botUsd(r.premium / 1000).slice(1)} ${r.type === "call" ? "calls" : "puts"} bought${r.ask_pct != null ? `, ${Math.round(r.ask_pct)}% at the ask` : ""}, ${r.size || "?"} contracts on ${r.open_interest ?? "?"} OI${kNow != null ? `. King is ${fmtK(kNow)}` : ""}.`, { usym: r.symbol });
+        `${botEsc(ct)}, ${botUsd(r.premium / 1000).slice(1)} ${r.type === "call" ? "calls" : "puts"} bought${r.ask_pct != null ? `, ${Math.round(r.ask_pct)}% at the ask` : ""}, ${r.size || "?"} contracts on ${r.open_interest ?? "?"} OI${kNow != null ? `. King is ${fmtK(kNow)}` : ""}.`, { usym: r.symbol, nt: "unu" });
     });
   }
   // OI built overnight near price, nearest expiry (today only; set at the open)
@@ -164,21 +165,21 @@ function botEvents(P) {
   if (ex0 && ex0.k && ex0.oi && ex0.poi && n) {
     const sp = d.P[0], rows = ex0.k.map((kk, j) => [kk, (ex0.oi[j] || 0) - (ex0.poi[j] || 0), ex0.poi[j] || 0]).filter(r => Math.abs(r[0] - sp) / sp <= 0.03 && r[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     if (rows.length) add(huMin(d, 0), "oi", "high", `OI BUILT OVERNIGHT · ${ex0.exp ? `${+ex0.exp.slice(5, 7)}/${+ex0.exp.slice(8, 10)}` : ""}`,
-      rows.map(r => `${fmtK(r[0])} +${r[1] >= 1000 ? (r[1] / 1000).toFixed(1) + "K" : r[1]}${r[2] > 0 ? ` (+${Math.round(100 * r[1] / r[2])}%)` : " (new)"}`).join(" · ") + `. King at the open: ${fmtK(k(ev[0].K))}.`, { oi: rows });
+      rows.map(r => `${fmtK(r[0])} +${r[1] >= 1000 ? (r[1] / 1000).toFixed(1) + "K" : r[1]}${r[2] > 0 ? ` (+${Math.round(100 * r[1] / r[2])}%)` : " (new)"}`).join(" · ") + `. King at the open: ${fmtK(k(ev[0].K))}.`, { oi: rows, nt: "oi" });
   }
   // ZONES (v6.81): TRIM zone while a pole runs, RELOAD zone in the flag, each split in thirds
   try { const Z = botZones(P), $ = x => x.toFixed(2), avg = fs => fs.reduce((a, f) => a + f.p, 0) / fs.length;
     for (const p of Z.poles) {
       if (p.fills.length) { const f = p.fills[0], lv = p.band.find(r => r.m === f.m)?.lv || [];
         add(f.m, "flag", "high", `TRIM ZONE ▲ · 1/3 at ${$(f.p)}`, `${sym} ran ${(f.p - p.lo).toFixed(2)} off ${$(p.lo)}. Thirds now at ${lv.map($).join(" / ")}; they follow the 12 EMA.`,
-          { rec: `3 yrs of ${sym} 5-min bars: trimming in thirds averaged ${sym === "QQQ" ? "$0.42" : "$0.34"} under the real top (one mark: ${sym === "QQQ" ? "$0.51" : "$0.40"}).` }); }
-      if (p.top != null && p.fills.length) add(p.seen, "flag", "small", `Top ${$(p.top)} · trimmed ${p.fills.length}/3, avg ${$(avg(p.fills))}`, `Pole ${$(p.lo)} → ${$(p.top)}. Watch the reload zone next.`);
+          { rec: `3 yrs of ${sym} 5-min bars: trimming in thirds averaged ${sym === "QQQ" ? "$0.42" : "$0.34"} under the real top (one mark: ${sym === "QQQ" ? "$0.51" : "$0.40"}).`, nt: "trim", px: lv }); }
+      if (p.top != null && p.fills.length) add(p.seen, "flag", "small", `Top ${$(p.top)} · trimmed ${p.fills.length}/3, avg ${$(avg(p.fills))}`, `Pole ${$(p.lo)} → ${$(p.top)}. Watch the reload zone next.`, { nt: "top", px: [p.top] });
     }
     for (const f of Z.flags) {
       add(f.m0 + 5, "flag", "high", `RELOAD ZONE ▼ · ${$(f.lv[2])} – ${$(f.lv[0])}`, `Pullback from ${$(f.top)}. Thirds at ${f.lv.map($).join(" / ")} (38/50/62% of the pole). Out under ${$(f.stop)}.`,
-        { rec: `3 yrs of ${sym}: flag lows land at a median 49% of the pole, middle half 36-63%.` });
+        { rec: `3 yrs of ${sym}: flag lows land at a median 49% of the pole, middle half 36-63%.`, nt: "reload", px: f.lv, stop: f.stop });
       if (f.end) add(f.end.m, "flag", f.end.broke ? "high" : "small", f.end.broke ? `FLAG BROKE ▲ · new high over ${$(f.top)}` : `Flag failed under ${$(f.stop)}`,
-        f.fills.length ? `Reloaded ${f.fills.length}/3, avg ${$(avg(f.fills))}; the low was ${$(f.low)}.` : `No reload third filled; the low was ${$(f.low)}.`);
+        f.fills.length ? `Reloaded ${f.fills.length}/3, avg ${$(avg(f.fills))}; the low was ${$(f.low)}.` : `No reload third filled; the low was ${$(f.low)}.`, { nt: f.end.broke ? "broke" : "fail", px: [f.end.broke ? f.top : f.stop] });
     }
   } catch (e) { console.warn("zones", e); }
   out.sort((a, b) => a.m - b.m);
@@ -201,13 +202,13 @@ function botNow(P, i) {
   return s.join(" ");
 }
 
-function botCard(x, i) {
+function botCard(x, i, j) {   // v6.89: a tap opens 🔔 ALERTS on this note (alerts.js bnTap)
   const tg = BOT_TAG[x.con ? "con" : x.kind] || ["•", "#94a3b8"], hi = x.tier === "high";
   let body = x.body;
   if (x.con) { const f = x.con.flips.filter(j => j <= i).length, open = x.con.i1 == null || x.con.i1 > i;
     body = `Flipped ${f} times since ${x.t}. ${open ? "King notes pause until one strike holds 30 min." : "Settled."}`; }
   const who = x.usym && x.usym !== x.sym ? `<b class="bt-y">${botEsc(x.usym)}</b>` : "";
-  return `<div class="bt-c${hi ? "" : " sm"}"><div class="bt-h"><em>${x.t}</em><i class="bt-g" style="color:${tg[1]};border-color:${tg[1]}">${tg[0]}</i>${who}<b style="color:${hi ? tg[1] : "#cbd5e1"}">${x.head}</b></div>`
+  return `<div class="bt-c${hi ? "" : " sm"}" onclick="bnTap(${j})"><div class="bt-h"><em>${x.t}</em><i class="bt-g" style="color:${tg[1]};border-color:${tg[1]}">${tg[0]}</i>${who}<b style="color:${hi ? tg[1] : "#cbd5e1"}">${x.head}</b><span class="bt-al">🔔</span></div>`
     + (body ? `<div class="bt-b">${body}</div>` : "") + (x.rec ? `<div class="bt-r">📊 ${x.rec}</div>` : "") + `</div>`;
 }
 function botHtml(P, i, bare) {
@@ -215,12 +216,15 @@ function botHtml(P, i, bare) {
   if (S.day) { botLoadDelta(S.day); if (typeof huLoadVix === "function") huLoadVix(S.day); }
   const mt = huMin(d, i), all = botEvents(P).out.filter(x => x.m <= mt), f = BOT.f;
   const pick = all.filter(x => f === "all" || x.kind === f), big = pick.filter(x => x.tier === "high"), sm = pick.filter(x => x.tier !== "high");
-  const list = (BOT.small ? pick : big).slice().reverse();
+  const full = (BOT.small ? pick : big).slice().reverse(), list = BOT.n ? full.slice(0, BOT.n) : full;   // v6.89 Jardey: "reduce the size of the bot menu"
   const now = `<div class="bt-now"><b>NOW · ${hm(d.T[i])}</b><span>${botNow(P, i) || "Waiting for data."}</span></div>`;
-  const chips = `<div class="bt-f">${BOT_KINDS.map(([k, l]) => `<button class="${f === k ? "on" : ""}" onclick="botF('${k}')">${l}</button>`).join("")}</div>`;
-  const body = list.length ? list.map(x => botCard(x, i)).join("") : `<div class="nr-none">${big.length || sm.length ? "Nothing big yet." : `No notes yet${S.rp ? " at this minute" : " today"}.`}</div>`;
+  const chips = `<div class="bt-f">${BOT_KINDS.map(([k, l]) => `<button class="${f === k ? "on" : ""}" onclick="botF('${k}')">${l}</button>`).join("")}`
+    + `<span class="bt-n">SHOW${[3, 5, 10, 0].map(v => `<button class="${BOT.n === v ? "on" : ""}" onclick="botN(${v})">${v || "ALL"}</button>`).join("")}</span></div>`;
+  BOT.reg = BOT.reg || {}; for (const x of list) { if (!x.id) x.id = BOT.nid = (BOT.nid || 0) + 1; BOT.reg[x.id] = x; }   // v6.89 tap -> bnTap(id)
+  const body = list.length ? list.map(x => botCard(x, i, x.id)).join("") : `<div class="nr-none">${big.length || sm.length ? "Nothing big yet." : `No notes yet${S.rp ? " at this minute" : " today"}.`}</div>`;
+  const older = full.length > list.length ? `<button class="bt-sm" onclick="botN(0)">▸ ${full.length - list.length} older note${full.length - list.length > 1 ? "s" : ""} hidden · show all</button>` : "";
   const more = sm.length ? `<button class="bt-sm" onclick="botSm()">${BOT.small ? "▾ Hide" : "▸ Show"} ${sm.length} small note${sm.length > 1 ? "s" : ""} (rolls, gamma, VIX calm)</button>` : "";
-  const feed = `<div class="bt">${now}${chips}${body}${more}</div>`;
+  const feed = `<div class="bt">${now}${chips}${body}${older}${more}</div>`;
   if (bare) return feed;
   const last = big[big.length - 1] || all[all.length - 1];
   if (!HUNT.nr) return `<button class="nr-off" onclick="nrToggle()">📡 BOT · ${last ? `${last.t} ${last.head}` : "no notes yet"} · show ▾</button>`;
@@ -228,6 +232,7 @@ function botHtml(P, i, bare) {
 }
 function botFold(P, i) { const all = botEvents(P).out.filter(x => x.m <= huMin(P.d, i)), big = all.filter(x => x.tier === "high"), x = big[big.length - 1] || all[all.length - 1]; return x ? `${x.t} ${x.head}` : "no notes yet"; }
 window.botF = k => { BOT.f = k; try { localStorage.setItem("ph_botf", k); } catch (e) {} PANES.forEach(P => P.d && huntCard(P)); };
+window.botN = v => { BOT.n = v; try { localStorage.setItem("ph_botn", v); } catch (e) {} PANES.forEach(P => P.d && huntCard(P)); };
 window.botSm = () => { BOT.small = !BOT.small; PANES.forEach(P => P.d && huntCard(P)); };
 
 // ---- the clean chart: overnight OI here; strike flow sits in the GexVex ladder (v6.76). v6.75 (Jardey 12-29: "These dotted lines are driving me nuts

@@ -281,6 +281,8 @@ body.dna .bt-now b { display: block; color: #facc15; font-size: 11px; margin-bot
 body.dna .bt-f { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px 6px; border-bottom: 1px solid #1d283b; }
 body.dna .bt-f button { background: #0b1220; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 12px; font: 700 10px Roboto Mono, monospace; padding: 4px 8px; min-height: 26px; cursor: pointer; }
 body.dna .bt-f button.on { background: #e5e7eb; color: #000; border-color: #e5e7eb; }
+body.dna .bt-n { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; color: #64748b; font: 800 9px Roboto Mono, monospace; }
+body.dna .bt-n button { min-height: 24px; padding: 3px 6px; border-radius: 6px; }
 body.dna .bt-c { padding: 6px 9px; border-bottom: 1px solid #0f172a; font-size: 11.5px; line-height: 1.45; }
 body.dna .bt-c.sm { opacity: .85; } body.dna .bt-c.sm .bt-b { font-size: 11px; }
 body.dna .bt-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } body.dna .bt-h em { font-style: normal; color: #94a3b8; font-size: 10.5px; min-width: 34px; }
@@ -458,6 +460,26 @@ body.dna .ph .px, body.dna .ph-rp { flex: none; }
 @media (max-width: 520px) { body.dna .ph-lt { display: none; } body.dna .ph-day { flex: 0 1 auto; min-width: 0; max-width: 118px; } }
 @media (max-width: 430px) { body.dna .ph-st { display: none; } body.dna .ph-rp { padding: 3px 6px; } }
 @media (max-width: 380px) { body.dna .ph { gap: 4px; padding: 3px 4px; } body.dna .ph-bl { padding: 0 4px; } body.dna .ph-more { padding: 3px 4px; font-size: 10.5px; } body.dna .ph .px { font-size: 11px; } }
+/* v6.89 🔔 ALERTS tabs and rows (alerts.js) */
+#blDrop .al-tabs { flex: 0 0 auto; display: flex; gap: 4px; padding: 6px 8px; overflow-x: auto; border-bottom: 1px solid #1d283b; scrollbar-width: none; }
+#blDrop .al-sub { padding: 6px 10px; color: #94a3b8; font-size: 10.5px; line-height: 1.5; }
+#blDrop .al-tabs button { flex: 0 0 auto; padding: 6px 7px; border-radius: 6px; border: 1px solid #334155; background: #0b1220; color: #cbd5e1; font: 800 10.5px Roboto Mono, monospace; white-space: nowrap; }
+#blDrop .al-tabs button.on { background: #facc15; color: #000; border-color: #facc15; }
+#blDrop .ag, #blDrop .bl-warn, #blDrop .bl-sub, #blDrop .bl-h { flex: 0 0 auto; }
+#blDrop .al-g { padding: 7px 10px 3px; color: #facc15; font-size: 10px; font-weight: 900; letter-spacing: .04em; }
+#blDrop .al-r { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 40px; padding: 4px 8px 4px 10px; border-bottom: 1px solid #0f172a; }
+#blDrop .al-r.on { background: #1a1505; } #blDrop .al-r.two { border-bottom: 1px dashed #334155; }
+#blDrop .al-l { flex: 1 1 auto; min-width: 0; font-size: 11.5px; color: #f1f5f9; line-height: 1.3; } #blDrop .al-l small { display: block; color: #94a3b8; font-size: 9.5px; }
+#blDrop .al-sym { color: #facc15; }
+#blDrop .al-a { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
+#blDrop .al-b { padding: 7px 7px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font: 800 10px Roboto Mono, monospace; white-space: nowrap; }
+#blDrop .al-x { width: 30px; height: 30px; border-radius: 6px; border: 1px solid #475569; background: #0b1220; color: #f87171; font: 800 12px Roboto Mono, monospace; }
+#blDrop .al-st { font-size: 10px; font-weight: 800; white-space: nowrap; color: #94a3b8; } #blDrop .al-st.on { color: #facc15; } #blDrop .al-st.ok { color: #4ade80; } #blDrop .al-st.dim { opacity: .6; font-weight: 600; }
+#blDrop .al-note { margin: 8px; padding: 7px 9px; border: 1px solid #334155; border-radius: 8px; background: #0b1220; font-size: 11.5px; line-height: 1.45; }
+#blDrop .al-note em { color: #94a3b8; font-style: normal; } #blDrop .al-note b { color: #f8fafc; } #blDrop .al-note div { color: #cbd5e1; font-size: 11px; margin-top: 3px; }
+#blDrop .al-more { display: block; margin: 8px auto 10px; padding: 7px 12px; border-radius: 6px; border: 1px solid #334155; background: transparent; color: #93c5fd; font: 800 10.5px Roboto Mono, monospace; }
+#blDrop .al-ch button { margin: 0 2px; padding: 3px 6px; border-radius: 5px; border: 1px solid #475569; background: #0b1220; color: #e2e8f0; font: 800 10px Roboto Mono, monospace; } #blDrop .al-ch button.on { background: #facc15; color: #000; border-color: #facc15; }
+body.dna .bt-c { cursor: pointer; } body.dna .bt-c:active { background: #111827; } body.dna .bt-h .bt-al { margin-left: auto; font-size: 10px; opacity: .45; }
 @media (max-width: 520px) { #blDrop .bl-r { grid-template-columns: 60px 1fr 54px 58px 50px 40px; padding: 0 6px; } }
 /* v6.57 PHX DNA: the ticker opens a drop-down of the watch lists */
 .ph-sym { display: none; } body.dna .ph-sym { display: inline-flex; align-items: center; gap: 3px; flex: none; height: 26px; padding: 0 6px; border-radius: 6px; border: 1px solid #475569; background: #0b1220; color: #fff; font: 800 13.5px Roboto Mono, monospace; }
@@ -505,6 +527,7 @@ body.dna .ph-ts:active { background: var(--yellow); color: #000; } body.dna .ph-
 <script src="orbs.js"></script>
 <script src="hunt.js"></script>
 <script src="bot.js"></script>
+<script src="alerts.js"></script>
 <script src="bargain.js"></script>
 <script src="gv35eng.js"></script>
 <script src="gv35.js"></script>
