@@ -7,9 +7,9 @@
 // the 💰 chip's pop-up), 🧱 NODES (PHOENIX's node ladder, one tap = a price alert) and 🌡 VIX (the VIX chip's card).
 // Saved on this device (ph_dna_panes); full screen is not saved. v6.69: folding gives the room to the chart (dpApply). Only the 🧬 PHX DNA tab (orbs/index.html?dna=1) has panes.
 // v6.82 📐 GEXVEX 3.5 (gv35.js): his TradingView indicator in a window of its own, on by default under the chart.
-const DP_IDS = [["chart", "📈 CHART"], ["gv35", "📐 GEXVEX 3.5"], ["watch", "🎯 WATCH"], ["narr", "📡 BOT"], ["bargain", "💎 BARGAIN"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
+const DP_IDS = [["chart", "📈 CHART"], ["gv35", "📐 GEXVEX 3.5"], ["narr", "📡 BOT"], ["bargain", "💎 BARGAIN"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
 const DP_LBL = Object.fromEntries(DP_IDS);
-const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, gv35: 1, watch: 1, narr: 1, bargain: 1 }, fold: {}, col: { chart: "R", gv35: "R" }, ht: "M", wide: "side" };
+const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, gv35: 1, narr: 1, bargain: 1 }, fold: {}, col: { chart: "R", gv35: "R" }, ht: "M", wide: "side" };
 const DP_HT = { S: 200, M: 260, L: 380 };
 const DP = (() => {
   let s = {}; try { s = JSON.parse(localStorage.getItem("ph_dna_panes") || "{}") || {}; } catch (e) {}
@@ -72,7 +72,6 @@ function dpRead(P, k) {
   try {
     if (k === "chart") return `${P.sym} ${d.P[i].toFixed(2)} · ${hm(d.T[i])} ET`;
     if (k === "gv35") return typeof gvRead === "function" ? gvRead(P) : "";
-    if (k === "watch") return HUNT.cb ? "🔮 crystal ball open" : d.g0 ? huTicket2(P, i).head.replace(/^WATCH · /, "") : "";
     if (k === "narr") { if (typeof botFold === "function") return botFold(P, i); const L = huNarr(P).filter(x => x.i <= i), x = L[L.length - 1]; return x ? `${x.t} ${x.head}` : "no notes yet"; }
     if (k === "flow") { { const no = huNoLog(P.sym, S.day); if (no) return no; } const n = huNetAt(P.sym, mt); return n == null ? "…" : `${huM(n)} ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"}`; }
     if (k === "nodes") { const e = huSeries(d).ev[i], f = (j, s) => j >= 0 ? `${s}${fmtK(d.k[j])}` : ""; return [f(e.K, "♛"), f(e.C, "▲"), f(e.F, "▼")].filter(Boolean).join(" · "); }
@@ -92,7 +91,9 @@ function dpHeads(P) {
       : b(`dpMove('${k}',-1)`, "▲", "Move up", n <= 0) + b(`dpMove('${k}',1)`, "▼", "Move down", n >= peers.length - 1)
         + (wide ? b(`dpSide('${k}')`, dpCol(k) === "R" ? "◀" : "▶", "Move to the other side") : "")
         + b(`dpMax('${k}')`, "⛶", "Full screen") + `<button class="fd${fold ? " show" : ""}" onclick="event.stopPropagation();dpFold('${k}')">${fold ? "SHOW" : "HIDE"}</button>`;
-    const h = `<b>${DP_LBL[k]}</b><span class="dp-r">${fold ? dpEsc(dpRead(P, k)) : ""}</span><span class="dp-c">${ctl}</span>`;
+    // v6.86 the 📈 CHART header carries the WATCH read (hunt.js huWatch) and the 🔮 crystal ball, folded or not
+    const w = k === "chart" && window.huWatch ? huWatch(P) : "", cb = w && !mx && window.huWatchBtn ? huWatchBtn(P) : "";
+    const h = `<b>${w ? `📈<span class="dp-lt"> CHART</span>` : DP_LBL[k]}</b><span class="dp-r${w ? " dp-w" : ""}">${w || (fold ? dpEsc(dpRead(P, k)) : "")}</span><span class="dp-c">${cb}${ctl}</span>`;
     if (h0.dataset.h !== h) { h0.innerHTML = h; h0.dataset.h = h; }
     h0.onclick = mx ? null : () => dpFold(k);
   });
