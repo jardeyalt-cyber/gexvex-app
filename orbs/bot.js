@@ -418,30 +418,26 @@ function botZones(P) {
   return v;
 }
 // the chart: each flag's top line (red), RELOAD where it broke, TRIM where it reached the target; only what had happened by now
-window.botFlagPaint = (P, c, m, i) => {   // v6.81: TRIM and RELOAD zones; the live one shaded with its thirds, past ones faint, dots where each third filled
+window.botFlagPaint = (P, c, m, i) => {   // v6.81 (Jardey picked mock-up 2): one soft ribbon per run, one thin box per pullback, numbered rings
   const d = P.d; if (!d || !DNA_TAB) return; const ph = m.width < 500, mt = huMin(d, i), ts = P.ch.timeScale(), Y = k => P.se.priceToCoordinate(k);
   const X = mm => { const j = botIdx(d, mm); if (j < 0) return null; const t = d.T[j] - (d.T[j] % (S.tf * 60)); return ts.timeToCoordinate(t); };
-  const Z = botZones(P), bw = Math.max(3, (ts.options().barSpacing || 6) * 5 / S.tf / 2);
-  const dot = (x, y, col, t) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, ph ? 2.8 : 3.4, 0, 2 * Math.PI); c.fill();
-    if (t && !ph) { c.font = "800 9px Roboto Mono, monospace"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(t, x + 5, y); } };
-  const thirds = (x0, x1, ys, col) => { c.strokeStyle = col; c.lineWidth = 1; c.setLineDash([2, 3]); ys.forEach(y => { if (y == null) return; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); }); c.setLineDash([]); };
-  // which zone is live right now (only one at a time)
-  const lp = Z.poles.filter(p => p.band.length && p.band[0].m <= mt).pop(), lf = Z.flags.filter(f => f.m0 <= mt).pop();
-  const livePole = lp && !(lp.seen != null && lp.seen <= mt) ? lp : null, liveFlag = lf && !(lf.end && lf.end.m <= mt) && !livePole ? lf : null;
+  const Z = botZones(P), r = ph ? 5 : 6;
+  const ring = (x, y, n, rgb) => { c.fillStyle = "#0b0f14"; c.strokeStyle = `rgb(${rgb})`; c.lineWidth = 1.3; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); c.stroke();
+    c.fillStyle = `rgb(${rgb})`; c.font = `800 ${ph ? 7 : 8}px Roboto Mono, monospace`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(n), x, y + 0.5); };
+  const YEL = "250,204,21", GRN = "74,222,128";
   c.save();
-  for (const p of Z.poles) {   // TRIM zone (yellow): 12 EMA + 1.5 to 2.8 ranges, bar by bar while the pole runs
-    const live = p === livePole, seg = p.band.filter(r => r.m <= mt && (live || p.seen == null || r.m <= p.seen)); if (!seg.length) continue;
-    c.fillStyle = live ? "rgba(250,204,21,0.16)" : "rgba(250,204,21,0.06)";
-    for (const r of seg) { const x = X(r.m); if (x == null) continue; const y2 = Y(r.lv[2]), y0 = Y(r.lv[0]); if (y2 == null || y0 == null) continue; c.fillRect(x - bw, y2, 2 * bw, y0 - y2); }
-    if (live) { const r = seg[seg.length - 1], x = X(r.m); if (x != null) thirds(x - 6 * bw, x + 3 * bw, r.lv.map(Y), "rgba(250,204,21,0.8)"); }
-    for (const f of p.fills) if (f.m <= mt) { const x = X(f.m), y = Y(f.p); if (x != null && y != null) dot(x, y, "#facc15", `T${f.q + 1}`); }
+  for (const p of Z.poles) {   // the run: one ribbon from the first to the third trim level, following the 12 EMA, until the top
+    const pts = p.band.filter(q => q.m <= mt && (p.seen == null || q.m <= p.seen)).map(q => [X(q.m), Y(q.lv[0]), Y(q.lv[2])]).filter(q => q.every(v => v != null));
+    if (pts.length < 2) continue;
+    c.fillStyle = `rgba(${YEL},0.13)`; c.beginPath(); pts.forEach(([x, , y2], j) => j ? c.lineTo(x, y2) : c.moveTo(x, y2)); for (let j = pts.length - 1; j >= 0; j--) c.lineTo(pts[j][0], pts[j][1]); c.closePath(); c.fill();
+    c.strokeStyle = `rgba(${YEL},0.5)`; c.lineWidth = 1; c.beginPath(); pts.forEach(([x, y0], j) => j ? c.lineTo(x, y0) : c.moveTo(x, y0)); c.stroke();
   }
-  for (const f of Z.flags) {   // RELOAD zone (green): 38-62% of the pole, until a new high or the 75% stop
-    if (f.m0 > mt) continue; const live = f === liveFlag, x0 = X(f.m0), x1 = X(Math.min(f.end ? f.end.m : mt, mt)); if (x0 == null || x1 == null) continue;
-    const yA = Y(f.lv[0]), yC = Y(f.lv[2]); if (yA == null || yC == null) continue; const w = Math.max(6, x1 - x0);
-    c.fillStyle = live ? "rgba(74,222,128,0.15)" : "rgba(74,222,128,0.06)"; c.fillRect(x0, yA, w, yC - yA);
-    if (live) { thirds(x0, x0 + w, f.lv.map(Y), "rgba(74,222,128,0.85)"); thirds(x0, x0 + w, [Y(f.stop)], "rgba(248,113,113,0.7)"); }
-    for (const q of f.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) dot(x, y, "#4ade80", `R${q.q + 1}`); }
+  for (const f of Z.flags) {   // the pullback: one thin box over 38-62% of the run, once a third has bought back
+    const got = f.fills.filter(q => q.m <= mt); if (!got.length || f.m0 > mt) continue;
+    const x0 = X(f.m0), x1 = X(Math.min(f.end ? f.end.m : mt, mt)), yA = Y(f.lv[0]), yC = Y(f.lv[2]); if ([x0, x1, yA, yC].some(v => v == null)) continue;
+    c.fillStyle = `rgba(${GRN},0.12)`; c.strokeStyle = `rgba(${GRN},0.5)`; c.lineWidth = 1; c.beginPath(); c.rect(x0, yA, Math.max(6, x1 - x0), yC - yA); c.fill(); c.stroke();
   }
+  for (const p of Z.poles) for (const q of p.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) ring(x, y, q.q + 1, YEL); }
+  for (const f of Z.flags) for (const q of f.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) ring(x, y, q.q + 1, GRN); }
   c.restore();
 };
