@@ -3,7 +3,7 @@
 // 10-minute extended-hours chart, drawn the way his TradingView draws it: light theme, TradingView candles, the 1H 34/50 cloud,
 // pre-market high / low lines, the 1h / 4h / daily / 4h fixed Darvas boxes, BUY / SELL, 1H, BOX, Trend out and Fade labels with
 // their target lines, the DTR vs ATR badge top right and the 10m / 30m 5-12 scanner table bottom right. The logic is
-// gv35eng.js (checked play for play against the bot's requiem35.py on 2024-26). Prices: Massive bars from the app's server
+// gv35eng.js (checked play for play against the bot's gv35.py on 2024-26). Prices: Massive bars from the app's server
 // (/api/phoenix/bars, a day at a time, 15 min late) + daily bars (/api/bars tf=1d); the last 15 minutes come from the map's
 // price and the 5-second option-quote ticks, like the chart above. Past days are kept on this device as 10-minute bars.
 // Follows the PHX DNA ticker, day and REPLAY minute. ⚙ in its legend = the indicator's settings (saved on this device).

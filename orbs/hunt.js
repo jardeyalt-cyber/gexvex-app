@@ -1067,32 +1067,29 @@ window.huntCard = P => {
 // one and it sets an alert"). The header's 🔔 opens a list of the map's strikes, highest first, scrolled to price. One tap
 // saves a "price crosses this strike" rule in 🎯 MY ALERTS through the app (qAlert, same as PHOENIX's one-tap bells);
 // ✕ takes it off again. Phones only, never Discord. The bot checks rules on live prices, so replay only picks the strike.
-const BL = { open: false, rules: null, ctl: null, err: "", busy: {} };
+const BL = { open: false, rules: null, err: "", busy: {} };
 async function blLoad() {
   if (!SRV()) { BL.err = "Set up the live server in Settings first: alerts come from it."; return; }
   try {
-    const [r, c] = await Promise.all([fetch(api("/api/rules"), { cache: "no-store" }), fetch(api("/api/alerts/control"), { cache: "no-store" }).catch(() => null)]);
+    const r = await fetch(api("/api/rules"), { cache: "no-store" });
     if (r.ok) { BL.rules = (await r.json()).rules || []; BL.err = ""; } else BL.err = `Couldn't read your alerts (server said ${r.status}).`;
-    if (c && c.ok) BL.ctl = await c.json();
   } catch (e) { BL.err = "Couldn't reach your server to read your alerts."; }
   await agLoad();
 }
 const blPx = sym => (BL.rules || []).filter(r => r.sym === sym && r.kind === "cross" && r.p?.level === "price" && r.on !== false).map(r => +r.p.px);
-const blOff = () => BL.ctl && BL.ctl.requiem_only && !(BL.ctl.allow || []).includes("mine");   // ☩ kill switch keeps 🎯 MY ALERTS off phones
 // v6.68 (Jardey 12-28: "Alerts aren't working on Phoenix DNA"): the 🔔 and 🔮 alerts are 🎯 MY ALERTS rules, and the
-// server or this device can hold them back without a word: ☩ REQUIEM › CONTROL (Requiem only), phone notifications off
-// here, or this device's 🎯 My rules box off. The app (index.html gvAlertGate) says which; agHtml shows it with a fix.
+// device can hold them back without a word: phone notifications off here, or this device's 🎯 My rules box off
+// (v6.93: the server-wide Requiem-only switch is gone). The app (index.html gvAlertGate) says which; agHtml shows it with a fix.
 const AG = { g: null, t: 0, busy: "" };
 async function agLoad() {
   AG.t = Date.now();
   try { if (window.parent !== window && window.parent.gvAlertGate) { AG.g = await window.parent.gvAlertGate(); AG.t = Date.now(); } } catch (e) {}
 }
-const agBad = () => { const g = AG.g; return !!(g && g.srv && (g.sw || (g.ok && !g.phone) || g.cat === false)); };
+const agBad = () => { const g = AG.g; return !!(g && g.srv && ((g.ok && !g.phone) || g.cat === false)); };
 function agHtml() {
   const g = AG.g; if (!g || !g.srv) return "";
   const row = (txt, what, btn) => `<div class="ag-r"><span>${txt}</span>${what ? `<button onclick="event.stopPropagation();agFix('${what}')"${AG.busy ? " disabled" : ""}>${AG.busy === what ? "…" : btn}</button>` : ""}</div>`;
   let out = "";
-  if (g.sw) out += row(`☩ REQUIEM › CONTROL lets only Requiem reach your phone, so these alerts are held back${g.held ? ` (${g.held} held today)` : ""}.`, "switch", "TURN ON 🎯 MY ALERTS");
   if (g.ok && !g.phone) out += row(g.perm === "denied" ? "📲 Notifications are blocked for this app on this device. Allow them in the phone's settings for GEX/VEX." : "📲 Phone notifications are off on this device, so nothing buzzes here.", g.perm === "denied" ? "" : "phone", "TURN ON");
   else if (g.cat === false) out += row("📲 This device has 🎯 My rules switched off.", "cat", "TURN ON");
   if (!g.ok) out += row("This browser can't take phone notifications. Open the app from the phone's home screen.");
@@ -1121,12 +1118,6 @@ window.blDel = k => {
   if (window.parent === window) return;
   BL.busy[k] = "del"; blDraw(false);
   window.parent.postMessage({ gexvex: "alert-del", sym: P.sym, px: k }, location.origin);
-};
-window.blAllow = async () => {
-  try { const r = await fetch(api("/api/alerts/control"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ allow: [...new Set([...(BL.ctl?.allow || []), "mine"])] }) });
-    const j = await r.json(); if (!r.ok || !j.ok) throw new Error(j.error || `server said ${r.status}`); BL.ctl = { ...BL.ctl, ...j }; flash("🎯 MY ALERTS can reach your phone again."); }
-  catch (e) { flash(`Not saved: ${e.message}`); }
-  blDraw(false);
 };
 window.addEventListener("message", async e => {
   if (e.origin !== location.origin || e.data?.gexvex !== "alert-ok") return;
@@ -1162,7 +1153,7 @@ function blDraw(scroll) {
   // v6.89 🔔 ALERTS (alerts.js): tabs PRICE / NOTE / BOT / 3.5 / LEVELS / MINE; PRICE is the strike list below
   const AL = typeof alHtml === "function" ? alHtml() : { bar: "", body: null }, head = `<div class="bl-h"><b>🔔 ALERTS · ${P.sym}</b><button onclick="dnaBellTog()" aria-label="Close">✕</button></div>`;
   const gate = BL.err ? `<div class="bl-warn">${BL.err}</div>` : "";
-  const ag = AG.g ? agHtml() : blOff() ? `<div class="bl-warn">☩ REQUIEM › CONTROL lets only Requiem reach your phone, so these alerts won't buzz yet.<button onclick="blAllow()">TURN ON 🎯 MY ALERTS</button></div>` : "";
+  const ag = AG.g ? agHtml() : "";
   if (AL.body != null) {
     const keepA = el.querySelector("#alList")?.scrollTop;
     el.innerHTML = head + AL.bar + gate + ag + `<div class="bl-l al-l" id="alList">${AL.body}</div>`;
@@ -1173,7 +1164,7 @@ function blDraw(scroll) {
   el.innerHTML = head + AL.bar
     + `<div class="bl-sub">Tap a strike: your phone buzzes when ${P.sym} crosses it, at most once every 15 min, until you tap 🔔 ✕.${live ? "" : " Alerts watch the live price, not this replay."}</div>`
     + (BL.err ? `<div class="bl-warn">${BL.err}</div>` : "")
-    + (AG.g ? agHtml() : blOff() ? `<div class="bl-warn">☩ REQUIEM › CONTROL lets only Requiem reach your phone, so these alerts won't buzz yet.<button onclick="blAllow()">TURN ON 🎯 MY ALERTS</button></div>` : "")
+    + (AG.g ? agHtml() : "")
     + `<div class="bl-l" id="blList">${out}</div>`;
   if (!scroll && keep != null) el.querySelector("#blList").scrollTop = keep;
   else if (scroll || !el.dataset.sc) { const L = el.querySelector("#blList"), m = el.querySelector("#blNow"); if (L && m) { L.scrollTop = m.offsetTop - L.offsetTop - L.clientHeight / 2 + m.offsetHeight / 2; el.dataset.sc = 1; } }
