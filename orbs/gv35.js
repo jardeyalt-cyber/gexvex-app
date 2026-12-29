@@ -130,8 +130,12 @@ async function gvScanRows(P, cut) {
 function gvEl() { const P = GVS.P; return P && P.el.querySelector(".gvw"); }
 function gvMsg(t) { GVS.msg = t; const el = gvEl()?.querySelector(".gv-msg"); if (el) { el.textContent = t; el.hidden = !t; } }
 function gvMake(P) {
-  const w = P.el.querySelector(".gvw"); if (!w || GVS.ch) return;
-  GVS.P = P;
+  const w = P.el.querySelector(".gvw"); if (!w) return;
+  if (GVS.ch && GVS.wrap === w) { GVS.P = P; return; }
+  // v6.83 (Jardey 12-29: "when I switch tickers the gex Vex 3.5 goes blank"): a new ticker rebuilds the PHX DNA pane, so the
+  // window's chart was left in the old, removed page part. Now it is built again in the new one.
+  if (GVS.ch) { try { GVS.ch.remove(); } catch (e) {} GVS.ch = null; GVS.fit = ""; GVS.hover = null; GVS.vDrag = undefined; }
+  GVS.P = P; GVS.wrap = w;
   w.innerHTML = `<div class="gv"><div class="gv-ch"></div><div class="gv-lg"></div><div class="gv-dtr" hidden></div><div class="gv-tb" hidden></div>`
     + `<div class="gv-msg" hidden></div><div class="gv-set" hidden></div></div>`;
   const th = gvTh(), box = w.querySelector(".gv-ch");
@@ -179,10 +183,10 @@ window.gvTick = P => {
   if (GVS.key !== key) { GVS.key = key; GVS.sym = P.sym; GVS.data = null; GVS.out = null; GVS.B = []; GVS.runKey = ""; GVS.rows = {}; gvDraw(); gvMsg(`Loading ${P.sym} 10-minute bars…`); }
   const { cut, live } = gvCut(P);
   const stale = !GVS.data || (live && Date.now() - (GVS.data.at || 0) > 60000);
-  if (stale && !GVS.busy) {
-    GVS.busy = 1;
+  if (stale && GVS.busy !== key) {   // v6.83 a load still running for the ticker before doesn't hold up this one
+    GVS.busy = key;
     gvLoad(P).then(x => { if (GVS.key !== key) return; GVS.data = { ...x, at: Date.now() }; gvMsg(""); }, e => { if (GVS.key === key) gvMsg(`Couldn't load ${P.sym}'s bars: ${e && e.message || e}.`); })
-      .finally(() => { GVS.busy = 0; if (GVS.key === key && GVS.data) { GVS.runKey = ""; gvRun(P); } });
+      .finally(() => { if (GVS.busy === key) GVS.busy = 0; if (GVS.key === key && GVS.data) { GVS.runKey = ""; gvRun(GVS.P || P); } });
   }
   if (GVS.data) gvRun(P);
 };
