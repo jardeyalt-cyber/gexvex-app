@@ -166,15 +166,21 @@ function botEvents(P) {
     if (rows.length) add(huMin(d, 0), "oi", "high", `OI BUILT OVERNIGHT · ${ex0.exp ? `${+ex0.exp.slice(5, 7)}/${+ex0.exp.slice(8, 10)}` : ""}`,
       rows.map(r => `${fmtK(r[0])} +${r[1] >= 1000 ? (r[1] / 1000).toFixed(1) + "K" : r[1]}${r[2] > 0 ? ` (+${Math.round(100 * r[1] / r[2])}%)` : " (new)"}`).join(" · ") + `. King at the open: ${fmtK(k(ev[0].K))}.`, { oi: rows });
   }
-  // FLAGS (v6.79): steep 10-min bull flags that held the prior session's low VWAP; RELOAD on the break, TRIM at the next node or half the pole
-  try { for (const f of botFlags(P).list) {
-    add(f.m, "flag", "high", `FLAG BROKE ▲ · RELOAD ${f.e.toFixed(2)}`,
-      `Pole ${f.p0.toFixed(2)} → ${f.p1.toFixed(2)}, ${f.nb}-bar pullback of ${Math.round(f.depth * 100)}% held the VWAP from the 3-day low (${f.av.toFixed(2)}). Trim at ${f.tgt.toFixed(2)}${f.node ? ` (the ${fmtK(f.node)} node)` : " (half the pole)"}.${f.vix ? " " + f.vix + "." : ""}`,
-      { rec: `3 yrs of ${sym}: ${sym === "QQQ" ? 58 : 61}% reached the trim within 1 hr vs ${sym === "QQQ" ? 57 : 58}% for the same trade at random; about 1-2 a day.` });
-    if (f.trim) add(f.trim.m, "flag", "high", `TRIM ▲ ${f.tgt.toFixed(2)}${f.node ? ` · ${fmtK(f.node)} node` : ""}`,
-      `${sym} got there ${f.trim.m - f.m} min after the reload, +${(f.tgt - f.e).toFixed(2)}. Take some off; reload on the next flag break.`);
-    else if (f.fade) add(f.fade, "flag", "small", `Flag from ${f.t} faded`, `No trim within an hour of the reload at ${f.e.toFixed(2)}.`);
-  } } catch (e) { console.warn("flags", e); }
+  // ZONES (v6.81): TRIM zone while a pole runs, RELOAD zone in the flag, each split in thirds
+  try { const Z = botZones(P), $ = x => x.toFixed(2), avg = fs => fs.reduce((a, f) => a + f.p, 0) / fs.length;
+    for (const p of Z.poles) {
+      if (p.fills.length) { const f = p.fills[0], lv = p.band.find(r => r.m === f.m)?.lv || [];
+        add(f.m, "flag", "high", `TRIM ZONE ▲ · 1/3 at ${$(f.p)}`, `${sym} ran ${(f.p - p.lo).toFixed(2)} off ${$(p.lo)}. Thirds now at ${lv.map($).join(" / ")}; they follow the 12 EMA.`,
+          { rec: `3 yrs of ${sym} 5-min bars: trimming in thirds averaged ${sym === "QQQ" ? "$0.42" : "$0.34"} under the real top (one mark: ${sym === "QQQ" ? "$0.51" : "$0.40"}).` }); }
+      if (p.top != null && p.fills.length) add(p.seen, "flag", "small", `Top ${$(p.top)} · trimmed ${p.fills.length}/3, avg ${$(avg(p.fills))}`, `Pole ${$(p.lo)} → ${$(p.top)}. Watch the reload zone next.`);
+    }
+    for (const f of Z.flags) {
+      add(f.m0 + 5, "flag", "high", `RELOAD ZONE ▼ · ${$(f.lv[2])} – ${$(f.lv[0])}`, `Pullback from ${$(f.top)}. Thirds at ${f.lv.map($).join(" / ")} (38/50/62% of the pole). Out under ${$(f.stop)}.`,
+        { rec: `3 yrs of ${sym}: flag lows land at a median 49% of the pole, middle half 36-63%.` });
+      if (f.end) add(f.end.m, "flag", f.end.broke ? "high" : "small", f.end.broke ? `FLAG BROKE ▲ · new high over ${$(f.top)}` : `Flag failed under ${$(f.stop)}`,
+        f.fills.length ? `Reloaded ${f.fills.length}/3, avg ${$(avg(f.fills))}; the low was ${$(f.low)}.` : `No reload third filled; the low was ${$(f.low)}.`);
+    }
+  } catch (e) { console.warn("zones", e); }
   out.sort((a, b) => a.m - b.m);
   const v = { out, cons }; BOT.cache[sym] = { key, v }; return v;
 }
@@ -362,23 +368,80 @@ function botFlags(P) {
   }
   return v;
 }
+// ---- v6.81 ZONES + thirds ladder. Jardey 12-29 on v6.79: "we need to get the bottom tick on that flag and top tick trim it".
+// No live mark caught the tick (ticks.py: misses ~1 range), and GEX nodes / 0DTE flow didn't pin the turns either (nodes.py).
+// So the chart shades where tops and flag lows usually land and splits each into thirds (ladder.py, 3 yrs SPY 5-min):
+//   pole: in an uptrend (5 > 12 EMA, over the VWAP from the 3-day low), price 3 ranges over the low since the last reset
+//   TRIM zone: 12 EMA + 1.5 / 2.0 / 2.8 ranges while the pole runs; average third filled $0.34 under the real top (one mark $0.40)
+//   flag: starts once price is a range off the pole high; RELOAD zone 38 / 50 / 62% of the pole (real lows: median 49%)
+//   a new high ends the flag and starts the next pole from its low; under 75% of the pole the flag failed (stop)
+const ZN = { key: "", v: null }, ZN_TM = [1.5, 2.0, 2.8], ZN_RL = [0.38, 0.50, 0.62];
+function botZones(P) {
+  const d = P.d, rbk = RB[P.sym + S.day], prev = FLG_PREV[P.sym + "|" + S.day];
+  const key = [P.sym, S.day, d.T.length, rbk ? Object.keys(rbk.m || {}).length : 0, prev ? prev.day : "-"].join("|");
+  if (ZN.key === key && ZN.v.sym === P.sym) return ZN.v;
+  const poles = [], flags = [], v = { poles, flags, sym: P.sym, why: "" }; ZN.key = key; ZN.v = v;
+  if (!FLG_SYMS.includes(P.sym)) { v.why = "zones run on SPY and QQQ only"; return v; }
+  if (prev === undefined) { botPrevBars(P.sym, S.day); v.why = "loading the last 3 sessions"; return v; }
+  if (!prev) { v.why = "needs the server for the last 3 sessions' bars"; return v; }
+  const all = prev.days.flatMap(g => g.bars); let a0 = 0; all.forEach((b, j) => { if (b.l < all[a0].l) a0 = j; });
+  let pv = 0, vv = 0; for (let j = a0; j < all.length; j++) { const b = all[j]; pv += (b.h + b.l + b.c) / 3 * b.v; vv += b.v; }
+  const pb = []; { let g = null; for (const b of prev.bars) { const k = b.mm - ((b.mm - 570) % 5); if (!g || g.m !== k) { g = { m: k, h: b.h, l: b.l, c: b.c }; pb.push(g); } else { g.h = Math.max(g.h, b.h); g.l = Math.min(g.l, b.l); g.c = b.c; } } }
+  const B = botBarsN(P, 5), done = B.filter((b, j) => j < B.length - 1 || b.last >= b.m + 4);
+  let e5 = null, e12 = null; for (const b of pb) { e5 = e5 == null ? b.c : e5 + (b.c - e5) / 3; e12 = e12 == null ? b.c : e12 + (b.c - e12) * 2 / 13; }
+  const rgs = pb.slice(-20).map(b => b.h - b.l), med = () => { const r = rgs.slice(-20).sort((x, y) => x - y), q = r.length; return q ? (q % 2 ? r[(q - 1) / 2] : (r[q / 2 - 1] + r[q / 2]) / 2) : 0; };
+  let st = "seek", lo = Infinity, loM = 0, pole = null, flag = null, prevE5 = e5, prevE12 = e12, prevC = pb.length ? pb[pb.length - 1].c : null, prevAv = vv ? pv / vv : null, R = med();
+  for (const b of done) {
+    if (st === "seek") {
+      if (b.l < lo) { lo = b.l; loM = b.lowM; }
+      if (prevE5 > prevE12 && prevC > prevAv && R > 0 && b.h - lo >= 3 * R) { st = "pole"; pole = { m0: loM, lo, band: [], fills: [], hi: b.h, hiM: b.m }; poles.push(pole); }
+    }
+    if (st === "pole") {
+      const lv = ZN_TM.map(x => prevE12 + x * R); pole.band.push({ m: b.m, lv });
+      lv.forEach((L, q) => { if (!pole.fills.some(f => f.q === q) && b.h >= L) pole.fills.push({ q, m: b.m, p: Math.max(L, b.o) }); });
+      if (b.h >= pole.hi) { pole.hi = b.h; pole.hiM = b.m; }
+      else if (pole.hi - b.l >= R) {   // the pole topped: the flag starts
+        const leg = pole.hi - pole.lo; pole.top = pole.hi; pole.m1 = pole.hiM; pole.seen = b.m;
+        flag = { m0: pole.hiM, top: pole.hi, leg, lv: ZN_RL.map(x => pole.hi - x * leg), stop: pole.hi - 0.75 * leg, fills: [], low: b.l, lowM: b.lowM, end: null }; flags.push(flag); st = "flag";
+      }
+    }
+    if (st === "flag" && flag.m0 < b.m) {
+      if (b.l < flag.low) { flag.low = b.l; flag.lowM = b.lowM; }
+      flag.lv.forEach((L, q) => { if (!flag.fills.some(f => f.q === q) && b.l <= L) flag.fills.push({ q, m: b.m, p: Math.min(L, b.o) }); });
+      if (b.h > flag.top) { flag.end = { m: b.m, broke: true }; st = "pole"; pole = { m0: flag.lowM, lo: flag.low, band: [], fills: [], hi: b.h, hiM: b.m }; poles.push(pole); flag = null; }
+      else if (b.l < flag.stop) { flag.end = { m: b.m, broke: false }; st = "seek"; lo = b.l; loM = b.lowM; flag = null; }
+    }
+    // indicators for the next bar
+    const t5 = (b.h + b.l + b.c) / 3; let pv2 = pv, vv2 = vv; pv += t5 * (b.v || 0); vv += b.v || 0;
+    prevE5 = e5 = e5 + (b.c - e5) / 3; prevE12 = e12 = e12 + (b.c - e12) * 2 / 13; prevC = b.c; prevAv = vv ? pv / vv : prevAv; rgs.push(b.h - b.l); R = med();
+  }
+  return v;
+}
 // the chart: each flag's top line (red), RELOAD where it broke, TRIM where it reached the target; only what had happened by now
-window.botFlagPaint = (P, c, m, i) => {
+window.botFlagPaint = (P, c, m, i) => {   // v6.81: TRIM and RELOAD zones; the live one shaded with its thirds, past ones faint, dots where each third filled
   const d = P.d; if (!d || !DNA_TAB) return; const ph = m.width < 500, mt = huMin(d, i), ts = P.ch.timeScale(), Y = k => P.se.priceToCoordinate(k);
   const X = mm => { const j = botIdx(d, mm); if (j < 0) return null; const t = d.T[j] - (d.T[j] % (S.tf * 60)); return ts.timeToCoordinate(t); };
-  const pill = (x, y, t, col, below) => { c.font = `800 ${ph ? 8.5 : 9.5}px Roboto Mono, monospace`; const w = c.measureText(t).width + (ph ? 6 : 10), yy = below ? y + 6 : y - 21;
-    c.fillStyle = "#000"; c.strokeStyle = col; c.lineWidth = 1.2; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, yy, w, 15, 4) : c.rect(x - w / 2, yy, w, 15); c.fill(); c.stroke();
-    c.fillStyle = col; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(t, x, yy + 7.5);
-    c.beginPath(); c.arc(x, y, 3.5, 0, 2 * Math.PI); c.fill(); };
+  const Z = botZones(P), bw = Math.max(3, (ts.options().barSpacing || 6) * 5 / S.tf / 2);
+  const dot = (x, y, col, t) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, ph ? 2.8 : 3.4, 0, 2 * Math.PI); c.fill();
+    if (t && !ph) { c.font = "800 9px Roboto Mono, monospace"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(t, x + 5, y); } };
+  const thirds = (x0, x1, ys, col) => { c.strokeStyle = col; c.lineWidth = 1; c.setLineDash([2, 3]); ys.forEach(y => { if (y == null) return; c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); }); c.setLineDash([]); };
+  // which zone is live right now (only one at a time)
+  const lp = Z.poles.filter(p => p.band.length && p.band[0].m <= mt).pop(), lf = Z.flags.filter(f => f.m0 <= mt).pop();
+  const livePole = lp && !(lp.seen != null && lp.seen <= mt) ? lp : null, liveFlag = lf && !(lf.end && lf.end.m <= mt) && !livePole ? lf : null;
   c.save();
-  for (const f of botFlags(P).list) {
-    if (f.m > mt + 1) continue;
-    const L = f.line, xa = X(L.t0), xb = X(Math.min(L.t1, mt)); if (xa == null || xb == null) continue;
-    const ya = Y(L.y0), yb = Y(L.y0 + L.slope * (Math.min(L.t1, mt) - L.t0)); if (ya == null || yb == null) continue;
-    c.strokeStyle = "#f87171"; c.lineWidth = 2; c.beginPath(); c.moveTo(xa, ya); c.lineTo(xb, yb); c.stroke();
-    const up = f.sd > 0, xr = X(f.m - 1), yr = Y(f.e);
-    if (xr != null && yr != null) pill(xr, yr, ph ? (up ? "R▲" : "R▼") : `RELOAD ${up ? "▲" : "▼"}`, up ? "#4ade80" : "#fb923c", up);   // short on a phone
-    if (f.trim && f.trim.m <= mt) { const xt = X(f.trim.m), yt = Y(f.tgt); if (xt != null && yt != null) pill(xt, yt, ph ? "T" : "TRIM", "#facc15", !up); }
+  for (const p of Z.poles) {   // TRIM zone (yellow): 12 EMA + 1.5 to 2.8 ranges, bar by bar while the pole runs
+    const live = p === livePole, seg = p.band.filter(r => r.m <= mt && (live || p.seen == null || r.m <= p.seen)); if (!seg.length) continue;
+    c.fillStyle = live ? "rgba(250,204,21,0.16)" : "rgba(250,204,21,0.06)";
+    for (const r of seg) { const x = X(r.m); if (x == null) continue; const y2 = Y(r.lv[2]), y0 = Y(r.lv[0]); if (y2 == null || y0 == null) continue; c.fillRect(x - bw, y2, 2 * bw, y0 - y2); }
+    if (live) { const r = seg[seg.length - 1], x = X(r.m); if (x != null) thirds(x - 6 * bw, x + 3 * bw, r.lv.map(Y), "rgba(250,204,21,0.8)"); }
+    for (const f of p.fills) if (f.m <= mt) { const x = X(f.m), y = Y(f.p); if (x != null && y != null) dot(x, y, "#facc15", `T${f.q + 1}`); }
+  }
+  for (const f of Z.flags) {   // RELOAD zone (green): 38-62% of the pole, until a new high or the 75% stop
+    if (f.m0 > mt) continue; const live = f === liveFlag, x0 = X(f.m0), x1 = X(Math.min(f.end ? f.end.m : mt, mt)); if (x0 == null || x1 == null) continue;
+    const yA = Y(f.lv[0]), yC = Y(f.lv[2]); if (yA == null || yC == null) continue; const w = Math.max(6, x1 - x0);
+    c.fillStyle = live ? "rgba(74,222,128,0.15)" : "rgba(74,222,128,0.06)"; c.fillRect(x0, yA, w, yC - yA);
+    if (live) { thirds(x0, x0 + w, f.lv.map(Y), "rgba(74,222,128,0.85)"); thirds(x0, x0 + w, [Y(f.stop)], "rgba(248,113,113,0.7)"); }
+    for (const q of f.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) dot(x, y, "#4ade80", `R${q.q + 1}`); }
   }
   c.restore();
 };
