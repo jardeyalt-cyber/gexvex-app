@@ -142,7 +142,7 @@ async function fastBars(P) {
     const j = await fetch(api("/api/phoenix/bars", `&sym=${encodeURIComponent(P.sym)}&date=${S.day}`), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
     if (!j || !j.bars) return;
     const m = {};
-    for (const b of j.bars) { const t = chartT(b.t); m[t - (t % 60)] = { o: b.o, h: b.h, l: b.l, c: b.c }; }
+    for (const b of j.bars) { const t = chartT(b.t); m[t - (t % 60)] = { o: b.o, h: b.h, l: b.l, c: b.c, v: b.v || 0 }; }   // v6.78 volume kept for the flag anchor
     RB[key] = { at: Date.now(), m };
   } catch (e) {}
 }
