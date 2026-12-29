@@ -166,11 +166,11 @@ function botEvents(P) {
     if (rows.length) add(huMin(d, 0), "oi", "high", `OI BUILT OVERNIGHT · ${ex0.exp ? `${+ex0.exp.slice(5, 7)}/${+ex0.exp.slice(8, 10)}` : ""}`,
       rows.map(r => `${fmtK(r[0])} +${r[1] >= 1000 ? (r[1] / 1000).toFixed(1) + "K" : r[1]}${r[2] > 0 ? ` (+${Math.round(100 * r[1] / r[2])}%)` : " (new)"}`).join(" · ") + `. King at the open: ${fmtK(k(ev[0].K))}.`, { oi: rows });
   }
-  // FLAGS (v6.78): steep 15-min bull flags that held the prior session's low VWAP; RELOAD on the break, TRIM at the next node or half the pole
+  // FLAGS (v6.79): steep 10-min bull flags that held the prior session's low VWAP; RELOAD on the break, TRIM at the next node or half the pole
   try { for (const f of botFlags(P).list) {
     add(f.m, "flag", "high", `FLAG BROKE ▲ · RELOAD ${f.e.toFixed(2)}`,
       `Pole ${f.p0.toFixed(2)} → ${f.p1.toFixed(2)}, ${f.nb}-bar pullback of ${Math.round(f.depth * 100)}% held the VWAP from the 3-day low (${f.av.toFixed(2)}). Trim at ${f.tgt.toFixed(2)}${f.node ? ` (the ${fmtK(f.node)} node)` : " (half the pole)"}.${f.vix ? " " + f.vix + "." : ""}`,
-      { rec: `3 yrs of ${sym}: ${sym === "QQQ" ? 60 : 59}% reached the trim within 1 hr vs 56% for the same trade at random; about 2 a week.` });
+      { rec: `3 yrs of ${sym}: ${sym === "QQQ" ? 58 : 61}% reached the trim within 1 hr vs ${sym === "QQQ" ? 57 : 58}% for the same trade at random; about 1-2 a day.` });
     if (f.trim) add(f.trim.m, "flag", "high", `TRIM ▲ ${f.tgt.toFixed(2)}${f.node ? ` · ${fmtK(f.node)} node` : ""}`,
       `${sym} got there ${f.trim.m - f.m} min after the reload, +${(f.tgt - f.e).toFixed(2)}. Take some off; reload on the next flag break.`);
     else if (f.fade) add(f.fade, "flag", "small", `Flag from ${f.t} faded`, `No trim within an hour of the reload at ${f.e.toFixed(2)}.`);
@@ -276,18 +276,20 @@ window.botLadFlow = (P, c, k, x0, W, y, h, fh, big) => {
   c.restore();
 };
 
-// ---- v6.78 ⚑ FLAGS + trim / reload. v6.77 (5-min, trendline) fired ~4 times a day with no edge; Jardey 12-29: "It's
-// looking kind of sloppy with lots of false alerts", showing VWAPs anchored at the prior day's low and at each flag top, and
-// "flags are generally steeper than what you're showing". Now, on 15-min bars, bull flags on SPY and QQQ only:
-//   pole: up to 6 bars, at least 2× the median 15-min range; its top stays the high since
-//   flag: 1-7 bars, pullback 20-85% of the pole, a line fitted through the pullback highs falling at least 0.4× that range a bar
+// ---- v6.79 ⚑ FLAGS + trim / reload. v6.77 (5-min, trendline) fired ~4 times a day with no edge; Jardey 12-29: "It's
+// looking kind of sloppy with lots of false alerts", showing VWAPs anchored at a prior low and at each flag top, and "flags
+// are generally steeper than what you're showing". v6.78 (15-min) fired about twice a week; Jardey: "it is supposed to be
+// multiple times a day", picked "10-min bull flags". Now, on 10-min bars, bull flags on SPY and QQQ only:
+//   pole: up to 6 bars, at least 2× the median 10-min range; its top stays the high since
+//   flag: 1-7 bars, pullback 20-85% of the pole, a line fitted through the pullback highs falling at least 0.2× that range a bar
 //   the pullback's low held the VWAP anchored at the lowest low of the last 3 sessions (within 0.1× the range)
-//   RELOAD: a 15-min bar closes over the fitted line and over the bar before, 9:55-3:05; one open reload at a time
+//   RELOAD: a 10-min bar closes over the fitted line and over the bar before, 9:55-3:05; one open reload at a time
 //   TRIM: the next node above (ceiling or King) or half the pole, whichever is nearer, within an hour
-// Backtest (gexvex-research/phx-bot/flags/steep2.py, 740 days 2024-2026): SPY 344 (about 2 a week), 59% reached the trim within
-// an hour vs 56% for the same trade at the same time on other days, avg +0.14 vs +0.02 pts, both halves; QQQ 378, 60% vs 56%.
-// Bear flags, IWM and NVDA showed no edge, so they stay off. The VIX read at the break is shown, not used (untested). ----
-const FLG = { key: "", v: null }, FLG_SYMS = ["SPY", "QQQ"], FLG_PREV = {};
+// Backtest (gexvex-research/phx-bot/flags/loose.py SPY 10 3 0.2, 740 days 2024-2026): SPY 931 (1.3 a day), 61% reached the trim
+// within an hour vs 58% for the same trade at the same time on other days, avg +0.10 vs +0.05 pts, both halves; QQQ 1006,
+// 58% vs 57%, +0.10 vs +0.05. Bear flags, IWM and NVDA showed no edge, so they stay off. The VIX read at the break is shown,
+// not used (untested); the 5-12 EMA cloud stretch added no edge (cloudflag.py). ----
+const FLG = { key: "", v: null }, FLG_SYMS = ["SPY", "QQQ"], FLG_PREV = {}, FLG_TF = 10;   // v6.79 10-min bars
 async function botPrevBars(sym, day) {   // the last 3 sessions' 1-min bars, oldest first (their low anchors the VWAP)
   const k = sym + "|" + day; if (FLG_PREV[k] !== undefined || typeof SRV !== "function" || !SRV()) return; FLG_PREV[k] = null;
   const d0 = new Date(day + "T12:00:00Z"), got = [];
@@ -324,10 +326,10 @@ function botFlags(P) {
   let pv0 = 0, vv0 = 0; for (let j = a0; j < all.length; j++) { const b = all[j]; pv0 += (b.h + b.l + b.c) / 3 * b.v; vv0 += b.v; }
   const rb = rbk ? rbk.m : {}, tod = Object.keys(rb).map(Number).sort((x, y) => x - y).map(t => { const x = new Date(t * 1000); return [x.getUTCHours() * 60 + x.getUTCMinutes(), rb[t]]; }).filter(r => r[0] >= 570 && r[0] < 960);
   const anchorAt = mm => { let pv = pv0, vv = vv0; for (const [m2, b] of tod) { if (m2 > mm) break; pv += (b.h + b.l + b.c) / 3 * (b.v || 0); vv += b.v || 0; } return vv ? pv / vv : null; };
-  const B = botBarsN(P, 15), done = B.filter((b, j) => j < B.length - 1 || b.last >= b.m + 14), n = done.length, used = new Set(), H0 = huSeries(d);
-  const pr15 = []; { let g = null; for (const b of prev.bars) { const k = b.mm - ((b.mm - 570) % 15); if (!g || g.m !== k) { g = { m: k, h: b.h, l: b.l }; pr15.push(g); } else { g.h = Math.max(g.h, b.h); g.l = Math.min(g.l, b.l); } } }
+  const B = botBarsN(P, FLG_TF), done = B.filter((b, j) => j < B.length - 1 || b.last >= b.m + FLG_TF - 1), n = done.length, used = new Set(), H0 = huSeries(d);
+  const pr15 = []; { let g = null; for (const b of prev.bars) { const k = b.mm - ((b.mm - 570) % FLG_TF); if (!g || g.m !== k) { g = { m: k, h: b.h, l: b.l }; pr15.push(g); } else { g.h = Math.max(g.h, b.h); g.l = Math.min(g.l, b.l); } } }
   for (let i = 2; i < n; i++) {
-    const bm = done[i].m + 15; if (bm < 595 || bm > 905) continue;
+    const bm = done[i].m + FLG_TF; if (bm < 595 || bm > 905) continue;
     const rg = pr15.concat(done.slice(0, i)).slice(-20).map(b => b.h - b.l).sort((x, y) => x - y), q = rg.length;
     const atr = q % 2 ? rg[(q - 1) / 2] : (rg[q / 2 - 1] + rg[q / 2]) / 2; if (!(atr > 0)) continue;
     if (list.some(g => bm - g.m < 60 && !(g.trim && g.trim.m <= bm))) continue;   // one open reload at a time
@@ -341,7 +343,7 @@ function botFlags(P) {
       const depth = (done[t].h - done[fj].l) / ph; if (depth <= 0.2 || depth > 0.85) continue;
       let sx = 0, sy = 0, sxx = 0, sxy = 0, k2 = 0; for (let j = t; j < i; j++) { sx += j; sy += done[j].h; sxx += j * j; sxy += j * done[j].h; k2++; }
       const mS = k2 > 1 ? (k2 * sxy - sx * sy) / (k2 * sxx - sx * sx) : 0, kS = (sy - mS * sx) / k2;
-      if (mS > -0.4 * atr) continue;
+      if (mS > -0.2 * atr) continue;
       if (!(done[i].c > mS * i + kS && done[i].c > done[i - 1].c)) continue;
       used.add(t);
       const av = anchorAt(done[fj].lowM); if (av == null || done[fj].l < av - 0.1 * atr) continue;
@@ -349,12 +351,12 @@ function botFlags(P) {
       let node = null; for (const j of [ev.C, ev.K]) { if (j == null || j < 0) continue; const k = d.k[j]; if (k - e > 0.05 && (node == null || k < node)) node = k; }
       const useNode = node != null && node <= half, tgt = useNode ? node : half;
       let trim = null, fade = null;
-      for (let j = i + 1; j < B.length && j <= i + 4; j++) if (B[j].h >= tgt) { let mm = B[j].m; for (let q2 = B[j].i0; q2 <= B[j].i1; q2++) if (d.P[q2] >= tgt - 0.02) { mm = huMin(d, q2); break; } trim = { m: mm }; break; }
-      if (!trim && i + 4 < done.length) fade = done[i + 4].m + 15;
+      for (let j = i + 1; j < B.length && j <= i + 60 / FLG_TF; j++) if (B[j].h >= tgt) { let mm = B[j].m; for (let q2 = B[j].i0; q2 <= B[j].i1; q2++) if (d.P[q2] >= tgt - 0.02) { mm = huMin(d, q2); break; } trim = { m: mm }; break; }
+      if (!trim && i + 60 / FLG_TF < done.length) fade = done[i + 60 / FLG_TF].m + FLG_TF;
       const vx = typeof huVixAt === "function" ? huVixAt(bm) : null, vp = vx ? huVixPlan(vx, huNetAt("SPY", bm)) : null;
       list.push({ sd: 1, i, t: botHm(done[t].m), m: bm, e, ph, depth, nb: i - 1 - t, tgt, node: useNode ? node : null, trim, fade, av,
         vix: vx ? `VIX ${vx.spot.toFixed(2)}${vp && vp.c === "g" ? ", crushing" : vp && vp.c === "r" ? ", rising" : ""}` : "",
-        p0: done[s].l, p1: done[t].h, line: { t0: done[t].m, y0: mS * t + kS, slope: mS / 15, t1: done[i].m }, fl: done[fj].l, s: done[s].m });
+        p0: done[s].l, p1: done[t].h, line: { t0: done[t].m, y0: mS * t + kS, slope: mS / FLG_TF, t1: done[i].m }, fl: done[fj].l, s: done[s].m });
       break;
     }
   }
