@@ -393,7 +393,7 @@ function paint(P, c, m) {
     const i = P.bars[P.bars.length - 1].last, row = M[i], ago = M[Math.max(0, i - 15)];
     let mx = 0; for (const v of row) mx = Math.max(mx, Math.abs(v), 0);
     for (const v of ago) mx = Math.max(mx, Math.abs(v));
-    const combo = V === "combo" || V === "orbs", x0 = m.width - 4;
+    const combo = V === "combo" || V === "orbs", x0 = m.width - (DNA_TAB ? 21 : 4);   // v6.76 PHX DNA keeps a skinny 18px column on the right for the node icons
     if (V === "combo") rails(P, c, m, from, to, barW, { delta: S.delta });
     // in the combo, bars stay in the empty space right of the last candle so they never cover price
     const xl = ts.timeToCoordinate(P.bars[P.bars.length - 1].time);
@@ -419,6 +419,7 @@ function paint(P, c, m) {
         }
         if (wAgo > 0.5) { c.fillStyle = "rgba(229,231,235,.75)"; c.fillRect(x0 - wAgo - 1, y, 2, fh); }
         if (kingRow) { c.strokeStyle = "#facc15"; c.lineWidth = 1.5; c.strokeRect(x0 - W + 0.75, y + 0.75, W - 1.5, h - 1.5); }
+        if (window.botLadFlow) try { botLadFlow(P, c, d.k[j], x0, W, y, h, fh, big); } catch (e) {}   // v6.76 🌊 strike flow under the GexVex bar (PHX DNA)
         {  // v5.59: how much this strike grew or shrank in the last 15 min, e.g. +36% (green) / −52% (red), NEW for a fresh one
           const a = Math.abs(ago[j]), b = Math.abs(row[j]), ch = a ? (b / a - 1) * 100 : null;
           const t = ch == null ? (b >= 0.1 * kMax ? "NEW" : "") : Math.abs(ch) >= 15 && Math.max(a, b) >= 0.05 * kMax ? `${ch > 0 ? "+" : "−"}${Math.min(999, Math.round(Math.abs(ch)))}%` : "";
