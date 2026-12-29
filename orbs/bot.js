@@ -14,10 +14,10 @@
    are gone. Only the rising-VIX read has a tested record (SPY lower an hour later on 17 of 24 days, Oct-Dec). */
 "use strict";
 const BOT_CORE = ["SPY", "QQQ", "IWM", "NVDA", "AAPL", "TSLA", "MSFT", "SMH"];
-const BOT_KINDS = [["all", "ALL"], ["king", "KING"], ["flow", "FLOW"], ["delta", "SPY Δ"], ["vix", "VIX"], ["unu", "UNUSUAL"], ["oi", "OI"]];
+const BOT_KINDS = [["all", "ALL"], ["king", "KING"], ["flow", "FLOW"], ["flag", "FLAGS"], ["delta", "SPY Δ"], ["vix", "VIX"], ["unu", "UNUSUAL"], ["oi", "OI"]];
 const BOT = { f: (() => { try { return localStorage.getItem("ph_botf") || "all"; } catch (e) { return "all"; } })(), small: false,
               dl: {}, dlAsk: {}, cache: {} };
-const BOT_TAG = { king: ["K", "#facc15"], con: ["K", "#fb923c"], flow: ["F", "#67e8f9"], delta: ["Δ", "#4ade80"], vix: ["V", "#38bdf8"], unu: ["U", "#a78bfa"], oi: ["O", "#67e8f9"] };
+const BOT_TAG = { king: ["K", "#facc15"], con: ["K", "#fb923c"], flow: ["F", "#67e8f9"], delta: ["Δ", "#4ade80"], vix: ["V", "#38bdf8"], unu: ["U", "#a78bfa"], oi: ["O", "#67e8f9"], flag: ["⚑", "#f87171"], trim: ["✂", "#facc15"] };
 const botEsc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const botHm = m => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, "0")}`;
 const botUsd = k => { const a = Math.abs(k); return (k < 0 ? "−" : "+") + (a >= 1000 ? `$${(a / 1000).toFixed(a >= 10000 ? 0 : 1)}M` : `$${Math.round(a)}K`); };   // k in $K
@@ -166,6 +166,16 @@ function botEvents(P) {
     if (rows.length) add(huMin(d, 0), "oi", "high", `OI BUILT OVERNIGHT · ${ex0.exp ? `${+ex0.exp.slice(5, 7)}/${+ex0.exp.slice(8, 10)}` : ""}`,
       rows.map(r => `${fmtK(r[0])} +${r[1] >= 1000 ? (r[1] / 1000).toFixed(1) + "K" : r[1]}${r[2] > 0 ? ` (+${Math.round(100 * r[1] / r[2])}%)` : " (new)"}`).join(" · ") + `. King at the open: ${fmtK(k(ev[0].K))}.`, { oi: rows });
   }
+  // FLAGS (v6.77): a flag breaking its top line = RELOAD; the next node or half the pole = TRIM
+  try { for (const f of botFlags(P).list) {
+    const up = f.sd > 0, dir = up ? "▲" : "▼", w = f.depth > 0.5 ? "weak" : "strong";
+    add(f.m, "flag", "high", `FLAG BROKE ${dir} · RELOAD ${f.e.toFixed(2)}`,
+      `Pole ${f.p0.toFixed(2)} → ${f.p1.toFixed(2)}, ${f.nb}-bar pullback of ${Math.round(f.depth * 100)}% (${w}). Trim at ${f.tgt.toFixed(2)}${f.node ? ` (the ${fmtK(f.node)} node)` : " (half the pole)"}.`,
+      { rec: `3 yrs of SPY: half the pole within 1 hr ${up ? "58" : "56"}% of the time; the same trade at random, ${up ? "59" : "56"}%. No edge yet.` });
+    if (f.trim) add(f.trim.m, "flag", "high", `TRIM ${dir} ${f.tgt.toFixed(2)}${f.node ? ` · ${fmtK(f.node)} node` : ""}`,
+      `${P.sym} got there ${f.trim.m - f.m} min after the reload, ${up ? "+" : "−"}${Math.abs(f.tgt - f.e).toFixed(2)}. Take some off; reload on the next flag break.`);
+    else if (f.fade) add(f.fade, "flag", "small", `Flag ${dir} from ${f.t} faded`, `No trim within an hour of the reload at ${f.e.toFixed(2)}.`);
+  } } catch (e) { console.warn("flags", e); }
   out.sort((a, b) => a.m - b.m);
   const v = { out, cons }; BOT.cache[sym] = { key, v }; return v;
 }
@@ -264,5 +274,85 @@ window.botLadFlow = (P, c, k, x0, W, y, h, fh, big) => {
     const tw = c.measureText(t).width, tx = x0 - W - 3, ty = y + h / 2;
     c.fillStyle = "rgba(5,7,10,.88)"; c.fillRect(tx - tw - 5, ty - 8, tw + 7, 16); c.strokeStyle = "#facc15"; c.lineWidth = 1; c.strokeRect(tx - tw - 5, ty - 8, tw + 7, 16);
     c.fillStyle = "#facc15"; c.fillText(t, tx - 1, ty + 0.5); }
+  c.restore();
+};
+
+// ---- v6.77 ⚑ FLAGS + trim / reload (Jardey 12-29, from the three bull flags he drew on SPY 15m: "these are algorithms ...
+// what could all the flags that the algos make", and "I take profit too late ... lose a lot on Theta"; "let's test it out
+// tomorrow push it through"). On 5-min bars, same rules as gexvex-research/phx-bot/flags (det.py):
+//   pole: 1-8 bars, at least 2.5× the median 5-min range; its top stays the high since
+//   flag: 3-12 bars of lower highs (top line from the pole top touching the highest later high, never rising), pullback ≤ 75%
+//   RELOAD: a completed bar closes above the top line and above the bar before (bear flags: the mirror)
+//   TRIM: the next big node in the move's direction (the ceiling, or King) or half the pole, whichever is nearer, within an hour
+//   breaks count from 9:55 to 3:05, and a side gets no new RELOAD while its last one is still open (no trim, under an hour)
+// Backtest, 740 SPY days 2024-2026: bull flags reached half the pole within an hour 58% (bear 56%), the same trade at the
+// same time on other days 59% (56%): no edge yet. Shown as a timing tool for trimming and reloading. ----
+const FLG = { key: "", v: null };
+function botBars5(P) {
+  const d = P.d, rb = RB[P.sym + S.day]?.m, out = []; let b = null;
+  for (let i = 0; i < d.T.length; i++) {
+    const mm = huMin(d, i); if (mm < 570 || mm >= 960) continue;
+    const t = d.T[i] - (d.T[i] % 60), r = rb && rb[t], m5 = mm - (mm % 5);
+    const o = r ? r.o : d.P[i], h = r ? r.h : d.P[i], l = r ? r.l : d.P[i], c = r ? r.c : d.P[i];
+    if (!b || b.m !== m5) { b = { m: m5, o, h, l, c, i0: i, i1: i, last: mm }; out.push(b); }
+    else { b.h = Math.max(b.h, h); b.l = Math.min(b.l, l); b.c = c; b.i1 = i; b.last = mm; }
+  }
+  return out;
+}
+function botFlags(P) {
+  const d = P.d, key = [P.sym, S.day, d.T.length, RB[P.sym + S.day] ? Object.keys(RB[P.sym + S.day].m || {}).length : 0].join("|");
+  if (FLG.key === key) return FLG.v;
+  const B = botBars5(P), done = B.filter((b, j) => j < B.length - 1 || b.last >= b.m + 4), n = done.length, list = [], used = new Set(), H0 = huSeries(d);
+  for (let i = 6; i < n; i++) {
+    const rg = done.slice(Math.max(0, i - 20), i).map(b => b.h - b.l).sort((a, b) => a - b), q = rg.length;
+    const atr = q % 2 ? rg[(q - 1) / 2] : (rg[q / 2 - 1] + rg[q / 2]) / 2; if (!(atr > 0)) continue;
+    for (const sd of [1, -1]) {
+      const Hh = j => sd > 0 ? done[j].h : -done[j].l, Ll = j => sd > 0 ? done[j].l : -done[j].h, Cc = j => sd * done[j].c;
+      for (let t = i - 4; t >= Math.max(0, i - 13); t--) {
+        const uk = t + "|" + sd; if (used.has(uk)) continue;
+        let hi = -Infinity; for (let j = t; j < i; j++) hi = Math.max(hi, Hh(j)); if (Hh(t) < hi) continue;
+        const s0 = Math.max(0, t - 8); if (t <= s0) continue;
+        let s = s0; for (let j = s0; j < t; j++) if (Ll(j) < Ll(s)) s = j;
+        const ph = Hh(t) - Ll(s); if (ph < 2.5 * atr) continue;
+        let fl = Infinity; for (let j = t + 1; j < i; j++) fl = Math.min(fl, Ll(j));
+        const depth = (Hh(t) - fl) / ph; if (depth > 0.75 || depth <= 0) continue;
+        let mS = -Infinity; for (let j = t + 1; j < i; j++) mS = Math.max(mS, (Hh(j) - Hh(t)) / (j - t)); if (mS > 0) continue;
+        if (!(Cc(i) > Hh(t) + mS * (i - t) && Cc(i) > Cc(i - 1))) continue;
+        used.add(uk);
+        const bm = done[i].m + 5; if (bm < 595 || bm > 905) break;   // breaks 9:55-3:05 only, like the backtest
+        if (list.some(g => g.sd === sd && bm - g.m < 60 && !(g.trim && g.trim.m <= bm))) break;   // one open reload per side
+        const e = done[i].c, half = e + sd * 0.5 * ph, ev = H0.ev[done[i].i1] || {};
+        let node = null; for (const j of [ev.C, ev.K]) { if (j == null || j < 0) continue; const k = d.k[j]; if (sd * (k - e) > 0.05 && (node == null || sd * (k - node) < 0)) node = k; }
+        const useNode = node != null && sd * (node - half) <= 0, tgt = useNode ? node : half;
+        let trim = null, fade = null;
+        for (let j = i + 1; j < B.length && j <= i + 12; j++) { const x = sd > 0 ? B[j].h : B[j].l;
+          if (sd * (x - tgt) >= 0) { let mm = B[j].m; for (let q2 = B[j].i0; q2 <= B[j].i1; q2++) if (sd * (d.P[q2] - tgt) >= -0.02) { mm = huMin(d, q2); break; } trim = { j, m: mm }; break; } }
+        if (!trim && i + 12 < done.length) fade = done[i + 12].m + 5;
+        list.push({ sd, i, t: botHm(done[t].m), m: done[i].m + 5, e, ph, depth, nb: i - 1 - t, tgt, node: useNode ? node : null, trim, fade,
+          p0: sd * Ll(s), p1: sd * Hh(t), line: { t0: done[t].m, y0: sd * Hh(t), slope: sd * mS / 5, t1: done[i].m + 5 }, fl: sd * fl, s: done[s].m });
+        break;
+      }
+    }
+  }
+  FLG.key = key; FLG.v = { list, B }; return FLG.v;
+}
+// the chart: each flag's top line (red), RELOAD where it broke, TRIM where it reached the target; only what had happened by now
+window.botFlagPaint = (P, c, m, i) => {
+  const d = P.d; if (!d || !DNA_TAB) return; const ph = m.width < 500, mt = huMin(d, i), ts = P.ch.timeScale(), Y = k => P.se.priceToCoordinate(k);
+  const X = mm => { const j = botIdx(d, mm); if (j < 0) return null; const t = d.T[j] - (d.T[j] % (S.tf * 60)); return ts.timeToCoordinate(t); };
+  const pill = (x, y, t, col, below) => { c.font = `800 ${ph ? 8.5 : 9.5}px Roboto Mono, monospace`; const w = c.measureText(t).width + (ph ? 6 : 10), yy = below ? y + 6 : y - 21;
+    c.fillStyle = "#000"; c.strokeStyle = col; c.lineWidth = 1.2; c.beginPath(); c.roundRect ? c.roundRect(x - w / 2, yy, w, 15, 4) : c.rect(x - w / 2, yy, w, 15); c.fill(); c.stroke();
+    c.fillStyle = col; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(t, x, yy + 7.5);
+    c.beginPath(); c.arc(x, y, 3.5, 0, 2 * Math.PI); c.fill(); };
+  c.save();
+  for (const f of botFlags(P).list) {
+    if (f.m > mt + 1) continue;
+    const L = f.line, xa = X(L.t0), xb = X(Math.min(L.t1, mt)); if (xa == null || xb == null) continue;
+    const ya = Y(L.y0), yb = Y(L.y0 + L.slope * (Math.min(L.t1, mt) - L.t0)); if (ya == null || yb == null) continue;
+    c.strokeStyle = "#f87171"; c.lineWidth = 2; c.beginPath(); c.moveTo(xa, ya); c.lineTo(xb, yb); c.stroke();
+    const up = f.sd > 0, xr = X(f.m - 1), yr = Y(f.e);
+    if (xr != null && yr != null) pill(xr, yr, ph ? (up ? "R▲" : "R▼") : `RELOAD ${up ? "▲" : "▼"}`, up ? "#4ade80" : "#fb923c", up);   // short on a phone
+    if (f.trim && f.trim.m <= mt) { const xt = X(f.trim.m), yt = Y(f.tgt); if (xt != null && yt != null) pill(xt, yt, ph ? "T" : "TRIM", "#facc15", !up); }
+  }
   c.restore();
 };

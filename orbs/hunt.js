@@ -742,7 +742,8 @@ window.huntPaint = (P, c, m) => {
     c.fillStyle = "#000"; c.fillText(t, 11, 15);
   }
   huBadges(P, i, H);
-  if (window.botPaint) try { botPaint(P, c, m, i); } catch (e) { console.warn("bot chart", e); }   // v6.76 📡 OI labels (strike flow is in the ladder)
+  if (window.botPaint) try { botPaint(P, c, m, i); } catch (e) { console.warn("bot chart", e); }
+  if (window.botFlagPaint) try { botFlagPaint(P, c, m, i); } catch (e) { console.warn("flags chart", e); }   // v6.77 ⚑ flags, RELOAD, TRIM   // v6.76 📡 OI labels (strike flow is in the ladder)
   // the day's touch plays so far: ▲ / ▼ at the entry, ✓ or × once it ended (v6.74: only with ENTRY MARKS on in MORE)
   c.font = "800 11px Roboto Mono, monospace"; c.textAlign = "center";
   if (HUNT.marks) for (const p of H.plays) {
