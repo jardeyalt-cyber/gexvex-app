@@ -92,7 +92,7 @@ function dpHeads(P) {
         + (wide ? b(`dpSide('${k}')`, dpCol(k) === "R" ? "◀" : "▶", "Move to the other side") : "")
         + b(`dpMax('${k}')`, "⛶", "Full screen") + `<button class="fd${fold ? " show" : ""}" onclick="event.stopPropagation();dpFold('${k}')">${fold ? "SHOW" : "HIDE"}</button>`;
     // v6.86 the 📈 CHART header carries the WATCH read (hunt.js huWatch) and the 🔮 crystal ball, folded or not
-    const w = k === "chart" && window.huWatch ? huWatch(P) : "", cb = w && !mx && window.huWatchBtn ? huWatchBtn(P) : "";
+    const w = k === "chart" && window.huWatch ? huWatch(P) : "", cb = w && window.huWatchBtn ? huWatchBtn(P) : "";
     const h = `<b>${w ? `📈<span class="dp-lt"> CHART</span>` : DP_LBL[k]}</b><span class="dp-r${w ? " dp-w" : ""}">${w || (fold ? dpEsc(dpRead(P, k)) : "")}</span><span class="dp-c">${cb}${ctl}</span>`;
     if (h0.dataset.h !== h) { h0.innerHTML = h; h0.dataset.h = h; }
     h0.onclick = mx ? null : () => dpFold(k);

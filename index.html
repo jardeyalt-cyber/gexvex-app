@@ -1861,9 +1861,9 @@
   <button id="toTop" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Back to top">↑ TOP</button>
   <nav>
     <button id="tab-requiem" onclick="setTab('requiem')" aria-label="REQUIEM"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M6 17c0-6 2-10 6-10s6 4 6 10z M5 17h14"/><circle cx="12" cy="20" r="1.2"/></svg><span>REQUIEM</span></button>
-    <button id="tab-dna" class="active" onclick="setTab('dna')" aria-label="TERMINAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span>TERMINAL</span></button>
+    <button id="tab-0dte" class="active" onclick="setTab('0dte')" aria-label="TERMINAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span>TERMINAL</span></button>
     <button id="tab-reaper" onclick="setTab('reaper')" aria-label="FORGE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h13c0 2.5-2 4-4.5 4.5L13 15h3v2H8v-2h3l.5-2.5C7 12 5 10.5 5 9H3z M17 8h3v2h-3z" fill="currentColor"/><path d="M15 3l-2 3M18 4l-1.5 3M12 4l-.5 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg><span>FORGE</span></button>
-    <button id="tab-0dte" class="tab-off" onclick="setTab('0dte')" aria-label="CLASSIC TERMINAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/><path d="M3 8h18"/></svg><span>CLASSIC</span></button>
+    <button id="tab-dna" onclick="setTab('dna')" aria-label="PHOENIX DNA"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3c0 6 10 6 10 12s-10 3-10 6M17 3c0 6-10 6-10 12s10 3 10 6"/><path d="M8.5 7h7M8.5 17h7M10 12h4"/></svg><span>PHX DNA</span></button>
     <button id="tab-trinity" onclick="setTab('trinity')" aria-label="TRINITY"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V6M5 4v5a7 7 0 0 0 14 0V4M12 3l-2 3h4z"/><path d="M8 21h8"/></svg><span>TRINITY</span></button>
     <button id="tab-ghost" onclick="setTab('ghost')" aria-label="GHOST"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V10a7 7 0 0 1 14 0v11l-2.3-1.8L14.3 21 12 19.2 9.7 21l-2.4-1.8z"/><circle cx="9.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="14.5" cy="10.5" r=".8" fill="currentColor"/></svg><span>GHOST</span></button>
     <button id="tab-ripster" onclick="setTab('ripster')" aria-label="RIPSTER"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.96A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M12.5 12.5l-2 3h3l-2 3"/></svg><span>RIPSTER</span></button>
@@ -1884,7 +1884,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.87";
+    const APP_VERSION = "v6.88";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2026,18 +2026,6 @@
     try { SET = { ...SET_DEF, ...JSON.parse(pref("gexvex_settings", "{}")) }; } catch (e) {}
     // v5.70: FORGE becomes the start tab once for everyone; OPEN ON in Settings can change it after.
     if (!pref("gexvex_forge_start", "")) { SET.startTab = "reaper"; savePref("gexvex_settings", JSON.stringify(SET)); savePref("gexvex_forge_start", "1"); }
-    // v6.87 TERMINAL (Jardey 12-29: "make this the new terminal tab. Phoenix DNA is a stupid name" / "Remove the old one. Maybe leave
-    // a back door in the settings so that we can restore it as a classic setting."): the old 🧬 PHX DNA page (key "dna") IS the
-    // TERMINAL tab now. The old TERMINAL page (key "0dte") is CLASSIC TERMINAL: off the bar unless Settings › CLASSIC TERMINAL is on.
-    // Keys stay as they were, so each device's saved layout (ph_dna_panes, ph_dna_sym ...) and every push link keep working;
-    // "0dte" (a push, an old link, a saved start tab) opens the new TERMINAL while CLASSIC is off.
-    const CLASSIC = () => pref("gexvex_classic_term", "0") === "1";
-    if (!pref("gexvex_term687", "")) {  // once: OPEN ON / last tab TERMINAL → the new TERMINAL
-      if (SET.startTab === "0dte") { SET.startTab = "dna"; savePref("gexvex_settings", JSON.stringify(SET)); }
-      if (pref("gexvex_last_tab", "") === "0dte") savePref("gexvex_last_tab", "dna");
-      savePref("gexvex_term687", "1");
-    }
-    if (!CLASSIC()) activeTab = "dna";
     const refreshSec = () => Math.max(10, Number(SET.refresh) || 30);
 
     // ---------- Collapsible, reorderable sections (SCANNERS and TERMINAL tabs) ----------
@@ -2073,7 +2061,7 @@
     };
     // v5.00: bottom tabs can be hidden in Settings (TERMINAL always stays). Only this phone's screen changes:
     // the bot keeps collecting, scoring and alerting on everything. Saved per phone as gexvex_tab_off_<tab>.
-    const TAB_NAMES = [["requiem", "☩ REQUIEM"], ["reaper", "FORGE"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"]];
+    const TAB_NAMES = [["requiem", "☩ REQUIEM"], ["reaper", "FORGE"], ["dna", "🧬 PHOENIX DNA"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"]];
     // 🔕 v5.49 NO-ALERTS MODE (Settings kill switch): only HEATMAP (TERMINAL), GHOST, REAPER, RIPSTER baskets (ROTATION), MARTIS, PHOENIX, SCORES; no alert anywhere
     const LEAN = () => pref("gexvex_lean", "0") === "1";
     const LEAN_TABS = ["requiem", "0dte", "reaper", "dna", "phoenix", "ghost", "ripster", "darvas", "scores", "lab", "lists", "lineup"];
@@ -2086,15 +2074,7 @@
       try { const vc = document.getElementById("viewContainer"); if (vc) delete vc.dataset.term; deskPanel(); } catch (e) {}
       renderSettings(); setTab(activeTab);
     }
-    function applyTabs() {
-      TAB_NAMES.forEach(([t]) => document.getElementById(`tab-${t}`)?.classList.toggle("tab-off", !tabShown(t)));
-      document.getElementById("tab-0dte")?.classList.toggle("tab-off", !CLASSIC());  // v6.87 CLASSIC TERMINAL only when its switch is on
-    }
-    function setClassic(on) {  // v6.87 Settings › CLASSIC TERMINAL: the back door to the old TERMINAL page
-      savePref("gexvex_classic_term", on ? "1" : "0"); applyTabs();
-      if (!on && activeTab === "0dte") setTab("dna");
-      renderSettings();
-    }
+    function applyTabs() { TAB_NAMES.forEach(([t]) => document.getElementById(`tab-${t}`)?.classList.toggle("tab-off", !tabShown(t))); }
     function setTabShown(t, on) {
       savePref(`gexvex_tab_off_${t}`, on ? "0" : "1");
       applyTabs();
@@ -2396,7 +2376,6 @@
         paneOpen[k] = true; savePref(`gexvex_pane_${k}`, "1"); tab = "0dte";
         setTimeout(() => { const h = document.getElementById(`paneHead-${k}`); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); }, 350);
       }
-      if (tab === "0dte" && !CLASSIC()) tab = "dna";  // v6.87: the old TERMINAL is CLASSIC TERMINAL, behind its Settings switch
       if (tab === "phoenix") tab = "reaper";  // v5.55: PHOENIX and REAPER are one tab, 🔨 THE FORGE (key stays "reaper")
       activeTab = tab;
       if (tab === "lab") labRe = true;
@@ -6182,7 +6161,7 @@
       if (activeTab === "dna") {  // v6.38 🧬 PHOENIX DNA (Jardey 12-27: "move the Phoenix DNA feature to a new tab"): PHOENIX with HUNT, full screen
         if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; killFlow(); }
         box.classList.remove("map-hidden", "tab-scan");
-        if (!box.querySelector("#dnTop")) box.innerHTML = `<div id="dnTop"><iframe id="dnFrame" src="orbs/index.html?tab=1&dna=1" title="TERMINAL"></iframe></div>`;
+        if (!box.querySelector("#dnTop")) box.innerHTML = `<div id="dnTop"><iframe id="dnFrame" src="orbs/index.html?tab=1&dna=1" title="PHOENIX DNA"></iframe></div>`;
         dnFit();
         if (!window.dnFitOn) { window.dnFitOn = 1; addEventListener("resize", () => { if (activeTab === "dna") dnFit(); }); }
         return;
@@ -7401,7 +7380,7 @@
     const trkSpot = sym => z40Exps(liveData?.zero40?.blocks?.[sym])[0]?.spot ?? liveData?.zero_dte?.tickers?.[sym]?.spot ?? null;
     function trkSrc() {
       if (activeTab === "ripster") return ((RIP_SUBS.find(s => s[0] === ripSub) || [])[1] || "RIPSTER").replace(/^\S+\s/, "");
-      return activeTab === "0dte" || activeTab === "dna" ? "TERMINAL" : String(activeTab || "").toUpperCase();
+      return activeTab === "0dte" ? "TERMINAL" : String(activeTab || "").toUpperCase();
     }
     const trkCt = r => r.ct ? `${r.ct.k}${r.ct.t} ${r.kind === "0dte" ? "0DTE" : `${+r.ct.e.slice(5, 7)}/${+r.ct.e.slice(8, 10)}`}` : "";
     // one candidate per card: the price now, the card's target / ½ / stop and its best contract
@@ -11267,7 +11246,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["requiem", "☩ REQUIEM"], ["dna", "TERMINAL"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["reaper", "🔨 FORGE"], ...(CLASSIC() ? [["0dte", "CLASSIC TERMINAL"]] : []), ["lab", "LAB (in SCORES)"]];
+      const tabs = [["last", "LAST USED"], ["requiem", "☩ REQUIEM"], ["0dte", "TERMINAL"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["reaper", "🔨 FORGE"], ["dna", "🧬 PHX DNA"], ["lab", "LAB (in SCORES)"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
@@ -11294,8 +11273,6 @@
         ${row("TABS", `<div class="set-pan"><span>BOTTOM BAR</span><label><input type="checkbox" checked disabled>TERMINAL (always on)</label>${TAB_NAMES.map(([t, l]) =>
             `<label><input type="checkbox" ${tabShown(t) ? "checked" : ""} onchange="setTabShown('${t}',this.checked)">${l}</label>`).join("")}</div>`,
           "Untick a tab to take it off the bottom bar. The bot keeps collecting, scoring and alerting on it; tick to bring it back with everything up to date.")}
-        ${row("CLASSIC TERMINAL", `<div class="set-opts"><button class="${CLASSIC() ? "on" : ""}" onclick="setClassic(1)">ON</button><button class="${CLASSIC() ? "" : "on"}" onclick="setClassic(0)">OFF</button></div>`,
-          "The old TERMINAL page (heatmap, Ripster command center, alerts hub, bull / bear, chart scanner). ON puts it back on the bottom bar as CLASSIC, next to the new TERMINAL. OFF takes it off again.")}
         ${row("OPEN ON", `<div class="set-opts">${tabs.filter(([v]) => tabShown(v)).map(([v, l]) => opt("startTab", v, l)).join("")}</div>`)}
         ${row(`DATA SOURCE (GIST ID) ${connDot("gist")}`, `<div class="set-gist"><input id="setGist" value="${gid.replace(/"/g, "")}" autocomplete="off" spellcheck="false"><button class="set-btn" onclick="settingsSaveGist()">SAVE</button></div>`)}
         ${row(`LIVE SERVER (PUSH) ${connDot("srv")}`, `<div class="set-gist"><input id="setSrv" value="${srvUrl().replace(/"/g, "")}" placeholder="https://name.duckdns.org" autocomplete="off" spellcheck="false" inputmode="url"></div>
@@ -11305,7 +11282,7 @@
         ${row("🔥 PHOENIX", `<div class="set-opts"><button onclick="closeSettings&&closeSettings();setTab('phoenix')">🔨 OPEN THE FORGE ›</button></div>`, "The gamma map on the candles: King, ceiling and floor rails with the profile on the right edge, plus replay. Runs on the bot's stored 1-minute maps (Dec 2–11), not live yet. Hide or show the tab in TABS above.")}
         ${LEAN() ? "" : row("🧪 ALERT STUDIO", `<div class="set-opts"><button onclick="openStudio()">🧪 OPEN ALERT STUDIO ›</button></div>`, "Build an alert from any block in the app, replay it on a real day and see its 2024-25 hit rate against just being long. Every option is one button. Runs on the bars bundled with the app (Jan 2024 to Dec 11 2026), not on live data, and saves nothing.")}
         ${row("🎯 MY ALERTS", ruleRow(), "Your own rules, sent to your phone only (not Discord, no scorecard filter). A rule fires when its condition becomes true, not again while it stays true, then waits its cool-down. Checked about every 30 s while the bot runs, on the data it already tracks.")}
-        ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "CLASSIC TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS", ripster: "RIPSTER VIEWS", scores: "SCORES PANELS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
+        ${row("PANELS", Object.entries(SEC_NAMES).map(([tab, names]) => `<div class="set-pan"><span>${({ terminal: "TERMINAL", scanners: "SCANNERS", ghost: "GHOST 25 PANELS", ghostsub: "GHOST TAB VIEWS", ripster: "RIPSTER VIEWS", scores: "SCORES PANELS" })[tab]}</span>${Object.entries(names).map(([k, l]) =>
             `<label><input type="checkbox" ${secShown(tab, k) ? "checked" : ""} onchange="setPanel('${tab}','${k}',this.checked)">${l}</label>`).join("")}</div>`).join(""),
           "Untick a panel to remove it from that tab. Removed panels aren't drawn on this phone, but the bot keeps collecting and scoring their data; tick to bring them back.")}
         ${row("LAYOUT", `<div class="set-opts"><button class="set-btn" id="setLayoutBtn" onclick="settingsClear('layout')">RESET PANE ORDER + HIDE/SHOW + PANELS + TABS</button><button class="set-btn" id="setChartBtn" onclick="settingsClear('chart')">CLEAR SAVED CANDLES</button></div>`)}
@@ -11635,9 +11612,9 @@
 
     applySettings();
     applyTabs();
-    {  // v6.87: always one setTab at start, so the TERMINAL page (it needs no live data) draws even when it was already the tab
-      const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "dna") : SET.startTab;
-      setTab(["requiem", "0dte", "7dte", "weekly", "dna", "trinity", "ghost", "ripster", "darvas", "scores", "lab", "lists", "reaper"].includes(t0) ? t0 : activeTab);  // 7dte / weekly open their CLASSIC TERMINAL pane (TERMINAL while CLASSIC is off); v6.56: PHX DNA, TRINITY and LAB open too
+    if (SET.startTab !== "last" || pref("gexvex_last_tab", "")) {
+      const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "0dte") : SET.startTab;
+      if (["requiem", "0dte", "7dte", "weekly", "dna", "trinity", "ghost", "ripster", "darvas", "scores", "lab", "lists", "reaper"].includes(t0) && t0 !== activeTab) setTab(t0);  // 7dte / weekly open their TERMINAL pane; v6.56: PHX DNA, TRINITY and LAB open too
     }
     renderPills();
     captureServerLink();
