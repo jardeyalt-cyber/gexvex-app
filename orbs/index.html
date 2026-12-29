@@ -240,7 +240,20 @@ body.dna .dp-c .fd, body.dna .dm-p .fd { background: #1e293b; color: #e2e8f0; bo
 body.dna .dp-c .fd.show, body.dna .dm-p .fd.show { background: var(--yellow); color: #000; border-color: var(--yellow); }
 body.dna .dp .ch { flex: none; min-height: 0; height: var(--dpch, 260px); }
 body.dna .dp .lad { display: flex; flex-wrap: wrap; overflow: visible; border-top: 0; padding: 6px; } body.dna .dp .lad .bells { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
-body.dna .nrw .nr { max-height: none; overflow: visible; margin: 4px 4px 8px; } body.dna .nr-none, body.dna .dp-msg { color: #94a3b8; font-size: 11px; padding: 10px; }
+body.dna .nrw .nr { max-height: none; overflow: visible; margin: 4px 4px 8px; }
+/* v6.74 📡 BOT feed */
+body.dna .bt-now { margin: 6px 6px 4px; padding: 7px 9px; border: 1px solid #facc15; border-radius: 8px; background: #0f0d02; font-size: 11.5px; line-height: 1.5; color: #e5e7eb; }
+body.dna .bt-now b { display: block; color: #facc15; font-size: 11px; margin-bottom: 2px; }
+body.dna .bt-f { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px 6px; border-bottom: 1px solid #1d283b; }
+body.dna .bt-f button { background: #0b1220; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 12px; font: 700 10px Roboto Mono, monospace; padding: 4px 8px; min-height: 26px; cursor: pointer; }
+body.dna .bt-f button.on { background: #e5e7eb; color: #000; border-color: #e5e7eb; }
+body.dna .bt-c { padding: 6px 9px; border-bottom: 1px solid #0f172a; font-size: 11.5px; line-height: 1.45; }
+body.dna .bt-c.sm { opacity: .85; } body.dna .bt-c.sm .bt-b { font-size: 11px; }
+body.dna .bt-h { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } body.dna .bt-h em { font-style: normal; color: #94a3b8; font-size: 10.5px; min-width: 34px; }
+body.dna .bt-h b { font-size: 11.5px; } body.dna .bt-y { color: #e5e7eb; }
+body.dna .bt-g { font-style: normal; font: 800 9px Roboto Mono, monospace; border: 1px solid; border-radius: 50%; width: 15px; height: 15px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+body.dna .bt-b { color: #cbd5e1; margin: 2px 0 0 40px; } body.dna .bt-r { color: #94a3b8; font-size: 10.5px; margin: 3px 0 0 40px; }
+body.dna .bt-sm { display: block; width: calc(100% - 12px); margin: 6px; text-align: left; background: #0b1220; border: 1px solid #1d283b; border-radius: 8px; color: #94a3b8; font: 700 10.5px Roboto Mono, monospace; padding: 7px 9px; cursor: pointer; } body.dna .nr-none, body.dna .dp-msg { color: #94a3b8; font-size: 11px; padding: 10px; }
 body.dna .vxw.hu-bd { position: static; padding: 6px 4px; } body.dna .vxw .vxs { width: auto; max-height: none; overflow: visible; cursor: default; }
 body.dna .fsw .fs-sh { max-width: none; max-height: none; overflow: visible; border: 0; border-radius: 0; box-shadow: none; padding: 4px 8px 10px; }
 body.dna .fsw .fs-hd > b, body.dna .fsw .fs-hd i:last-child { display: none; } body.dna .fsw .fs-hd { justify-content: flex-end; }
@@ -422,6 +435,7 @@ body.dna .ph-sym i { font-style: normal; font-size: 10px; color: #94a3b8; } body
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script src="orbs.js"></script>
 <script src="hunt.js"></script>
+<script src="bot.js"></script>
 <script src="dpanes.js"></script>
 </body>
 </html>
