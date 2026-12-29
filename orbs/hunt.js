@@ -947,7 +947,8 @@ function cbwSettings(P, i) {
     + (G.alert && G.pct ? agHtml() : "")
     + `<div class="cbw-t">On 17 stored days, 50% in 1 hr and $1.50+ away lit on 12 days (about 23 alerts), and price touched the edge 50% of the time. Lit means a touch is likely, not that the bounce works.</div></div>`;
 }
-window.cbwTog = () => { HUNT.cb = !HUNT.cb; try { localStorage.setItem("ph_cbw", HUNT.cb ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
+window.cbwTog = () => { HUNT.cb = !HUNT.cb; if (HUNT.cb && typeof DP !== "undefined" && DP.fold && DP.fold.chart && window.dpFold) dpFold("chart");   // v6.88 it opens under the chart, so a folded chart opens too
+  try { localStorage.setItem("ph_cbw", HUNT.cb ? "1" : "0"); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 window.cbwH = h => { HUNT.cbH = h; try { localStorage.setItem("ph_cbw_h", String(h)); } catch (e) {} PANES.forEach(P => huntCard(P)); };
 window.cbwPick = r => { HUNT.cbSel = r; PANES.forEach(P => huntCard(P)); };
 const CBW_ICON = `<svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="13" cy="11" r="8"/><path d="M9 8.5a4.5 4.5 0 0 1 3-2.6"/><path d="M7 22h12l-1.6-3.6H8.6z"/></svg>`;
