@@ -460,6 +460,24 @@ body.dna .ph .px, body.dna .ph-rp { flex: none; }
 @media (max-width: 520px) { body.dna .ph-lt { display: none; } body.dna .ph-day { flex: 0 1 auto; min-width: 0; max-width: 118px; } }
 @media (max-width: 430px) { body.dna .ph-st { display: none; } body.dna .ph-rp { padding: 3px 6px; } }
 @media (max-width: 380px) { body.dna .ph { gap: 4px; padding: 3px 4px; } body.dna .ph-bl { padding: 0 4px; } body.dna .ph-more { padding: 3px 4px; font-size: 10.5px; } body.dna .ph .px { font-size: 11px; } }
+/* v6.91 γ REGIME odds sheet (hunt.js huRg): tap the +γ CHOP / −γ TREND chip */
+.hu-sb .gmc.on { outline: 2px solid #facc15; outline-offset: 1px; }
+.hu-rg { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; max-height: 92%; overflow-y: auto; font: 500 11px Roboto Mono, monospace; color: #cbd5e1; }
+.hu-rg .rgs { background: rgba(8,12,20,.97); border: 1px solid #334155; border-bottom: 0; border-radius: 12px 12px 0 0; padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 4px; }
+.hu-rg .rgtop { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.hu-rg .rgx { color: #94a3b8; cursor: pointer; padding: 0 4px 6px 10px; font-size: 13px; }
+.hu-rg .rgb { font: 700 15px Inter, Roboto, sans-serif; } .hu-rg .rgb.p { color: #c4b5fd; } .hu-rg .rgb.n { color: #7dd3fc; }
+.hu-rg .rgm { color: #94a3b8; font-size: 11px; margin-top: 1px; }
+.hu-rg .rgr { display: grid; grid-template-columns: 62px minmax(0,1fr) 36px; gap: 6px; align-items: center; }
+.hu-rg .rgr span { color: #94a3b8; } .hu-rg .rgr b { text-align: right; color: #f8fafc; }
+.hu-rg .rgt { height: 9px; background: #111827; border-radius: 5px; overflow: hidden; } .hu-rg .rgt i { display: block; height: 100%; background: #facc15; border-radius: 5px; }
+.hu-rg .rgkv { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px 8px; margin-top: 3px; } .hu-rg .rgkv span { color: #94a3b8; } .hu-rg .rgkv b { color: #f1f5f9; text-align: right; }
+.hu-rg .rgkv b.a { color: #facc15; } .hu-rg .rgkv b.g { color: #4ade80; } .hu-rg .rgkv b.o { color: #fb923c; }
+.hu-rg .rgw { color: #facc15; font-weight: 700; cursor: pointer; padding: 4px 0 0; }
+.hu-rg .rgy { border-top: 1px solid #1d283b; padding-top: 5px; display: flex; flex-direction: column; gap: 3px; }
+.hu-rg .rgh { color: #e2e8f0; font-weight: 700; } .hu-rg .rgk, .hu-rg .rgn { color: #94a3b8; font-size: 10px; } .hu-rg .rgn { color: #a3b0c2; }
+.hu-rg .rgsv { width: 100%; height: 66px; display: block; background: #0b1220; border-radius: 4px; } .hu-rg .rgsv[viewBox$=" 46"] { height: 46px; }
+.hu-rg .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; vertical-align: middle; margin: 0 2px 0 4px; } .hu-rg .sw.n { background: #38bdf8; } .hu-rg .sw.p { background: #a78bfa; }
 /* v6.89 🔔 ALERTS tabs and rows (alerts.js) */
 #blDrop .al-tabs { flex: 0 0 auto; display: flex; gap: 4px; padding: 6px 8px; overflow-x: auto; border-bottom: 1px solid #1d283b; scrollbar-width: none; }
 #blDrop .al-sub { padding: 6px 10px; color: #94a3b8; font-size: 10.5px; line-height: 1.5; }
