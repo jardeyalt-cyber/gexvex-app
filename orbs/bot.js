@@ -215,20 +215,47 @@ function botFold(P, i) { const all = botEvents(P).out.filter(x => x.m <= huMin(P
 window.botF = k => { BOT.f = k; try { localStorage.setItem("ph_botf", k); } catch (e) {} PANES.forEach(P => P.d && huntCard(P)); };
 window.botSm = () => { BOT.small = !BOT.small; PANES.forEach(P => P.d && huntCard(P)); };
 
-// ---- the clean chart: flow at each strike and overnight OI. v6.75 (Jardey 12-29: "These dotted lines are driving me nuts
+// ---- the clean chart: heat rail of flow at each strike (v6.76) and overnight OI. v6.75 (Jardey 12-29: "These dotted lines are driving me nuts
 // I don't need to track the king node I can do that by looking at the chart"): no King path, contested band or note pins ----
 window.botPaint = (P, c, m, i) => {
   const d = P.d, Y = k => P.se.priceToCoordinate(k), B = botEvents(P), mt = huMin(d, i);
   c.save();
-  // today's net flow at each strike so far: a dot left of the node tags, sized by $
-  const F = HUNT.fon ? HUNT.flow[P.sym + "|" + S.day] : null, xr = m.width - 98;
+  // v6.76 heat rail (Jardey 12-29 picked "Strike heat rail"): today's net flow at each strike as a bar ending left of the
+  // node tags, and a yellow ring + BUILDING ×n on a strike whose last 15 min ran 2.5× or more of its own 15-min pace
+  const F = HUNT.fon ? HUNT.flow[P.sym + "|" + S.day] : null, ph = m.width < 500;
+  // end the rail left of the node ladder (same width rule as orbs.js: in the combo it fills the space right of the last candle)
+  let xr = m.width - 98;
+  try { const V = S.view, ts = P.ch.timeScale(), xl = P.bars.length ? ts.timeToCoordinate(P.bars[P.bars.length - 1].time) : null,
+    W = (V === "combo" || V === "orbs") && xl != null ? Math.max(26, Math.min(m.width * 0.16, m.width - 12 - xl)) : m.width * 0.2;
+    xr = Math.min(xr, m.width - 4 - W - 22); } catch (e) {}
   if (F) {
-    const nets = Object.keys(F.by).map(kk => { const f = huFlowAt(P.sym, +kk, mt); return f ? [+kk, f[0] - f[1]] : null; }).filter(r => r && Math.abs(r[1]) >= 100).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 10);
-    c.font = "700 9px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "middle";
-    nets.forEach(([kk, v], j) => { const y = Y(kk); if (y == null || y < 4 || y > m.height - 4) return;
-      const r = Math.min(13, 3 + Math.sqrt(Math.abs(v) / 1000) * 3.2), col = v > 0 ? "74,222,128" : "248,113,113";
-      c.fillStyle = `rgba(${col},.35)`; c.strokeStyle = `rgb(${col})`; c.lineWidth = 1; c.beginPath(); c.arc(xr - r, y, r, 0, 2 * Math.PI); c.fill(); c.stroke();
-      if (j < (m.width < 500 ? 0 : 4)) { c.fillStyle = `rgb(${col})`; c.fillText(botUsd(v), xr - 2 * r - 4, y); } });   // no $ labels on a phone
+    const fl = P.sym === "SPY" || P.sym === "QQQ" ? 250 : 100, rows = [];
+    for (const kk of Object.keys(F.by)) {
+      let tot = 0, last = 0, past = 0; const bk = {};
+      for (const [mm, x, y] of F.by[kk]) { if (mm > mt) break; const v = x - y; tot += v;
+        if (mm > mt - 15) last += v; else { const q = Math.floor((mm - 570) / 15); bk[q] = (bk[q] || 0) + v; } }
+      const nq = Math.max(1, Math.floor((mt - 15 - 570) / 15)); for (const q in bk) past += Math.abs(bk[q]);
+      const pace = past / nq, x = mt >= 615 && Math.abs(last) >= fl && pace > 0 && Math.abs(last) >= 2.5 * pace ? Math.abs(last) / pace : 0;
+      rows.push({ k: +kk, tot, last, x: x && (Math.sign(last) === Math.sign(tot) || Math.abs(last) > Math.abs(tot)) ? x : 0 });
+    }
+    const vis = rows.filter(r => { const y = Y(r.k); return y != null && y > 4 && y < m.height - 4; });
+    const show = vis.filter(r => Math.abs(r.tot) >= 50).sort((a, b) => Math.abs(b.tot) - Math.abs(a.tot)).slice(0, 12);
+    const hot = vis.filter(r => r.x).sort((a, b) => b.x - a.x).slice(0, 2);
+    for (const h of hot) if (!show.includes(h)) show.push(h);
+    const mx = Math.max(1, ...show.map(r => Math.abs(r.tot))), L = Math.min(96, m.width * 0.2), labN = ph ? 3 : 5;
+    const byAbs = show.slice().sort((a, b) => Math.abs(b.tot) - Math.abs(a.tot));
+    c.textBaseline = "middle"; c.textAlign = "right";
+    for (const r of show) { const y = Y(r.k), w = 4 + Math.abs(r.tot) / mx * L, col = r.tot >= 0 ? "74,222,128" : "248,113,113";
+      c.fillStyle = "rgba(0,0,0,.55)"; c.fillRect(xr - w - 1, y - 6, w + 2, 12);
+      c.fillStyle = `rgba(${col},.85)`; c.beginPath(); c.roundRect ? c.roundRect(xr - w, y - 4.5, w, 9, 2) : c.rect(xr - w, y - 4.5, w, 9); c.fill();
+      if (byAbs.indexOf(r) < labN || hot.includes(r)) { const t = botUsd(r.tot); c.font = `700 ${ph ? 8.5 : 9.5}px Roboto Mono, monospace`;
+        const tw = c.measureText(t).width; c.fillStyle = "rgba(0,0,0,.75)"; c.fillRect(xr - w - 6 - tw, y - 6, tw + 4, 12); c.fillStyle = `rgb(${col})`; c.fillText(t, xr - w - 4, y); } }
+    for (const r of hot) { const y = Y(r.k), up = r.last > 0, t = `BUILDING ×${r.x.toFixed(1)} ${up ? "▲" : "▼"}`;
+      c.strokeStyle = "#facc15"; c.lineWidth = 2; c.beginPath(); c.arc(xr + 6, y, 9, 0, 2 * Math.PI); c.stroke();
+      c.globalAlpha = .45; c.lineWidth = 1; c.beginPath(); c.arc(xr + 6, y, 14, 0, 2 * Math.PI); c.stroke(); c.globalAlpha = 1;
+      c.font = `800 ${ph ? 8.5 : 9.5}px Roboto Mono, monospace`; const tw = c.measureText(t).width + 10, lw = c.measureText(botUsd(r.tot)).width, bx = xr - tw - (4 + Math.abs(r.tot) / mx * L) - lw - 12, by = y - 7.5;
+      c.fillStyle = "#000"; c.strokeStyle = "#facc15"; c.beginPath(); c.roundRect ? c.roundRect(Math.max(4, bx), by, tw, 15, 4) : c.rect(Math.max(4, bx), by, tw, 15); c.fill(); c.stroke();
+      c.fillStyle = "#facc15"; c.textAlign = "left"; c.fillText(t, Math.max(4, bx) + 5, by + 7.5); c.textAlign = "right"; }
   }
   // OI built overnight (today only)
   const oi = (B.out.find(x => x.kind === "oi") || {}).oi;
