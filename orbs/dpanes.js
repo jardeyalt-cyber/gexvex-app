@@ -6,14 +6,15 @@
 // a pane to the other side) or one stack. New panes beside the chart, WATCH and NARRATOR: 💰 NET FLOW (the same sheet as
 // the 💰 chip's pop-up), 🧱 NODES (PHOENIX's node ladder, one tap = a price alert) and 🌡 VIX (the VIX chip's card).
 // Saved on this device (ph_dna_panes); full screen is not saved. v6.69: folding gives the room to the chart (dpApply). Only the 🧬 PHX DNA tab (orbs/index.html?dna=1) has panes.
-const DP_IDS = [["chart", "📈 CHART"], ["watch", "🎯 WATCH"], ["narr", "📡 BOT"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
+const DP_IDS = [["chart", "📈 CHART"], ["watch", "🎯 WATCH"], ["narr", "📡 BOT"], ["bargain", "💎 BARGAIN"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
 const DP_LBL = Object.fromEntries(DP_IDS);
-const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, watch: 1, narr: 1 }, fold: {}, col: { chart: "R" }, ht: "M", wide: "side" };
+const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, watch: 1, narr: 1, bargain: 1 }, fold: {}, col: { chart: "R" }, ht: "M", wide: "side" };
 const DP_HT = { S: 200, M: 260, L: 380 };
 const DP = (() => {
   let s = {}; try { s = JSON.parse(localStorage.getItem("ph_dna_panes") || "{}") || {}; } catch (e) {}
   const o = { ...DP_DEF, ...s, on: { ...DP_DEF.on, ...(s.on || {}) }, fold: { ...(s.fold || {}) }, col: { ...DP_DEF.col, ...(s.col || {}) } };
   o.order = (Array.isArray(s.order) ? s.order : []).filter((k, i, a) => DP_LBL[k] && a.indexOf(k) === i);
+  if (o.order.length && !o.order.includes("bargain")) o.order.splice(o.order.includes("narr") ? o.order.indexOf("narr") + 1 : o.order.length, 0, "bargain");   // v6.80 💎 goes under 📡 BOT
   DP_DEF.order.forEach(k => { if (!o.order.includes(k)) o.order.push(k); });
   if (!DP_HT[o.ht] && o.ht !== "F") o.ht = "M"; if (o.wide !== "stack") o.wide = "side";
   o.on.chart = 1; o.max = null; o.ft = null; return o;
@@ -73,6 +74,7 @@ function dpRead(P, k) {
     if (k === "narr") { if (typeof botFold === "function") return botFold(P, i); const L = huNarr(P).filter(x => x.i <= i), x = L[L.length - 1]; return x ? `${x.t} ${x.head}` : "no notes yet"; }
     if (k === "flow") { { const no = huNoLog(P.sym, S.day); if (no) return no; } const n = huNetAt(P.sym, mt); return n == null ? "…" : `${huM(n)} ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"}`; }
     if (k === "nodes") { const e = huSeries(d).ev[i], f = (j, s) => j >= 0 ? `${s}${fmtK(d.k[j])}` : ""; return [f(e.K, "♛"), f(e.C, "▲"), f(e.F, "▼")].filter(Boolean).join(" · "); }
+    if (k === "bargain") return typeof bgFold === "function" ? bgFold() : "";
     if (k === "vix") { const v = huVixAt(mt); return v ? `VIX ${(+v.spot).toFixed(2)} · ${v.crush ? "CRUSH ▼" : "NOT CRUSH ▲"}` : "no VIX map yet"; }
   } catch (e) {}
   return "";
@@ -108,6 +110,11 @@ function dpDocks(P) {
       if (!DP.ft) DP.ft = setInterval(() => { if (FS.dock && S.day === todayET() && !FS.gear) fsLoad(true); }, 120000); }
     else { clearInterval(DP.ft); DP.ft = null; }
   }
+  if (dpShown("bargain") && typeof bgPaint === "function") {   // v6.80 💎 BARGAIN: the bot's flags, reloaded every minute while live
+    bgPaint(P);
+    if (!DP.bt) DP.bt = setInterval(() => { const Q = dpP(); if (Q && dpShown("bargain") && S.day === todayET()) { bgLoad(S.day); } }, 60000);
+  } else if (DP.bt) { clearInterval(DP.bt); DP.bt = null; }
+  if (!dpShown("bargain") && DP.on.bargain && typeof bgLoad === "function" && P.d) bgLoad(S.day);   // folded: keep its header's read fresh
   const vw = P.el.querySelector(".vxw");
   if (vw && P.d && P.d.T && P.d.T.length) {
     let h = "";
