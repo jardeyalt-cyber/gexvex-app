@@ -298,14 +298,18 @@ body.dna .dm-p { display: flex; align-items: center; gap: 5px; min-height: 40px;
 body.dna .dm-p input { width: 19px; height: 19px; margin: 0; accent-color: #facc15; }
 .dm-rs { width: 100%; margin-top: 6px; min-height: 38px; border-radius: 7px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font: 800 11px Roboto Mono, monospace; }
 body.dna .dp-sw { display: none; }
+body.dna .cbx > .hu { margin: 0; border-radius: 0; border-width: 0; }   /* v6.94 🔮 CRYSTAL BALL pane */
 /* side by side on a tablet or computer (MORE › PANES › WIDE SCREENS): left column scrolls, the chart fills the right */
 body.dna.dpw { overflow: hidden; } body.dna.dpw .panes { flex: 1 1 auto; min-height: 0; } body.dna.dpw .pane { min-height: 0; overflow: hidden; }
 body.dna.dpw .pane > .ph, body.dna.dpw .pane > .dock { position: static; }
 body.dna.dpw .dps { flex: 1 1 auto; min-height: 0; flex-direction: row; }
-body.dna.dpw .dL { flex: 0 0 auto; width: max(300px, 32%); overflow-y: auto; border-right: 1px solid #1d283b; } body.dna.dpw .dL:last-child { flex: 1 1 auto; width: auto; border-right: 0; }
-body.dna.dpw .dR { flex: 1 1 auto; overflow-y: auto; }
-body.dna.dpw .dR .dp[data-k="chart"]:not(.dpf) { flex: 1 0 auto; min-height: 300px; } body.dna.dpw .dR .dp[data-k="chart"] > .dp-b { flex: 1 0 auto; min-height: 0; }   /* v6.88 never shorter than the chart + 🔮 crystal ball under it: the column scrolls instead of hiding it */
-body.dna.dpw .dR .dp[data-k="chart"] .ch { flex: 1 1 auto; height: auto; min-height: 220px; }
+/* v6.94 three columns: L (📡 BOT, 💎 BARGAIN) keeps a fixed width, the middle (📈 CHART, 🔮) and right (📐 GEXVEX 3.5) share the rest */
+body.dna.dpw .dcol { flex: 1 1 0; overflow-y: auto; border-right: 1px solid #1d283b; } body.dna.dpw .dcol.dlast { border-right: 0; }
+body.dna.dpw .dL:not(.dsolo) { flex: 0 0 auto; width: max(280px, 24%); }
+body.dna .dbar[hidden], body.dna.dpmax .dbar { display: none; }
+body.dna.dpw .dbar { display: flex; flex: none; gap: 0; border-bottom: 1px solid #1d283b; } body.dna.dpw .dbar > .dp { flex: 1 1 0; min-width: 0; border-right: 1px solid #1d283b; } body.dna.dpw .dbar > .dp:last-child { border-right: 0; }
+body.dna.dpw .dcol .dp[data-k="chart"]:not(.dpf) { flex: 1 1 auto; min-height: 340px; } body.dna.dpw .dcol .dp[data-k="chart"] > .dp-b { flex: 1 1 auto; min-height: 0; }   /* v6.94 the 🔮 is its own pane now: the chart gives it room, down to 340px, then the column scrolls */
+body.dna.dpw .dcol .dp[data-k="chart"] .ch { flex: 1 1 auto; height: auto; min-height: 220px; }
 /* ⛶ full screen: one pane fills the screen under the header, a SWITCH bar at the bottom */
 body.dna.dpmax { overflow: hidden; } body.dna.dpmax .panes { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 body.dna.dpmax .pane { flex: 1 1 auto; min-height: 0; overflow: hidden; } body.dna.dpmax .pane > .ph, body.dna.dpmax .pane > .dock { position: static; }
@@ -346,9 +350,9 @@ body.dna .gvw { display: flex; flex-direction: column; }
 .gs-g { margin: 12px 0 2px; font-size: 11px; font-weight: 700; color: #787b86; letter-spacing: .4px; } .gs-n { color: #787b86; font-size: 11.5px; line-height: 1.45; }
 .gs-rs { min-height: 34px; padding: 0 12px; border: 1px solid #b2b5be; border-radius: 4px; background: none; color: inherit; font: 600 12px inherit; cursor: pointer; }
 @media (max-width: 480px) { .gv-tb table { font-size: 9.5px; } .gv-tb td, .gv-tb th { padding: 1px 4px; } .gv-lg { font-size: 11px; } .gv-dtr { font-size: 10px; } }
-body.dna.dpw .dR .dp[data-k="gv35"]:not(.dpf) { flex: 1 1 auto; min-height: max(360px, 46vh); } body.dna.dpw .dR .dp[data-k="gv35"] > .dp-b { flex: 1 1 auto; min-height: 0; }
-body.dna.dpw .dR .dp[data-k="gv35"] .gvw, body.dna.dpmax .dp.max .gvw { flex: 1 1 auto; min-height: 0; }
-body.dna.dpw .dR .dp[data-k="gv35"] .gv, body.dna.dpmax .dp.max .gv { flex: 1 1 auto; height: auto; min-height: 280px; }
+body.dna.dpw .dcol .dp[data-k="gv35"]:not(.dpf) { flex: 1 1 auto; min-height: max(360px, 46vh); } body.dna.dpw .dcol .dp[data-k="gv35"] > .dp-b { flex: 1 1 auto; min-height: 0; }
+body.dna.dpw .dcol .dp[data-k="gv35"] .gvw, body.dna.dpmax .dp.max .gvw { flex: 1 1 auto; min-height: 0; }
+body.dna.dpw .dcol .dp[data-k="gv35"] .gv, body.dna.dpmax .dp.max .gv { flex: 1 1 auto; height: auto; min-height: 280px; }
 /* v6.55 💰 flow sides pop-up */
 .hu-sb .nfc { cursor: pointer; }
 #nfs { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }

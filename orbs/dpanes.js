@@ -7,9 +7,15 @@
 // the 💰 chip's pop-up), 🧱 NODES (PHOENIX's node ladder, one tap = a price alert) and 🌡 VIX (the VIX chip's card).
 // Saved on this device (ph_dna_panes); full screen is not saved. v6.69: folding gives the room to the chart (dpApply). Only the 🧬 PHX DNA tab (orbs/index.html?dna=1) has panes.
 // v6.82 📐 GEXVEX 3.5 (gv35.js): his TradingView indicator in a window of its own, on by default under the chart.
-const DP_IDS = [["chart", "📈 CHART"], ["gv35", "📐 GEXVEX 3.5"], ["narr", "📡 BOT"], ["bargain", "💎 BARGAIN"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
+// v6.94 (Jardey 12-29: "the default layout to be both charts side by side and the bot panel to the left with bargains below";
+// "crystal ball can actually be its own pane ... list information in its bar when it's minimized and it will be below the
+// charts"): a third column. Wide screens: 📡 BOT over 💎 BARGAIN on the left, 📈 CHART (🔮 CRYSTAL BALL under it) in the
+// middle, 📐 GEXVEX 3.5 on the right. ◀ ▶ move a pane one column. Under 1000px wide the middle column joins the right one.
+const DP_IDS = [["chart", "📈 CHART"], ["gv35", "📐 GEXVEX 3.5"], ["cb", "🔮 CRYSTAL BALL"], ["narr", "📡 BOT"], ["bargain", "💎 BARGAIN"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
 const DP_LBL = Object.fromEntries(DP_IDS);
-const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, gv35: 1, narr: 1, bargain: 1 }, fold: {}, col: { chart: "R", gv35: "R" }, ht: "M", wide: "side" };
+const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, gv35: 1, cb: 1, narr: 1, bargain: 1 }, fold: { cb: 1 }, col: { narr: "L", bargain: "L", chart: "C", cb: "C", gv35: "R" }, ht: "M", wide: "side" };
+const DP_COLS = ["L", "C", "R"];
+const dpColOf = c => c === "R" || c === "C" ? c : "L";
 const DP_HT = { S: 200, M: 260, L: 380 };
 const DP = (() => {
   let s = {}; try { s = JSON.parse(localStorage.getItem("ph_dna_panes") || "{}") || {}; } catch (e) {}
@@ -17,39 +23,53 @@ const DP = (() => {
   o.order = (Array.isArray(s.order) ? s.order : []).filter((k, i, a) => DP_LBL[k] && a.indexOf(k) === i);
   if (o.order.length && !o.order.includes("bargain")) o.order.splice(o.order.includes("narr") ? o.order.indexOf("narr") + 1 : o.order.length, 0, "bargain");   // v6.80 💎 goes under 📡 BOT
   DP_DEF.order.forEach((k, j) => { if (o.order.includes(k)) return; const p = o.order.indexOf(DP_DEF.order[j - 1]); o.order.splice(p < 0 ? o.order.length : p + 1, 0, k); });   // v6.82 a new pane lands where it belongs, not at the end
+  if (!s.lay3 && (s.col || {}).chart !== "L" && (s.col || {}).chart !== "C" && (s.col || {}).gv35 !== "L") {   // v6.94 once: a layout whose charts were never moved off the right takes the new default
+    ["narr", "bargain", "chart", "cb", "gv35"].forEach(k => { o.col[k] = DP_DEF.col[k]; o.on[k] = 1; o.fold[k] = DP_DEF.fold[k] || 0; });
+    const four = ["chart", "gv35", "cb", "narr", "bargain"], rest = o.order.filter(k => !four.includes(k)); o.order = [...four, ...rest]; o.mig = 1;
+  } else if (!(s.col || {}).cb) o.col.cb = dpColOf(o.col.chart);   // a layout of his own: the 🔮 joins the chart's column
   if (!DP_HT[o.ht] && o.ht !== "F") o.ht = "M"; if (o.wide !== "stack") o.wide = "side";
   o.on.chart = 1; o.max = null; o.ft = null; return o;
 })();
-const dpSave = () => { try { localStorage.setItem("ph_dna_panes", JSON.stringify({ order: DP.order, on: DP.on, fold: DP.fold, col: DP.col, ht: DP.ht, wide: DP.wide })); } catch (e) {} };
+const dpSave = () => { try { localStorage.setItem("ph_dna_panes", JSON.stringify({ order: DP.order, on: DP.on, fold: DP.fold, col: DP.col, ht: DP.ht, wide: DP.wide, lay3: 1 })); } catch (e) {} };
+if (DP.mig) { delete DP.mig; dpSave(); }
 const dpWide = () => DP.wide === "side" && innerWidth >= 900;
-const dpCol = k => (DP.col[k] || "L") === "R" ? "R" : "L";
+const dpTri = () => dpWide() && innerWidth >= 1000;   // room for three columns
+const dpCol = k => { const c = DP.col[k] || "L"; return c === "R" ? "R" : c === "C" ? "C" : "L"; };
+const dpEff = k => { const c = dpCol(k); return c === "C" && !dpTri() ? "R" : c; };   // the column it sits in on this screen
 const dpVis = () => DP.order.filter(k => DP.on[k]);
-const dpPeers = k => { const w = dpWide(); return dpVis().filter(x => !w || dpCol(x) === dpCol(k)); };
+const dpPeers = k => { const w = dpWide(); return dpVis().filter(x => !w || dpEff(x) === dpEff(k)); };
 const dpEsc = t => String(t == null ? "" : t).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const dpP = () => (DNA_TAB && PANES[0] && PANES[0].el.querySelector(".dps")) ? PANES[0] : null;
 
 function dpApply() {
   const P = dpP(); if (!P) return;
   if (DP.max && !DP.on[DP.max]) DP.max = null;
-  const wide = dpWide(), L = P.el.querySelector(".dL"), R = P.el.querySelector(".dR"), B = document.body;
-  // v6.69 (Jardey 12-28: "When I minimize the screen it should reorganize to display the chart"): when every pane on one
-  // side is folded, that side gives its room up: the folded headers go above the chart and the chart takes the whole width
-  const opn = c => DP.order.some(k => DP.on[k] && !DP.fold[k] && dpCol(k) === c), one = wide && !(opn("L") && opn("R"));
-  const side = k => !wide ? "L" : one ? "R" : dpCol(k);
+  const wide = dpWide(), B = document.body, CE = { L: P.el.querySelector(".dL"), C: P.el.querySelector(".dC"), R: P.el.querySelector(".dR"), B: P.el.querySelector(".dbar") };
+  // v6.69 (Jardey 12-28: "When I minimize the screen it should reorganize to display the chart"): when every pane in a
+  // column is folded, that column gives its room up. v6.94 (Jardey 12-29: "if I minimize the bot pane then it will revert
+  // to the GexVex 3.5 and the gamma chart side by side and it will push the minimized pane to the top"): its folded
+  // headers go to a bar across the top, and the open columns share the whole width.
+  const opn = c => DP.order.some(k => DP.on[k] && !DP.fold[k] && dpEff(k) === c), open = DP_COLS.filter(opn), one = wide && open.length < 2;
+  const near = { L: ["C", "R"], C: ["R", "L"], R: ["C", "L"] };
+  const side = k => { if (!wide) return "L"; const c = dpEff(k); return opn(c) ? c : open.length ? (CE.B ? "B" : near[c].find(opn)) : "R"; };
   B.classList.toggle("dpw", wide); B.classList.toggle("dpmax", !!DP.max);
   const solo = !DP.max && DP.on.chart && !DP.fold.chart && !DP.order.some(k => k !== "chart" && DP.on[k] && !DP.fold[k]);   // the chart is the only open pane
   B.classList.toggle("dpsolo", solo && !wide);
   document.documentElement.style.setProperty("--dpch", (DP.ht === "F" ? Math.max(220, innerHeight - 150) : DP_HT[DP.ht] || 260) + "px");
-  const ord = one ? [...DP.order.filter(k => DP.fold[k] || !DP.on[k]), ...DP.order.filter(k => !DP.fold[k] && DP.on[k])] : DP.order;   // folded headers first, then what's open
-  for (const [col, ks] of [[L, ord.filter(k => side(k) === "L")], [R, ord.filter(k => side(k) === "R")]]) {
+  const moved = k => wide && side(k) !== dpEff(k);
+  const ord = [...DP.order.filter(moved), ...DP.order.filter(k => !moved(k))];   // headers from a folded column first, then the column's own
+  for (const [col, ks] of [...DP_COLS, "B"].map(c => [CE[c], ord.filter(k => side(k) === c)])) { if (!col) continue;
     const els = ks.map(k => P.el.querySelector(`.dp[data-k="${k}"]`)).filter(Boolean);
     if (els.some((e, n) => col.children[n] !== e)) els.forEach(e => col.appendChild(e));   // only moves what is out of place
   }
   DP.order.forEach(k => { const e = P.el.querySelector(`.dp[data-k="${k}"]`); if (!e) return;
     e.hidden = !DP.on[k]; e.classList.toggle("dpf", !!DP.fold[k] && DP.max !== k); e.classList.toggle("max", DP.max === k); });
-  for (const c of [L, R]) { const any = !!c.querySelector(".dp:not([hidden])"); c.hidden = !any || (c === R && !wide); c.classList.toggle("has-max", !!c.querySelector(".dp.max")); }
+  const shown = [];
+  for (const c of DP_COLS.map(x => CE[x]).filter(Boolean)) { const any = !!c.querySelector(".dp:not([hidden])"); c.hidden = !any || (c !== CE.L && !wide); c.classList.toggle("has-max", !!c.querySelector(".dp.max")); if (!c.hidden) shown.push(c); }
+  if (CE.B) CE.B.hidden = !wide || !CE.B.querySelector(".dp:not([hidden])");
+  shown.forEach((c, n) => { c.classList.toggle("dlast", n === shown.length - 1); c.classList.toggle("dsolo", shown.length === 1); });
   dpHeads(P); dpSwitch(P); dpDocks(P); dpSolo(P, solo && !wide);
-  const lay = `${wide}|${one}|${!!DP.max}`;   // the chart got wider or narrower: show the whole day again, not a squeezed corner
+  const lay = `${wide}|${open.join("")}|${dpTri()}|${!!DP.max}`;   // the chart got wider or narrower: show the whole day again, not a squeezed corner
   if (DP.lay != null && DP.lay !== lay && P.bars && P.bars.length) requestAnimationFrame(() => requestAnimationFrame(() => { try { P.ch.timeScale().fitContent(); } catch (e) {} }));
   DP.lay = lay;
   if (window.huntCard) huntCard(P);
@@ -76,6 +96,7 @@ function dpRead(P, k) {
     if (k === "flow") { { const no = huNoLog(P.sym, S.day); if (no) return no; } const n = huNetAt(P.sym, mt); return n == null ? "…" : `${huM(n)} ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"}`; }
     if (k === "nodes") { const e = huSeries(d).ev[i], f = (j, s) => j >= 0 ? `${s}${fmtK(d.k[j])}` : ""; return [f(e.K, "♛"), f(e.C, "▲"), f(e.F, "▼")].filter(Boolean).join(" · "); }
     if (k === "bargain") return typeof bgFold === "function" ? bgFold() : "";
+    if (k === "cb") return typeof cbwRead === "function" ? cbwRead(P, i) : "";
     if (k === "vix") { const v = huVixAt(mt); return v ? `VIX ${(+v.spot).toFixed(2)} · ${v.crush ? "CRUSH ▼" : "NOT CRUSH ▲"}` : "no VIX map yet"; }
   } catch (e) {}
   return "";
@@ -89,7 +110,7 @@ function dpHeads(P) {
     const b = (f, l, lab, off) => `<button onclick="event.stopPropagation();${f}" aria-label="${lab}"${off ? " disabled" : ""}>${l}</button>`;
     const ctl = mx ? `<button class="fd show" onclick="event.stopPropagation();dpMax('')">✕ RESTORE</button>`
       : b(`dpMove('${k}',-1)`, "▲", "Move up", n <= 0) + b(`dpMove('${k}',1)`, "▼", "Move down", n >= peers.length - 1)
-        + (wide ? b(`dpSide('${k}')`, dpCol(k) === "R" ? "◀" : "▶", "Move to the other side") : "")
+        + (wide ? b(`dpSide('${k}',-1)`, "◀", "Move one column left", dpEff(k) === "L") + b(`dpSide('${k}',1)`, "▶", "Move one column right", dpEff(k) === "R") : "")
         + b(`dpMax('${k}')`, "⛶", "Full screen") + `<button class="fd${fold ? " show" : ""}" onclick="event.stopPropagation();dpFold('${k}')">${fold ? "SHOW" : "HIDE"}</button>`;
     // v6.86 the 📈 CHART header carries the WATCH read (hunt.js huWatch) and the 🔮 crystal ball, folded or not
     const w = k === "chart" && window.huWatch ? huWatch(P) : "", cb = w && window.huWatchBtn ? huWatchBtn(P) : "";
@@ -118,7 +139,9 @@ function dpDocks(P) {
     if (!DP.bt) DP.bt = setInterval(() => { const Q = dpP(); if (Q && dpShown("bargain") && S.day === todayET()) { bgLoad(S.day); } }, 60000);
   } else if (DP.bt) { clearInterval(DP.bt); DP.bt = null; }
   if (!dpShown("bargain") && DP.on.bargain && typeof bgLoad === "function" && P.d) bgLoad(S.day);   // folded: keep its header's read fresh
-  if (dpShown("gv35") && window.gvTick) gvTick(P);   // v6.82 📐 GEXVEX 3.5 loads and draws only while it shows
+  if (dpShown("gv35") && window.gvTick) gvTick(P);
+  const cbx = P.el.querySelector(".cbx");   // v6.94 🔮 CRYSTAL BALL pane, drawn only while it shows
+  if (cbx) { const h = dpShown("cb") && typeof cbwPane === "function" && P.d && P.d.T && P.d.T.length ? cbwPane(P) : ""; if (cbx.dataset.h !== h) { cbx.innerHTML = h; cbx.dataset.h = h; } }   // v6.82 📐 GEXVEX 3.5 loads and draws only while it shows
   const vw = P.el.querySelector(".vxw");
   if (vw && P.d && P.d.T && P.d.T.length) {
     let h = "";
@@ -140,7 +163,7 @@ window.dpMove = (k, dir) => {
   const a = DP.order.indexOf(k), c = DP.order.indexOf(m); [DP.order[a], DP.order[c]] = [DP.order[c], DP.order[a]]; dpSave(); dpApply();
 };
 window.dpMoveAll = (k, dir) => { const a = DP.order.indexOf(k), c = a + dir; if (a < 0 || c < 0 || c >= DP.order.length) return; [DP.order[a], DP.order[c]] = [DP.order[c], DP.order[a]]; dpSave(); dpApply(); };
-window.dpSide = k => { DP.col[k] = dpCol(k) === "R" ? "L" : "R"; dpSave(); dpApply(); };
+window.dpSide = (k, dir) => { const cs = dpTri() ? DP_COLS : ["L", "R"], n = cs.indexOf(dpEff(k)), m = cs[n + (dir || 1)]; if (!m) return; DP.col[k] = m; dpSave(); dpApply(); };
 window.dpOn = (k, on) => { if (k === "chart") return; DP.on[k] = on ? 1 : 0; if (on) DP.fold[k] = 0; dpSave(); dpApply(); };
 window.dpSetHt = v => { DP.ht = v; dpSave(); dpApply(); };
 window.dpSetWide = v => { DP.wide = v; dpSave(); dpApply(); };
@@ -152,10 +175,10 @@ window.dpMoreHtml = () => {
   return `<div class="dm-s">PANES</div>${rows}`
     + `<div class="dm-r"><small>CHART HEIGHT</small>${seg([["S", "S"], ["M", "M"], ["L", "L"], ["F", "FILL"]], DP.ht, "dpSetHt")}</div>`
     + `<div class="dm-r"><small>WIDE SCREENS</small>${seg([["side", "Side by side"], ["stack", "Stacked"]], DP.wide, "dpSetWide")}</div>`
-    + `<p class="dm-n">Tick a pane to show it; the chart always shows. A pane's header: ▲ ▼ move it, ⛶ full screen, HIDE folds it. Side by side is for tablets and computers; a phone stacks. Saved on this device.</p>`
+    + `<p class="dm-n">Tick a pane to show it; the chart always shows. A pane's header: ▲ ▼ move it, ◀ ▶ move it a column, ⛶ full screen, HIDE folds it. Side by side is for tablets and computers; a phone stacks. Saved on this device. RESET PANES brings back BOT and BARGAIN on the left, both charts side by side, the crystal ball under the chart.</p>`
     + `<button class="dm-rs" onclick="dpReset()">RESET PANES</button>`;
 };
 let dpW0 = null;
-addEventListener("resize", () => { const w = dpWide(); if (w !== dpW0 || DP.ht === "F" || document.body.classList.contains("dpsolo")) { dpW0 = w; dpApply(); } });
+addEventListener("resize", () => { const w = `${dpWide()}${dpTri()}`; if (w !== dpW0 || DP.ht === "F" || document.body.classList.contains("dpsolo")) { dpW0 = w; dpApply(); } });
 addEventListener("keydown", e => { if (e.key === "Escape" && DP.max && !(typeof HUNT !== "undefined" && HUNT.hmOpen) && !(typeof FS !== "undefined" && FS.open)) dpMax(""); });
-dpW0 = dpWide(); dpApply();
+dpW0 = `${dpWide()}${dpTri()}`; dpApply();
