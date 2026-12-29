@@ -454,7 +454,7 @@ function huHm(P) {
   const todayEt = todayET(), allE = w && Array.isArray(w.expiries) ? w.expiries : [], keep = allE.map((e, i) => String(e).slice(0, 10) >= todayEt ? i : -1).filter(i => i >= 0);
   const exps = keep.map(i => allE[i]), strikes = w && Array.isArray(w.strikes) ? w.strikes : [], raw = w ? (md === "vex" ? w.vex : w.gex) : null;
   if (!w || !strikes.length || !exps.length || !Array.isArray(raw)) {
-    const why = !L ? "Open PHX DNA inside the GexVex app to see the heat map (it reads the app's live data)."
+    const why = !L ? "Open TERMINAL inside the GexVex app to see the heat map (it reads the app's live data)."
       : !sym ? `${esc0(want)} has no all-expiries sheet from the bot.${syms.length ? " Pick one below." : ""}`
       : `The ${md.toUpperCase()} sheet for ${sym} is empty right now. The bot refills it every 5 min in market hours.`;
     el.innerHTML = head(esc0(sym || want)) + `<div class="hm-msg">${why}</div>` + (sym ? "" : picks); el.dataset.c = ""; return;
@@ -925,7 +925,7 @@ function cbwSave(send) {
   try { localStorage.setItem("ph_cbg", JSON.stringify(HUNT.glow)); } catch (e) {}
   const G = HUNT.glow, P = PANES[0];
   if (send && P) {
-    if (window.parent === window) flash("Open PHX DNA from the app's tab to set phone alerts.");
+    if (window.parent === window) flash("Open TERMINAL from the app's tab to set phone alerts.");
     else window.parent.postMessage({ gexvex: "cb-alert", sym: P.sym, on: !!(G.alert && G.pct), pct: G.pct || 60, mins: G.h, dist: G.dist }, location.origin);
   }
   PANES.forEach(P2 => huntCard(P2));
@@ -1100,7 +1100,7 @@ function agHtml() {
 }
 window.agFix = async what => {
   if (AG.busy) return; AG.busy = what; agRedraw();
-  try { AG.g = await window.parent.gvAlertFix(what); AG.t = Date.now(); flash(agBad() ? "Saved. Something else still holds alerts back: see the list." : "🎯 Your PHX DNA alerts can reach this phone now."); }
+  try { AG.g = await window.parent.gvAlertFix(what); AG.t = Date.now(); flash(agBad() ? "Saved. Something else still holds alerts back: see the list." : "🎯 Your TERMINAL alerts can reach this phone now."); }
   catch (e) { flash(`Not saved: ${e.message}`); }
   AG.busy = ""; agRedraw();
 };
@@ -1111,7 +1111,7 @@ window.dnaBellTog = async () => {
 };
 window.blTap = (k, what) => {
   const P = PANES[0]; if (!P || BL.busy[k]) return;
-  if (window.parent === window) { flash("Open PHX DNA from the app's tab to set alerts."); return; }
+  if (window.parent === window) { flash("Open TERMINAL from the app's tab to set alerts."); return; }
   BL.busy[k] = "set"; blDraw(false);
   window.parent.postMessage({ gexvex: "alert", sym: P.sym, px: k, what }, location.origin);
 };
