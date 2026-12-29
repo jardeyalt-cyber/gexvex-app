@@ -215,27 +215,11 @@ function botFold(P, i) { const all = botEvents(P).out.filter(x => x.m <= huMin(P
 window.botF = k => { BOT.f = k; try { localStorage.setItem("ph_botf", k); } catch (e) {} PANES.forEach(P => P.d && huntCard(P)); };
 window.botSm = () => { BOT.small = !BOT.small; PANES.forEach(P => P.d && huntCard(P)); };
 
-// ---- the clean chart: King path, contested band, flow at each strike, overnight OI and the key notes as pins ----
+// ---- the clean chart: flow at each strike and overnight OI. v6.75 (Jardey 12-29: "These dotted lines are driving me nuts
+// I don't need to track the king node I can do that by looking at the chart"): no King path, contested band or note pins ----
 window.botPaint = (P, c, m, i) => {
-  const d = P.d, ts = P.ch.timeScale(), Y = k => P.se.priceToCoordinate(k), H = huSeries(d), ev = H.ev, barW = Math.max(2, ts.options().barSpacing || 6), B = botEvents(P), mt = huMin(d, i);
+  const d = P.d, Y = k => P.se.priceToCoordinate(k), B = botEvents(P), mt = huMin(d, i);
   c.save();
-  // contested bands first (under everything)
-  for (const cn of B.cons) {
-    const a = cn.flips[0]; if (a > i || cn.flips.filter(j => j <= i).length < 2) continue;
-    const b = Math.min(i, cn.i1 != null ? cn.i1 : i), xa = botX(P, a), xb = botX(P, b), ya = Y(Math.max(cn.a, cn.b)), yb = Y(Math.min(cn.a, cn.b));
-    if (xa == null || xb == null || ya == null || yb == null) continue;
-    c.fillStyle = "rgba(250,204,21,.08)"; c.fillRect(xa, ya, Math.max(2, xb - xa), yb - ya);
-    c.font = "700 9px Roboto Mono, monospace"; c.textAlign = "left"; c.textBaseline = "top"; c.fillStyle = "#fb923c"; c.fillText("contested", xa + 3, ya + 2);
-  }
-  // King path: the King strike under every candle so far
-  c.strokeStyle = "#facc15"; c.lineWidth = 1.6; c.setLineDash([5, 3]); c.beginPath(); let py = null;
-  for (const b of P.bars) {
-    if (b.last > i) break; const e = ev[b.last]; if (!e || e.K < 0) continue;
-    const x = ts.timeToCoordinate(b.time), y = Y(d.k[e.K]); if (x == null || y == null) continue;
-    if (py == null) c.moveTo(x - barW / 2, y); else if (Math.abs(py - y) > 0.5) c.lineTo(x - barW / 2, y); else c.lineTo(x - barW / 2, y);
-    c.lineTo(x + barW / 2, y); py = y;
-  }
-  c.stroke(); c.setLineDash([]);
   // today's net flow at each strike so far: a dot left of the node tags, sized by $
   const F = HUNT.fon ? HUNT.flow[P.sym + "|" + S.day] : null, xr = m.width - 98;
   if (F) {
@@ -250,17 +234,5 @@ window.botPaint = (P, c, m, i) => {
   const oi = (B.out.find(x => x.kind === "oi") || {}).oi;
   if (oi) { c.font = "800 9px Roboto Mono, monospace"; c.textAlign = "right"; c.textBaseline = "bottom"; c.fillStyle = "#67e8f9";
     for (const [kk, dv] of oi) { const y = Y(kk); if (y == null) continue; c.fillText(`OI +${dv >= 1000 ? (dv / 1000).toFixed(1) + "K" : dv}`, xr - 30, y - 6); } }
-  // key notes as pins along the top
-  c.textAlign = "center"; c.textBaseline = "middle"; c.font = "800 9px Roboto Mono, monospace";
-  const used = [];
-  for (const x of B.out) {
-    if (x.tier !== "high" || x.m > mt || (x.usym && x.usym !== P.sym)) continue;
-    const j = botIdx(d, x.m); if (j < 0) continue; const px = botX(P, j); if (px == null || px < 8 || px > m.width - 8) continue;
-    let row = 0; while (used.some(u => u[1] === row && Math.abs(u[0] - px) < 16)) row++; used.push([px, row]);
-    const tg = BOT_TAG[x.con ? "con" : x.kind] || ["•", "#94a3b8"], y = 10 + row * 17;
-    c.strokeStyle = tg[1]; c.globalAlpha = .35; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(px, y + 7); c.lineTo(px, m.height); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
-    c.fillStyle = "#000"; c.beginPath(); c.arc(px, y, 7, 0, 2 * Math.PI); c.fill(); c.stroke(); c.fillStyle = tg[1]; c.fillText(tg[0], px, y + 0.5);
-  }
   c.restore();
 };
-function botX(P, j) { const d = P.d, t = d.T[j] - (d.T[j] % (S.tf * 60)); return P.ch.timeScale().timeToCoordinate(t); }
