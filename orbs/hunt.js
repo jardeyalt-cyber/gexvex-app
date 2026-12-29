@@ -391,11 +391,11 @@ function huVxCard(P, v, mt, docked) {   // v6.66 the VIX card on its own, so PHX
 function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 12-28: the badges covered the phone chart)
   const ch = P.el.querySelector(".ch"); if (!ch) return;
   let sb = P.el.querySelector(".hu-sb"); if (!sb) { sb = document.createElement("div"); sb.className = "hu-sb"; ch.before(sb); }
-  sb.onclick = ev => { if (ev.target.closest(".hmc")) huHmTog(P); else if (ev.target.closest(".nfc")) fsOpen(P); else huVxTog(); };   // v6.55 💰 opens the flow pop-up, v6.58 🔥 the heat map, the rest opens VIX
+  sb.onclick = ev => { if (ev.target.closest(".hmc")) huHmTog(P); else if (ev.target.closest(".nfc")) fsOpen(P); else if (ev.target.closest(".gmc")) huRgTog(); else huVxTog(); };   // v6.91 the γ chip opens the regime odds sheet   // v6.55 💰 opens the flow pop-up, v6.58 🔥 the heat map, the rest opens VIX
   let el = ch.querySelector(".hu-bd"); if (!el) { el = document.createElement("div"); el.className = "hu-bd"; ch.appendChild(el); }
   const mt = huMin(P.d, i), f2 = x => x == null ? "—" : (+x).toFixed(2);
   huLoadVix(S.day);
-  const pos = H.ev[i].net > 0, gm = `<span class="sc ${pos ? "gp" : "gn"}">${pos ? "+γ CHOP" : "−γ TREND"}</span>`;
+  const pos = H.ev[i].net > 0, gm = `<span class="sc gmc ${pos ? "gp" : "gn"}${HUNT.rgOpen ? " on" : ""}">${pos ? "+γ CHOP" : "−γ TREND"}</span>`;
   let nf = "";
   if (HUNT.fon) {
     const no = huNoLog(P.sym, S.day);
@@ -411,6 +411,7 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
   if (sb.dataset.h !== strip) { sb.innerHTML = strip; sb.dataset.h = strip; }
   const sh = HUNT.vxOpen && v ? huVxCard(P, v, mt, false) : "";
   if (el.dataset.h !== sh) { el.innerHTML = sh; el.dataset.h = sh; }
+  huRg(P, i, H, ch);
   huHm(P);
 }
 // v6.58 🔥 ALL EXPIRIES heat map in place of the chart (Jardey 12-28: "a button at the top by Vix crush that takes me to
@@ -1178,3 +1179,100 @@ function blDraw(scroll) {
   else if (scroll || !el.dataset.sc) { const L = el.querySelector("#blList"), m = el.querySelector("#blNow"); if (L && m) { L.scrollTop = m.offsetTop - L.offsetTop - L.clientHeight / 2 + m.offsetHeight / 2; el.dataset.sc = 1; } }
 }
 document.addEventListener("click", ev => { if (BL.open && !ev.composedPath().some(n => n.id === "blDrop" || (n.classList && (n.classList.contains("ph-bl") || n.classList.contains("bt-c") || n.classList.contains("al-open"))))) { BL.open = false; blDraw(false); } });
+
+// v6.91 γ REGIME odds sheet (Jardey 12-29: "click the regime chip ... a page that digs into all the data for the day and
+// analyzes the odds of a regime flip"; picked design A, the odds card, with the day strip behind "Why").
+// The chip = sign of the nearest expiry's net GEX (huSeries net). Study (gexvex-research/regime-flip, 18 stored days
+// Dec 2-28, SPY QQQ IWM SPX): 8 in 10 flips that held 10 min came from price crossing the price where the re-priced
+// 0DTE map nets to zero (each strike's net position = its GEX / (BS gamma x S^2), re-priced on a ±3% grid). The best odds
+// gauge was how one-sided the map is (|net| / sum |GEX|): logistic on that and the sign changes in the last 30 min,
+// tested leave-one-day-out (Brier skill +24% 30 min, +31% 1 h, +37% to the close). The chart's orange γ flip line
+// (flipAt: strikes changing sign) is a different level: only 34 of 134 chip flips crossed it.
+HUNT.rgOpen = false; HUNT.rgWhy = false; HUNT.rgC = {};
+const RG_W = { m30: [-0.142, -6.231, 0.3], m60: [0.386, -5.517, 0.456], cl: [1.868, -5.105, 0.06] };
+window.huRgTog = () => { HUNT.rgOpen = !HUNT.rgOpen; if (HUNT.rgOpen) HUNT.vxOpen = false; PANES.forEach(P => P.d && P.prim.req && P.prim.req()); };
+window.huRgWhy = ev => { if (ev) ev.stopPropagation(); HUNT.rgWhy = !HUNT.rgWhy; PANES.forEach(P => P.d && P.prim.req && P.prim.req()); };
+function huBsG(S, K, t, iv) {
+  if (S <= 0 || K <= 0 || t <= 0 || iv <= 0) return 0;
+  const srt = iv * Math.sqrt(t), d1 = (Math.log(S / K) + 0.5 * iv * iv * t) / srt;
+  return Math.exp(-0.5 * d1 * d1) / Math.sqrt(2 * Math.PI) / (S * srt);
+}
+function huRgIv(sym) {   // today's 0DTE ATM IV from the live snapshot; a replay or past day has none, so 12% is assumed
+  if (S.rp) return null;
+  const L = huLive(), z = L && L.zero40 && L.zero40.blocks, b = z && (z[sym] || (sym === "SPX" ? z.SPY : null));
+  const a = b && (b.atm || []).find(x => x && x.e === S.day), v = a ? [a.civ, a.piv].filter(x => x > 0) : [];
+  return v.length ? v.reduce((p, q) => p + q, 0) / v.length : null;
+}
+function huRgFlip(d, i, iv, left) {   // price where the re-priced net 0DTE GEX crosses zero, nearest price, within ±3%
+  const row = d.g0[i] || [], px = d.P[i], t = Math.max(left, 5) / 525600, N = [];
+  let lo = Infinity, hi = -Infinity;
+  for (let j = 0; j < d.k.length; j++) { const g = row[j] || 0; if (!g) continue; const g0 = huBsG(px, d.k[j], t, iv);
+    if (g0 > 1e-12) { N.push([d.k[j], g / (g0 * px * px)]); lo = Math.min(lo, d.k[j]); hi = Math.max(hi, d.k[j]); } }
+  if (N.length < 2) return null;
+  const at = s => N.reduce((a, [k, n]) => a + n * huBsG(s, k, t, iv) * s * s, 0);
+  let best = null, ps = null, pv = null;
+  for (let q = -60; q <= 60; q++) { const s = px * (1 + 0.0005 * q); if (s < lo || s > hi) { ps = null; continue; }
+    const v = at(s); if (ps != null && pv && v && (pv > 0) !== (v > 0)) { const c = ps + (s - ps) * Math.abs(pv) / (Math.abs(pv) + Math.abs(v)); if (best == null || Math.abs(c - px) < Math.abs(best - px)) best = c; }
+    ps = s; pv = v; }
+  return best;
+}
+function huRgState(P, i, H) {
+  const d = P.d, key = d.sym + d.date + ":" + i + ":" + d.T.length, hit = HUNT.rgC[key]; if (hit) return hit;
+  const ev = H.ev, mt = huMin(d, i), end = (CBW.half.includes(S.day) ? 13 : 16) * 60, left = end - mt;
+  const row = d.g0[i] || []; let net = 0, gross = 0; row.forEach(g => { net += g || 0; gross += Math.abs(g || 0); });
+  const share = gross ? Math.abs(net) / gross : 1;
+  let c30 = 0, flips = []; const sg = j => (ev[j].net > 0 ? 1 : -1);
+  for (let j = 1; j <= i; j++) {
+    if (sg(j) !== sg(j - 1)) { if (mt - huMin(d, j) <= 30) c30++;
+      let q = j, ok = true; while (q <= i && huMin(d, q) - huMin(d, j) < 10) { if (sg(q) !== sg(j)) { ok = false; break; } q++; }
+      if (ok && q <= i) flips.push(j); }
+  }
+  const lg = w => 1 / (1 + Math.exp(-(w[0] + w[1] * share + w[2] * Math.log1p(c30))));
+  const odds = left < 15 ? [] : [left >= 30 ? ["30 min", lg(RG_W.m30)] : null, left >= 60 ? ["1 hour", lg(RG_W.m60)] : null, ["By close", lg(RG_W.cl)]].filter(Boolean);
+  const ivL = huRgIv(d.sym), iv = ivL || 0.12, fl = left > 0 ? huRgFlip(d, i, iv, left) : null;
+  const v = { mt, left, net, gross, share, c30, flips, odds, iv, ivL, fl, px: d.P[i], pos: net > 0, orange: typeof flipAt === "function" ? flipAt(d, i) : null };
+  HUNT.rgC = { [key]: v }; return v;
+}
+function huRgDay(P, i, H, R) {   // the day so far: chip colour band, price line, a dot per flip that held 10 min; then the one-sided line
+  const d = P.d, ev = H.ev, t0 = huMin(d, 0), t1 = Math.max(R.mt + 15, t0 + 30), W = 300, x = m => ((m - t0) / (t1 - t0)) * W;
+  const ps = d.P.slice(0, i + 1).filter(v => v > 0), lo = Math.min(...ps) - 0.1, hi = Math.max(...ps) + 0.1, y = p => 4 + ((hi - p) / (hi - lo || 1)) * 50;
+  let s = "", pts = [];
+  for (let j = 0; j <= i; j++) { const m = huMin(d, j), m2 = j < i ? huMin(d, j + 1) : m + 1;
+    s += `<rect x="${x(m).toFixed(1)}" y="58" width="${Math.max(0.6, x(m2) - x(m)).toFixed(1)}" height="7" fill="${ev[j].net > 0 ? "#a78bfa" : "#38bdf8"}"/>`;
+    if (d.P[j] > 0) pts.push(`${x(m).toFixed(1)},${y(d.P[j]).toFixed(1)}`); }
+  s += `<polyline fill="none" stroke="#e2e8f0" stroke-width="1.2" vector-effect="non-scaling-stroke" points="${pts.join(" ")}"/>`;
+  s += R.flips.map(j => `<circle cx="${x(huMin(d, j)).toFixed(1)}" cy="${y(d.P[j]).toFixed(1)}" r="2.6" fill="${ev[j].net > 0 ? "#a78bfa" : "#38bdf8"}" stroke="#05080c" stroke-width=".8"/>`).join("");
+  let sh = "", sp = [];
+  for (let j = 0; j <= i; j++) { const row = d.g0[j] || []; let n = 0, g = 0; row.forEach(v => { n += v || 0; g += Math.abs(v || 0); });
+    sp.push(`${x(huMin(d, j)).toFixed(1)},${(4 + (1 - Math.min(g ? Math.abs(n) / g : 1, 0.4) / 0.4) * 40).toFixed(1)}`); }
+  const yb = 4 + (1 - 0.1 / 0.4) * 40;
+  sh += `<rect x="0" y="${yb.toFixed(1)}" width="${W}" height="${(44 - yb).toFixed(1)}" fill="#facc15" opacity=".13"/><polyline fill="none" stroke="#facc15" stroke-width="1.3" vector-effect="non-scaling-stroke" points="${sp.join(" ")}"/>`;
+  return `<div class="rgh">Today's chip, ${hm2(t0)} to ${hm2(R.mt)}</div><svg class="rgsv" viewBox="0 0 ${W} 66" preserveAspectRatio="none">${s}</svg>`
+    + `<div class="rgk"><i class="sw p"></i>+γ <i class="sw n"></i>−γ · price line · a dot for each flip that held 10 min</div>`
+    + `<div class="rgh">How one-sided the map is</div><svg class="rgsv" viewBox="0 0 ${W} 46" preserveAspectRatio="none">${sh}</svg>`
+    + `<div class="rgk">Shaded = under 10%, where most flips happen. Now ${Math.round(100 * R.share)}%.</div>`;
+}
+const rgB = v => { const m = Math.abs(v) / 10, sg = v < 0 ? "−" : "+"; return m >= 1000 ? `${sg}$${(m / 1000).toFixed(2)}B` : `${sg}$${Math.round(m)}M`; };   // g0 is in $0.1M
+function huRg(P, i, H, ch) {
+  let el = ch.querySelector(".hu-rg");
+  if (!HUNT.rgOpen) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.className = "hu-rg"; ch.appendChild(el); el.onclick = ev => { if (ev.target.closest(".rgx")) huRgTog(); }; }
+  const R = huRgState(P, i, H), f2 = x => (+x).toFixed(2), pct = p => `${Math.round(100 * p)}%`, sym = P.sym;
+  const tag = R.share < 0.1 ? ["thin", "a"] : R.share < 0.4 ? ["leaning", ""] : ["solid", "g"], to = R.pos ? "−γ" : "+γ";
+  const head = `${R.pos ? "+γ CHOP" : "−γ TREND"}, ${tag[0]}`;
+  const sub = !R.odds.length ? "Under 15 minutes left, so no odds" : `${pct(R.odds[0][1])} chance it flips to ${to} ${R.odds[0][0] === "By close" ? "by the close" : "within " + R.odds[0][0].replace("1 hour", "the hour")}`;
+  const bars = R.odds.map(([l, p]) => `<div class="rgr"><span>${l}</span><div class="rgt"><i style="width:${(100 * p).toFixed(0)}%"></i></div><b>${pct(p)}</b></div>`).join("");
+  const fl = R.fl == null ? `<span>Price that flips it</span><b>none within 3%</b>`
+    : `<span>Flips if ${sym} trades ${R.fl < R.px ? "below" : "above"}</span><b>${f2(R.fl)} ($${f2(Math.abs(R.fl - R.px))} away)</b>`;
+  let h = `<div class="rgs"><div class="rgtop"><div><div class="rgb ${R.pos ? "p" : "n"}">${head}</div><div class="rgm">${sub}</div></div><span class="rgx">✕</span></div>${bars}`
+    + `<div class="rgkv">${fl}<span>How one-sided the map is</span><b class="${tag[1]}">${pct(R.share)} (${tag[0]})</b>`
+    + `<span>Flips so far today</span><b>${R.flips.length}</b>`
+    + (R.orange != null ? `<span>Orange γ flip line (alerts)</span><b class="o">${f2(R.orange)}</b>` : "") + `</div>`
+    + `<div class="rgw" onclick="huRgWhy(event)">${HUNT.rgWhy ? "Hide why ▴" : "Why these odds ›"}</div>`;
+  if (HUNT.rgWhy) h += `<div class="rgy">${huRgDay(P, i, H, R)}`
+    + `<div class="rgn">The odds come from how one-sided the 0DTE map is and how often it flipped in the last 30 minutes. On 18 stored days (Dec 2-28; SPY, QQQ, IWM, SPX), when they said 30-50% for 30 minutes, the chip flipped 48% of the time; over 40% one-sided, 1 in 100 flipped.</div>`
+    + `<div class="rgn">8 in 10 flips came from price crossing the flip price above; the rest from new trades changing the map. A flip doesn't tell you which way ${sym} goes. The orange γ flip line on the chart is a different level (where strikes change sign): only 1 in 4 chip flips crossed it.</div>`
+    + `<div class="rgn">${R.ivL ? `Flip price uses today's 0DTE IV ${(100 * R.ivL).toFixed(1)}%.` : "No live IV on a replay or past day, so the flip price assumes 12% IV (about $0.20 off on a typical day)."} Net 0DTE GEX ${rgB(R.net)} of ${rgB(R.gross).replace("+", "")} on the map.</div></div>`;
+  h += `</div>`;
+  if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+}
