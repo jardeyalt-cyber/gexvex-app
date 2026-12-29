@@ -462,6 +462,10 @@ body.dna .ph-sym i { font-style: normal; font-size: 10px; color: #94a3b8; } body
 #sdDrop .sd-c.off { opacity: .35; } #sdDrop .sd-c:active:not(.off) { background: #1a1505; }
 #sdDrop .sd-n { margin: 8px 0 0; color: #94a3b8; font-size: 10px; line-height: 1.4; }
 @media (max-width: 380px) { body.dna .ph-sym { padding: 0 4px; font-size: 12.5px; } body.dna .ph-sym i { display: none; } #sdDrop .sd-c { font-size: 12px; } }
+/* v6.85 ◀ ▶ either side of the ticker: next / previous ticker in the watch list */
+.ph-ts { display: none; } body.dna .ph-ts { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: 26px; height: 26px; padding: 0 5px; border-radius: 6px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font: 800 11px Roboto Mono, monospace; }
+body.dna .ph-ts:active { background: var(--yellow); color: #000; } body.dna .ph-sym + .ph-ts { margin-left: -4px; } body.dna .ph-ts:first-child { margin-right: -4px; }
+@media (max-width: 520px) { body.dna .ph-ts { min-width: 22px; padding: 0 3px; font-size: 10px; } body.dna .ph-sym + .ph-ts { margin-left: -2px; } body.dna .ph-ts:first-child { margin-right: -2px; } }
 </style>
 </head>
 <body>
