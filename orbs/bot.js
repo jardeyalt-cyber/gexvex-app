@@ -170,16 +170,21 @@ function botEvents(P) {
   // ZONES (v6.81): TRIM zone while a pole runs, RELOAD zone in the flag, each split in thirds
   try { const Z = botZones(P), $ = x => x.toFixed(2), avg = fs => fs.reduce((a, f) => a + f.p, 0) / fs.length;
     for (const p of Z.poles) {
+      const dn = p.sd < 0;   // v6.96 a drop: TRIM ▼ is the take profit on a short or puts
       if (p.fills.length) { const f = p.fills[0], lv = p.band.find(r => r.m === f.m)?.lv || [];
-        add(f.m, "flag", "high", `TRIM ZONE ▲ · 1/3 at ${$(f.p)}`, `${sym} ran ${(f.p - p.lo).toFixed(2)} off ${$(p.lo)}. Thirds now at ${lv.map($).join(" / ")}; they follow the 12 EMA.`,
-          { rec: `3 yrs of ${sym} 5-min bars: trimming in thirds averaged ${sym === "QQQ" ? "$0.42" : "$0.34"} under the real top (one mark: ${sym === "QQQ" ? "$0.51" : "$0.40"}).`, nt: "trim", px: lv }); }
-      if (p.top != null && p.fills.length) add(p.seen, "flag", "small", `Top ${$(p.top)} · trimmed ${p.fills.length}/3, avg ${$(avg(p.fills))}`, `Pole ${$(p.lo)} → ${$(p.top)}. Watch the reload zone next.`, { nt: "top", px: [p.top] });
+        add(f.m, "flag", "high", `TRIM ZONE ${dn ? "▼" : "▲"} · 1/3 at ${$(f.p)}`, `${sym} ${dn ? "fell" : "ran"} ${Math.abs(f.p - p.lo).toFixed(2)} off ${$(p.lo)}. Thirds now at ${lv.map($).join(" / ")}; they follow the 12 EMA.`,
+          { rec: dn ? `3 yrs of ${sym} 5-min bars, drops: covering in thirds averaged ${sym === "QQQ" ? "$0.61" : "$0.45"} over the real low (one mark: ${sym === "QQQ" ? "$0.45" : "$0.35"}).`
+                    : `3 yrs of ${sym} 5-min bars: trimming in thirds averaged ${sym === "QQQ" ? "$0.42" : "$0.34"} under the real top (one mark: ${sym === "QQQ" ? "$0.51" : "$0.40"}).`, nt: "trim", px: lv, sd: p.sd }); }
+      if (p.top != null && p.fills.length) add(p.seen, "flag", "small", `${dn ? "Low" : "Top"} ${$(p.top)} · trimmed ${p.fills.length}/3, avg ${$(avg(p.fills))}`, `${dn ? "Drop" : "Pole"} ${$(p.lo)} → ${$(p.top)}. Watch the reload zone next.`, { nt: "top", px: [p.top], sd: p.sd });
     }
     for (const f of Z.flags) {
-      add(f.m0 + 5, "flag", "high", `RELOAD ZONE ▼ · ${$(f.lv[2])} – ${$(f.lv[0])}`, `Pullback from ${$(f.top)}. Thirds at ${f.lv.map($).join(" / ")} (38/50/62% of the pole). Out under ${$(f.stop)}.`,
-        { rec: `3 yrs of ${sym}: flag lows land at a median 49% of the pole, middle half 36-63%.`, nt: "reload", px: f.lv, stop: f.stop });
-      if (f.end) add(f.end.m, "flag", f.end.broke ? "high" : "small", f.end.broke ? `FLAG BROKE ▲ · new high over ${$(f.top)}` : `Flag failed under ${$(f.stop)}`,
-        f.fills.length ? `Reloaded ${f.fills.length}/3, avg ${$(avg(f.fills))}; the low was ${$(f.low)}.` : `No reload third filled; the low was ${$(f.low)}.`, { nt: f.end.broke ? "broke" : "fail", px: [f.end.broke ? f.top : f.stop] });
+      const dn = f.sd < 0;
+      add(f.m0 + 5, "flag", "high", `RELOAD ZONE ${dn ? "▲" : "▼"} · ${$(Math.min(f.lv[2], f.lv[0]))} – ${$(Math.max(f.lv[2], f.lv[0]))}`, dn
+          ? `Bounce from ${$(f.top)}. Thirds at ${f.lv.map($).join(" / ")} (38/50/62% of the drop), to short or add puts. Out over ${$(f.stop)}.`
+          : `Pullback from ${$(f.top)}. Thirds at ${f.lv.map($).join(" / ")} (38/50/62% of the pole). Out under ${$(f.stop)}.`,
+        { rec: dn ? `Mirrored on 3 yrs of ${sym}: bounces that went on to a new low reloaded ${sym === "QQQ" ? "$1.16" : "$0.88"} under the real high on average.` : `3 yrs of ${sym}: flag lows land at a median 49% of the pole, middle half 36-63%.`, nt: "reload", px: f.lv, stop: f.stop, sd: f.sd });
+      if (f.end) add(f.end.m, "flag", f.end.broke ? "high" : "small", f.end.broke ? (dn ? `FLAG BROKE ▼ · new low under ${$(f.top)}` : `FLAG BROKE ▲ · new high over ${$(f.top)}`) : `Flag failed ${dn ? "over" : "under"} ${$(f.stop)}`,
+        f.fills.length ? `Reloaded ${f.fills.length}/3, avg ${$(avg(f.fills))}; the ${dn ? "high" : "low"} was ${$(f.low)}.` : `No reload third filled; the ${dn ? "high" : "low"} was ${$(f.low)}.`, { nt: f.end.broke ? "broke" : "fail", px: [f.end.broke ? f.top : f.stop], sd: f.sd });
     }
   } catch (e) { console.warn("zones", e); }
   out.sort((a, b) => a.m - b.m);
@@ -326,8 +331,8 @@ function botBarsN(P, N) {
     const mm = huMin(d, i); if (mm < 570 || mm >= 960) continue;
     const t = d.T[i] - (d.T[i] % 60), r = rb && rb[t], g = mm - ((mm - 570) % N);
     const o = r ? r.o : d.P[i], h = r ? r.h : d.P[i], l = r ? r.l : d.P[i], c = r ? r.c : d.P[i], v = r ? r.v || 0 : 0;
-    if (!b || b.m !== g) { b = { m: g, o, h, l, c, v, i0: i, i1: i, last: mm, lowM: mm }; out.push(b); }
-    else { b.h = Math.max(b.h, h); if (l < b.l) { b.l = l; b.lowM = mm; } b.c = c; b.v += v; b.i1 = i; b.last = mm; }
+    if (!b || b.m !== g) { b = { m: g, o, h, l, c, v, i0: i, i1: i, last: mm, lowM: mm, hiM: mm }; out.push(b); }
+    else { if (h > b.h) { b.h = h; b.hiM = mm; } if (l < b.l) { b.l = l; b.lowM = mm; } b.c = c; b.v += v; b.i1 = i; b.last = mm; }
   }
   return out;
 }
@@ -387,6 +392,12 @@ function botFlags(P) {
 //   TRIM zone: 12 EMA + 1.5 / 2.0 / 2.8 ranges while the pole runs; average third filled $0.34 under the real top (one mark $0.40)
 //   flag: starts once price is a range off the pole high; RELOAD zone 38 / 50 / 62% of the pole (real lows: median 49%)
 //   a new high ends the flag and starts the next pole from its low; under 75% of the pole the flag failed (stop)
+// v6.96 BEAR ZONES (Jardey 12-29: "Ribbon tp should be inverse on bearish days"): the same rules run on the mirror image of the
+// day (every price turned upside down), so a downtrend gets its own ribbon: TRIM ▼ (take profit on a short or puts) at the
+// 12 EMA − 1.5 / 2.0 / 2.8 ranges while the drop runs, then a RELOAD ▲ zone at 38 / 50 / 62% of the drop on the bounce, out
+// over 75%. A bar counts as bearish when the 5 EMA is under the 12 EMA and price is under the VWAP anchored at the 3-day HIGH,
+// the mirror of the bull rule; each side runs on its own, so a day can show both. 3 yrs of 5-min bars, mirrored (ladder.py):
+// SPY 2.1 drops a day, covering in thirds averaged $0.45 over the real low (one mark $0.35); QQQ $0.61 ($0.45).
 const ZN = { key: "", v: null }, ZN_TM = [1.5, 2.0, 2.8], ZN_RL = [0.38, 0.50, 0.62];
 function botZones(P) {
   const d = P.d, rbk = RB[P.sym + S.day], prev = FLG_PREV[P.sym + "|" + S.day];
@@ -396,10 +407,23 @@ function botZones(P) {
   if (!FLG_SYMS.includes(P.sym)) { v.why = "zones run on SPY and QQQ only"; return v; }
   if (prev === undefined) { botPrevBars(P.sym, S.day); v.why = "loading the last 3 sessions"; return v; }
   if (!prev) { v.why = "needs the server for the last 3 sessions' bars"; return v; }
-  const all = prev.days.flatMap(g => g.bars); let a0 = 0; all.forEach((b, j) => { if (b.l < all[a0].l) a0 = j; });
-  let pv = 0, vv = 0; for (let j = a0; j < all.length; j++) { const b = all[j]; pv += (b.h + b.l + b.c) / 3 * b.v; vv += b.v; }
-  const pb = []; { let g = null; for (const b of prev.bars) { const k = b.mm - ((b.mm - 570) % 5); if (!g || g.m !== k) { g = { m: k, h: b.h, l: b.l, c: b.c }; pb.push(g); } else { g.h = Math.max(g.h, b.h); g.l = Math.min(g.l, b.l); g.c = b.c; } } }
   const B = botBarsN(P, 5), done = B.filter((b, j) => j < B.length - 1 || b.last >= b.m + 4);
+  const up = zRun(prev.days.map(g => g.bars), prev.bars, done);
+  const mb = b => ({ ...b, h: -b.l, l: -b.h, c: -b.c, o: b.o != null ? -b.o : b.o, lowM: b.hiM != null ? b.hiM : b.lowM });   // the day upside down
+  const dn = zRun(prev.days.map(g => g.bars.map(mb)), prev.bars.map(mb), done.map(mb));
+  const ng = x => x == null ? x : -x;
+  dn.poles.forEach(p => { p.lo = ng(p.lo); p.hi = ng(p.hi); p.top = ng(p.top); p.band.forEach(r => { r.lv = r.lv.map(ng); }); p.fills.forEach(f => { f.p = ng(f.p); }); });
+  dn.flags.forEach(f => { f.top = ng(f.top); f.lv = f.lv.map(ng); f.stop = ng(f.stop); f.low = ng(f.low); f.fills.forEach(q => { q.p = ng(q.p); }); });
+  up.poles.forEach(p => { p.sd = 1; }); up.flags.forEach(f => { f.sd = 1; }); dn.poles.forEach(p => { p.sd = -1; }); dn.flags.forEach(f => { f.sd = -1; });
+  poles.push(...up.poles, ...dn.poles); flags.push(...up.flags, ...dn.flags);
+  return v;
+}
+// the v6.81 rules, written for an uptrend (botZones also runs them on the mirrored day for a downtrend)
+function zRun(days, pbars, done) {
+  const poles = [], flags = [];
+  const all = days.flat(); let a0 = 0; all.forEach((b, j) => { if (b.l < all[a0].l) a0 = j; });
+  let pv = 0, vv = 0; for (let j = a0; j < all.length; j++) { const b = all[j]; pv += (b.h + b.l + b.c) / 3 * b.v; vv += b.v; }
+  const pb = []; { let g = null; for (const b of pbars) { const k = b.mm - ((b.mm - 570) % 5); if (!g || g.m !== k) { g = { m: k, h: b.h, l: b.l, c: b.c }; pb.push(g); } else { g.h = Math.max(g.h, b.h); g.l = Math.min(g.l, b.l); g.c = b.c; } } }
   let e5 = null, e12 = null; for (const b of pb) { e5 = e5 == null ? b.c : e5 + (b.c - e5) / 3; e12 = e12 == null ? b.c : e12 + (b.c - e12) * 2 / 13; }
   const rgs = pb.slice(-20).map(b => b.h - b.l), med = () => { const r = rgs.slice(-20).sort((x, y) => x - y), q = r.length; return q ? (q % 2 ? r[(q - 1) / 2] : (r[q / 2 - 1] + r[q / 2]) / 2) : 0; };
   let st = "seek", lo = Infinity, loM = 0, pole = null, flag = null, prevE5 = e5, prevE12 = e12, prevC = pb.length ? pb[pb.length - 1].c : null, prevAv = vv ? pv / vv : null, R = med();
@@ -427,7 +451,7 @@ function botZones(P) {
     const t5 = (b.h + b.l + b.c) / 3; let pv2 = pv, vv2 = vv; pv += t5 * (b.v || 0); vv += b.v || 0;
     prevE5 = e5 = e5 + (b.c - e5) / 3; prevE12 = e12 = e12 + (b.c - e12) * 2 / 13; prevC = b.c; prevAv = vv ? pv / vv : prevAv; rgs.push(b.h - b.l); R = med();
   }
-  return v;
+  return { poles, flags };
 }
 // the chart: each flag's top line (red), RELOAD where it broke, TRIM where it reached the target; only what had happened by now
 window.botFlagPaint = (P, c, m, i) => {   // v6.81 (Jardey picked mock-up 2): one soft ribbon per run, one thin box per pullback, numbered rings
@@ -436,7 +460,7 @@ window.botFlagPaint = (P, c, m, i) => {   // v6.81 (Jardey picked mock-up 2): on
   const Z = botZones(P), r = ph ? 5 : 6;
   const ring = (x, y, n, rgb) => { c.fillStyle = "#0b0f14"; c.strokeStyle = `rgb(${rgb})`; c.lineWidth = 1.3; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); c.stroke();
     c.fillStyle = `rgb(${rgb})`; c.font = `800 ${ph ? 7 : 8}px Roboto Mono, monospace`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(n), x, y + 0.5); };
-  const YEL = "250,204,21", GRN = "74,222,128";
+  const YEL = "250,204,21", GRN = "74,222,128", RED = "248,113,113";
   c.save();
   for (const p of Z.poles) {   // the run: one ribbon from the first to the third trim level, following the 12 EMA, until the top
     const pts = p.band.filter(q => q.m <= mt && (p.seen == null || q.m <= p.seen)).map(q => [X(q.m), Y(q.lv[0]), Y(q.lv[2])]).filter(q => q.every(v => v != null));
@@ -444,12 +468,13 @@ window.botFlagPaint = (P, c, m, i) => {   // v6.81 (Jardey picked mock-up 2): on
     c.fillStyle = `rgba(${YEL},0.13)`; c.beginPath(); pts.forEach(([x, , y2], j) => j ? c.lineTo(x, y2) : c.moveTo(x, y2)); for (let j = pts.length - 1; j >= 0; j--) c.lineTo(pts[j][0], pts[j][1]); c.closePath(); c.fill();
     c.strokeStyle = `rgba(${YEL},0.5)`; c.lineWidth = 1; c.beginPath(); pts.forEach(([x, y0], j) => j ? c.lineTo(x, y0) : c.moveTo(x, y0)); c.stroke();
   }
-  for (const f of Z.flags) {   // the pullback: one thin box over 38-62% of the run, once a third has bought back
+  for (const f of Z.flags) {   // the pullback: one thin box over 38-62% of the run, once a third has bought back (v6.96 a bounce in a drop: red)
     const got = f.fills.filter(q => q.m <= mt); if (!got.length || f.m0 > mt) continue;
     const x0 = X(f.m0), x1 = X(Math.min(f.end ? f.end.m : mt, mt)), yA = Y(f.lv[0]), yC = Y(f.lv[2]); if ([x0, x1, yA, yC].some(v => v == null)) continue;
-    c.fillStyle = `rgba(${GRN},0.12)`; c.strokeStyle = `rgba(${GRN},0.5)`; c.lineWidth = 1; c.beginPath(); c.rect(x0, yA, Math.max(6, x1 - x0), yC - yA); c.fill(); c.stroke();
+    const col = f.sd < 0 ? RED : GRN;
+    c.fillStyle = `rgba(${col},0.12)`; c.strokeStyle = `rgba(${col},0.5)`; c.lineWidth = 1; c.beginPath(); c.rect(x0, Math.min(yA, yC), Math.max(6, x1 - x0), Math.abs(yC - yA)); c.fill(); c.stroke();
   }
   for (const p of Z.poles) for (const q of p.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) ring(x, y, q.q + 1, YEL); }
-  for (const f of Z.flags) for (const q of f.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) ring(x, y, q.q + 1, GRN); }
+  for (const f of Z.flags) for (const q of f.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) ring(x, y, q.q + 1, f.sd < 0 ? RED : GRN); }
   c.restore();
 };
