@@ -485,7 +485,6 @@
     #navFold, .dk-tab { display: none; }
     /* 🔕 v5.49 no-alerts mode: every bell, alert card and the ALWAYS ON panel (its cards are alerts and plays) go away */
     #dnTop iframe { display: block; width: 100%; height: 100%; border: 0; background: #05070a; }
-    #rqTop iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
     #fgTop iframe { display: block; width: 100%; height: 100%; border: 0; background: #05070a; }
     #fgBar { display: flex; align-items: center; gap: 4px; padding: 3px 8px; background: #0b1220; border-top: 1px solid #1e3a5f; border-bottom: 1px solid #1e3a5f; font: 700 11px "Roboto Mono", monospace; color: #94a3b8; }
     #fgBar span { flex: 1; } #fgBar .fg-t { color: #64748b; } #fgBar .fg-t.on { color: #e2e8f0; border-color: #475569; } #fgBar button { background: #0f172a; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 3px 10px; font: inherit; cursor: pointer; }
@@ -1860,7 +1859,6 @@
   <aside id="deskPanel"></aside>
   <button id="toTop" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" aria-label="Back to top">↑ TOP</button>
   <nav>
-    <button id="tab-requiem" onclick="setTab('requiem')" aria-label="REQUIEM"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M6 17c0-6 2-10 6-10s6 4 6 10z M5 17h14"/><circle cx="12" cy="20" r="1.2"/></svg><span>REQUIEM</span></button>
     <button id="tab-dna" class="active" onclick="setTab('dna')" aria-label="TERMINAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span>TERMINAL</span></button>
     <button id="tab-reaper" onclick="setTab('reaper')" aria-label="FORGE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h13c0 2.5-2 4-4.5 4.5L13 15h3v2H8v-2h3l.5-2.5C7 12 5 10.5 5 9H3z M17 8h3v2h-3z" fill="currentColor"/><path d="M15 3l-2 3M18 4l-1.5 3M12 4l-.5 2.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg><span>FORGE</span></button>
     <button id="tab-0dte" class="tab-off" onclick="setTab('0dte')" aria-label="CLASSIC TERMINAL"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/><path d="M3 8h18"/></svg><span>CLASSIC</span></button>
@@ -1884,7 +1882,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v6.92";
+    const APP_VERSION = "v6.93";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2037,6 +2035,9 @@
       if (pref("gexvex_last_tab", "") === "0dte") savePref("gexvex_last_tab", "dna");
       savePref("gexvex_term687", "1");
     }
+    // v6.93 (Jardey 12-29: "I need all Requiem code stripped"): ☩ REQUIEM is gone; a saved OPEN ON / last tab of Requiem opens TERMINAL
+    if (SET.startTab === "requiem") { SET.startTab = "dna"; savePref("gexvex_settings", JSON.stringify(SET)); }
+    if (pref("gexvex_last_tab", "") === "requiem") savePref("gexvex_last_tab", "dna");
     if (!CLASSIC()) activeTab = "dna";
     const refreshSec = () => Math.max(10, Number(SET.refresh) || 30);
 
@@ -2073,10 +2074,10 @@
     };
     // v5.00: bottom tabs can be hidden in Settings (TERMINAL always stays). Only this phone's screen changes:
     // the bot keeps collecting, scoring and alerting on everything. Saved per phone as gexvex_tab_off_<tab>.
-    const TAB_NAMES = [["requiem", "☩ REQUIEM"], ["reaper", "FORGE"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"]];
+    const TAB_NAMES = [["reaper", "FORGE"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"]];
     // 🔕 v5.49 NO-ALERTS MODE (Settings kill switch): only HEATMAP (TERMINAL), GHOST, REAPER, RIPSTER baskets (ROTATION), MARTIS, PHOENIX, SCORES; no alert anywhere
     const LEAN = () => pref("gexvex_lean", "0") === "1";
-    const LEAN_TABS = ["requiem", "0dte", "reaper", "dna", "phoenix", "ghost", "ripster", "darvas", "scores", "lab", "lists", "lineup"];
+    const LEAN_TABS = ["0dte", "reaper", "dna", "phoenix", "ghost", "ripster", "darvas", "scores", "lab", "lists", "lineup"];
     const tabShown = t => !(LEAN() && !LEAN_TABS.includes(t)) && (!TAB_NAMES.some(([k]) => k === t) || pref(`gexvex_tab_off_${t}`, "0") !== "1");
     function setLean(on) {
       savePref("gexvex_lean", on ? "1" : "0"); document.body.classList.toggle("lean", on); applyTabs();
@@ -2157,7 +2158,7 @@
     let deltaTf = pref("gexvex_delta_tf", "10m");        // % change badges on nodes: "10m" | "1h"
     let triGreek = pref("gexvex_tri_greek", "gex");      // what the Trinity columns show
     let liveData = null;
-    window.gvLiveData = () => liveData;  // v6.19: the snapshot for iframes (☩ REQUIEM); a script-level let is not on window
+    window.gvLiveData = () => liveData;  // v6.19: the snapshot for iframes; a script-level let is not on window
     let lastError = "";
     let countdown = refreshSec();
     // The bot writes server_ts (epoch seconds) into every Gist snapshot.
@@ -2315,7 +2316,7 @@
 
     function renderPills() {
       const el = document.getElementById("tickerPills");
-      const hide = activeTab === "requiem" || activeTab === "dna" || activeTab === "phoenix" || activeTab === "trinity" || activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "lineup" || activeTab === "lab" || activeTab === "reaper" || activeTab === "ripster" || activeTab === "darvas";
+      const hide = activeTab === "dna" || activeTab === "phoenix" || activeTab === "trinity" || activeTab === "claude" || activeTab === "scores" || activeTab === "lists" || activeTab === "lineup" || activeTab === "lab" || activeTab === "reaper" || activeTab === "ripster" || activeTab === "darvas";
       el.style.display = hide ? "none" : "flex";
       const z40 = activeTab === "ghost" && z40On;
       const list = activeTab === "0dte" ? ZERO_TICKERS
@@ -2389,6 +2390,7 @@
     function setTab(tab) {
       if (tab === "claude" || tab === "earn") { ripSub = tab; savePref("gexvex_rip_sub", tab); tab = "ripster"; }  // a 🤖 / 📅 push opens its section  // v4.29: a 🤖 push opens the CLAUDE desk
       if (tab === "flow") tab = "0dte";  // the FLOW tab was removed in v3.41; its net flow lives in TERMINAL › FLOW
+      if (tab === "requiem") tab = "dna";  // v6.93: ☩ REQUIEM is gone (Jardey 12-29: "I need all Requiem code stripped"); an old push, link or saved tab opens TERMINAL
       if (!tabShown(tab)) tab = "0dte";  // a hidden tab (Settings › TABS, or 🔕 no-alerts mode), e.g. from a push or the saved start tab
       if (tab === "ripster" && LEAN()) ripSub = "rot";  // 🔕 RIPSTER = baskets only
       if (tab === "weekly" || tab === "7dte") {  // v3.79: HEATMAP and SCANNERS are TERMINAL panes
@@ -2401,7 +2403,7 @@
       activeTab = tab;
       if (tab === "lab") labRe = true;
       savePref("gexvex_last_tab", tab);
-      ["requiem", "0dte", "phoenix", "trinity", "ghost", "ripster", "darvas", "scores", "reaper", "dna"].forEach(t => {
+      ["0dte", "phoenix", "trinity", "ghost", "ripster", "darvas", "scores", "reaper", "dna"].forEach(t => {
         document.getElementById(`tab-${t}`)?.classList.toggle("active", t === tab || (tab === "lab" && t === "scores"));  // v5.06: 🧪 LAB lives in SCORES
       });
       renderPills();
@@ -3462,11 +3464,6 @@
     }
     function dnFit() {  // 🧬 PHOENIX DNA fills the screen above the tab bar
       const top = document.getElementById("dnTop"); if (!top) return;
-      const n = document.querySelector("nav"), nb = n && getComputedStyle(n).flexDirection !== "column" && n.offsetWidth > n.offsetHeight ? n.offsetHeight : 0;
-      top.style.height = Math.max(420, window.innerHeight - top.getBoundingClientRect().top - nb) + "px";
-    }
-    function rqFit() {  // ☩ REQUIEM fills the screen above the tab bar
-      const top = document.getElementById("rqTop"); if (!top) return;
       const n = document.querySelector("nav"), nb = n && getComputedStyle(n).flexDirection !== "column" && n.offsetWidth > n.offsetHeight ? n.offsetHeight : 0;
       top.style.height = Math.max(420, window.innerHeight - top.getBoundingClientRect().top - nb) + "px";
     }
@@ -6169,14 +6166,6 @@
       if (activeTab === "lab") {  // v4.69: 🧪 LAB works without live data and is never redrawn by a data refresh
         if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; killFlow(); }
         labView(box);
-        return;
-      }
-      if (activeTab === "requiem") {  // v6.18 ☩ REQUIEM: the v3.0 live alert's own page (requiem/), kept loaded like PHOENIX
-        if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; killFlow(); }
-        box.classList.remove("map-hidden", "tab-scan");
-        if (!box.querySelector("#rqTop")) box.innerHTML = `<div id="rqTop"><iframe id="rqFrame" src="requiem/index.html" title="REQUIEM"></iframe></div>`;
-        rqFit();
-        if (!window.rqFitOn) { window.rqFitOn = 1; addEventListener("resize", () => { if (activeTab === "requiem") rqFit(); }); }
         return;
       }
       if (activeTab === "dna") {  // v6.38 🧬 PHOENIX DNA (Jardey 12-27: "move the Phoenix DNA feature to a new tab"): PHOENIX with HUNT, full screen
@@ -11146,7 +11135,7 @@
       }
       return `<span class="conn ${c}">● ${t}</span>`;
     }
-    function openSettings() { pushRefresh(); if (srvUrl()) pushApi("/api/alerts/control").then(c => { AGATE.ctl = c; pushDraw(); }).catch(() => {}); ruLoad(); if (REAP.tracks === null) rkLoad().then(pushDraw); renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
+    function openSettings() { pushRefresh(); ruLoad(); if (REAP.tracks === null) rkLoad().then(pushDraw); renderSettings(); document.getElementById("settingsSheet").classList.add("open"); }
     function openManual() { closeSettings(); activeTab = "manual"; ["0dte", "ghost", "ripster", "darvas", "scores", "lists"].forEach(t => document.getElementById(`tab-${t}`)?.classList.remove("active")); renderView(); window.scrollTo(0, 0); }
     function closeSettings() { document.getElementById("settingsSheet").classList.remove("open"); }
     // 🧪 v5.31 ALERT STUDIO: build an alert from any block in the app, replay it on a real day, and see its 2024-25 backfill
@@ -11267,7 +11256,7 @@
     function renderSettings() {
       const opt = (k, v, label, extra = "") => `<button class="${SET[k] === String(v) ? "on" : ""}" onclick="setSetting('${k}','${v}')">${label}${extra}</button>`;
       const row = (lbl, body, note = "") => `<div class="set-row"><div class="set-lbl">${lbl}</div>${body}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
-      const tabs = [["last", "LAST USED"], ["requiem", "☩ REQUIEM"], ["dna", "TERMINAL"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["reaper", "🔨 FORGE"], ...(CLASSIC() ? [["0dte", "CLASSIC TERMINAL"]] : []), ["lab", "LAB (in SCORES)"]];
+      const tabs = [["last", "LAST USED"], ["dna", "TERMINAL"], ["trinity", "TRINITY"], ["ghost", "GHOST"], ["ripster", "RIPSTER"], ["darvas", "MARTIS"], ["scores", "SCORES"], ["reaper", "🔨 FORGE"], ...(CLASSIC() ? [["0dte", "CLASSIC TERMINAL"]] : []), ["lab", "LAB (in SCORES)"]];
       const gid = (() => { try { return localStorage.getItem("gexvex_gist_id") || ""; } catch (e) { return ""; } })();
       document.getElementById("settingsSheet").innerHTML = `
         <div class="set-head"><b>⚙ SETTINGS</b><button class="set-done" onclick="closeSettings()">DONE</button></div>
@@ -11327,7 +11316,7 @@
     // and the background check below never registers it again while the mode is on.
     // v5.52: not off any more: in no-alerts mode this phone keeps only what you set yourself (🎯 MY ALERTS, 📌 your trades,
     // ☠ nodes you track). Turning the mode off puts back the categories you had.
-    const LEAN_CATS = ["requiem", "mine", "trades", "reaper"];
+    const LEAN_CATS = ["mine", "trades", "reaper"];
     async function leanPush(on) {
       if (!pushOk() || !srvUrl()) return;
       try {
@@ -11443,14 +11432,12 @@
     }
     function pushBoard() {
       const D = liveData?.discord || {}, lg = D.pushlog?.cats || {}, on = PUSH.on, mine = pushCats(), ex = PUSH.extra || [];
-      const swHeld = k => !!(AGATE.ctl?.requiem_only && k !== "requiem" && !(AGATE.ctl.allow || []).includes(k));   // v6.68 ☩ CONTROL switch
-      const live = k => on && (mine.includes(k) || ex.includes(k)) && (!LEAN() || LEAN_CATS.includes(k)) && !swHeld(k);
+      const live = k => on && (mine.includes(k) || ex.includes(k)) && (!LEAN() || LEAN_CATS.includes(k));
       const quietHeld = k => LEAN() && !LEAN_CATS.includes(k);
       const rows = PUSH.list.map(([k, l]) => {
         const a = live(k), g = lg[k] || {}, isOn = mine.includes(k) || ex.includes(k);
         const cnt = !g.n ? "0 today" : a ? `<b>${g.n}</b> today${g.hm ? `<br>last ${g.hm} ET` : ""}` : `${g.n} today<br>none to this phone`;
-        const note = swHeld(k) && isOn ? `<br><span class="w">☩ REQUIEM › CONTROL lets only Requiem reach phones, so these are held back${g.held ? ` (${g.held} held today)` : ""}.${k === "mine" ? ` <button class="ab-fix" onclick="agSetFix('switch')">TURN ON 🎯</button>` : ""}</span>`
-          : quietHeld(k) ? `<br><span class="w">🔕 No-alerts mode holds these back${g.held ? ` (${g.held} held today)` : ""}.</span>`
+        const note = quietHeld(k) ? `<br><span class="w">🔕 No-alerts mode holds these back${g.held ? ` (${g.held} held today)` : ""}.</span>`
           : ex.includes(k) && !mine.includes(k) ? `<br><span class="w">On from an older setup of this phone. Press OFF to stop it.</span>` : "";
         const sw = on ? `<span class="ab-sw"><button class="${isOn ? "on y" : ""}" onclick="pushCat('${k}',true)">ON</button><button class="${isOn ? "" : "on n"}" onclick="pushCat('${k}',false)">OFF</button></span>` : "";
         return `<div class="ab-row ${a ? "" : "off"}"><div class="ab-top">${sw}<span class="ab-n">${l}</span><span class="ab-c">${cnt}</span></div>`
@@ -11574,27 +11561,19 @@
     window.addEventListener("message", e => { if (e.origin !== location.origin) return;
       if (e.data?.gexvex === "rule-set") qRuleSet(e.data, e.source); else if (e.data?.gexvex === "rule-del") qRuleDel(e.data, e.source); });
     // v6.68 PHX DNA alerts (Jardey 12-28: "Alerts aren't working on Phoenix DNA"). The 🔔 and 🔮 alerts are 🎯 MY ALERTS
-    // rules (push cat "mine"). Three things can drop them without a word: ☩ REQUIEM › CONTROL (requiem_only without "mine"
-    // in allow, the 12-20 default), phone notifications off on this device, or this device's 🎯 My rules box off.
+    // rules (push cat "mine"). Two things can drop them without a word: phone notifications off on this device, or this
+    // device's 🎯 My rules box off. (v6.93: the server-wide Requiem-only switch is gone.)
     // gvAlertGate tells PHX DNA which, plus today's 🎯 count from the bot's push log; gvAlertFix turns one back on.
-    const AGATE = { ctl: null };
     async function gvAlertGate() {
       if (!srvUrl()) return { srv: false };
-      try { AGATE.ctl = await pushApi("/api/alerts/control"); } catch (e) {}
       if (pushOk() && PUSH.cats == null) await Promise.race([pushRefresh(), new Promise(r => setTimeout(r, 4000))]);   // no service worker yet: don't wait forever
-      const ctl = AGATE.ctl, lg = (liveData?.discord?.pushlog?.cats || {}).mine || {}, cats = pushCats();
+      const lg = (liveData?.discord?.pushlog?.cats || {}).mine || {}, cats = pushCats();
       return { srv: true, ok: pushOk(), phone: !!PUSH.on, perm: "Notification" in window ? Notification.permission : "none",
         cat: PUSH.on ? cats.includes("mine") || (PUSH.extra || []).includes("mine") : null,
-        sw: ctl ? !!(ctl.requiem_only && !(ctl.allow || []).includes("mine")) : null,
         n: lg.n || 0, sent: lg.sent || 0, held: lg.held || 0, hm: lg.hm || "", last: lg.last || "", log: !!liveData?.discord?.pushlog };
     }
     async function gvAlertFix(what) {
-      if (what === "switch") {
-        const allow = [...new Set([...(AGATE.ctl?.allow || []), "mine"])];
-        const j = await pushApi("/api/alerts/control", { allow });
-        if (!j.ok) throw new Error(j.error || "not saved");
-        AGATE.ctl = { ...AGATE.ctl, ...j };
-      } else if (what === "cat") {
+      if (what === "cat") {
         await new Promise(res => { pushCat("mine", true); const t = setInterval(() => { if (!PUSH.busy) { clearInterval(t); res(); } }, 150); });
         if (/^Didn't work/.test(PUSH.msg)) throw new Error(PUSH.msg.replace(/^Didn't work: /, ""));
       } else if (what === "phone") {
@@ -11678,7 +11657,7 @@
     applyTabs();
     {  // v6.87: always one setTab at start, so the TERMINAL page (it needs no live data) draws even when it was already the tab
       const t0 = SET.startTab === "last" ? pref("gexvex_last_tab", "dna") : SET.startTab;
-      setTab(["requiem", "0dte", "7dte", "weekly", "dna", "trinity", "ghost", "ripster", "darvas", "scores", "lab", "lists", "reaper"].includes(t0) ? t0 : activeTab);  // 7dte / weekly open their CLASSIC TERMINAL pane (TERMINAL while CLASSIC is off); v6.56: PHX DNA, TRINITY and LAB open too
+      setTab(["0dte", "7dte", "weekly", "dna", "trinity", "ghost", "ripster", "darvas", "scores", "lab", "lists", "reaper"].includes(t0) ? t0 : activeTab);  // 7dte / weekly open their CLASSIC TERMINAL pane (TERMINAL while CLASSIC is off); v6.56: PHX DNA, TRINITY and LAB open too
     }
     renderPills();
     captureServerLink();

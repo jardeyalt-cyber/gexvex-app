@@ -21,7 +21,6 @@ const atNoonOn = () => atKind() === "bars" && AS.opt.exit === "noon";   // v6.15
 const atStopTxt = () => AS.opt.stop > 0 ? `${AS.opt.stop} ${atU()} stop` : "no stop";
 /* what the v6.07 modules test, in a line each */
 const AT_ABOUT = {
-  requiem: "<p><b>☩ REQUIEM</b>: your v3.0 alert (SPY 10m, 10:00 to 11:00, one a day). Three entries: every signal, only the pre-market break ones, only the EMA ones. TP steps run from the entry here, not from the PM level as on the alert.</p>",
   ladder: "<p><b>🪜 LADDER</b> (the most common rule on X): heavy strikes = the top 5 by net GEX over 4 expiries (2024-26 backfill, 10:00 / 12:00 / 3:00 prints; before 10:00 the day before's 3:00 print). A 15-min close below one = lost (short to the next strike down); back above = reclaimed (long). <b>Fake strikes</b> halfway between heavy strikes run the same rule: if they score the same, the strikes aren't what's working. Fades are tested too.</p>",
   emband: "<p><b>🎯 EM BAND</b>: shelves at the prior close ± ½ expected move. A 5-min close through a shelf that stays out 30 min = go with it; one back inside within 30 min = fade it (the day's first break each side). <b>0.3 and 0.7 EM shelves are placebos.</b> Use TP UNIT › EXPECTED MOVE to score in EM: TP 50% from a ½ EM shelf ≈ the full band.</p>" };
 const atNm = c => { const A = AT_MODS[MID]; return esc(A.ents[c.e]) + (c.fs.length ? ` <span class="atf">+ ${c.fs.map(i => esc(A.F[i].nm)).join(" + ")}</span>` : ` <span class="atf">· no filter</span>`); };

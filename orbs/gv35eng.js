@@ -1,5 +1,5 @@
 // v6.82 📐 GEXVEX 3.5 engine: "GexVex Ripster v3.5 [Test]" (Jardey's TradingView indicator) rebuilt bar for bar in JS.
-// Pure functions, no page access, so node can run it: checked play for play against the bot's requiem35.py on SPY 2024-26
+// Pure functions, no page access, so node can run it: checked play for play against the bot's gv35.py on SPY 2024-26
 // (research folder gv35-window/scripts: dump.py + cmp.js).
 // Input: 10-minute extended-hours bars (4:00 AM to 8:00 PM ET, every day loaded) and daily regular-hours bars. Output: what
 // the indicator draws (1H 34/50 cloud, pre-market lines, Darvas boxes, BUY / SELL, 1H, BOX, Trend out and Fade labels,
