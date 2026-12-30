@@ -54,6 +54,7 @@ function alRow(label, kind, sym, p, sub, off) {
   else if (off) right = `<span class="al-st dim">${off}</span>`;
   else if (r && r.once && r.on === false) right = `<span class="al-st ok">✓ fired ${alHm(r.fired)}</span><button class="al-b" onclick="alSet(this,1)" data-r="${arg}">AGAIN</button><button class="al-x" onclick="alDel('${r.id}','${k}')" aria-label="Remove">✕</button>`;
   else if (r) right = `<span class="al-st on">${r.once ? "🔔 ONCE" : "🔁 EVERY"}</span><button class="al-x" onclick="alDel('${r.id}','${k}')" aria-label="Remove">✕</button>`;
+  else if (kind === "cross" && p && p.level === "price") right = `<button class="al-b" onclick="alSet(this,1)" data-r="${arg}">🔔 ONCE</button>`;   // v7.00 price alerts fire once
   else right = `<button class="al-b" onclick="alSet(this,1)" data-r="${arg}">ONCE</button><button class="al-b" onclick="alSet(this,0)" data-r="${arg}">EVERY TIME</button>`;
   return `<div class="al-r${r && r.on !== false ? " on" : ""}"><span class="al-l">${label}${sub ? `<small>${sub}</small>` : ""}</span><span class="al-a">${right}</span></div>`;
 }
