@@ -1103,6 +1103,8 @@ async function blLoad() {
   await agLoad();
 }
 const blPx = sym => (BL.rules || []).filter(r => r.sym === sym && r.kind === "cross" && r.p?.level === "price" && r.on !== false).map(r => +r.p.px);
+// v7.00 price alerts fire once: a fired one stays in the list, off, with the time it fired; a tap on its row arms it again
+const blFired = sym => new Map((BL.rules || []).filter(r => r.sym === sym && r.kind === "cross" && r.p?.level === "price" && r.on === false).map(r => [+r.p.px, r.fired]));
 // v6.68 (Jardey 12-28: "Alerts aren't working on Phoenix DNA"): the 🔔 and 🔮 alerts are 🎯 MY ALERTS rules, and the
 // device can hold them back without a word: phone notifications off here, or this device's 🎯 My rules box off
 // (v6.93: the server-wide Requiem-only switch is gone). The app (index.html gvAlertGate) says which; agHtml shows it with a fix.
@@ -1157,7 +1159,7 @@ function blDraw(scroll) {
   if (!BL.open || !d) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement("div"); el.id = "blDrop"; document.body.appendChild(el); }
   const ph = P.el.querySelector(".ph").getBoundingClientRect(); el.style.top = Math.round(ph.bottom + 2) + "px";
-  const i = huIdx(P), row = mat(d)[i] || [], px = d.P[i], e = huSeries(d).ev[i] || {}, set = new Set(blPx(P.sym));
+  const i = huIdx(P), row = mat(d)[i] || [], px = d.P[i], e = huSeries(d).ev[i] || {}, set = new Set(blPx(P.sym)), fired = blFired(P.sym);
   let mx = 0; for (const v of row) mx = Math.max(mx, Math.abs(v || 0));
   const role = j => j === e.K ? ["♛", "king", "#facc15"] : j === e.C ? ["▲", "ceiling", "#f87171"] : j === e.F ? ["▼", "floor", "#4ade80"] : null;
   const ks = d.k.map((k, j) => ({ k, j, v: row[j] || 0 })).sort((a, b) => b.k - a.k);
@@ -1171,7 +1173,8 @@ function blDraw(scroll) {
       + `<span class="bl-v">${n.v ? fmtM(n.v) : ""}</span>`
       + (N ? `<b class="bl-dna" style="background:${HU_COL[N.st]}">${HU_VERD[N.st][0]}</b>` : `<span class="bl-dna"></span>`)
       + `<span class="bl-d ${dist >= 0 ? "u" : "dn"}">${dist >= 0 ? "+" : "−"}${Math.abs(dist).toFixed(2)}</span>`
-      + (b ? `<span class="bl-s">…</span>` : on ? `<button class="bl-s on" onclick="event.stopPropagation();blDel(${n.k})" aria-label="Remove the alert at ${fmtK(n.k)}">🔔 ✕</button>` : `<span class="bl-s">🔔</span>`)
+      + (b ? `<span class="bl-s">…</span>` : on ? `<button class="bl-s on" onclick="event.stopPropagation();blDel(${n.k})" aria-label="Remove the alert at ${fmtK(n.k)}">🔔 ✕</button>`
+        : fired.has(n.k) ? `<span class="bl-s fd">✓ ${alHm(fired.get(n.k))}</span>` : `<span class="bl-s">🔔</span>`)
       + `</div>`;
   }
   if (!now) out += `<div class="bl-now" id="blNow">── ${P.sym} ${px.toFixed(2)} now ──</div>`;
@@ -1188,7 +1191,7 @@ function blDraw(scroll) {
     el.dataset.sc = ""; return;
   }
   el.innerHTML = head + AL.bar
-    + `<div class="bl-sub">Tap a strike: your phone buzzes when ${P.sym} crosses it, at most once every 15 min, until you tap 🔔 ✕.${live ? "" : " Alerts watch the live price, not this replay."}</div>`
+    + `<div class="bl-sub">Tap a strike: your phone buzzes once when ${P.sym} crosses it, then the alert turns itself off (✓ and the time). Tap the strike again to re-arm it.${live ? "" : " Alerts watch the live price, not this replay."}</div>`
     + (BL.err ? `<div class="bl-warn">${BL.err}</div>` : "")
     + (AG.g ? agHtml() : "")
     + `<div class="bl-l" id="blList">${out}</div>`;
