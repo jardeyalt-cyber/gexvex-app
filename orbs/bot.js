@@ -457,9 +457,12 @@ function zRun(days, pbars, done) {
 window.botFlagPaint = (P, c, m, i) => {   // v6.81 (Jardey picked mock-up 2): one soft ribbon per run, one thin box per pullback, numbered rings
   const d = P.d; if (!d || !DNA_TAB) return; const ph = m.width < 500, mt = huMin(d, i), ts = P.ch.timeScale(), Y = k => P.se.priceToCoordinate(k);
   const X = mm => { const j = botIdx(d, mm); if (j < 0) return null; const t = d.T[j] - (d.T[j] % (S.tf * 60)); return ts.timeToCoordinate(t); };
-  const Z = botZones(P), r = ph ? 5 : 6;
-  const ring = (x, y, n, rgb) => { c.fillStyle = "#0b0f14"; c.strokeStyle = `rgb(${rgb})`; c.lineWidth = 1.3; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); c.stroke();
-    c.fillStyle = `rgb(${rgb})`; c.font = `800 ${ph ? 7 : 8}px Roboto Mono, monospace`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(n), x, y + 0.5); };
+  // v6.97 (Jardey 12-30: the 1 2 3 circles are "hard to see"): solid discs in the zone's colour with a dark number, a dark
+  // edge and a soft glow, about twice the old size, so they read over candles and node dots
+  const Z = botZones(P), r = ph ? 8.5 : 9.5;
+  const ring = (x, y, n, rgb) => { c.save(); c.shadowColor = `rgba(${rgb},0.9)`; c.shadowBlur = 6; c.fillStyle = `rgb(${rgb})`; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); c.restore();
+    c.strokeStyle = "#05070a"; c.lineWidth = 2; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.stroke();
+    c.fillStyle = "#05070a"; c.font = `900 ${ph ? 11 : 12}px Roboto Mono, monospace`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(n), x, y + 0.5); };
   const YEL = "250,204,21", GRN = "74,222,128", RED = "248,113,113";
   c.save();
   for (const p of Z.poles) {   // the run: one ribbon from the first to the third trim level, following the 12 EMA, until the top
@@ -474,7 +477,8 @@ window.botFlagPaint = (P, c, m, i) => {   // v6.81 (Jardey picked mock-up 2): on
     const col = f.sd < 0 ? RED : GRN;
     c.fillStyle = `rgba(${col},0.12)`; c.strokeStyle = `rgba(${col},0.5)`; c.lineWidth = 1; c.beginPath(); c.rect(x0, Math.min(yA, yC), Math.max(6, x1 - x0), Math.abs(yC - yA)); c.fill(); c.stroke();
   }
-  for (const p of Z.poles) for (const q of p.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) ring(x, y, q.q + 1, YEL); }
-  for (const f of Z.flags) for (const q of f.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) ring(x, y, q.q + 1, f.sd < 0 ? RED : GRN); }
+  const put = [], spot = (x, y) => { let px = x; while (put.some(([a, b]) => Math.abs(a - px) < 2 * r + 1 && Math.abs(b - y) < 2 * r + 1)) px += 2 * r + 2; put.push([px, y]); return px; };   // v6.97 discs that would overlap step to the right
+  for (const p of Z.poles) for (const q of p.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) ring(spot(x, y), y, q.q + 1, YEL); }
+  for (const f of Z.flags) for (const q of f.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) ring(spot(x, y), y, q.q + 1, f.sd < 0 ? RED : GRN); }
   c.restore();
 };
