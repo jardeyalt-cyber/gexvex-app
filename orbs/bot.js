@@ -474,7 +474,14 @@ window.botFlagPaint = (P, c, m, i) => {   // v6.81 (Jardey picked mock-up 2): on
     const col = f.sd < 0 ? RED : GRN;
     c.fillStyle = `rgba(${col},0.12)`; c.strokeStyle = `rgba(${col},0.5)`; c.lineWidth = 1; c.beginPath(); c.rect(x0, Math.min(yA, yC), Math.max(6, x1 - x0), Math.abs(yC - yA)); c.fill(); c.stroke();
   }
-  for (const p of Z.poles) for (const q of p.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) ring(x, y, q.q + 1, YEL); }
-  for (const f of Z.flags) for (const q of f.fills) if (q.m <= mt) { const x = X(q.m), y = Y(q.p); if (x != null && y != null) ring(x, y, q.q + 1, f.sd < 0 ? RED : GRN); }
+  // v6.99 (Jardey 12-30: "stack them a little further above or below the candle that they fire on", "the same size as
+  // before"): each 1 2 3 sits just off the 5-min candle it filled on, above it when the fill was above price (a TRIM in a run
+  // up, a RELOAD on a bounce in a drop), below it otherwise; fills on the same candle stack outward, 1 nearest the candle
+  const BB = {}; for (const b of botBarsN(P, 5)) BB[b.m] = b;
+  const stk = {}, mark = (q, up, rgb) => { const b = BB[q.m], x = X(q.m); if (x == null || !b) return;
+    const k = `${q.m}|${up ? 1 : 0}`, n = stk[k] = (stk[k] || 0) + 1, y0 = Y(up ? b.h : b.l); if (y0 == null) return;
+    ring(x, y0 + (up ? -1 : 1) * (r + 3 + (n - 1) * (2 * r + 1)), q.q + 1, rgb); };
+  for (const p of Z.poles) for (const q of [...p.fills].sort((a, b) => a.q - b.q)) if (q.m <= mt) mark(q, p.sd >= 0, YEL);
+  for (const f of Z.flags) for (const q of [...f.fills].sort((a, b) => a.q - b.q)) if (q.m <= mt) mark(q, f.sd < 0, f.sd < 0 ? RED : GRN);
   c.restore();
 };
