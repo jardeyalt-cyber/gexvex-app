@@ -15,7 +15,7 @@ const GV_TH = {
   dark: { bg: "#131722", txt: "#d1d4dc", grid: "#1e222d", border: "#2a2e39", cross: "#758696", up: "#089981", dn: "#f23645", leg: "#d1d4dc", sub: "#787b86", sheet: "#1e222d" },
 };
 const GVS = { P: null, ch: null, se: null, ln: {}, out: null, B: [], key: "", runKey: "", busy: 0, msg: "", fit: "", min: {}, daily: {}, scanAt: {}, rows: {}, hover: null, setOpen: false,
-  cfg: (() => { let s = {}; try { s = JSON.parse(localStorage.getItem("gv35_cfg") || "{}") || {}; } catch (e) {} return { ...GV35.GV_DEF, theme: "light", ...s }; })() };
+  cfg: (() => { let s = {}; try { s = JSON.parse(localStorage.getItem("gv35_cfg") || "{}") || {}; } catch (e) {} return { ...GV35.GV_DEF, theme: "light", ema: 1, ...s }; })() };
 const gvTh = () => GV_TH[GVS.cfg.theme === "dark" ? "dark" : "light"];
 const gvDT = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 1000;   // chart seconds of a day's midnight (ET read as UTC)
 const gvIso = ct => new Date(ct * 1000).toISOString().slice(0, 10);
@@ -206,6 +206,10 @@ function gvRun(P) {
   let closed = B.length - 1; while (closed >= 0 && B[closed].t + 600 > end) closed--;
   const D = (x.D0 || []).filter(r => r.d < x.day);
   const out = GV35.run(B, D, GVS.cfg, closed); out.closed = closed;
+  // v7.01 (Jardey 12-30: "Missing the 5-12 and 34-50 Ema"): the 10-minute EMA clouds, from every bar loaded (20 sessions,
+  // 4:00 AM-8:00 PM), so they are settled by the day shown
+  const em = n => { const k = 2 / (n + 1); let e = null; return B.map(b => (e = e == null ? b.c : e + (b.c - e) * k)); };
+  out.ema = { e5: em(5), e12: em(12), e34: em(34), e50: em(50) };
   GVS.B = B; GVS.out = out;
   gvDraw();
   gvScanRows(P, cut);
@@ -278,6 +282,18 @@ function gvPaint(c, m, top) {
       c.strokeStyle = `rgba(${bx.col},.8)`; c.lineWidth = 1; c.strokeRect(Math.round(x0) + .5, Math.round(y0) + .5, Math.round(w), Math.round(h));
       if (w > 14 && h > 9) { c.font = `10px ${font}`; c.fillStyle = `rgba(${bx.col},.7)`; c.fillText(bx.tag, x0 + 3, y0 + 10); }
     }
+    // v7.01 10m EMA clouds, Ripster style: 34/50 (sky blue up, orange down) under 5/12 (green up, red down), each a filled band
+    if (GVS.cfg.ema && o.ema) for (const [a, b, up, dn] of [["e34", "e50", "56,189,248", "251,146,60"], ["e5", "e12", "34,197,94", "239,68,68"]]) {
+      const A = o.ema[a], Bv = o.ema[b];
+      for (let i = Math.max(1, lo); i < Math.min(B.length, hi); i++) {
+        const x0 = X(i - 1), x1 = X(i), ya0 = Y(A[i - 1]), yb0 = Y(Bv[i - 1]), ya1 = Y(A[i]), yb1 = Y(Bv[i]);
+        if ([x0, x1, ya0, yb0, ya1, yb1].some(v => v == null)) continue;
+        c.fillStyle = `rgba(${A[i] >= Bv[i] ? up : dn},.28)`;
+        c.beginPath(); c.moveTo(x0, ya0); c.lineTo(x1, ya1); c.lineTo(x1, yb1); c.lineTo(x0, yb0); c.closePath(); c.fill();
+        c.strokeStyle = `rgba(${A[i] >= Bv[i] ? up : dn},.7)`; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(x0, ya0); c.lineTo(x1, ya1); c.moveTo(x0, yb0); c.lineTo(x1, yb1); c.stroke();
+      }
+    }
     // the 1H 34/50 cloud: aqua when 34 is over 50, blue when under (82% see-through), between the step lines
     if (GVS.cfg.cloud && GVS.cfg.ovr) for (let i = Math.max(0, lo); i < Math.min(B.length, hi); i++) {
       const cl = o.cloud[i]; if (!cl) continue;
@@ -334,13 +350,13 @@ window.gvSet = open => {
     + `<p class="gs-g">PLAYS</p>${ck("morning", "Open signal 9:30-9:50 (BUY / SELL)")}<div class="gs-r">Trend exit ${sel("trExit", ["Out by 11:00", "Ride to close", "Opposite signal"])}</div>`
     + `${ck("ovr", "1H 34/50 cloud touch override (BUY 1H / SELL 1H)")}${ck("box", "4h box edge reject (BOX BUY / SELL)")}${ck("fade", "3:30 PM close fade")}${ck("skips", "Show skipped signals (grey)")}`
     + `<p class="gs-g">DARVAS SKIP RULES</p>${ck("dvR1", "Skip BUY under the 1h box top (0.2 ATR)")}${ck("dvR2", "Skip BUY above the 4h box")}${ck("dvR3", "Skip SELL over the daily box bottom (0.2 ATR)")}`
-    + `<p class="gs-g">STYLE</p>${ck("cloud", "1H 34/50 cloud")}${ck("pm", "Pre-market high / low")}${ck("b1h", "1h boxes")}${ck("b4h", "4h boxes")}${ck("bD", "Daily boxes")}${ck("bFx", "4h fixed (reject) box")}`
+    + `<p class="gs-g">STYLE</p>${ck("ema", "10m 5/12 and 34/50 EMA clouds")}${ck("cloud", "1H 34/50 cloud")}${ck("pm", "Pre-market high / low")}${ck("b1h", "1h boxes")}${ck("b4h", "4h boxes")}${ck("bD", "Daily boxes")}${ck("bFx", "4h fixed (reject) box")}`
     + `${ck("table", "Scanner table")}${ck("dtr", "DTR vs ATR badge")}<div class="gs-r">Theme ${sel("theme", ["light", "dark"])}</div>`
     + `<p class="gs-n">Defaults are the indicator's own. 10-minute bars, 4:00 AM-8:00 PM ET, ${GVH} sessions of history. Prices are Massive's, so a stray pre-market print can move the pre-market high or low from TradingView's. Saved on this device.</p>`
     + `<button class="gs-rs" onclick="gvCfgReset()">RESET TO DEFAULTS</button></div>`;
 };
 window.gvCfg = (k, v) => { GVS.cfg[k] = v; try { localStorage.setItem("gv35_cfg", JSON.stringify(GVS.cfg)); } catch (e) {} if (k === "theme") gvTheme(); GVS.runKey = ""; if (GVS.P) gvRun(GVS.P); };
-window.gvCfgReset = () => { GVS.cfg = { ...GV35.GV_DEF, theme: "light" }; try { localStorage.removeItem("gv35_cfg"); } catch (e) {} gvTheme(); GVS.runKey = ""; if (GVS.P) gvRun(GVS.P); gvSet(true); };
+window.gvCfgReset = () => { GVS.cfg = { ...GV35.GV_DEF, theme: "light", ema: 1 }; try { localStorage.removeItem("gv35_cfg"); } catch (e) {} gvTheme(); GVS.runKey = ""; if (GVS.P) gvRun(GVS.P); gvSet(true); };
 
 // a folded header's one-line read: the day's plays so far and the DTR
 window.gvRead = P => {
