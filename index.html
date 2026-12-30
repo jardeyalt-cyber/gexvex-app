@@ -11489,15 +11489,30 @@
       try { RULES.list = (await pushApi("/api/rules")).rules || []; } catch (e) { RULES.msg = `Couldn't load your rules: ${e.message}`; RULES.list = RULES.list || []; }
       pushDraw();
     }
+    // v7.00 once: the price alerts set before single-fire (🔔 strike taps and BOT-note "crosses" rows) become one-time too
+    async function pxOnce() {
+      if (!srvUrl() || pref("gexvex_px1fire", "")) return;
+      try {
+        const rs = (await pushApi("/api/rules")).rules || [], hit = rs.filter(r => r.kind === "cross" && r.p?.level === "price" && !r.once);
+        if (hit.length) RULES.list = (await pushApi("/api/rules", { rules: rs.map(r => hit.includes(r) ? { ...r, once: true } : r) })).rules;
+        savePref("gexvex_px1fire", "1");
+      } catch (e) {}
+    }
+    setTimeout(pxOnce, 4000);
     async function qAlert(sym, px, what, from) {
       const say = m => { if (from) from.postMessage({ gexvex: "alert-ok", msg: m }, location.origin); else qaToast(m); };
       if (!srvUrl()) { say("Set up the live server in Settings first: alerts come from it."); return; }
       sym = String(sym).toUpperCase(); px = +(+px).toFixed(2);
       try {
         if (!RULES.list) RULES.list = (await pushApi("/api/rules")).rules || [];
-        if (RULES.list.some(r => r.sym === sym && r.kind === "cross" && r.p?.level === "price" && +r.p.px === px)) { say(`🔔 Already set: ${sym} crosses ${px}.`); return; }
-        RULES.list = (await pushApi("/api/rules", { rules: [...RULES.list, { sym, kind: "cross", p: { level: "price", px }, cool: 15, on: true }] })).rules;
-        say(`🔔 Alert set: ${sym} crosses ${px} (${what}).${PUSH.on ? "" : " Turn on 📲 phone notifications in Settings to get it."} Edit in 🎯 MY ALERTS.`);
+        // v7.00 (Jardey 12-30: "all price alerts should automatically be single-fire"): a price alert fires once, then turns
+        // itself off (the bot's rules.fire_once). Tapping a fired one in 🔔 arms it again.
+        const old = RULES.list.find(r => r.sym === sym && r.kind === "cross" && r.p?.level === "price" && +r.p.px === px);
+        if (old && old.on !== false) { say(`🔔 Already set: ${sym} crosses ${px}.`); return; }
+        const rules = old ? RULES.list.map(r => r === old ? (({ fired, ...x }) => ({ ...x, on: true, once: true }))(r) : r)
+          : [...RULES.list, { sym, kind: "cross", p: { level: "price", px }, cool: 15, on: true, once: true }];
+        RULES.list = (await pushApi("/api/rules", { rules })).rules;
+        say(`🔔 ${old ? "Armed again" : "Alert set"}: ${sym} crosses ${px} (${what}). It buzzes once, then turns itself off.${PUSH.on ? "" : " Turn on 📲 phone notifications in Settings to get it."}`);
       } catch (e) { say(`Alert not saved: ${e.message}`); }
     }
     function qaToast(m) {
