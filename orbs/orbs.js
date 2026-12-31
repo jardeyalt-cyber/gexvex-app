@@ -88,7 +88,7 @@ const hasSym = sym => !!(IDX[sym] || (LIVE && LIVE.syms.has(sym)) || (LINK.sym &
 // v5.83: a past day that isn't bundled comes from the server (/api/phoenix?sym=&date=, built once there, 202 while building)
 async function pastDay(sym, day) {
   for (let n = 0; n < 40; n++) {
-    const r = await fetch(api("/api/phoenix", `&sym=${encodeURIComponent(sym)}&date=${day}`));
+    const r = await fetchT(api("/api/phoenix", `&sym=${encodeURIComponent(sym)}&date=${day}`), {}, 20000);   // v7.09: a stalled ask gives up
     if (r.status === 202) { if (!n) flash(`The server is building ${sym} for ${day.slice(5).replace("-", "/")}, one moment…`); await new Promise(ok => setTimeout(ok, 4000)); continue; }
     if (!r.ok) throw new Error(r.status); return r.json();
   }
@@ -116,7 +116,7 @@ function mergeGrid(o, j) {
 }
 function liveGrid(sym, day) {
   const key = sym + day, o = RAW[key], since = o && o.date === day && o.t.length ? o.t0 + o.t[o.t.length - 1] : 0;
-  return fetch(api("/api/phoenix", `&sym=${encodeURIComponent(sym)}${since ? `&since=${since}` : ""}`), { cache: "no-store" })
+  return fetchT(api("/api/phoenix", `&sym=${encodeURIComponent(sym)}${since ? `&since=${since}` : ""}`), { cache: "no-store" }, 20000)   // v7.09: gives up after 20 s, retried 5 s later
     .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(j => { const m = o && since && j.since != null ? mergeGrid(o, j) : j; RAW[key] = m; return { ...m }; });
 }
@@ -172,7 +172,7 @@ async function fastBars(P) {
   if (hit && (!today || Date.now() - hit.at < 60000)) return;
   RB[key] = { at: Date.now(), m: hit ? hit.m : {} };
   try {
-    const j = await fetch(api("/api/phoenix/bars", `&sym=${encodeURIComponent(P.sym)}&date=${S.day}`), { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+    const j = await fetchT(api("/api/phoenix/bars", `&sym=${encodeURIComponent(P.sym)}&date=${S.day}`), { cache: "no-store" }, 10000).then(r => r.ok ? r.json() : null);   // v7.09: the chart doesn't wait on a stalled ask
     if (!j || !j.bars) return;
     const m = {};
     for (const b of j.bars) { const t = chartT(b.t); m[t - (t % 60)] = { o: b.o, h: b.h, l: b.l, c: b.c, v: b.v || 0 }; }   // v6.78 volume kept for the flag anchor
@@ -784,7 +784,7 @@ async function draw(resetView) {
   await Promise.all(panes.map(P => Promise.all([(async () => { try { P.d = await load(P.sym, S.day); } catch (e) { if (!P.d || P.d.date !== S.day) P.d = null; } })(), fastBars(P)])).concat(
     panes.filter(P => P.sym === "SPY").map(async P => { P.dx = await load("SPX", S.day).catch(() => null); })));   // v5.89 SPX ♛ ON SPY
   if (tok !== draw.tok || panes[0] !== PANES[0]) return;   // a newer tap already redrew
-  if (!PANES[0].d) { flash(`No map for ${PANES[0].sym} on ${S.day} yet.`); return; }
+  if (!PANES[0].d) { flash(`No map for ${PANES[0].sym} on ${S.day} yet.`); if (isLive(PANES[0].sym, S.day)) S.stale = true; return; }   // v7.09: a live day asks again on the next 5 s tick
   const n = PANES[0].d.T.length;
   if (S.cur == null || S.cur >= n) S.cur = n - 1;
   for (const P of PANES) {
@@ -1125,7 +1125,12 @@ if (/[?&]tab=1/.test(location.search)) {   // inside the PHOENIX tab the app's n
 $("back").onclick = () => { try { parent.postMessage({ gexvex: "studio-close" }, location.origin); } catch (e) {} if (parent === window) history.back(); };
 
 (async () => {
-  IDX = await fetch("data/index.json").then(r => r.json());
+  // v7.09: a stalled or failed read of the day list no longer leaves the TERMINAL blank until a refresh: it gives up after
+  // 10 s and asks again
+  for (let n = 0; !IDX; n++) {
+    try { const r = await fetchT("data/index.json", {}, 10000); if (r.ok) IDX = await r.json(); } catch (e) {}
+    if (!IDX) await new Promise(ok => setTimeout(ok, Math.min(2000 * (n + 1), 10000)));
+  }
   await liveIdx();
   S.day = LIVE && LIVE.syms.has("SPY") ? LIVE.date : IDX.SPY[IDX.SPY.length - 1];
   if (LINK.sym) { S.sym = LINK.sym; S.tri = false; }

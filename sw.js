@@ -1,11 +1,16 @@
 // GexVex service worker.
 // Keeps the app shell (page, manifest, icons) available so the app installs
 // and opens even on a flaky connection. Live data is never cached: requests to
-// other origins (the GitHub Gist API, Google Fonts) go straight to the network.
+// other origins (the GitHub Gist API, the live server) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v439";
+const CACHE_VERSION = "gexvex-v440";
 // v7.07 speed: how long the page and frame scripts wait for the network before the phone's copy opens
+// (v7.09: every file of the app's own site, not only those)
 const SLOW_MS = 4000;
+// v7.09: the chart library and the font live on the app's own site (they used to come from cdn.jsdelivr.net and
+// fonts.googleapis.com, where a stalled connection left the page or the TERMINAL blank until a refresh). Their names
+// don't change, so the phone's copy answers at once; a release (new CACHE_VERSION) fetches them again.
+const IMMUT_RE = /\/(lib\/[^/]+\.js|fonts\/[^/]+\.(?:css|woff2))$/;
 // v6.06: the bundled history (Studio 5-min bars, PHOENIX stored days) goes in its own cache that a release doesn't clear.
 // It opens from the phone's copy at once and is re-checked in the background, so a changed file shows on the next open.
 const DATA_CACHE = "gexvex-data-v1";
@@ -58,6 +63,13 @@ self.addEventListener("fetch", (event) => {
   // 10-minute copy can't keep an old version on screen. A redirected answer can't serve a page, so then ask plainly.
   // v5.48: the PHOENIX and ALERT STUDIO frames' own scripts and styles re-check too, so an update can't leave
   // a new page running an old chart script for the browser's 10 minutes.
+  if (IMMUT_RE.test(url.pathname)) {
+    event.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req).then((res) => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy)); }
+      return res;
+    })));
+    return;
+  }
   const fresh = /\/(orbs|studio|scan)\/[^/]+\.(js|css)$/.test(url.pathname);
   const net = req.mode === "navigate"
     ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((r) => (r.redirected ? fetch(req) : r))
@@ -74,10 +86,10 @@ self.addEventListener("fetch", (event) => {
       return res;
     })
     .catch(() => copyOf().then((hit) => hit || Response.error()));
-  if (req.mode !== "navigate" && !fresh) { event.respondWith(main); return; }
   // v7.07 speed: on a weak signal (connected, but answers crawl) the page and the TERMINAL's scripts don't wait more than
   // SLOW_MS for the network: the phone's copy opens instead, and the network answer still lands in the cache for next time
   // (and the NEW VERSION bar still offers an update). On a normal connection nothing changes: the network answers first.
+  // v7.09: the same for every other file of the site (the TERMINAL's day list, icons), which used to wait with no limit.
   event.waitUntil(main.then(() => {}, () => {}));
   event.respondWith(new Promise((resolve) => {
     let done = false;
