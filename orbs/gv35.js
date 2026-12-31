@@ -10,12 +10,20 @@
 "use strict";
 const GVH = 20;                          // trading days of history before the day shown (1H EMA 50, 4h boxes need them)
 const GV_SYMS = ["SPY", "QQQ", "VIX", "NVDA", "AAPL", "SPX", "WTI"];   // his preset list, in his order
+// v7.04 (Jardey 12-31: "theres no way to change time intervals. put 1/3/5/10/15/30/1h/1d in an easy to access location"):
+// a chip row under the chart picks the candles. The indicator's plays, boxes, 1H cloud, pre-market lines and scanner stay the
+// 10-minute system the bot alerts on (placed on the picked candles by time); the 5/12 and 34/50 EMA clouds and the ribbon
+// zone 1 2 3 marks follow the picked candles. 1D shows daily candles and their EMA clouds only (the plays are intraday).
+// [minutes, chip, legend, past sessions of 1-minute bars to load (0 = built from the 10m history / the daily bars)]
+const GV_TFS = [[1, "1m", "1", 2], [3, "3m", "3", 3], [5, "5m", "5", 4], [10, "10m", "10", 0], [15, "15m", "15", 6], [30, "30m", "30", 0], [60, "1h", "1h", 0], [1440, "1D", "1D", 0]];
+const gvTfOf = v => GV_TFS.find(x => x[0] === v) || GV_TFS[3];
 const GV_TH = {
   light: { bg: "#ffffff", txt: "#131722", grid: "#f0f3fa", border: "#e0e3eb", cross: "#9598a1", up: "#089981", dn: "#f23645", leg: "#131722", sub: "#787b86", sheet: "#ffffff" },
   dark: { bg: "#131722", txt: "#d1d4dc", grid: "#1e222d", border: "#2a2e39", cross: "#758696", up: "#089981", dn: "#f23645", leg: "#d1d4dc", sub: "#787b86", sheet: "#1e222d" },
 };
 const GVS = { P: null, ch: null, se: null, ln: {}, out: null, B: [], key: "", runKey: "", busy: 0, msg: "", fit: "", min: {}, daily: {}, scanAt: {}, rows: {}, hover: null, setOpen: false,
-  cfg: (() => { let s = {}; try { s = JSON.parse(localStorage.getItem("gv35_cfg") || "{}") || {}; } catch (e) {} return { ...GV35.GV_DEF, theme: "light", ema: 1, zones: 1, ...s }; })() };
+  cfg: (() => { let s = {}; try { s = JSON.parse(localStorage.getItem("gv35_cfg") || "{}") || {}; } catch (e) {} return { ...GV35.GV_DEF, theme: "light", ema: 1, zones: 1, ...s }; })(),
+  tf: (() => { try { return gvTfOf(+localStorage.getItem("gv35_tf") || 10)[0]; } catch (e) { return 10; } })(), DB: [], M: null, fineTry: {} };
 const gvTh = () => GV_TH[GVS.cfg.theme === "dark" ? "dark" : "light"];
 const gvDT = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 1000;   // chart seconds of a day's midnight (ET read as UTC)
 const gvIso = ct => new Date(ct * 1000).toISOString().slice(0, 10);
@@ -137,7 +145,8 @@ function gvMake(P) {
   if (GVS.ch) { try { GVS.ch.remove(); } catch (e) {} GVS.ch = null; GVS.fit = ""; GVS.hover = null; GVS.vDrag = undefined; }
   GVS.P = P; GVS.wrap = w;
   w.innerHTML = `<div class="gv"><div class="gv-ch"></div><div class="gv-lg"></div><div class="gv-dtr" hidden></div><div class="gv-tb" hidden></div>`
-    + `<div class="gv-msg" hidden></div><div class="gv-set" hidden></div></div>`;
+    + `<div class="gv-msg" hidden></div><div class="gv-set" hidden></div></div><div class="gv-tf" role="group" aria-label="Candle interval"></div>`;
+  gvTfBar();
   const th = gvTh(), box = w.querySelector(".gv-ch");
   const ch = LightweightCharts.createChart(box, {
     autoSize: true, layout: { background: { color: th.bg }, textColor: th.txt, fontFamily: "-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif", fontSize: 11 },
@@ -150,7 +159,7 @@ function gvMake(P) {
   GVS.ln = { e34: ln("#00BCD4", 1, true), e50: ln("#2962FF", 1, true) };
   const prim = { req: null, attached(p) { this.req = p.requestUpdate; }, detached() { this.req = null; }, updateAllViews() {},
     // pre-market high / low: TradingView's last-value tags on the price scale while the regular session shows them
-    priceAxisViews() { const o = GVS.out, B = GVS.B; if (!o || !B.length || !GVS.cfg.pm) return []; const p = o.pmL[B.length - 1]; if (!p) return [];
+    priceAxisViews() { const o = GVS.out, B = GVS.B; if (!o || !B.length || !GVS.cfg.pm || (GVS.M && GVS.M.day)) return []; const p = o.pmL[B.length - 1]; if (!p) return [];
       return [[p[0], "#26c6da"], [p[1], "#ffa726"]].map(([v, col]) => ({ coordinate: () => GVS.se.priceToCoordinate(v) ?? -100, text: () => v.toFixed(2), textColor: () => "#fff", backColor: () => col, visible: () => true, tickVisible: () => true })); },
     paneViews() { return [{ zOrder: () => "bottom", renderer: () => ({ draw: t => t.useMediaCoordinateSpace(({ context: c, mediaSize: m }) => gvPaint(c, m, 0)) }) },
       { zOrder: () => "top", renderer: () => ({ draw: t => t.useMediaCoordinateSpace(({ context: c, mediaSize: m }) => gvPaint(c, m, 1)) }) }]; } };
@@ -168,7 +177,7 @@ function gvMake(P) {
 }
 function gvTheme() {
   const th = gvTh(), w = gvEl(); if (!GVS.ch || !w) return;
-  w.querySelector(".gv").classList.toggle("dk", GVS.cfg.theme === "dark");
+  w.querySelector(".gv").classList.toggle("dk", GVS.cfg.theme === "dark"); w.querySelector(".gv-tf")?.classList.toggle("dk", GVS.cfg.theme === "dark");
   GVS.ch.applyOptions({ layout: { background: { color: th.bg }, textColor: th.txt }, grid: { vertLines: { color: th.grid }, horzLines: { color: th.grid } },
     rightPriceScale: { borderColor: th.border }, timeScale: { borderColor: th.border } });
 }
@@ -180,7 +189,7 @@ window.gvTick = P => {
   gvMake(P); if (!GVS.ch) return;
   if (!SRV()) { gvMsg("The GexVex 3.5 window reads price history from your server. Add it in Settings › LIVE SERVER."); return; }
   const key = P.sym + "|" + S.day;
-  if (GVS.key !== key) { GVS.key = key; GVS.sym = P.sym; GVS.data = null; GVS.out = null; GVS.B = []; GVS.runKey = ""; GVS.rows = {}; gvDraw(); gvMsg(`Loading ${P.sym} 10-minute bars…`); }
+  if (GVS.key !== key) { GVS.key = key; GVS.sym = P.sym; GVS.data = null; GVS.out = null; GVS.B = []; GVS.DB = []; GVS.M = null; GVS.runKey = ""; GVS.rows = {}; gvDraw(); gvMsg(`Loading ${P.sym} 10-minute bars…`); }
   const { cut, live } = gvCut(P);
   const stale = !GVS.data || (live && Date.now() - (GVS.data.at || 0) > 60000);
   if (stale && GVS.busy !== key) {   // v6.83 a load still running for the ticker before doesn't hold up this one
@@ -194,7 +203,7 @@ function gvRun(P) {
   const x = GVS.data; if (!x) return;
   const { cut, live } = gvCut(P), cutKey = cut === Infinity ? "end" : cut;
   const tk = live && P.tk && P.tk.length ? P.tk[P.tk.length - 1].t + ":" + P.tk[P.tk.length - 1].p : "";
-  const rk = [GVS.key, cutKey, x.at, tk, JSON.stringify(GVS.cfg)].join("|");
+  const rk = [GVS.key, cutKey, x.at, tk, JSON.stringify(GVS.cfg), GVS.tf].join("|");
   if (rk === GVS.runKey) return; GVS.runKey = rk;
   const B = [];
   x.dates.forEach((d, j) => { const t0 = gvDT(d); for (const a of x.hist[j] || []) B.push({ t: t0 + a[0] * 60, d, m: a[0], o: a[1], h: a[2], l: a[3], c: a[4] }); });
@@ -206,38 +215,93 @@ function gvRun(P) {
   let closed = B.length - 1; while (closed >= 0 && B[closed].t + 600 > end) closed--;
   const D = (x.D0 || []).filter(r => r.d < x.day);
   const out = GV35.run(B, D, GVS.cfg, closed); out.closed = closed;
-  // v7.01 (Jardey 12-30: "Missing the 5-12 and 34-50 Ema"): the 10-minute EMA clouds, from every bar loaded (20 sessions,
-  // 4:00 AM-8:00 PM), so they are settled by the day shown
-  const em = n => { const k = 2 / (n + 1); let e = null; return B.map(b => (e = e == null ? b.c : e + (b.c - e) * k)); };
+  // v7.04 the picked candles (GVS.DB; the 10-minute bars themselves on 10m) and where each 10-minute bar sits on them (GVS.M)
+  const DB = gvBars(P, x, B, cut, live);
+  // v7.01 (Jardey 12-30: "Missing the 5-12 and 34-50 Ema"): the EMA clouds, from every candle loaded (on 10m 20 sessions,
+  // 4:00 AM-8:00 PM), so they are settled by the day shown; v7.04 on the picked candles
+  const em = n => { const k = 2 / (n + 1); let e = null; return DB.map(b => (e = e == null ? b.c : e + (b.c - e) * k)); };
   out.ema = { e5: em(5), e12: em(12), e34: em(34), e50: em(50) };
-  GVS.B = B; GVS.out = out;
+  GVS.B = B; GVS.out = out; GVS.DB = DB; GVS.M = gvMap(B, DB);
   gvDraw();
   gvScanRows(P, cut);
 }
+// v7.04 tf-minute candles of 4:00 AM-8:00 PM from shorter ones [{t, d, m, o, h, l, c}], buckets counted from midnight like
+// TradingView's (4:00 AM starts a bucket on every interval offered)
+function gvAgg(bars, tf) {
+  const out = []; let key = null, cur = null;
+  for (const b of bars) { if (b.m < 240 || b.m >= 1200) continue; const s = b.m - (b.m % tf), k = b.d + "|" + s;
+    if (k !== key) { key = k; cur = { t: gvDT(b.d) + s * 60, d: b.d, m: s, o: b.o, h: b.h, l: b.l, c: b.c }; out.push(cur); }
+    else { cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l); cur.c = b.c; } }
+  return out;
+}
+// the candles of the picked interval, up to the same cut as the 10-minute bars
+function gvBars(P, x, B, cut, live) {
+  const tf = GVS.tf, T = gvTfOf(tf);
+  if (tf === 10) return B;
+  if (tf === 1440) {   // daily (regular hours): the server's daily bars before the day shown, then the days the list lacks from the 10m bars
+    const D = (x.D0 || []).filter(r => r.d < x.day).map(r => ({ t: gvDT(r.d), d: r.d, m: 0, o: r.o, h: r.h, l: r.l, c: r.c })), rth = {};
+    for (const b of B) if (b.m >= 570 && b.m < 960 && (!D.length || b.d > D[D.length - 1].d)) { const y = rth[b.d];
+      if (!y) rth[b.d] = { t: gvDT(b.d), d: b.d, m: 0, o: b.o, h: b.h, l: b.l, c: b.c }; else { y.h = Math.max(y.h, b.h); y.l = Math.min(y.l, b.l); y.c = b.c; } }
+    return D.concat(Object.keys(rth).sort().map(d => rth[d]));
+  }
+  if (!T[3]) return gvAgg(B, tf);   // 30m, 1h: exact from the 10-minute bars
+  // 1m, 3m, 5m, 15m: from 1-minute bars of the last few sessions (fetched once, kept in memory) and the day shown
+  const ds = x.dates.slice(-T[3]), one = [], mi = b => Math.floor((b.t % 86400) / 60);
+  for (const d of ds) { const h = GVS.min[x.sym + "|" + d]; if (h && h.bars) for (const b of h.bars) one.push({ ...b, d, m: mi(b) }); }
+  for (const b of gvToday(P, x.now || [], cut, live)) one.push({ ...b, d: x.day, m: mi(b) });
+  const now = Date.now(), miss = ds.filter(d => { const k = x.sym + "|" + d; return !(GVS.min[k] || {}).bars && !(GVS.fineTry[k] > now - 60000); });
+  if (miss.length) gvFine(x, miss);
+  return gvAgg(one, tf);
+}
+function gvFine(x, ds) {
+  const now = Date.now(); ds.forEach(d => GVS.fineTry[x.sym + "|" + d] = now);
+  gvPool(ds, d => gvMin(x.sym, d), 3).finally(() => { if (GVS.data === x && GVS.P) { GVS.runKey = ""; gvRun(GVS.P); } });
+}
+// where each 10-minute bar sits on the picked candles: sp = its middle on their time line (boxes, lines, clouds), pt = the candle
+// a play label goes on (shorter candles: the one its 10-minute bar closed on; longer: the one holding it), i10 = the 10-minute
+// bar a candle's legend reads. null on 10m (the same bars)
+function gvMap(B, DB) {
+  if (DB === B) return null;
+  const n = B.length, tf = GVS.tf, M = { pt: new Array(n + 1).fill(null), sp: new Array(n + 1).fill(null), i10: new Array(DB.length).fill(null), day: tf === 1440 };
+  const last = (A, t) => { let lo = 0, hi = A.length - 1, r = -1; while (lo <= hi) { const md = (lo + hi) >> 1; if (A[md].t <= t) { r = md; lo = md + 1; } else hi = md - 1; } return r; };
+  DB.forEach((b, j) => { const i = last(B, b.t + (M.day ? 86400 : tf * 60) - 600); M.i10[j] = i >= 0 ? i : null; });
+  if (M.day || !DB.length) return M;
+  const step = tf * 60, t0 = DB[0].t;
+  const L = t => { const j = last(DB, t); return j < 0 ? null : j + Math.min(1, (t - DB[j].t) / step) - 0.5; };
+  for (let i = 0; i <= n; i++) {
+    const t = i < n ? B[i].t : B[n - 1].t + 600; if (t < t0) continue;
+    M.sp[i] = L(t + 300);
+    if (i < n) { const j = last(DB, tf < 10 ? t + 540 : t); M.pt[i] = j < 0 ? null : j; }
+  }
+  return M;
+}
 function gvDraw() {
-  const B = GVS.B, o = GVS.out, cfg = GVS.cfg; if (!GVS.ch) return;
+  const B = GVS.DB, o = GVS.out, cfg = GVS.cfg, M = GVS.M, tf = GVS.tf; if (!GVS.ch) return;
   GVS.se.setData(B.map(b => ({ time: b.t, open: b.o, high: b.h, low: b.l, close: b.c })));
-  const ser = (f, on) => on && o ? B.map((b, i) => { const v = f(i); return v == null ? { time: b.t } : { time: b.t, value: v }; }) : [];
+  // the 1H 34/50 step lines on the picked candles' own times (a line on other times would add gaps to the time scale)
+  const ser = (f, on) => on && o && !(M && M.day) ? B.map((b, j) => { const i = M ? M.i10[j] : j, v = i == null ? null : f(i); return v == null ? { time: b.t } : { time: b.t, value: v }; }) : [];
   GVS.ln.e34.setData(ser(i => o.cloud[i] && o.cloud[i][0], cfg.cloud && cfg.ovr));
   GVS.ln.e50.setData(ser(i => o.cloud[i] && o.cloud[i][1], cfg.cloud && cfg.ovr));
-  // first look at a ticker and day: the day shown with the afternoon before it, like a 10-minute chart opened that morning
-  const fk = GVS.key;
-  if (B.length && GVS.fit !== fk) { GVS.fit = fk; const day = B[B.length - 1].d; let f = B.findIndex(b => b.d === day); f = Math.max(0, f - 18);
+  // first look at a ticker, day and interval: the day shown with the afternoon before it, like a 10-minute chart opened that
+  // morning; v7.04 1m-5m the last 150 candles, 1D the last 60 days
+  const fk = GVS.key + "|" + tf;
+  if (B.length && GVS.fit !== fk) { GVS.fit = fk; const day = B[B.length - 1].d; let f = B.findIndex(b => b.d === day);
+    f = tf === 1440 ? B.length - 60 : tf < 10 ? Math.min(f, B.length - 150) : f - Math.round(180 / tf); f = Math.max(0, f);
     GVS.ch.timeScale().setVisibleLogicalRange({ from: f, to: B.length + 5 }); }
   gvLegend(); gvBadge(); gvTable(); gvPlace();
   if (GVS.prim.req) GVS.prim.req();
 }
 // TradingView's top-left legend: ticker · 10 · O H L C and change, then "GexVex v3.5" with its plot values and ⚙
 function gvLegend() {
-  const w = gvEl(); if (!w) return; const el = w.querySelector(".gv-lg"), B = GVS.B, o = GVS.out; if (!el) return;
+  const w = gvEl(); if (!w) return; const el = w.querySelector(".gv-lg"), B = GVS.DB, o = GVS.out, M = GVS.M; if (!el) return;
   if (!B.length) { el.innerHTML = ""; return; }
   const i = GVS.hover != null && GVS.hover >= 0 && GVS.hover < B.length ? GVS.hover : B.length - 1, b = B[i], pc = i > 0 ? B[i - 1].c : b.o, ch = b.c - pc, th = gvTh();
-  const col = b.c >= b.o ? th.up : th.dn, f = v => v == null ? "∅" : v.toFixed(2);
-  const cl = o && o.cloud[i], pm = o && o.pmL[i];
+  const col = b.c >= b.o ? th.up : th.dn, f = v => v == null ? "∅" : v.toFixed(2), i10 = M ? M.i10[i] : i, tl = gvTfOf(GVS.tf)[2];
+  const ok = o && i10 != null && !(M && M.day), cl = ok ? o.cloud[i10] : null, pm = ok ? o.pmL[i10] : null;
   const chg = `${ch >= 0 ? "+" : ""}${ch.toFixed(2)} (${ch >= 0 ? "+" : ""}${(ch / pc * 100).toFixed(2)}%)`, narrow = (el.parentNode.clientWidth || 999) < 620;
   el.innerHTML = (narrow   // TradingView's phone legend: the name, then the price and the change
-    ? `<div class="gv-l1"><b>${dpEsc(GVS.sym || "")} · 10</b></div><div class="gv-l1" style="color:${col}">${f(b.c)} ${chg}</div>`
-    : `<div class="gv-l1"><b>${dpEsc(GVS.sym || "")} · 10</b> <span style="color:${col}">O<i>${f(b.o)}</i> H<i>${f(b.h)}</i> L<i>${f(b.l)}</i> C<i>${f(b.c)}</i> ${chg}</span></div>`)
+    ? `<div class="gv-l1"><b>${dpEsc(GVS.sym || "")} · ${tl}</b></div><div class="gv-l1" style="color:${col}">${f(b.c)} ${chg}</div>`
+    : `<div class="gv-l1"><b>${dpEsc(GVS.sym || "")} · ${tl}</b> <span style="color:${col}">O<i>${f(b.o)}</i> H<i>${f(b.h)}</i> L<i>${f(b.l)}</i> C<i>${f(b.c)}</i> ${chg}</span></div>`)
     + `<div class="gv-l2"><span class="gv-nm">GexVex v3.5</span><button class="gv-gear" onclick="gvSet(true)" aria-label="Settings">⚙</button><button class="gv-gear al-open" onclick="alOpen('gv35')" aria-label="Alerts for these signals">🔔</button>`
     + `<span style="color:rgba(0,188,212,.8)">${f(pm && pm[0])}</span> <span style="color:rgba(255,152,0,.8)">${f(pm && pm[1])}</span> `
     + `<span style="color:#00BCD4">${f(cl && cl[0])}</span> <span style="color:#2962FF">${f(cl && cl[1])}</span></div>`;
@@ -267,33 +331,43 @@ function gvPlace() {
 }
 
 function gvZones(c, m, X, Y) {
-  const P = GVS.P, B = GVS.B, day = GVS.data.day; if (P.sym !== GVS.sym) return;
-  const J = {}; B.forEach((b, j) => { if (b.d === day) J[b.m] = j; });   // 10-minute bar of the day by its first minute
-  const at = mm => { const m0 = mm - (mm % 10), j = J[m0]; return j == null ? null : { j, f: (mm - m0) / 10 }; };
+  const P = GVS.P, B = GVS.DB, day = GVS.data.day, tf = GVS.tf; if (P.sym !== GVS.sym || tf >= 1440) return;
+  const J = {}; B.forEach((b, j) => { if (b.d === day) J[b.m] = j; });   // v7.04 the picked candle of the day by its first minute
+  const at = mm => { const m0 = mm - (mm % tf), j = J[m0]; return j == null ? null : { j, f: (mm - m0) / tf }; };
   const Xm = mm => { const a = at(mm); return a ? X(a.j + a.f - 0.45) : null; };
   const bar = mm => { const a = at(mm); if (!a) return null; const b = B[a.j], x = X(a.j); return x == null ? null : { k: a.j, x, h: b.h, l: b.l }; };
   botZoneDraw(c, botZones(P), huMin(P.d, huIdx(P)), m.width < 500, Xm, Y, bar, true);
 }
 // ---------------------------------------------------------------- canvas: boxes, cloud fill, target lines, labels, BUY / SELL
 function gvPaint(c, m, top) {
-  const o = GVS.out, B = GVS.B; if (!o || !B.length) return;
+  const o = GVS.out, B = GVS.B, DB = GVS.DB, M = GVS.M; if (!o || !B.length || !DB.length) return;
   const ts = GVS.ch.timeScale(), se = GVS.se, X = i => ts.logicalToCoordinate(i), Y = p => se.priceToCoordinate(p);
-  const vr = ts.getVisibleLogicalRange(); const lo = vr ? Math.floor(vr.from) - 2 : 0, hi = vr ? Math.ceil(vr.to) + 2 : B.length;
+  const vr = ts.getVisibleLogicalRange(); const lo = vr ? Math.floor(vr.from) - 2 : 0, hi = vr ? Math.ceil(vr.to) + 2 : DB.length;
+  // v7.04 the 10-minute system on the picked candles: Xs a 10-minute bar's middle, Xb the same for a box or line edge (one that
+  // starts before the candles loaded starts at the first), Xp the candle a label goes on, dY moves a label to that candle's
+  // high or low (longer candles); 1D draws only the candles and the EMA clouds
+  // (the chart's logicalToCoordinate takes whole bars only, so a point between two is worked out from the bar spacing)
+  const XF = v => { const k = Math.floor(v), x = X(k); if (x == null || v === k) return x; const x1 = X(k + 1); return x1 == null ? null : x + (v - k) * (x1 - x); };
+  const day = !!(M && M.day), lo10 = M ? 0 : lo, hi10 = M ? B.length : hi;
+  const Xs = i => !M ? X(i) : M.sp[i] == null ? null : XF(M.sp[i]), Xb = i => !M ? X(i) : XF(M.sp[i] == null ? -0.5 : M.sp[i]);
+  const Xp = i => !M ? X(i) : M.pt[i] == null ? null : X(M.pt[i]);
+  const dY = (i, above) => { if (!M || GVS.tf < 10 || M.pt[i] == null) return 0; const q = DB[M.pt[i]]; return above ? q.h - B[i].h : q.l - B[i].l; };
   const bs = Math.max(1, ts.options().barSpacing || 6), font = "-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif";
   if (!top) {
     // Darvas boxes: border 80%, fill 8%, the timeframe in the top-left corner
-    for (const bx of o.boxes) {
-      if (bx.i1 < lo || bx.i0 > hi) continue;
-      const x0 = X(bx.i0), x1 = X(bx.i1), y0 = Y(bx.top), y1 = Y(bx.bot); if (x0 == null || x1 == null || y0 == null || y1 == null) continue;
+    if (!day) for (const bx of o.boxes) {
+      if (bx.i1 < lo10 || bx.i0 > hi10 || (M && M.sp[bx.i1] == null)) continue;
+      const x0 = Xb(bx.i0), x1 = Xb(bx.i1), y0 = Y(bx.top), y1 = Y(bx.bot); if (x0 == null || x1 == null || y0 == null || y1 == null) continue;
       const w = Math.max(1, x1 - x0), h = y1 - y0;
       c.fillStyle = `rgba(${bx.col},.08)`; c.fillRect(x0, y0, w, h);
       c.strokeStyle = `rgba(${bx.col},.8)`; c.lineWidth = 1; c.strokeRect(Math.round(x0) + .5, Math.round(y0) + .5, Math.round(w), Math.round(h));
       if (w > 14 && h > 9) { c.font = `10px ${font}`; c.fillStyle = `rgba(${bx.col},.7)`; c.fillText(bx.tag, x0 + 3, y0 + 10); }
     }
-    // v7.01 10m EMA clouds, Ripster style: 34/50 (sky blue up, orange down) under 5/12 (green up, red down), each a filled band
+    // v7.01 EMA clouds, Ripster style: 34/50 (sky blue up, orange down) under 5/12 (green up, red down), each a filled band;
+    // v7.04 on the picked candles
     if (GVS.cfg.ema && o.ema) for (const [a, b, up, dn] of [["e34", "e50", "56,189,248", "251,146,60"], ["e5", "e12", "34,197,94", "239,68,68"]]) {
       const A = o.ema[a], Bv = o.ema[b];
-      for (let i = Math.max(1, lo); i < Math.min(B.length, hi); i++) {
+      for (let i = Math.max(1, lo); i < Math.min(DB.length, hi); i++) {
         const x0 = X(i - 1), x1 = X(i), ya0 = Y(A[i - 1]), yb0 = Y(Bv[i - 1]), ya1 = Y(A[i]), yb1 = Y(Bv[i]);
         if ([x0, x1, ya0, yb0, ya1, yb1].some(v => v == null)) continue;
         c.fillStyle = `rgba(${A[i] >= Bv[i] ? up : dn},.28)`;
@@ -303,9 +377,9 @@ function gvPaint(c, m, top) {
       }
     }
     // the 1H 34/50 cloud: aqua when 34 is over 50, blue when under (82% see-through), between the step lines
-    if (GVS.cfg.cloud && GVS.cfg.ovr) for (let i = Math.max(0, lo); i < Math.min(B.length, hi); i++) {
+    if (GVS.cfg.cloud && GVS.cfg.ovr && !day) for (let i = Math.max(0, lo10); i < Math.min(B.length, hi10); i++) {
       const cl = o.cloud[i]; if (!cl) continue;
-      const x0 = X(i), x1 = X(i + 1), y0 = Y(cl[0]), y1 = Y(cl[1]); if (x0 == null || x1 == null || y0 == null || y1 == null) continue;
+      const x0 = Xs(i), x1 = Xs(i + 1), y0 = Y(cl[0]), y1 = Y(cl[1]); if (x0 == null || x1 == null || y0 == null || y1 == null) continue;
       c.fillStyle = cl[0] >= cl[1] ? "rgba(0,188,212,.18)" : "rgba(41,98,255,.18)";
       c.fillRect(x0, Math.min(y0, y1), x1 - x0 + .5, Math.abs(y1 - y0));
     }
@@ -313,13 +387,14 @@ function gvPaint(c, m, top) {
   }
   // v7.02 (Jardey 12-31: picked "Ribbon zones" for the 3.5 chart, then "doesn't need to show the ribbon just the alerts"):
   // the 1 2 3 circles of the TERMINAL chart's TRIM ZONE / RELOAD zones (bot.js botZones, from the day's 1-minute prices),
-  // stacked off the 10-minute candle each one filled on; no ribbon or pullback box
-  if (GVS.cfg.zones && window.botZoneDraw && GVS.P && GVS.P.d && GVS.data) try { gvZones(c, m, X, Y); } catch (e) { console.warn("3.5 zones", e); }
+  // stacked off the 10-minute candle each one filled on; no ribbon or pullback box (v7.04 the picked candle; none on 1D)
+  if (day) return;
+  if (GVS.cfg.zones && window.botZoneDraw && GVS.P && GVS.P.d && GVS.data) try { gvZones(c, m, XF, Y); } catch (e) { console.warn("3.5 zones", e); }
   // pre-market high (cyan) and low (orange), regular hours only, broken between days (plot.style_linebr)
   if (GVS.cfg.pm) for (const [k, col] of [[0, "rgba(0,188,212,.45)"], [1, "rgba(255,152,0,.45)"]]) {
     c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); let on = false;
-    for (let i = Math.max(0, lo); i < Math.min(B.length, hi); i++) {
-      const p = o.pmL[i], x = X(i), y = p ? Y(p[k]) : null;
+    for (let i = Math.max(0, lo10); i < Math.min(B.length, hi10); i++) {
+      const p = o.pmL[i], x = Xs(i), y = p ? Y(p[k]) : null;
       if (y == null || x == null || (i > 0 && B[i - 1].d !== B[i].d)) on = false;
       if (y == null || x == null) continue;
       if (!on) { c.moveTo(x, Math.round(y) + .5); on = true; } else c.lineTo(x, Math.round(y) + .5);
@@ -329,8 +404,8 @@ function gvPaint(c, m, top) {
   }
   // target lines (1H dashed, BOX dotted)
   for (const L of o.lines) {
-    if (L.i1 < lo || L.i0 > hi) continue;
-    const x0 = X(L.i0), x1 = X(L.i1), y = Y(L.y); if (x0 == null || x1 == null || y == null) continue;
+    if (L.i1 < lo10 || L.i0 > hi10 || (M && M.sp[L.i1] == null)) continue;
+    const x0 = Xb(L.i0), x1 = Xb(L.i1), y = Y(L.y); if (x0 == null || x1 == null || y == null) continue;
     c.save(); c.strokeStyle = L.col; c.lineWidth = 1; c.setLineDash(L.dash); c.beginPath(); c.moveTo(x0, Math.round(y) + .5); c.lineTo(x1, Math.round(y) + .5); c.stroke(); c.restore();
   }
   const bubble = (x, y, up, text, bg, fg, size) => {   // TradingView label: tip on the price, rounded body above (down) or below (up)
@@ -343,11 +418,11 @@ function gvPaint(c, m, top) {
   };
   // plotshape BUY / SELL: under the bar's low, over its high
   for (const k of o.marks) {
-    if (k.i < lo || k.i > hi) continue; const b = B[k.i], x = X(k.i), y = Y(k.side > 0 ? b.l : b.h); if (x == null || y == null) continue;
+    if (k.i < lo10 || k.i > hi10) continue; const b = B[k.i], x = Xp(k.i), y = Y((k.side > 0 ? b.l : b.h) + dY(k.i, k.side < 0)); if (x == null || y == null) continue;
     bubble(x, k.side > 0 ? y + 4 : y - 4, k.side > 0, k.side > 0 ? "BUY" : "SELL", k.side > 0 ? "#4CAF50" : "#F44336", "#fff", 13);
   }
   for (const L of o.labels) {
-    if (L.i < lo || L.i > hi) continue; const x = X(L.i), y = Y(L.y); if (x == null || y == null) continue;
+    if (L.i < lo10 || L.i > hi10) continue; const x = Xp(L.i), y = Y(L.y + dY(L.i, L.above)); if (x == null || y == null) continue;
     bubble(x, y, !L.above, L.text, L.col, "#fff", 11);
   }
 }
@@ -362,10 +437,19 @@ window.gvSet = open => {
     + `<p class="gs-g">PLAYS</p>${ck("morning", "Open signal 9:30-9:50 (BUY / SELL)")}<div class="gs-r">Trend exit ${sel("trExit", ["Out by 11:00", "Ride to close", "Opposite signal"])}</div>`
     + `${ck("ovr", "1H 34/50 cloud touch override (BUY 1H / SELL 1H)")}${ck("box", "4h box edge reject (BOX BUY / SELL)")}${ck("fade", "3:30 PM close fade")}${ck("skips", "Show skipped signals (grey)")}`
     + `<p class="gs-g">DARVAS SKIP RULES</p>${ck("dvR1", "Skip BUY under the 1h box top (0.2 ATR)")}${ck("dvR2", "Skip BUY above the 4h box")}${ck("dvR3", "Skip SELL over the daily box bottom (0.2 ATR)")}`
-    + `<p class="gs-g">STYLE</p>${ck("ema", "10m 5/12 and 34/50 EMA clouds")}${ck("zones", "Ribbon zone alerts (TRIM / RELOAD 1 2 3)")}${ck("cloud", "1H 34/50 cloud")}${ck("pm", "Pre-market high / low")}${ck("b1h", "1h boxes")}${ck("b4h", "4h boxes")}${ck("bD", "Daily boxes")}${ck("bFx", "4h fixed (reject) box")}`
+    + `<p class="gs-g">STYLE</p>${ck("ema", "5/12 and 34/50 EMA clouds (on the picked candles)")}${ck("zones", "Ribbon zone alerts (TRIM / RELOAD 1 2 3)")}${ck("cloud", "1H 34/50 cloud")}${ck("pm", "Pre-market high / low")}${ck("b1h", "1h boxes")}${ck("b4h", "4h boxes")}${ck("bD", "Daily boxes")}${ck("bFx", "4h fixed (reject) box")}`
     + `${ck("table", "Scanner table")}${ck("dtr", "DTR vs ATR badge")}<div class="gs-r">Theme ${sel("theme", ["light", "dark"])}</div>`
-    + `<p class="gs-n">Defaults are the indicator's own. 10-minute bars, 4:00 AM-8:00 PM ET, ${GVH} sessions of history. Prices are Massive's, so a stray pre-market print can move the pre-market high or low from TradingView's. Saved on this device.</p>`
+    + `<p class="gs-n">Defaults are the indicator's own. The plays, boxes, 1H cloud and scanner run on 10-minute bars (the bot's), 4:00 AM-8:00 PM ET, ${GVH} sessions of history, whatever candles the chips under the chart pick. Prices are Massive's, so a stray pre-market print can move the pre-market high or low from TradingView's. Saved on this device.</p>`
     + `<button class="gs-rs" onclick="gvCfgReset()">RESET TO DEFAULTS</button></div>`;
+};
+// v7.04 the interval chips under the chart (thumb reach on the phone), saved on this device
+function gvTfBar() {
+  const el = gvEl()?.querySelector(".gv-tf"); if (!el) return;
+  el.innerHTML = GV_TFS.map(([v, t]) => `<button class="${v === GVS.tf ? "on" : ""}" onclick="gvTf(${v})" aria-pressed="${v === GVS.tf}">${t}</button>`).join("");
+}
+window.gvTf = v => {
+  v = gvTfOf(+v)[0]; if (v === GVS.tf) return; GVS.tf = v; try { localStorage.setItem("gv35_tf", String(v)); } catch (e) {}
+  gvTfBar(); GVS.hover = null; GVS.runKey = ""; if (GVS.P) gvRun(GVS.P);
 };
 window.gvCfg = (k, v) => { GVS.cfg[k] = v; try { localStorage.setItem("gv35_cfg", JSON.stringify(GVS.cfg)); } catch (e) {} if (k === "theme") gvTheme(); GVS.runKey = ""; if (GVS.P) gvRun(GVS.P); };
 window.gvCfgReset = () => { GVS.cfg = { ...GV35.GV_DEF, theme: "light", ema: 1, zones: 1 }; try { localStorage.removeItem("gv35_cfg"); } catch (e) {} gvTheme(); GVS.runKey = ""; if (GVS.P) gvRun(GVS.P); gvSet(true); };

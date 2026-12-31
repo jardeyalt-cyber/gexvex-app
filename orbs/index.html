@@ -349,6 +349,11 @@ body.dna .gvw { display: flex; flex-direction: column; }
 .gs-b input { width: 17px; height: 17px; accent-color: #2962ff; } .gs-b select { font: inherit; padding: 4px 6px; border: 1px solid #b2b5be; border-radius: 4px; background: inherit; color: inherit; }
 .gs-g { margin: 12px 0 2px; font-size: 11px; font-weight: 700; color: #787b86; letter-spacing: .4px; } .gs-n { color: #787b86; font-size: 11.5px; line-height: 1.45; }
 .gs-rs { min-height: 34px; padding: 0 12px; border: 1px solid #b2b5be; border-radius: 4px; background: none; color: inherit; font: 600 12px inherit; cursor: pointer; }
+/* v7.04 interval chips under the 3.5 chart: one row, thumb size, the picked one filled */
+.gv-tf { display: flex; gap: 4px; padding: 5px 4px; background: #fff; border-top: 1px solid #e0e3eb; flex: none; }
+.gv-tf button { flex: 1 1 0; min-width: 0; height: 34px; padding: 0; border: 1px solid #e0e3eb; border-radius: 7px; background: #fff; color: #131722; font: 600 12.5px -apple-system, BlinkMacSystemFont, "Trebuchet MS", Roboto, Ubuntu, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gv-tf button.on { background: #2962FF; border-color: #2962FF; color: #fff; }
+.gv-tf.dk { background: #131722; border-top-color: #2a2e39; } .gv-tf.dk button { background: #1e222d; border-color: #434651; color: #d1d4dc; } .gv-tf.dk button.on { background: #2962FF; border-color: #2962FF; color: #fff; }
 @media (max-width: 480px) { .gv-tb table { font-size: 9.5px; } .gv-tb td, .gv-tb th { padding: 1px 4px; } .gv-lg { font-size: 11px; } .gv-dtr { font-size: 10px; } }
 body.dna.dpw .dcol .dp[data-k="gv35"]:not(.dpf) { flex: 1 1 auto; min-height: max(360px, 46vh); } body.dna.dpw .dcol .dp[data-k="gv35"] > .dp-b { flex: 1 1 auto; min-height: 0; }
 body.dna.dpw .dcol .dp[data-k="gv35"] .gvw, body.dna.dpmax .dp.max .gvw { flex: 1 1 auto; min-height: 0; }
