@@ -1004,33 +1004,71 @@ const CBWI = { max: 10, rows: 21 };
 const cbwRepaint = () => PANES.forEach(P => { huntCard(P); if (typeof dpDocks === "function") dpDocks(P); });
 window.cbwView = v => { HUNT.cbView = v === "wi" ? "wi" : "odds"; try { localStorage.setItem("ph_cbw_view", HUNT.cbView); } catch (e) {} cbwRepaint(); };
 window.cbwMv = d => { HUNT.cbMv = d === 0 ? 0 : Math.max(-CBWI.max, Math.min(CBWI.max, HUNT.cbMv + d)); cbwRepaint(); };
-function cbwGexAt(sn, px) {   // {strike: GEX $ per 1% move} of the nearest expiry with price at px; calls +, puts −
-  const out = {}, e = (sn && sn.exps || [])[0]; if (!e) return out;
+// v7.06 (Jardey 12-30 evening: "What if isn't backfilling previous data or even showing current data"): the map is
+// now read for the day and minute on screen (/api/crystal?date=&t=, the chain read at or before that minute; an older
+// bot answers the day's last read), and the time left on the contracts comes from that minute, not from when the read
+// was taken. After the close (or before the next read) it shows the next session's expiry as at its open. A failed or
+// empty load waits a minute before it tries again, instead of asking the server on every redraw.
+const WI = { c: {}, busy: {} };
+const cbwHm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const cbwDayN = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
+const cbwEnd = day => (CBW.half.includes(day) ? 13 : 16) * 60;
+function cbwLoadWi(sym, day, t5, ttl) {   // one fetch per ticker, day and 5-min slot; a miss is retried after 60 s, live reads every ttl
+  const key = `${sym}|${day}|${t5}`, got = WI.c[key];
+  if (got && Date.now() - got.at < (got.snap ? ttl || 864e5 : 60000)) return got;
+  if (WI.busy[key] || !SRV()) return got || null;
+  WI.busy[key] = 1;
+  const one = async q => { const r = await fetch(api("/api/crystal", q), { cache: "no-store" }); if (!r.ok) throw new Error(`HTTP ${r.status}`); const j = await r.json(); return j && j.exps && j.exps.length ? j : null; };
+  (async () => {
+    let snap = null, err = "";
+    try {
+      snap = await one(`&sym=${encodeURIComponent(sym)}&date=${day}&t=${t5}`);
+      if (!snap) snap = await one(`&sym=${encodeURIComponent(sym)}`);   // nothing that day: the newest read there is
+      if (snap && snap.date && snap.date > day) snap = null;            // never a later day's positions on a past day
+      if (!snap) err = `No chain read for ${sym} yet. The bot reads SPY, QQQ and IWM every 5 min in market hours.`;
+    } catch (e) { err = "Couldn't reach the server: " + e.message; }
+    WI.c[key] = snap || !WI.c[key] || !WI.c[key].snap ? { snap, err, at: Date.now() } : { ...WI.c[key], at: Date.now() }; delete WI.busy[key]; cbwRepaint();
+  })();
+  return got || null;
+}
+function cbwPlan(sn, day, m) {   // which expiry and how long it has left, as of `day` at minute `m` ET
+  const ex = (sn.exps || []).filter(e => e.exp && e.k && e.k.length), open = m < cbwEnd(day) - 1;
+  const e = open ? ex.find(x => x.exp >= day) : ex.find(x => x.exp > day);
+  if (!e) return null;
+  const from = open ? [day, Math.max(m, 570)] : [e.exp, 570];   // after the close: the next session's open
+  const mins = (cbwDayN(e.exp) - cbwDayN(from[0])) * 1440 + cbwEnd(e.exp) - from[1];
+  return { e, t: Math.max(mins, 60) / 525600, next: !open, at: from };
+}
+function cbwGexAt(pl, px) {   // {strike: GEX $ per 1% move} with price at px; calls +, puts −
+  const out = {}, e = pl && pl.e; if (!e) return out;
   e.k.forEach((k, j) => { const ic = e.ic[j] || e.ip[j], ip = e.ip[j] || e.ic[j], m = 100 * px * px * 0.01; let g = 0;
-    if (e.c[j] && ic) g += cbGamma(px, k, e.t, ic) * e.c[j] * m;
-    if (e.p[j] && ip) g -= cbGamma(px, k, e.t, ip) * e.p[j] * m;
+    if (e.c[j] && ic) g += cbGamma(px, k, pl.t, ic) * e.c[j] * m;
+    if (e.p[j] && ip) g -= cbGamma(px, k, pl.t, ip) * e.p[j] * m;
     out[k] = g; });
   return out;
 }
 const cbwSum = g => Object.values(g).reduce((a, b) => a + b, 0);
-function cbwFlip(sn, lo, hi) {   // prices where the whole map's gamma changes sign, scanned every 10 cents
+function cbwFlip(pl, lo, hi) {   // prices where the whole map's gamma changes sign, scanned every 10 cents
   const out = []; let pp = null, pv = null;
-  for (let x = lo; x <= hi + 1e-9; x += 0.1) { const v = cbwSum(cbwGexAt(sn, x)); if (pv != null && pv * v < 0) out.push(+(pp + 0.1 * Math.abs(pv) / (Math.abs(pv) + Math.abs(v))).toFixed(2)); pp = x; pv = v; }
+  for (let x = lo; x <= hi + 1e-9; x += 0.1) { const v = cbwSum(cbwGexAt(pl, x)); if (pv != null && pv * v < 0) out.push(+(pp + 0.1 * Math.abs(pv) / (Math.abs(pv) + Math.abs(v))).toFixed(2)); pp = x; pv = v; }
   return out;
 }
 const cbwMoney = v => { const a = Math.abs(v), sg = v < 0 ? "−" : "+"; return a >= 1e9 ? `${sg}$${(a / 1e9).toFixed(2)}B` : a >= 1e6 ? `${sg}$${Math.round(a / 1e6)}M` : `${sg}$${Math.round(a / 1e3)}K`; };
 function cbwWhatIf(P) {
-  const sym = S.tri ? "SPY" : S.sym, sn = CB.sym === sym ? CB.snap : null;   // the same ticker cbLoad reads
-  if (!sn) { if (!CB.busy && SRV()) cbLoad(true).then(cbwRepaint); return `<div class="cbw-l">${CB.busy || !CB.err ? "Loading the latest chain read…" : esc(CB.err)}</div>`; }
-  if (Date.now() - CB.at > 300000 && !CB.busy) cbLoad(true).then(cbwRepaint);
-  const mv = HUNT.cbMv, now = sn.spot, px = now + mv, g0 = cbwGexAt(sn, now), g1 = mv ? cbwGexAt(sn, px) : g0, ks = Object.keys(g1).map(Number).sort((a, b) => a - b);
-  if (!ks.length) return `<div class="cbw-l">No 0DTE strikes in the latest read for ${esc(sym)}.</div>`;
+  const sym = S.tri ? "SPY" : (P.sym || S.sym), d = P.d, i = huIdx(P), m = huMin(d, i), day = S.day || todayET();
+  const live = day === todayET() && !S.rp, t5 = cbwHm(Math.min(m, cbwEnd(day)) - Math.min(m, cbwEnd(day)) % 5);
+  const got = cbwLoadWi(sym, day, live ? "23:59" : t5, live ? 300000 : 0), sn = got && got.snap;
+  if (!sn) return `<div class="cbw-l">${got && got.err ? esc(got.err) : "Loading the chain read…"}</div>`;
+  const pl = cbwPlan(sn, day, m);
+  if (!pl) return `<div class="cbw-l">The ${esc(sn.date || "")} chain read for ${esc(sym)} has no expiry left for ${day}.</div>`;
+  const now = d.P[i] > 0 ? d.P[i] : sn.spot, mv = HUNT.cbMv, px = now + mv, g0 = cbwGexAt(pl, now), g1 = mv ? cbwGexAt(pl, px) : g0, ks = Object.keys(g1).map(Number).sort((a, b) => a - b);
+  if (!ks.length) return `<div class="cbw-l">No strikes in the ${esc(sn.date || "")} read for ${esc(sym)}.</div>`;
   const mid = (now + px) / 2; let win = ks.filter(k => k >= Math.min(now, px) - 7 && k <= Math.max(now, px) + 7);
   if (win.length > CBWI.rows) win = ks.slice().sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)).slice(0, CBWI.rows).sort((a, b) => a - b);
   if (win.length < 7) win = ks.slice().sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)).slice(0, 13).sort((a, b) => a - b);
   const big = Math.max(1, ...win.map(k => Math.max(Math.abs(g0[k] || 0), Math.abs(g1[k] || 0))));
   const tot = cbwSum(g1), king = cbwKingIn(g1, px), above = win.filter(k => k > px && g1[k] > 0).sort((a, b) => g1[b] - g1[a])[0], below = win.filter(k => k < px && g1[k] < 0).sort((a, b) => g1[a] - g1[b])[0];
-  const flips = cbwFlip(sn, win[0], win[win.length - 1]), flip = flips.sort((a, b) => Math.abs(a - px) - Math.abs(b - px))[0];
+  const flips = cbwFlip(pl, win[0], win[win.length - 1]), flip = flips.sort((a, b) => Math.abs(a - px) - Math.abs(b - px))[0];
   const here = win.slice().sort((a, b) => Math.abs(a - px) - Math.abs(b - px))[0];
   const bar = (v, side, ghost) => { if (!v || (side === "l") !== (v < 0)) return ""; const w = Math.max(2, Math.round(100 * Math.abs(v) / big));
     return `<i class="${ghost ? "g" : v < 0 ? "n" : "p"}" style="width:${w}%"></i>`; };
@@ -1044,14 +1082,15 @@ function cbwWhatIf(P) {
   const read = !mv ? `This is the map now. Tap +$1 or −$1 to see how it changes as price moves.`
     : crossed ? (tr ? `${up ? "Up" : "Down"} $${Math.abs(mv)} crosses the flip line at ${flip.toFixed(2)}, so the map turns −γ and moves can run.` : `${up ? "Up" : "Down"} $${Math.abs(mv)} crosses the flip line at ${flip.toFixed(2)}, so the map turns +γ and should slow price down${above ? ` under ${fmtK(above)}` : ""}.`)
     : tr ? `${up ? "Up" : "Down"} $${Math.abs(mv)} keeps the map −γ, so moves can keep running${!up && below ? ` toward ${fmtK(below)}` : ""}.` : `${up ? "Up" : "Down"} $${Math.abs(mv)} keeps the map +γ, so price should stay pinned${king != null ? ` near ${fmtK(king)}` : ""}.`;
-  const old = S.day !== todayET() ? ` It uses the latest chain read, not ${S.day}.` : "";
+  const md = x => x ? `${+x.slice(5, 7)}/${+x.slice(8, 10)}` : "", rd = `${md(sn.date)} ${esc(sn.t_et || sn.at || "")}`.trim();
+  const old = pl.next ? ` Shows ${md(pl.e.exp)}'s expiry as at its 9:30 open, from the last read before it; the overnight open interest update isn't in it.` : sn.date && sn.date < day ? ` No read on ${md(day)} yet, so this is the ${md(sn.date)} read.` : "";
   return `<div class="cbwi-st"><button class="cbwi-b dn" onclick="cbwMv(-1)" aria-label="Move price down one dollar">−$1</button>`
     + `<button class="cbwi-m" onclick="cbwMv(0)" aria-label="Back to now"><b class="${mv < 0 ? "dn" : mv > 0 ? "up" : ""}">${mv ? (mv < 0 ? "▼ $" + -mv : "▲ $" + mv) : "NOW"}</b><span>${esc(sym)} at ${px.toFixed(2)}</span></button>`
     + `<button class="cbwi-b up" onclick="cbwMv(1)" aria-label="Move price up one dollar">+$1</button></div>`
     + `<div class="cbwi-ax"><span>◀ −γ speeds up</span><span>+γ holds ▶</span></div><div class="cbwi">${rows}</div>`
     + `<div class="cbwi-lg"><span><i class="n"></i><i class="p"></i> ${mv ? "projected" : "now"}</span>${mv ? `<span><i class="g"></i> now</span>` : ""}<span class="px">● price</span></div>`
     + `<div class="cbw-p cbwi-p"><span class="cbwi-md"><em class="${tr ? "n" : "p"}">${tr ? "TREND −γ" : "CHOP +γ"}</em> Gamma ${cbwMoney(tot)}${king != null ? ` · ♛${fmtK(king)}` : ""}</span><span>${read}</span></div>`
-    + `<div class="cbw-t">0DTE open interest + IV as of ${esc(sn.at || "")}, spot ${now.toFixed(2)}. It re-prices those positions at the new price, so new trades don't show.${old}</div>`;
+    + `<div class="cbw-t">${md(pl.e.exp)} expiry · open interest + IV from the ${rd} chain read, price ${now.toFixed(2)}. It re-prices those positions at the new price, so trades after the read don't show.${old}</div>`;
 }
 function cbwKingIn(g, px) { let b = null; for (const s in g) { const k = +s; if (Math.abs(k - px) > px * 0.012) continue; if (b == null || Math.abs(g[k]) > Math.abs(g[b])) b = k; } return b; }
 function cbwHtml(P, i) {
