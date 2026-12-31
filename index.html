@@ -12,6 +12,8 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="GexVex" />
   <title>GexVex Live</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -1882,7 +1884,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.06";
+    const APP_VERSION = "v7.07";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2400,6 +2402,8 @@
       }
       if (tab === "0dte" && !CLASSIC()) tab = "dna";  // v6.87: the old TERMINAL is CLASSIC TERMINAL, behind its Settings switch
       if (tab === "phoenix") tab = "reaper";  // v5.55: PHOENIX and REAPER are one tab, 🔨 THE FORGE (key stays "reaper")
+      if (activeTab === "dna" && tab !== "dna") dnPark("dnTop");
+      if (activeTab === "reaper" && tab !== "reaper") dnPark("fgTop");
       activeTab = tab;
       if (tab === "lab") labRe = true;
       savePref("gexvex_last_tab", tab);
@@ -3461,6 +3465,18 @@
       top.style.height = h + "px"; top.style.overflow = "hidden";
       bot.style.display = rpOn ? "" : "none"; bot.style.height = lh;
       if (nb0) { nb0.style.display = nrOn ? "" : "none"; nb0.style.height = lh; }
+    }
+    // v7.07 speed: leaving the TERMINAL tab parks its page in a hidden box instead of throwing it away, so coming back
+    // shows it at once (no reload of its scripts and the whole day's maps). It is paused while hidden (offScreen() in
+    // orbs.js) and catches up on its first visible tick. Element.moveBefore keeps a frame alive when it moves; on a
+    // browser without it, the TERMINAL loads again on return, as before.
+    // The 🔨 FORGE tab's PHOENIX map (#fgTop) is kept the same way.
+    function dnPark(id = "dnTop") {
+      const top = document.getElementById(id);
+      if (!top || typeof top.moveBefore !== "function") return;
+      let lot = document.getElementById("dnLot");
+      if (!lot) { lot = document.createElement("div"); lot.id = "dnLot"; lot.style.display = "none"; document.body.appendChild(lot); }
+      try { lot.moveBefore(top, null); } catch (e) {}
     }
     function dnFit() {  // 🧬 PHOENIX DNA fills the screen above the tab bar
       const top = document.getElementById("dnTop"); if (!top) return;
@@ -6171,7 +6187,11 @@
       if (activeTab === "dna") {  // v6.38 🧬 PHOENIX DNA (Jardey 12-27: "move the Phoenix DNA feature to a new tab"): PHOENIX with HUNT, full screen
         if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; killFlow(); }
         box.classList.remove("map-hidden", "tab-scan");
-        if (!box.querySelector("#dnTop")) box.innerHTML = `<div id="dnTop"><iframe id="dnFrame" src="orbs/index.html?tab=1&dna=1" title="TERMINAL"></iframe></div>`;
+        if (!box.querySelector("#dnTop")) {
+          const kept = document.querySelector("#dnLot > #dnTop");   // v7.07 speed: the TERMINAL kept from the last visit, as it was
+          if (kept) { box.innerHTML = ""; try { box.moveBefore(kept, null); } catch (e) { kept.remove(); } }
+          if (!box.querySelector("#dnTop")) box.innerHTML = `<div id="dnTop"><iframe id="dnFrame" src="orbs/index.html?tab=1&dna=1" title="TERMINAL"></iframe></div>`;
+        }
         dnFit();
         if (!window.dnFitOn) { window.dnFitOn = 1; addEventListener("resize", () => { if (activeTab === "dna") dnFit(); }); }
         return;
@@ -6179,8 +6199,15 @@
       if (activeTab === "reaper") {  // v5.55 🔨 THE FORGE: PHOENIX map on top (kept alive), REAPER below in its own scroll
         if (chartObj) { try { chartObj.chart.remove(); } catch (e) {} chartObj = null; killFlow(); }
         box.classList.remove("map-hidden", "tab-scan");
-        if (!box.querySelector("#fgTop")) box.innerHTML = `<div id="fgTop"><iframe id="phFrame" src="orbs/index.html?tab=1&forge=1" title="PHOENIX" onload="fgSend()"></iframe></div>`
-          + `<div id="fgBar"></div><div id="fgBot"></div><div id="fgNarr" style="display:none"></div>`;
+        if (!box.querySelector("#fgTop")) {
+          const kept = document.querySelector("#dnLot > #fgTop");   // v7.07 speed: the PHOENIX map kept from the last visit
+          if (kept) {
+            box.innerHTML = `<div id="fgBar"></div><div id="fgBot"></div><div id="fgNarr" style="display:none"></div>`;
+            try { box.moveBefore(kept, box.firstChild); setTimeout(fgSend, 0); } catch (e) { kept.remove(); }
+          }
+          if (!box.querySelector("#fgTop")) box.innerHTML = `<div id="fgTop"><iframe id="phFrame" src="orbs/index.html?tab=1&forge=1" title="PHOENIX" onload="fgSend()"></iframe></div>`
+            + `<div id="fgBar"></div><div id="fgBot"></div><div id="fgNarr" style="display:none"></div>`;
+        }
         fgFit();
         if (!window.phFit) { window.phFit = 1; addEventListener("resize", () => { if (activeTab === "reaper") fgFit(); }); }
         const bot = box.querySelector("#fgBot"), keep = bot.scrollTop;
@@ -11693,12 +11720,32 @@
     // index.html when the app opens, when it comes back to the front, and every 10 minutes; if its APP_VERSION differs,
     // show a yellow bar that reloads onto the new version in one tap.
     const UPD = { at: 0 };
+    async function verHead(url) {
+      const r = await fetch(url, { cache: "no-store" });
+      if (!r.ok) return "";
+      const re = /const APP_VERSION = "([^"]+)"/;
+      if (!r.body || !r.body.getReader || typeof TextDecoder === "undefined") return re.exec(await r.text())?.[1] || "";
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      let t = "";
+      try {
+        for (;;) {
+          const { done, value } = await rd.read();
+          if (done) break;
+          t += dec.decode(value, { stream: true });
+          const m = re.exec(t);
+          if (m) return m[1];
+          if (t.length > 64) t = t.slice(-64);   // keep only a tail long enough to hold the line split across two chunks
+        }
+      } finally { rd.cancel().catch(() => {}); }
+      return re.exec(t)?.[1] || "";
+    }
     function verCheck(force) {
       if (!force && RealDate.now() - UPD.at < 60e3) return;
       UPD.at = RealDate.now();
       // v5.60: a unique address, so no cache (the service worker's, the browser's or GitHub's) can answer with the old page
-      fetch(`index.html?vc=${RealDate.now()}`, { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(t => {
-        const v = /const APP_VERSION = "([^"]+)"/.exec(t)?.[1], b = document.getElementById("updBar"), dot = document.getElementById("updDot");
+      // v7.07 speed: read the page only up to its APP_VERSION line (about a fifth of it), then stop the download
+      verHead(`index.html?vc=${RealDate.now()}`).then(v => {
+        const b = document.getElementById("updBar"), dot = document.getElementById("updDot");
         if (!v || v === APP_VERSION || !b) return;
         b.textContent = `⬆ NEW VERSION ${v} · UPDATE NOW (this is ${APP_VERSION})`; b.classList.add("on");
         if (dot) { dot.textContent = `NEW ${v}`; dot.classList.add("on"); }
@@ -11718,7 +11765,7 @@
       try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (e) {}
       location.reload();
     }
-    setTimeout(() => verCheck(true), 3000);
+    setTimeout(() => verCheck(true), 15000);   // v7.07 speed: after the TERMINAL's first data, not while it loads
     setInterval(() => verCheck(true), 10 * 60e3);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) verCheck(); });
   </script>

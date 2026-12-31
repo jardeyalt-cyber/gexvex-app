@@ -46,7 +46,8 @@ async function srvDays() {
   try { const r = await fetchT(api("/api/phoenix/days"), { cache: "no-store" }), j = r.ok ? await r.json() : null;
     if (j && Array.isArray(j.days)) { SDAYS = j.days.filter(x => /^\d{4}-\d\d-\d\d$/.test(x)); try { rows(); PANES.forEach(P => P.d && ladder(P)); } catch (e) {} } } catch (e) { srvDays.at = 0; }
 }
-const todayET = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+const DAY_FMT = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
+const todayET = () => DAY_FMT.format(new Date());
 const LV = { err: "" };   // v5.94: why today's maps aren't here (shown on the chart while it sits on a stored day)
 async function liveIdx() {
   const was = LIVE; let building = false;
@@ -93,16 +94,48 @@ async function pastDay(sym, day) {
   }
   throw new Error("server still building " + day);
 }
+// v7.07 speed: today's map is no longer downloaded whole every 30 s. The first read gets the day; each later read asks
+// only for the minutes after the last one it has (?since=<its time>) and adds them, so a refresh is a few KB instead of
+// the whole day. A server without ?since sends the whole day as before, and that answer simply replaces the copy.
+const RAW = {};   // sym+day -> the day's map as the server sends it (whole, merged), kept apart from what prep() adds
+function mergeGrid(o, j) {
+  if (j.date !== o.date || !Array.isArray(j.t)) return j;
+  const out = { ...o, ...j, t0: o.t0 };
+  if (!j.t.length) return { ...out, k: o.k, t: o.t, s: o.s, g0: o.g0, gA: o.gA, v0: o.v0, vA: o.vA };
+  const m0 = Math.floor((j.t0 + j.t[0]) / 60);   // first minute in the answer: it replaces that minute and later ones
+  let n = o.t.length; while (n > 0 && Math.floor((o.t0 + o.t[n - 1]) / 60) >= m0) n--;
+  const same = j.k.length <= o.k.length && j.k.every(k => o.k.includes(k));
+  const ks = same ? o.k : [...new Set([...o.k, ...j.k])].sort((a, b) => a - b);
+  const at = new Map(ks.map((k, i) => [k, i])), oi = o.k.map(k => at.get(k)), ji = j.k.map(k => at.get(k));
+  const widen = (row, idx) => { const r = new Array(ks.length).fill(0); for (let x = 0; x < idx.length; x++) r[idx[x]] = row[x]; return r; };
+  const old = (rows) => same ? rows.slice(0, n) : rows.slice(0, n).map(r => widen(r, oi));
+  const add = (rows) => rows.map(r => widen(r, ji));
+  out.k = ks; out.t = o.t.slice(0, n).concat(j.t.map(x => j.t0 + x - o.t0)); out.s = o.s.slice(0, n).concat(j.s);
+  for (const f of ["g0", "gA", "v0", "vA"]) out[f] = old(o[f]).concat(add(j[f]));
+  delete out.since; return out;
+}
+function liveGrid(sym, day) {
+  const key = sym + day, o = RAW[key], since = o && o.date === day && o.t.length ? o.t0 + o.t[o.t.length - 1] : 0;
+  return fetch(api("/api/phoenix", `&sym=${encodeURIComponent(sym)}${since ? `&since=${since}` : ""}`), { cache: "no-store" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(j => { const m = o && since && j.since != null ? mergeGrid(o, j) : j; RAW[key] = m; return { ...m }; });
+}
 async function load(sym, day) {
   const key = sym + day;
   if (!DATA[key]) DATA[key] = (isLive(sym, day)
-    ? fetch(api("/api/phoenix", `&sym=${encodeURIComponent(sym)}`), { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    ? liveGrid(sym, day)
     : (IDX[sym] || []).includes(day) || !SRV() ? fetch(`data/${sym}/${day}.json`).then(r => r.json()) : pastDay(sym, day)).then(prep).catch(e => { delete DATA[key]; throw e; });
   return DATA[key];
 }
 // ET offset for a timestamp (EST or EDT), so the time axis reads ET in any month
-const etOff = ts => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(ts * 1000)).map(x => [x.type, x.value]));
-  return ts - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) / 1000; };
+// v7.07 speed: one formatter, and the answer kept per UTC hour (New York changes clocks on a UTC hour), instead of a new
+// Intl.DateTimeFormat on every call (the top cost when a day's candles are built)
+const ET_FMT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const ET_OFF = new Map();
+const etOff = ts => { const h = Math.floor(ts / 3600), hit = ET_OFF.get(h); if (hit !== undefined) return hit + (ts - Math.floor(ts));   // a fraction of a second stays, as before
+  const b = h * 3600, p = Object.fromEntries(ET_FMT.formatToParts(new Date(b * 1000)).map(x => [x.type, x.value]));
+  const off = b - Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) / 1000;
+  if (ET_OFF.size > 5000) ET_OFF.clear(); ET_OFF.set(h, off); return off + (ts - Math.floor(ts)); };
 function prep(d) {
   const off = etOff(d.t0);
   d.T = d.t.map(x => d.t0 + x - off);          // chart seconds (ET shown as UTC)
@@ -747,7 +780,8 @@ async function draw(resetView) {
     syms.forEach(makePane); resetView = true;
   }
   const tok = (draw.tok = (draw.tok || 0) + 1), panes = PANES.slice();
-  await Promise.all(panes.map(async P => { try { P.d = await load(P.sym, S.day); } catch (e) { if (!P.d || P.d.date !== S.day) P.d = null; } await fastBars(P); }).concat(
+  // v7.07 speed: the map and the 1-minute bars are fetched side by side (the bars don't need the map), not one after the other
+  await Promise.all(panes.map(P => Promise.all([(async () => { try { P.d = await load(P.sym, S.day); } catch (e) { if (!P.d || P.d.date !== S.day) P.d = null; } })(), fastBars(P)])).concat(
     panes.filter(P => P.sym === "SPY").map(async P => { P.dx = await load("SPX", S.day).catch(() => null); })));   // v5.89 SPX ♛ ON SPY
   if (tok !== draw.tok || panes[0] !== PANES[0]) return;   // a newer tap already redrew
   if (!PANES[0].d) { flash(`No map for ${PANES[0].sym} on ${S.day} yet.`); return; }
