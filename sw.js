@@ -3,7 +3,9 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, Google Fonts) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v437";
+const CACHE_VERSION = "gexvex-v438";
+// v7.07 speed: how long the page and frame scripts wait for the network before the phone's copy opens
+const SLOW_MS = 4000;
 // v6.06: the bundled history (Studio 5-min bars, PHOENIX stored days) goes in its own cache that a release doesn't clear.
 // It opens from the phone's copy at once and is re-checked in the background, so a changed file shows on the next open.
 const DATA_CACHE = "gexvex-data-v1";
@@ -40,6 +42,9 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // v7.07 speed: the app's version check (index.html?vc=...) goes straight to the network: the page reads only the top of
+  // the answer and stops, and a copy of every check no longer piles up in the cache (one whole page each time).
+  if (url.searchParams.has("vc")) return;
   if (DATA_RE.test(url.pathname)) {   // v6.06: stored history, phone's copy first, refreshed behind
     const box = caches.open(DATA_CACHE);
     const net = box.then((cache) => fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
@@ -57,21 +62,29 @@ self.addEventListener("fetch", (event) => {
   const net = req.mode === "navigate"
     ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((r) => (r.redirected ? fetch(req) : r))
     : fresh ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" }) : fetch(req);
-  event.respondWith(
-    net
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
-        }
-        return res;
-      })
-      .catch(() =>
-        caches.match(req, { ignoreSearch: true }).then(
-          (hit) => hit || (req.mode === "navigate" ? caches.match("./index.html") : undefined)
-        ).then((hit) => hit || Response.error())
-      )
+  const copyOf = () => caches.match(req, { ignoreSearch: true }).then(
+    (hit) => hit || (req.mode === "navigate" ? caches.match("./index.html") : undefined)
   );
+  const main = net
+    .then((res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
+      }
+      return res;
+    })
+    .catch(() => copyOf().then((hit) => hit || Response.error()));
+  if (req.mode !== "navigate" && !fresh) { event.respondWith(main); return; }
+  // v7.07 speed: on a weak signal (connected, but answers crawl) the page and the TERMINAL's scripts don't wait more than
+  // SLOW_MS for the network: the phone's copy opens instead, and the network answer still lands in the cache for next time
+  // (and the NEW VERSION bar still offers an update). On a normal connection nothing changes: the network answers first.
+  event.waitUntil(main.then(() => {}, () => {}));
+  event.respondWith(new Promise((resolve) => {
+    let done = false;
+    const answer = (r) => { if (!done && r) { done = true; resolve(r); } };
+    const t = setTimeout(() => copyOf().then(answer, () => {}), SLOW_MS);
+    main.then((r) => { clearTimeout(t); answer(r); });
+  }));
 });
 
 // Phone notifications (v3.95): our server sends {title, body, tag, tab, cat}; tapping opens the app on that tab.

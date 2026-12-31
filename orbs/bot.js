@@ -24,7 +24,7 @@ const botHm = m => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2
 const botUsd = k => { const a = Math.abs(k); return (k < 0 ? "−" : "+") + (a >= 1000 ? `$${(a / 1000).toFixed(a >= 10000 ? 0 : 1)}M` : `$${Math.round(a)}K`); };   // k in $K
 const botDol = v => { const a = Math.abs(v) / 1e6; return (v < 0 ? "−" : "+") + (a >= 1000 ? `$${(a / 1000).toFixed(2)}B` : `$${a.toFixed(a >= 100 ? 0 : 1)}M`); };   // v in $
 const botEtMin = iso => { const d = new Date(iso); if (isNaN(d)) return null;
-  const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(d);
+  const p = (botEtMin.f || (botEtMin.f = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "numeric", hourCycle: "h23" }))).formatToParts(d);
   return +p.find(x => x.type === "hour").value * 60 + +p.find(x => x.type === "minute").value; };
 
 // SPY's running 0DTE OTM dollar delta for the day (bot /api/flow_lines, saved from 12-28), every 2 min while live
