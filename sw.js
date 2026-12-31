@@ -3,7 +3,7 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, Google Fonts) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v438";
+const CACHE_VERSION = "gexvex-v439";
 // v7.07 speed: how long the page and frame scripts wait for the network before the phone's copy opens
 const SLOW_MS = 4000;
 // v6.06: the bundled history (Studio 5-min bars, PHOENIX stored days) goes in its own cache that a release doesn't clear.
