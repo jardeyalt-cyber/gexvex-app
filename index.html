@@ -12,9 +12,7 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-title" content="GexVex" />
   <title>GexVex Live</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="fonts/roboto-mono.css" rel="stylesheet">
   <style>
     :root {
       --navh: 50px;
@@ -1886,7 +1884,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.08";
+    const APP_VERSION = "v7.09";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -5021,7 +5019,7 @@
     // trading day. Lines: GEX king and flip over time (step lines), plus the current call
     // wall, put wall, all-expiry magnet and expected move as horizontal lines.
     const CHART_TICKERS = ["SPY", "SPX", "QQQ", "SMH", "VIX", "TSLA", "AAPL", "NVDA", "MSFT"];  // VIX: candles from its spot; no king/flip until its map has rows
-    const CHART_LIB = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
+    const CHART_LIB = "lib/lightweight-charts-4.2.0.standalone.production.js";
     const CHART_KEEP_DAYS = 3;
     // The chart sits on top of the 0DTE map and follows its ticker (Trinity shows SPY; VIX has no chart).
     // Either pane of the TERMINAL tab can be collapsed and moved; the choice is remembered on this phone.
