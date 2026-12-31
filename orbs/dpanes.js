@@ -97,7 +97,7 @@ function dpRead(P, k) {
     if (k === "nodes") { const e = huSeries(d).ev[i], f = (j, s) => j >= 0 ? `${s}${fmtK(d.k[j])}` : ""; return [f(e.K, "♛"), f(e.C, "▲"), f(e.F, "▼")].filter(Boolean).join(" · "); }
     if (k === "bargain") return typeof bgFold === "function" ? bgFold() : "";
     if (k === "cb") return typeof cbwRead === "function" ? cbwRead(P, i) : "";
-    if (k === "vix") { const v = huVixAt(mt); return v ? `VIX ${(+v.spot).toFixed(2)} · ${v.crush ? "CRUSH ▼" : "NOT CRUSH ▲"}` : "no VIX map yet"; }
+    if (k === "vix") { const v = huVixAt(mt); if (!v) return "no VIX map yet"; const c = huVixPlan(v, null).c; return `VIX ${(+v.spot).toFixed(2)} · ${c === "r" ? "RISING ▲" : c === "g" ? "CRUSH ▼" : "NO LEAN"}`; }
   } catch (e) {}
   return "";
 }
