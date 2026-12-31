@@ -384,6 +384,7 @@ function huVxCard(P, v, mt, docked) {   // v6.66 the VIX card on its own, so PHX
       + chip("MAP", `👑 ${fmtK(v.king)} ${v.crush ? "below" : "above"}`, "k", v.crush ? "dealers lean it down" : "room for VIX to rise")
       + (v.atr ? chip("ROOM", v.used >= 1 ? "past 1 ATR" : `${Math.round(100 * (1 - v.used))}% left`, v.used >= 0.9 ? "ex" : "", `ATR ${f2(v.atr)}, ${Math.round(100 * v.used)}% used`) : chip("ROOM", "—", "", "no VIX ATR yet"))
       + (fl ? chip(`💰 ${P.sym}`, n == null ? "—" : huM(n), n > 0 ? "cr" : n < 0 ? "ex" : "", pl.flow || "net flow") : "") + `</div>`
+      + vxaHtml(v)
       + huVixLad(v, pl.tags)
       + `<div class="vsu"><b>How sure?</b> When VIX turned up on the 10m and 30m while over its open, SPY was lower an hour later on <b>17 of 24</b> days (Oct 14 to Dec 28). A falling VIX was a coin flip (SPY higher 19 of 36). The heat-map levels only have stored days from Dec 21.</div>`
       + `<div class="mu">VIX here is the CBOE VIX index (Massive sends it 15 minutes late; the bot moves it on by its options' moves). Days before Dec 31 were saved at the options' price, which ran up to about a point over the index.</div>`
@@ -396,6 +397,60 @@ function huVxCard(P, v, mt, docked) {   // v6.66 the VIX card on its own, so PHX
       + (fl ? `<div><span>💰 ${P.sym} net</span>${n == null ? "—" : `<b class="${n > 0 ? "cr" : n < 0 ? "ex" : ""}">${huM(n)}</b> ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"} (0-2 DTE $25K+ prints since the open)`}</div>` : "")
       + `<div class="mu">Crush side means the VIX King sits at or below VIX's price. Only 4 days (Dec 21-24) were stored to test it: it said crush all 4 days and VIX closed below its open each time, in a falling-VIX week. Treat it as a guide.</div></details></div>`;
 }
+// v7.11 🔔 VIX price alerts in the 🌡 VIX pane (Jardey 12-31: "I need vix price alerts in the vix panel"). Same path as the
+// 🔔 strike taps: a VIX "price crosses" rule (index.html qAlert -> bot /api/rules -> rules.py -> phone, cat "mine"),
+// one-time: it buzzes once, then turns itself off (✓ and the time); a tap on a fired one arms it again. The bot reads
+// VIX from the CBOE index, 15 min late and brought up to now by its options' moves (bot #366), so the alert says so.
+const VXA = { px: "", at: 0, busy: {}, msg: "" };
+const vxaR = () => (BL.rules || []).filter(r => r.sym === "VIX" && r.kind === "cross" && r.p?.level === "price").sort((a, b) => b.p.px - a.p.px);
+const vxaNow = v => { const V = HUNT.vix[todayET()], L = V && V.rows.length ? V.rows[V.rows.length - 1] : null; return S.day === todayET() && L && L[1] != null ? +L[1] : +v.spot; };
+function vxaHtml(v) {
+  if (typeof SRV !== "function" || !SRV()) return `<div class="vxa" onclick="event.stopPropagation()"><div class="vxa-h"><b>🔔 VIX ALERTS</b></div><div class="vxa-n">Set up the live server in Settings first: alerts come from it.</div></div>`;
+  if ((BL.rules == null && !BL.ask) || (Date.now() - VXA.at > 120000 && !Object.keys(VXA.busy).length)) {   // read your alerts now and then (a fired one turns off on the server)
+    VXA.at = Date.now(); BL.ask = 1; blLoad().then(vxaRedraw);
+  }
+  const now = vxaNow(v), f2 = x => (+x).toFixed(2), live = S.day === todayET() && !S.rp;
+  const nx = Math.ceil(now * 2) / 2, px = VXA.px === "" ? (nx > now ? nx : nx + 0.5).toFixed(2) : VXA.px;   // starts at the next half point above VIX
+  const val = +px, ok = isFinite(val) && val > 0 && Math.abs(val - now) >= 0.01, up = val > now;
+  const pick = (x, lbl) => x == null || !isFinite(x) ? "" : `<button class="vxa-c" onclick="vxaSet(${(+x).toFixed(2)})">${lbl} ${f2(x)}</button>`;
+  const rows = vxaR().map(r => {
+    const k = +r.p.px, on = r.on !== false, b = VXA.busy[k], dir = k > now ? "▲ rises to" : "▼ falls to";
+    return `<div class="vxa-r${on ? " on" : " fd"}"><span class="${k > now ? "ex" : "cr"}">${dir}</span><b>${f2(k)}</b><em>${k > now ? "+" : "−"}${f2(Math.abs(k - now))}</em>`
+      + (b ? `<i>…</i>` : on ? `<button onclick="vxaDel(${k})" aria-label="Remove the VIX alert at ${f2(k)}">✕</button>`
+        : `<button class="re" onclick="vxaAdd(${k})" aria-label="Arm the VIX alert at ${f2(k)} again">✓ ${typeof alHm === "function" ? alHm(r.fired) : ""} · RE-ARM</button>`) + `</div>`;
+  }).join("");
+  return `<div class="vxa" onclick="event.stopPropagation()"><div class="vxa-h"><b>🔔 VIX ALERTS</b><span>VIX ${f2(now)} now</span></div>`
+    + `<div class="vxa-in"><button onclick="vxaStep(-0.25)" aria-label="Lower">−</button>`
+    + `<input id="vxaIn" inputmode="decimal" value="${px}" oninput="VXA.px=this.value" onkeydown="if(event.key==='Enter')vxaAdd()" aria-label="VIX level">`
+    + `<button onclick="vxaStep(0.25)" aria-label="Higher">+</button>`
+    + `<button class="go${ok ? (up ? " u" : " d") : ""}" onclick="vxaAdd()"${ok && !VXA.busy[val] ? "" : " disabled"}>${!ok ? "SET" : up ? "🔔 ALERT ▲" : "🔔 ALERT ▼"}</button></div>`
+    + `<div class="vxa-c-row">${pick(v.up, "Spike room")}${pick(v.down, "Crush room")}${pick(v.king, "King")}${pick(v.hi, "High")}${pick(v.lo, "Low")}</div>`
+    + (VXA.msg ? `<div class="vxa-m">${VXA.msg}</div>` : "")
+    + (BL.err ? `<div class="vxa-m w">${BL.err}</div>` : "")
+    + (rows ? `<div class="vxa-l">${rows}</div>` : `<div class="vxa-n">No VIX alerts yet. Pick a level above VIX (▲ it rises to it) or below (▼ it falls to it).</div>`)
+    + (AG.g && agBad() ? agHtml() : "")
+    + `<div class="vxa-n">Your phone buzzes once when VIX crosses the level, then the alert turns itself off. VIX here is the CBOE index, sent 15 min late and brought up to now by its options' moves, so it can be a little off the live index.${live ? "" : " Alerts watch the live VIX, not this replay."}</div></div>`;
+}
+function vxaRedraw() { if (typeof dpP === "function") { const P = dpP(); if (P) { const w = P.el.querySelector(".vxw"); if (w) w.dataset.h = ""; } } PANES.forEach(P => huntCard(P)); }
+window.vxaSet = x => { VXA.px = (+x).toFixed(2); VXA.msg = ""; vxaRedraw(); };
+window.vxaStep = d => { const el = document.getElementById("vxaIn"), b = +(el ? el.value : VXA.px); if (!isFinite(b)) return; VXA.px = Math.max(0.25, b + d).toFixed(2); VXA.msg = ""; vxaRedraw(); };
+window.vxaAdd = k => {
+  if (k == null) { const el = document.getElementById("vxaIn"); k = +(el ? el.value : VXA.px); }
+  k = +(+k).toFixed(2);
+  if (!isFinite(k) || k <= 0 || k > 200) { VXA.msg = "Type a VIX level, like 18.50."; vxaRedraw(); return; }
+  if (window.parent === window) { flash("Open TERMINAL from the app's tab to set alerts."); return; }
+  if (VXA.busy[k]) return; VXA.busy[k] = "set"; VXA.msg = ""; vxaRedraw();
+  window.parent.postMessage({ gexvex: "alert", sym: "VIX", px: k, what: "from the VIX panel" }, location.origin);
+};
+window.vxaDel = k => {
+  if (window.parent === window || VXA.busy[k]) return;
+  VXA.busy[k] = "del"; vxaRedraw();
+  window.parent.postMessage({ gexvex: "alert-del", sym: "VIX", px: k }, location.origin);
+};
+window.addEventListener("message", async e => {   // the app's answer to a VIX set or remove: re-read the list
+  if (e.origin !== location.origin || e.data?.gexvex !== "alert-ok" || !Object.keys(VXA.busy).length) return;
+  VXA.busy = {}; VXA.msg = ""; VXA.at = Date.now(); await blLoad(); vxaRedraw();   // the app's own toast shows what it said
+});
 function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 12-28: the badges covered the phone chart)
   const ch = P.el.querySelector(".ch"); if (!ch) return;
   let sb = P.el.querySelector(".hu-sb"); if (!sb) { sb = document.createElement("div"); sb.className = "hu-sb"; ch.before(sb); }
@@ -418,7 +473,7 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
   const strip = gm + nf + vx + `<span class="sc hmc${HUNT.hmOpen ? " on" : ""}" title="Heat map, every expiry">🔥<em> ALL<i> EXP</i></em></span>`;
   if (sb.dataset.h !== strip) { sb.innerHTML = strip; sb.dataset.h = strip; }
   const sh = HUNT.vxOpen && v ? huVxCard(P, v, mt, false) : "";
-  if (el.dataset.h !== sh) { el.innerHTML = sh; el.dataset.h = sh; }
+  if (el.dataset.h !== sh && !el.contains(document.activeElement)) { el.innerHTML = sh; el.dataset.h = sh; }   // v7.11 not while you type a VIX alert level
   huRg(P, i, H, ch);
   huHm(P);
 }
