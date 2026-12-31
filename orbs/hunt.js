@@ -985,11 +985,75 @@ window.cbwRead = (P, i) => {   // the folded 🔮 pane's one line: each node's o
 };
 window.cbwPane = P => {   // the 🔮 pane's body: the same card as under the chart, without its own 🔮 button
   if (!HU_ON() || !P || !P.d || !P.d.g0) return `<div class="dp-msg">The crystal ball needs the day's gamma map.</div>`;
-  const i = huIdx(P), h = HUNT.cbH === 60 ? 60 : 30;
-  return `<div class="hu cbw"><div class="hu-h"><span class="hu-v cbw-v">${hm(P.d.T[i])} ET</span>`
+  const i = huIdx(P), h = HUNT.cbH === 60 ? 60 : 30, wi = HUNT.cbView === "wi";
+  const views = `<span class="cbw-s cbw-vw"><button class="${wi ? "" : "on"}" onclick="cbwView('odds')">ODDS</button><button class="${wi ? "on" : ""}" onclick="cbwView('wi')">WHAT IF</button></span>`;   // v7.05
+  if (wi) return `<div class="hu cbw"><div class="hu-h">${views}</div>${cbwWhatIf(P)}</div>`;
+  return `<div class="hu cbw"><div class="hu-h">${views}<span class="hu-v cbw-v">${hm(P.d.T[i])} ET</span>`
     + `<span class="cbw-s"><button class="${h === 30 ? "on" : ""}" onclick="cbwH(30)">30 MIN</button><button class="${h === 60 ? "on" : ""}" onclick="cbwH(60)">1 HR</button></span></div>`
     + cbwHtml(P, i) + cbwSettings(P, i) + `</div>`;
 };
+// ---- v7.05 🔮 WHAT IF (Jardey 12-30: "a bullish or bearish projection: above x it projects a snapshot of what the gamma
+// grows to if price reaches x$, and vice versa for bearish ... spy moves $4, what would the gamma look like"; picked
+// mock-up C "one map, $1 steps"). The bot's 5-min chain read (/api/crystal: OI + IV per strike, nearest expiry) re-priced
+// at price ± $1 steps: solid bars = the map there, dashed = the map now, the γ flip line, +γ CHOP / −γ TREND, King and
+// walls. Same open interest and IV as the read, so it can't see new trades. A side with no IV borrows the other side's
+// at that strike, so in-the-money puts above price count once price climbs to them.
+HUNT.cbView = (() => { try { return localStorage.getItem("ph_cbw_view") === "wi" ? "wi" : "odds"; } catch (e) { return "odds"; } })();
+HUNT.cbMv = 0;
+const CBWI = { max: 10, rows: 21 };
+const cbwRepaint = () => PANES.forEach(P => { huntCard(P); if (typeof dpDocks === "function") dpDocks(P); });
+window.cbwView = v => { HUNT.cbView = v === "wi" ? "wi" : "odds"; try { localStorage.setItem("ph_cbw_view", HUNT.cbView); } catch (e) {} cbwRepaint(); };
+window.cbwMv = d => { HUNT.cbMv = d === 0 ? 0 : Math.max(-CBWI.max, Math.min(CBWI.max, HUNT.cbMv + d)); cbwRepaint(); };
+function cbwGexAt(sn, px) {   // {strike: GEX $ per 1% move} of the nearest expiry with price at px; calls +, puts −
+  const out = {}, e = (sn && sn.exps || [])[0]; if (!e) return out;
+  e.k.forEach((k, j) => { const ic = e.ic[j] || e.ip[j], ip = e.ip[j] || e.ic[j], m = 100 * px * px * 0.01; let g = 0;
+    if (e.c[j] && ic) g += cbGamma(px, k, e.t, ic) * e.c[j] * m;
+    if (e.p[j] && ip) g -= cbGamma(px, k, e.t, ip) * e.p[j] * m;
+    out[k] = g; });
+  return out;
+}
+const cbwSum = g => Object.values(g).reduce((a, b) => a + b, 0);
+function cbwFlip(sn, lo, hi) {   // prices where the whole map's gamma changes sign, scanned every 10 cents
+  const out = []; let pp = null, pv = null;
+  for (let x = lo; x <= hi + 1e-9; x += 0.1) { const v = cbwSum(cbwGexAt(sn, x)); if (pv != null && pv * v < 0) out.push(+(pp + 0.1 * Math.abs(pv) / (Math.abs(pv) + Math.abs(v))).toFixed(2)); pp = x; pv = v; }
+  return out;
+}
+const cbwMoney = v => { const a = Math.abs(v), sg = v < 0 ? "−" : "+"; return a >= 1e9 ? `${sg}$${(a / 1e9).toFixed(2)}B` : a >= 1e6 ? `${sg}$${Math.round(a / 1e6)}M` : `${sg}$${Math.round(a / 1e3)}K`; };
+function cbwWhatIf(P) {
+  const sym = S.tri ? "SPY" : S.sym, sn = CB.sym === sym ? CB.snap : null;   // the same ticker cbLoad reads
+  if (!sn) { if (!CB.busy && SRV()) cbLoad(true).then(cbwRepaint); return `<div class="cbw-l">${CB.busy || !CB.err ? "Loading the latest chain read…" : esc(CB.err)}</div>`; }
+  if (Date.now() - CB.at > 300000 && !CB.busy) cbLoad(true).then(cbwRepaint);
+  const mv = HUNT.cbMv, now = sn.spot, px = now + mv, g0 = cbwGexAt(sn, now), g1 = mv ? cbwGexAt(sn, px) : g0, ks = Object.keys(g1).map(Number).sort((a, b) => a - b);
+  if (!ks.length) return `<div class="cbw-l">No 0DTE strikes in the latest read for ${esc(sym)}.</div>`;
+  const mid = (now + px) / 2; let win = ks.filter(k => k >= Math.min(now, px) - 7 && k <= Math.max(now, px) + 7);
+  if (win.length > CBWI.rows) win = ks.slice().sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)).slice(0, CBWI.rows).sort((a, b) => a - b);
+  if (win.length < 7) win = ks.slice().sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)).slice(0, 13).sort((a, b) => a - b);
+  const big = Math.max(1, ...win.map(k => Math.max(Math.abs(g0[k] || 0), Math.abs(g1[k] || 0))));
+  const tot = cbwSum(g1), king = cbwKingIn(g1, px), above = win.filter(k => k > px && g1[k] > 0).sort((a, b) => g1[b] - g1[a])[0], below = win.filter(k => k < px && g1[k] < 0).sort((a, b) => g1[a] - g1[b])[0];
+  const flips = cbwFlip(sn, win[0], win[win.length - 1]), flip = flips.sort((a, b) => Math.abs(a - px) - Math.abs(b - px))[0];
+  const here = win.slice().sort((a, b) => Math.abs(a - px) - Math.abs(b - px))[0];
+  const bar = (v, side, ghost) => { if (!v || (side === "l") !== (v < 0)) return ""; const w = Math.max(2, Math.round(100 * Math.abs(v) / big));
+    return `<i class="${ghost ? "g" : v < 0 ? "n" : "p"}" style="width:${w}%"></i>`; };
+  const desc = win.slice().reverse();
+  const rows = desc.map((k, q) => {
+    const nx = desc[q + 1], fl = flip != null && nx != null && k > flip && nx < flip ? `<div class="cbwi-fl"><span></span><b>FLIP ${flip.toFixed(2)}</b></div>` : "";
+    return `<div class="cbwi-r"><b class="${k === here ? "px" : k === king ? "kg" : ""}">${k === here ? "● " : ""}${fmtK(k)}${k === king ? "♛" : ""}</b>`
+      + `<span class="l">${mv ? bar(g0[k], "l", 1) : ""}${bar(g1[k], "l")}</span><span class="ax"></span><span class="r">${mv ? bar(g0[k], "r", 1) : ""}${bar(g1[k], "r")}</span></div>` + fl;
+  }).join("");
+  const up = mv > 0, tr = tot < 0, crossed = flip != null && (now - flip) * (px - flip) < 0;
+  const read = !mv ? `This is the map now. Tap +$1 or −$1 to see how it changes as price moves.`
+    : crossed ? (tr ? `${up ? "Up" : "Down"} $${Math.abs(mv)} crosses the flip line at ${flip.toFixed(2)}, so the map turns −γ and moves can run.` : `${up ? "Up" : "Down"} $${Math.abs(mv)} crosses the flip line at ${flip.toFixed(2)}, so the map turns +γ and should slow price down${above ? ` under ${fmtK(above)}` : ""}.`)
+    : tr ? `${up ? "Up" : "Down"} $${Math.abs(mv)} keeps the map −γ, so moves can keep running${!up && below ? ` toward ${fmtK(below)}` : ""}.` : `${up ? "Up" : "Down"} $${Math.abs(mv)} keeps the map +γ, so price should stay pinned${king != null ? ` near ${fmtK(king)}` : ""}.`;
+  const old = S.day !== todayET() ? ` It uses the latest chain read, not ${S.day}.` : "";
+  return `<div class="cbwi-st"><button class="cbwi-b dn" onclick="cbwMv(-1)" aria-label="Move price down one dollar">−$1</button>`
+    + `<button class="cbwi-m" onclick="cbwMv(0)" aria-label="Back to now"><b class="${mv < 0 ? "dn" : mv > 0 ? "up" : ""}">${mv ? (mv < 0 ? "▼ $" + -mv : "▲ $" + mv) : "NOW"}</b><span>${esc(sym)} at ${px.toFixed(2)}</span></button>`
+    + `<button class="cbwi-b up" onclick="cbwMv(1)" aria-label="Move price up one dollar">+$1</button></div>`
+    + `<div class="cbwi-ax"><span>◀ −γ speeds up</span><span>+γ holds ▶</span></div><div class="cbwi">${rows}</div>`
+    + `<div class="cbwi-lg"><span><i class="n"></i><i class="p"></i> ${mv ? "projected" : "now"}</span>${mv ? `<span><i class="g"></i> now</span>` : ""}<span class="px">● price</span></div>`
+    + `<div class="cbw-p cbwi-p"><span class="cbwi-md"><em class="${tr ? "n" : "p"}">${tr ? "TREND −γ" : "CHOP +γ"}</em> Gamma ${cbwMoney(tot)}${king != null ? ` · ♛${fmtK(king)}` : ""}</span><span>${read}</span></div>`
+    + `<div class="cbw-t">0DTE open interest + IV as of ${esc(sn.at || "")}, spot ${now.toFixed(2)}. It re-prices those positions at the new price, so new trades don't show.${old}</div>`;
+}
+function cbwKingIn(g, px) { let b = null; for (const s in g) { const k = +s; if (Math.abs(k - px) > px * 0.012) continue; if (b == null || Math.abs(g[k]) > Math.abs(g[b])) b = k; } return b; }
 function cbwHtml(P, i) {
   const d = P.d, { L, h, left, vol, px, row } = cbwCalc(P, i);
   let sel = L.find(n => n.role === HUNT.cbSel);
