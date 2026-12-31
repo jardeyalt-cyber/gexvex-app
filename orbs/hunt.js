@@ -298,6 +298,14 @@ function huVixTrend(pts, size) {   // pts = [[minute, price], ...] in time order
   if (c.length < 12) return 0;
   const f = huVixEma(c, 5), s = huVixEma(c, 12); return f < s ? -1 : f > s ? 1 : 0;
 }
+// v7.10 the VIX chip says what the VIX plan and the BOT note say (Jardey 12-31: "Vix price is wrong"; at the 12-30 close
+// the chip read CRUSH▼ while the BOT note said "rising, protect longs"). The chip used to show the map side only (King at or
+// below VIX = crush side); now it shows the plan's read: RISING▲ (10m and 30m up, over the open), CRUSH▼ (falling, under the
+// open, on the crush side) or NO LEAN. The map side stays in the card's title and its MAP chip.
+function huVixWord(v) {
+  const p = huVixPlan(v, null);
+  return p.c === "r" ? `<b class="ex">RISING▲</b>` : p.c === "g" ? `<b class="cr">CRUSH▼</b>` : `<b class="nl">NO LEAN</b>`;
+}
 function huVixPlan(v, net) {
   const V = HUNT.vix[S.day], pts = [];
   for (const x of (V && V.seed) || []) pts.push([x[0] - 1440, x[1]]);
@@ -378,7 +386,7 @@ function huVxCard(P, v, mt, docked) {   // v6.66 the VIX card on its own, so PHX
       + (fl ? chip(`💰 ${P.sym}`, n == null ? "—" : huM(n), n > 0 ? "cr" : n < 0 ? "ex" : "", pl.flow || "net flow") : "") + `</div>`
       + huVixLad(v, pl.tags)
       + `<div class="vsu"><b>How sure?</b> When VIX turned up on the 10m and 30m while over its open, SPY was lower an hour later on <b>17 of 24</b> days (Oct 14 to Dec 28). A falling VIX was a coin flip (SPY higher 19 of 36). The heat-map levels only have stored days from Dec 21.</div>`
-      + `<div class="mu">VIX here is the price VIX's nearest options trade on, so it can sit a little off the VIX on TradingView.</div>`
+      + `<div class="mu">VIX here is the CBOE VIX index (Massive sends it 15 minutes late; the bot moves it on by its options' moves). Days before Dec 31 were saved at the options' price, which ran up to about a point over the index.</div>`
       + `<details class="vdt" onclick="event.stopPropagation()"${HUNT.vxDet ? " open" : ""} ontoggle="HUNT.vxDet=this.open"><summary>Details: today's range, ATR, crush and spike room, flip</summary>`
       + `<div><span>VIX King</span><b class="k">${fmtK(v.king)}</b> ${v.crush ? "at or below VIX: dealers lean it lower" : "above VIX: room for VIX to rise, SPY down risk"}</div>`
       + `<div><span>VIX gamma</span>${v.tot < 0 ? "−γ" : "+γ"}${v.flip != null ? ` · flip ${fmtK(v.flip)}` : " · no flip near price"}</div>`
@@ -406,7 +414,7 @@ function huBadges(P, i, H) {   // v6.51 one thin strip above the chart (Jardey 1
   }
   const v = huVixAt(mt);
   const vx = !v ? `<span class="sc s0">VIX ${HUNT.vix[S.day] ? "no map" : SRV && SRV() ? "…" : "no server"}</span>`
-    : `<span class="sc vx">VIX ${f2(v.spot)} <b class="${v.crush ? "cr" : "ex"}">${v.crush ? "CRUSH▼" : "NOT CRUSH▲"}</b>${v.used != null ? ` ATR ${Math.round(100 * v.used)}%` : ""}</span>`;
+    : `<span class="sc vx">VIX ${f2(v.spot)} ${huVixWord(v)}${v.used != null ? ` ATR ${Math.round(100 * v.used)}%` : ""}</span>`;
   const strip = gm + nf + vx + `<span class="sc hmc${HUNT.hmOpen ? " on" : ""}" title="Heat map, every expiry">🔥<em> ALL<i> EXP</i></em></span>`;
   if (sb.dataset.h !== strip) { sb.innerHTML = strip; sb.dataset.h = strip; }
   const sh = HUNT.vxOpen && v ? huVxCard(P, v, mt, false) : "";
