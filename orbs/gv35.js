@@ -15,7 +15,7 @@ const GV_TH = {
   dark: { bg: "#131722", txt: "#d1d4dc", grid: "#1e222d", border: "#2a2e39", cross: "#758696", up: "#089981", dn: "#f23645", leg: "#d1d4dc", sub: "#787b86", sheet: "#1e222d" },
 };
 const GVS = { P: null, ch: null, se: null, ln: {}, out: null, B: [], key: "", runKey: "", busy: 0, msg: "", fit: "", min: {}, daily: {}, scanAt: {}, rows: {}, hover: null, setOpen: false,
-  cfg: (() => { let s = {}; try { s = JSON.parse(localStorage.getItem("gv35_cfg") || "{}") || {}; } catch (e) {} return { ...GV35.GV_DEF, theme: "light", ema: 1, ...s }; })() };
+  cfg: (() => { let s = {}; try { s = JSON.parse(localStorage.getItem("gv35_cfg") || "{}") || {}; } catch (e) {} return { ...GV35.GV_DEF, theme: "light", ema: 1, zones: 1, ...s }; })() };
 const gvTh = () => GV_TH[GVS.cfg.theme === "dark" ? "dark" : "light"];
 const gvDT = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 1000;   // chart seconds of a day's midnight (ET read as UTC)
 const gvIso = ct => new Date(ct * 1000).toISOString().slice(0, 10);
@@ -266,6 +266,14 @@ function gvPlace() {
   if (d) d.style.right = pw + 6 + "px"; if (t) { t.style.right = pw + 4 + "px"; t.style.bottom = th + 4 + "px"; }
 }
 
+function gvZones(c, m, X, Y) {
+  const P = GVS.P, B = GVS.B, day = GVS.data.day; if (P.sym !== GVS.sym) return;
+  const J = {}; B.forEach((b, j) => { if (b.d === day) J[b.m] = j; });   // 10-minute bar of the day by its first minute
+  const at = mm => { const m0 = mm - (mm % 10), j = J[m0]; return j == null ? null : { j, f: (mm - m0) / 10 }; };
+  const Xm = mm => { const a = at(mm); return a ? X(a.j + a.f - 0.45) : null; };
+  const bar = mm => { const a = at(mm); if (!a) return null; const b = B[a.j], x = X(a.j); return x == null ? null : { k: a.j, x, h: b.h, l: b.l }; };
+  botZoneDraw(c, botZones(P), huMin(P.d, huIdx(P)), m.width < 500, Xm, Y, bar, true);
+}
 // ---------------------------------------------------------------- canvas: boxes, cloud fill, target lines, labels, BUY / SELL
 function gvPaint(c, m, top) {
   const o = GVS.out, B = GVS.B; if (!o || !B.length) return;
@@ -303,6 +311,10 @@ function gvPaint(c, m, top) {
     }
     return;
   }
+  // v7.02 (Jardey 12-31: picked "Ribbon zones" for the 3.5 chart, then "doesn't need to show the ribbon just the alerts"):
+  // the 1 2 3 circles of the TERMINAL chart's TRIM ZONE / RELOAD zones (bot.js botZones, from the day's 1-minute prices),
+  // stacked off the 10-minute candle each one filled on; no ribbon or pullback box
+  if (GVS.cfg.zones && window.botZoneDraw && GVS.P && GVS.P.d && GVS.data) try { gvZones(c, m, X, Y); } catch (e) { console.warn("3.5 zones", e); }
   // pre-market high (cyan) and low (orange), regular hours only, broken between days (plot.style_linebr)
   if (GVS.cfg.pm) for (const [k, col] of [[0, "rgba(0,188,212,.45)"], [1, "rgba(255,152,0,.45)"]]) {
     c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); let on = false;
@@ -350,13 +362,13 @@ window.gvSet = open => {
     + `<p class="gs-g">PLAYS</p>${ck("morning", "Open signal 9:30-9:50 (BUY / SELL)")}<div class="gs-r">Trend exit ${sel("trExit", ["Out by 11:00", "Ride to close", "Opposite signal"])}</div>`
     + `${ck("ovr", "1H 34/50 cloud touch override (BUY 1H / SELL 1H)")}${ck("box", "4h box edge reject (BOX BUY / SELL)")}${ck("fade", "3:30 PM close fade")}${ck("skips", "Show skipped signals (grey)")}`
     + `<p class="gs-g">DARVAS SKIP RULES</p>${ck("dvR1", "Skip BUY under the 1h box top (0.2 ATR)")}${ck("dvR2", "Skip BUY above the 4h box")}${ck("dvR3", "Skip SELL over the daily box bottom (0.2 ATR)")}`
-    + `<p class="gs-g">STYLE</p>${ck("ema", "10m 5/12 and 34/50 EMA clouds")}${ck("cloud", "1H 34/50 cloud")}${ck("pm", "Pre-market high / low")}${ck("b1h", "1h boxes")}${ck("b4h", "4h boxes")}${ck("bD", "Daily boxes")}${ck("bFx", "4h fixed (reject) box")}`
+    + `<p class="gs-g">STYLE</p>${ck("ema", "10m 5/12 and 34/50 EMA clouds")}${ck("zones", "Ribbon zone alerts (TRIM / RELOAD 1 2 3)")}${ck("cloud", "1H 34/50 cloud")}${ck("pm", "Pre-market high / low")}${ck("b1h", "1h boxes")}${ck("b4h", "4h boxes")}${ck("bD", "Daily boxes")}${ck("bFx", "4h fixed (reject) box")}`
     + `${ck("table", "Scanner table")}${ck("dtr", "DTR vs ATR badge")}<div class="gs-r">Theme ${sel("theme", ["light", "dark"])}</div>`
     + `<p class="gs-n">Defaults are the indicator's own. 10-minute bars, 4:00 AM-8:00 PM ET, ${GVH} sessions of history. Prices are Massive's, so a stray pre-market print can move the pre-market high or low from TradingView's. Saved on this device.</p>`
     + `<button class="gs-rs" onclick="gvCfgReset()">RESET TO DEFAULTS</button></div>`;
 };
 window.gvCfg = (k, v) => { GVS.cfg[k] = v; try { localStorage.setItem("gv35_cfg", JSON.stringify(GVS.cfg)); } catch (e) {} if (k === "theme") gvTheme(); GVS.runKey = ""; if (GVS.P) gvRun(GVS.P); };
-window.gvCfgReset = () => { GVS.cfg = { ...GV35.GV_DEF, theme: "light", ema: 1 }; try { localStorage.removeItem("gv35_cfg"); } catch (e) {} gvTheme(); GVS.runKey = ""; if (GVS.P) gvRun(GVS.P); gvSet(true); };
+window.gvCfgReset = () => { GVS.cfg = { ...GV35.GV_DEF, theme: "light", ema: 1, zones: 1 }; try { localStorage.removeItem("gv35_cfg"); } catch (e) {} gvTheme(); GVS.runKey = ""; if (GVS.P) gvRun(GVS.P); gvSet(true); };
 
 // a folded header's one-line read: the day's plays so far and the DTR
 window.gvRead = P => {

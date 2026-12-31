@@ -457,11 +457,19 @@ function zRun(days, pbars, done) {
 window.botFlagPaint = (P, c, m, i) => {   // v6.81 (Jardey picked mock-up 2): one soft ribbon per run, one thin box per pullback, numbered rings
   const d = P.d; if (!d || !DNA_TAB) return; const ph = m.width < 500, mt = huMin(d, i), ts = P.ch.timeScale(), Y = k => P.se.priceToCoordinate(k);
   const X = mm => { const j = botIdx(d, mm); if (j < 0) return null; const t = d.T[j] - (d.T[j] % (S.tf * 60)); return ts.timeToCoordinate(t); };
-  const Z = botZones(P), r = ph ? 5 : 6;
+  const BB = {}; for (const b of botBarsN(P, 5)) BB[b.m] = b;
+  botZoneDraw(c, botZones(P), mt, ph, X, Y, mm => { const b = BB[mm], x = X(mm); return b && x != null ? { k: mm, x, h: b.h, l: b.l } : null; });
+};
+// v7.02 the drawing on its own, so the GexVex 3.5 chart (gv35.js) draws the same zones on its 10-minute candles:
+// X(minute) and Y(price) place the ribbon and the boxes; bar(minute) gives the candle a fill sits on ({ k, x, h, l });
+// only = the 1 2 3 marks without the ribbon and boxes
+window.botZoneDraw = (c, Z, mt, ph, X, Y, bar, only) => {
+  const r = ph ? 5 : 6;
   const ring = (x, y, n, rgb) => { c.fillStyle = "#0b0f14"; c.strokeStyle = `rgb(${rgb})`; c.lineWidth = 1.3; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill(); c.stroke();
     c.fillStyle = `rgb(${rgb})`; c.font = `800 ${ph ? 7 : 8}px Roboto Mono, monospace`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(n), x, y + 0.5); };
   const YEL = "250,204,21", GRN = "74,222,128", RED = "248,113,113";
   c.save();
+  if (!only) {   // v7.02 the 3.5 chart shows only the 1 2 3 marks (Jardey 12-31: "just the alerts is fine")
   for (const p of Z.poles) {   // the run: one ribbon from the first to the third trim level, following the 12 EMA, until the top
     const pts = p.band.filter(q => q.m <= mt && (p.seen == null || q.m <= p.seen)).map(q => [X(q.m), Y(q.lv[0]), Y(q.lv[2])]).filter(q => q.every(v => v != null));
     if (pts.length < 2) continue;
@@ -474,13 +482,13 @@ window.botFlagPaint = (P, c, m, i) => {   // v6.81 (Jardey picked mock-up 2): on
     const col = f.sd < 0 ? RED : GRN;
     c.fillStyle = `rgba(${col},0.12)`; c.strokeStyle = `rgba(${col},0.5)`; c.lineWidth = 1; c.beginPath(); c.rect(x0, Math.min(yA, yC), Math.max(6, x1 - x0), Math.abs(yC - yA)); c.fill(); c.stroke();
   }
+  }
   // v6.99 (Jardey 12-30: "stack them a little further above or below the candle that they fire on", "the same size as
   // before"): each 1 2 3 sits just off the 5-min candle it filled on, above it when the fill was above price (a TRIM in a run
   // up, a RELOAD on a bounce in a drop), below it otherwise; fills on the same candle stack outward, 1 nearest the candle
-  const BB = {}; for (const b of botBarsN(P, 5)) BB[b.m] = b;
-  const stk = {}, mark = (q, up, rgb) => { const b = BB[q.m], x = X(q.m); if (x == null || !b) return;
-    const k = `${q.m}|${up ? 1 : 0}`, n = stk[k] = (stk[k] || 0) + 1, y0 = Y(up ? b.h : b.l); if (y0 == null) return;
-    ring(x, y0 + (up ? -1 : 1) * (r + 3 + (n - 1) * (2 * r + 1)), q.q + 1, rgb); };
+  const stk = {}, mark = (q, up, rgb) => { const b = bar(q.m); if (!b) return;
+    const k = `${b.k}|${up ? 1 : 0}`, n = stk[k] = (stk[k] || 0) + 1, y0 = Y(up ? b.h : b.l); if (y0 == null) return;
+    ring(b.x, y0 + (up ? -1 : 1) * (r + 3 + (n - 1) * (2 * r + 1)), q.q + 1, rgb); };
   for (const p of Z.poles) for (const q of [...p.fills].sort((a, b) => a.q - b.q)) if (q.m <= mt) mark(q, p.sd >= 0, YEL);
   for (const f of Z.flags) for (const q of [...f.fills].sort((a, b) => a.q - b.q)) if (q.m <= mt) mark(q, f.sd < 0, f.sd < 0 ? RED : GRN);
   c.restore();
