@@ -404,7 +404,9 @@ function botZones(P) {
   const key = [P.sym, S.day, d.T.length, rbk ? Object.keys(rbk.m || {}).length : 0, prev ? prev.day : "-"].join("|");
   if (ZN.key === key && ZN.v.sym === P.sym) return ZN.v;
   const poles = [], flags = [], v = { poles, flags, sym: P.sym, why: "" }; ZN.key = key; ZN.v = v;
-  if (!FLG_SYMS.includes(P.sym)) { v.why = "zones run on SPY and QQQ only"; return v; }
+  // v7.03 (Jardey 12-31: "it only shows the ribbon zones on spy and QQQ when I tab through to Tesla Nvidia etc it doesn't
+  // show them"): every ticker. The 3-year ladder test (phx-bot/flags/ladder.py) held on IWM NVDA AAPL TSLA MSFT SMH too:
+  // about half the flags broke to a new high, reloads +0.08 to +0.25 pts on average, trims a similar share of the move.
   if (prev === undefined) { botPrevBars(P.sym, S.day); v.why = "loading the last 3 sessions"; return v; }
   if (!prev) { v.why = "needs the server for the last 3 sessions' bars"; return v; }
   const B = botBarsN(P, 5), done = B.filter((b, j) => j < B.length - 1 || b.last >= b.m + 4);
