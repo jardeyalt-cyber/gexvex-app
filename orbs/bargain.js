@@ -10,13 +10,31 @@
    Backtest Nov 3 - Dec 11 (29 days): 135 flags, 27% reached the node vs 10% needed, +108% a trade selling at the node
    after a 10% cost each way; 3 of 4 lost everything; puts did the work in a falling market; flow didn't help, so it is
    shown and not scored. Default view = the first 3 a day on SPY QQQ IWM NVDA (63 flags, 35% reached, +145%).
-   Settings (gear): tickers and how many a day, saved on this device (ph_bargain). */
+   Settings (gear): tickers and how many a day, saved on this device (ph_bargain).
+   v7.08 (Jardey 12-30: "Add the logic to the bargain module on terminal and add a tab to switch between 0dte/1dte
+   contracts"): each live card carries the confluence v2 score (flow-led, out of 10; the main app's ripQ through
+   window.gvConf10, toward the node), and a 0DTE / 1DTE / ALL tab picks the contracts by trading days to expiry. */
 "use strict";
 const BG_ALL = ["SPY", "QQQ", "IWM", "NVDA", "AAPL", "TSLA", "MSFT", "SMH"];
-const BG_DEF = { tk: ["SPY", "QQQ", "IWM", "NVDA"], n: 3 };
+const BG_DEF = { tk: ["SPY", "QQQ", "IWM", "NVDA"], n: 3, dte: "ALL" };
+const BG_DTE = [["0", "0DTE"], ["1", "1DTE"], ["ALL", "ALL"]];
 const BG = { day: {}, ask: {}, open: {}, gear: false, all: false, t: null,
   set: (() => { let s = {}; try { s = JSON.parse(localStorage.getItem("ph_bargain") || "{}") || {}; } catch (e) {}
-    return { tk: Array.isArray(s.tk) ? s.tk.filter(x => BG_ALL.includes(x)) : BG_DEF.tk.slice(), n: Math.min(10, Math.max(1, +s.n || BG_DEF.n)) }; })() };
+    return { tk: Array.isArray(s.tk) ? s.tk.filter(x => BG_ALL.includes(x)) : BG_DEF.tk.slice(), n: Math.min(10, Math.max(1, +s.n || BG_DEF.n)),
+      dte: BG_DTE.some(d => d[0] === s.dte) ? s.dte : BG_DEF.dte }; })() };
+// trading days from `day` to the contract's expiry (weekdays; 0 = expires that day, 1 = the next session)
+const bgHol = () => { try { return (window.parent !== window && window.parent.gvHolidays && window.parent.gvHolidays()) || new Set(); } catch (e) { return new Set(); } };
+const bgDte = (f, day) => {   // sessions after `day` up to and including the expiry (0 = expires that day)
+  const H = bgHol(), end = new Date(f.exp + "T12:00:00Z"); let n = 0;
+  for (let d = new Date(day + "T12:00:00Z"); ; ) { d.setUTCDate(d.getUTCDate() + 1); if (d > end) break;
+    const w = d.getUTCDay(); if (w !== 0 && w !== 6 && !H.has(d.toISOString().slice(0, 10))) n++; }
+  return n; };
+const bgDteOk = (f, day) => BG.set.dte === "ALL" || bgDte(f, day) === +BG.set.dte;
+// confluence v2 for a live card: the main app scores it (window.gvConf10 = ripQ), toward the node
+function bgConf(f, day) {
+  if (day !== todayET() || f.status !== "open") return null;
+  try { const fn = window.parent !== window && window.parent.gvConf10; return fn ? fn(f.sym, f.type === "C" ? "LONG" : "SHORT", { tgt: f.node, own: ["💎 bargain flag live", true] }) : null; } catch (e) { return null; }
+}
 const bgSave = () => { try { localStorage.setItem("ph_bargain", JSON.stringify(BG.set)); } catch (e) {} };
 const bgEsc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const bgK = k => (+k % 1 ? (+k).toFixed(1) : String(+k));
@@ -40,7 +58,7 @@ async function bgLoad(day, force) {
 // today's flags on the chosen tickers, first n in time order, and the earlier ones still open
 function bgSplit(day) {
   const J = BG.day[day]; if (!J || !J.flags) return null;
-  const on = f => BG.set.tk.includes(f.sym);
+  const on = f => BG.set.tk.includes(f.sym) && bgDteOk(f, day);
   const today = J.flags.filter(f => f.date === day && on(f)).sort((a, b) => (a.ts || 0) - (b.ts || 0));
   return { shown: BG.all ? today : today.slice(0, BG.set.n), more: Math.max(0, today.length - BG.set.n), carried: J.flags.filter(f => f.date < day && on(f)), rule: J.rule };
 }
@@ -53,9 +71,9 @@ function bgState(f, day) {
 }
 function bgCard(f, day) {
   const [st, lab, sub] = bgState(f, day), id = bgEsc(f.id), op = !!BG.open[f.id];
-  const name = `${f.sym} ${bgK(f.k)}${f.type} ${f.cd === 0 ? "0DTE" : `${f.cd}DTE`}`;
+  const dte = bgDte(f, day), name = `${f.sym} ${bgK(f.k)}${f.type} ${dte}DTE`, cf = bgConf(f, day);
   let h = `<div class="bg-c ${st}${op ? " op" : ""}" onclick="bgTog('${id}')">`
-    + `<div class="bg-h"><b>${bgEsc(name)}</b><span class="bg-x">${bgEsc(f.edge)}x cheap</span></div>`
+    + `<div class="bg-h"><b>${bgEsc(name)}</b>${cf ? `<span class="bg-cf ${bgEsc(cf.level)}">${cf.net}/${cf.of} ${bgEsc(cf.level)}</span>` : ""}<span class="bg-x">${bgEsc(f.edge)}x cheap</span></div>`
     + `<div class="bg-l"><span>${bgUsd(f.px)} · pays ${bgEsc(f.x)}x at ${bgK(f.node)}</span><em>${bgT(f.t)}${f.date !== day ? ` ${bgEsc(f.date.slice(5))}` : ""}</em></div>`
     + `<div class="bg-s"><i class="bg-${st}">${lab}</i>${sub ? ` ${bgEsc(sub)}` : ""}</div>`;
   if (op) {
@@ -64,6 +82,9 @@ function bgCard(f, day) {
     h += `<div class="bg-d"><p>Costs <b>${bgUsd(f.px)}</b>. If ${bgEsc(f.sym)} tags <b>${bgK(f.node)}</b> it's worth about <b>${bgUsd(f.worth)}</b>, so it pays <b>${bgEsc(f.x)}x</b>. ${bgEsc(f.sym)} was ${(+f.spot).toFixed(2)} at ${bgT(f.t)}.</p>`
       + `<div class="bg-k">${ck(c.neg, "Negative gamma here, so moves run")}${ck(c.king, c.king ? `${bgK(f.node)} is the King` : `${bgK(f.node)} isn't the King (${bgK(f.king)} is)`)}`
       + `${ck(c.build, c.build ? `${bgK(f.node)} is building (DNA ${bgEsc(f.dna)})` : `${bgK(f.node)} isn't building (DNA ${bgEsc(f.dna)})`)}${ck(c.clean, c.clean ? "Node isn't churned or fading" : "Node is churned or fading")}</div>`
+      + (cf ? `<div class="bg-bl">Confluence now, toward ${bgK(f.node)}: ${cf.net}/${cf.of} ${bgEsc(cf.level)}</div><div class="bg-k">${cf.why.map(w => ck(w[1], bgEsc(w[0]))).join("")}</div>`
+          + ((cf.iv || cf.badges.length) ? `<p class="bg-m">${[cf.iv ? `IV ${cf.iv}` : "", ...cf.badges].filter(Boolean).map(bgEsc).join(" · ")}</p>` : "")
+        : day === todayET() ? "" : `<p class="bg-m">Confluence is scored live, so past days show none.</p>`)
       + `<div class="bg-bl">The price needs ${bgK(f.node)}</div><div class="bg-bar"><i style="width:${(100 * need).toFixed(1)}%;background:#94a3b8"></i><b>1 in ${Math.round(1 / Math.max(need, 1e-3))} (${bgPct(need)})</b></div>`
       + `<div class="bg-bl">The bot's odds</div><div class="bg-bar"><i style="width:${(100 * odds).toFixed(1)}%;background:#facc15"></i><b>${bgPct(odds)}</b></div>`
       + (f.flow ? `<p class="bg-m">Flow at this strike today: ${typeof botUsd === "function" ? botUsd(f.flow[0]) : f.flow[0]} bull, ${typeof botUsd === "function" ? botUsd(-f.flow[1]) : f.flow[1]} bear (shown, not scored)</p>` : "")
@@ -74,7 +95,8 @@ function bgCard(f, day) {
 function bgPaint(P) {
   const w = P && P.el.querySelector(".bgw"); if (!w) return;
   const day = S.day, sp = bgSplit(day), J = BG.day[day];
-  let h = `<div class="bg-top"><span>${BG.set.tk.join(" ")} · first ${BG.set.n} a day</span><button onclick="event.stopPropagation();bgGear()" aria-label="Bargain settings">${BG.gear ? "✕" : "⚙"}</button></div>`;
+  let h = `<div class="bg-top"><span>${BG.set.tk.join(" ")} · first ${BG.set.n} a day</span><button onclick="event.stopPropagation();bgGear()" aria-label="Bargain settings">${BG.gear ? "✕" : "⚙"}</button></div>`
+    + `<div class="bg-dte">${BG_DTE.map(([v, l]) => `<button class="${BG.set.dte === v ? "on" : ""}" onclick="event.stopPropagation();bgDteSet('${v}')">${l}</button>`).join("")}</div>`;
   if (BG.gear) {
     h += `<div class="bg-g"><div>Tickers</div><div class="bg-ch">${BG_ALL.map(s => `<button class="${BG.set.tk.includes(s) ? "on" : ""}" onclick="bgTk('${s}')">${s}</button>`).join("")}</div>`
       + `<div class="bg-n"><span>Most a day</span><button onclick="bgN(-1)" aria-label="Fewer">−</button><b>${BG.set.n}</b><button onclick="bgN(1)" aria-label="More">+</button></div>`
@@ -84,7 +106,7 @@ function bgPaint(P) {
   else if (!sp) h += `<div class="dp-msg">${J && J.err ? (J.err === "none" ? "No bargain log on the server yet." : "Couldn't load bargains from your server.") : "Loading bargains…"}</div>`;
   else {
     h += sp.shown.length ? sp.shown.map(f => bgCard(f, day)).join("")
-      : `<div class="dp-msg">${day === todayET() ? "No bargains yet today. The bot looks 9:45 to 3:00 ET." : "No bargains on this day."}</div>`;
+      : `<div class="dp-msg">${BG.set.dte !== "ALL" ? `No ${BG.set.dte}DTE bargains ${day === todayET() ? "yet today" : "on this day"}. Tap ALL to see the rest.` : day === todayET() ? "No bargains yet today. The bot looks 9:45 to 3:00 ET." : "No bargains on this day."}</div>`;
     if (sp.more && !BG.all) h += `<button class="bt-sm" onclick="bgAll(1)">${sp.more} more after the first ${BG.set.n} ›</button>`;
     if (BG.all && sp.more) h += `<button class="bt-sm" onclick="bgAll(0)">First ${BG.set.n} only</button>`;
     if (sp.carried.length) h += `<div class="bg-sub">Still open from earlier</div>` + sp.carried.map(f => bgCard(f, day)).join("");
@@ -106,4 +128,5 @@ window.bgTog = id => { BG.open[id] = !BG.open[id]; bgRepaint(); };
 window.bgGear = () => { BG.gear = !BG.gear; bgRepaint(); };
 window.bgAll = v => { BG.all = !!v; bgRepaint(); };
 window.bgTk = s => { const i = BG.set.tk.indexOf(s); if (i >= 0) BG.set.tk.splice(i, 1); else BG.set.tk.push(s); BG.set.tk.sort((a, b) => BG_ALL.indexOf(a) - BG_ALL.indexOf(b)); bgSave(); bgRepaint(); };
+window.bgDteSet = v => { BG.set.dte = v; bgSave(); bgRepaint(); };
 window.bgN = d => { BG.set.n = Math.min(10, Math.max(1, BG.set.n + d)); bgSave(); bgRepaint(); };

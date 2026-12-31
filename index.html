@@ -990,6 +990,8 @@
     .pr .tk { grid-column: 1 / -1; border-top: 1px solid #1e293b; padding-top: 8px; margin-top: 3px; cursor: default; }
     .tk-c { display: flex; align-items: center; gap: 8px; font: 800 10.5px system-ui, sans-serif; } .tk-c i { flex: 1; height: 6px; background: #1e293b; border-radius: 3px; }
     .tk-c i b { display: block; height: 6px; border-radius: 3px; background: currentColor; }
+    .tk-bdg { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; } .tk-bdg i { font: 700 10px system-ui, sans-serif; font-style: normal; padding: 1px 6px; border-radius: 8px; background: #1e293b; color: #cbd5e1; }
+    .tk-bdg i.iv.RICH { color: #fca5a5; } .tk-bdg i.iv.CHEAP { color: #86efac; }
     .tk-c.MAX { color: #facc15; } .tk-c.HIGH { color: #4ade80; } .tk-c.GOOD { color: #60a5fa; } .tk-c.FAIR { color: #cbd5e1; } .tk-c.LOW { color: #f87171; }
     /* v4.49: RIPSTER at a glance + MARTIS command tiles */
     .ov-g { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px 10px 6px; }
@@ -1884,7 +1886,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.07";
+    const APP_VERSION = "v7.08";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2170,6 +2172,7 @@
     // v5.28: NYSE holidays and 1 PM closes (same list as the bot's market_calendar.py), so a holiday isn't a red alarm
     const MKT_HOLIDAYS = new Set(["2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31",
       "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]);
+    window.gvHolidays = () => MKT_HOLIDAYS;   // v7.08: the TERMINAL BARGAIN pane counts trading days to expiry
     const MKT_EARLY = new Set(["2026-11-27", "2026-12-24", "2027-11-26"]);
 
     function fmtAge(sec) {
@@ -3023,13 +3026,16 @@
     // v5.40: the node card's read as badges (no meter, no price chart): score, R:R, target, stop, IV, gamma, confluence,
     // flow, then one row of contract chips for the next 3 expiries and the slim 📌 I TOOK IT line.
     function nsBadges(q, sym, k, fade, name) {
-      const net = qNet(q), L = LVL[net], B = (t, c = "") => `<span class="nb ${c}">${t}</span>`, T = q.T, E = q.E;
+      const net = qNet(q), L = qLv(q), B = (t, c = "") => `<span class="nb ${c}">${t}</span>`, T = q.T, E = q.E;
       const SH = [[/^Dealers short gamma/, "−γ RUNS"], [/^Dealers long gamma/, "+γ STALLS"], [/^Dealer gamma/, "γ NO READ"],
         [/^Confluence agrees \((.*)\)/, "CONFL ✓ $1"], [/^Confluence points the other way \((.*)\)/, "CONFL ✗ $1"], [/^Confluence (.*), no lean/, "CONFL $1"], [/^Confluence/, "CONFL ?"],
-        [/^Options flow agrees/, "FLOW ✓"], [/^Options flow is the other way/, "FLOW ✗"], [/^Options flow/, "FLOW –"]];
-      const short = t => { for (const [re, l] of SH) { const m = re.exec(t); if (m) return l.replace("$1", (m[1] || "").toUpperCase()); } return null; };
-      const rr = (q.why || []).map(w => /pays ([\d.]+) to 1/.exec(w[0])).find(Boolean);
-      const out = [B(`${net}/6 ${L}`, `lv ${L}`)];
+        [/^Options flow agrees/, "FLOW ✓"], [/^Options flow is the other way/, "FLOW ✗"], [/^Options flow/, "FLOW –"],
+        [/^Today's options flow agrees/, "FLOW ✓"], [/^Today's options flow is the other way/, "FLOW ✗"], [/^Today's options flow/, "FLOW –"],
+        [/^Last 30 min of flow agrees/, "30 MIN ✓"], [/^Last 30 min of flow is the other way/, "30 MIN ✗"], [/^Last 30 min/, "30 MIN –"],
+        [/^🔮 At [\d.]+, node ([\d.]+) pays ([\d.]+) to 1/, "🔮 $1 · $2R"], [/^🔮 At [\d.]+ dealers are short/, "🔮 −γ RUNS"], [/^🔮 At [\d.]+ dealers are long/, "🔮 +γ STALLS"], [/^🔮/, "🔮 –"]];
+      const short = t => { for (const [re, l] of SH) { const m = re.exec(t); if (m) return l.replace("$1", (m[1] || "").toUpperCase()).replace("$2", m[2] || ""); } return null; };
+      const rr = (q.why || []).filter(w => !/^🔮/.test(w[0])).map(w => /pays ([\d.]+) to 1/.exec(w[0])).find(Boolean);
+      const out = [B(`${net}/${q.of || 6} ${L}`, `lv ${L}`)];
       if (T) out.push(B(`🎯 ${ripPx(T.px)} <small>${E != null ? `${T.px - E >= 0 ? "+" : "−"}${Math.abs(T.px - E).toFixed(2)}` : ""}${T.x != null ? ` · ${T.x}×ATR` : ""}</small>`, "tg"));
       if (q.S != null) out.push(B(`STOP ${ripPx(q.S)}`, "st"));
       if (rr) out.push(B(`R:R ${rr[1]}`, +rr[1] >= 2 ? "y" : "n"));
@@ -7098,7 +7104,7 @@
     const RIP_ST = { "TRIGGERED": "go", "T1 HIT": "go", "T2 HIT": "y", "ARMED": "ar", "FORMING": "sk", "STOPPED": "fl", "FILLED EARLY": "sk", "EXPIRED": "sk", "SKIP": "sk" };
     const ripPx = v => v == null ? "—" : (+v).toFixed(2);
     const ripPlay = r => r.play === "FADE" ? "FADE SHORT" : r.play === "FILL" ? "FILL LONG" : r.play === "GO" ? `GAP & GO ${r.side === "LONG" ? "↑" : "↓"}` : "SKIP";
-    // ===== v4.17: every RIPSTER play scored /6 the same way as the GHOST cards =====
+    // ===== v4.17: every RIPSTER play scored the same way as the GHOST cards (v7.08: out of 10, flow-led, see ripQ) =====
     // γ target that pays 2:1 = 2 · −γ (moves run) · 🧭 CONFLUENCE with it · options flow with it · the play's own trigger = 1 each.
     // Against (✗): +γ (dealers pin), 🧭 or flow the other way. ⭐ = 5/6 with nothing against, ⭐⭐ = 6/6.
     const ripCf = sym => (liveData?.confluence?.rows || []).find(x => x.sym === (isSpx(sym) ? "SPY" : sym));
@@ -7162,56 +7168,86 @@
       if (o.tgt != null && (o.tgt - entry) * sg > 0) return { ...base, px: +o.tgt, kind: "PLAN", x: xs(o.tgt) };
       return { ...base, px: atrPx, kind: "ATR", x: 1, note: "No gamma node ahead: target is 1× ATR" };
     }
+    // ===== v7.08 CONFLUENCE v2 (12-31, Jardey: "oi and flow are huge, next would be crystal ball ... r:r on crystal gamma
+    // flip $4. Iv shouldn't be a gate, just a badge. Pmh pml break"; flow-led weights picked after the December test).
+    // Same rule as the bot (flowconf.py), out of 10: today's flow 3 · last 30 min of flow 3 · 🔮 crystal ball at entry ± $4:
+    // a node there paying 2:1 = 2, dealers short gamma there = 1 · the play's own trigger = 1. Against (minus 1 each):
+    // today's flow or the last 30 min the other way. 0-3 LOW · 4-5 FAIR · 6-7 GOOD · 8-9 HIGH · 10 MAX.
+    // IV CHEAP / FAIR / RICH, OI and the pre-market break are badges, never points.
+    const CF2 = { step: 4, rr: 2, strong: 0.25 };
+    function cf2Gamma(S, K, t, iv) { if (S <= 0 || K <= 0 || t <= 0 || iv <= 0) return 0; const d1 = (Math.log(S / K) + 0.5 * iv * iv * t) / (iv * Math.sqrt(t)); return Math.exp(-d1 * d1 / 2) / Math.sqrt(2 * Math.PI) / (S * iv * Math.sqrt(t)); }
+    function cf2Close(exp) { const m = +exp.slice(5, 7), d = new Date(exp + `T16:00:00${m >= 4 && m <= 10 ? "-04:00" : "-05:00"}`); return d.getTime() / 1000; }
+    // the map at entry + sg × $4, re-priced from the 0DTE-40 block's nearest expiry with one ATM IV (bot flowconf.crystal4)
+    function cf2Crystal(blk, E, sg, S) {
+      const ex = blk ? (Array.isArray(blk.exps) ? blk.exps[0] : blk) : null;
+      if (!ex || !ex.k?.length || !ex.g?.length || !ex.spot || !E || !sg) return null;
+      const a = (blk.atm || []).find(x => x.e === ex.exp && (x.civ || x.piv)), iv = a ? ((+a.civ || 0) + (+a.piv || 0)) / 2 : 0;
+      if (!iv) return null;
+      const now = Date.now() / 1000, t = Math.max((ex.exp ? cf2Close(ex.exp) : now + 86400) - now, 3600) / (365 * 86400), s0 = +ex.spot;
+      const g0 = ex.k.map(k => cf2Gamma(s0, +k, t, iv)), floor = 0.001 * Math.max(...g0, 0), size = {};
+      ex.k.forEach((k, i) => { const g = ex.g[i]; if (g != null && g0[i] > Math.max(floor, 1e-12)) size[+k] = +g / (g0[i] * s0 * s0); });
+      const ks = Object.keys(size).map(Number); if (!ks.length) return null;
+      const px = +(E + sg * CF2.step).toFixed(2), at = {}; ks.forEach(k => at[k] = size[k] * cf2Gamma(px, k, t, iv) * px * px);
+      const big = Math.max(...ks.map(k => Math.abs(at[k]))) || 1, tot = ks.reduce((s, k) => s + at[k], 0);
+      const out = { px, gamma: tot < 0 ? 1 : -1, k: null, rr: null };
+      const ahead = ks.filter(k => (k - E) * sg >= CF2.step && Math.abs(at[k]) >= CF2.strong * big).sort((p, c) => Math.abs(p - E) - Math.abs(c - E));
+      if (ahead.length) { const k = ahead[0], risk = S != null && (E - S) * sg > 0 ? Math.abs(E - S) : null;
+        out.k = k; out.rr = risk ? +(Math.abs(k - E) / Math.max(risk, Math.abs(E) * 0.003)).toFixed(1) : null; }
+      return out;
+    }
+    function cf2Oi(blk, E, sg, atr) {   // badge: where the most open interest was added since yesterday, within 1 ATR
+      const exps = Array.isArray(blk?.exps) ? blk.exps : []; if (!exps.length || !E || !sg) return null;
+      const a = atr || 0.02 * E, add = {};
+      exps.forEach(ex => (ex.k || []).forEach((k, i) => { const oi = ex.oi?.[i], p = ex.poi?.[i]; if (oi != null && p != null && Math.abs(k - E) >= 0.5 && Math.abs(k - E) <= a) add[+k] = (add[+k] || 0) + (oi - p); }));
+      const ks = Object.keys(add).map(Number); if (!ks.length) return null;
+      const k = ks.reduce((m, x) => add[x] > add[m] ? x : m, ks[0]);
+      return add[k] > 0 ? { k, add: add[k], ahead: (k - E) * sg > 0 } : null;
+    }
+    function cf2Pm(sym, E, sg) {   // badge: entry past the pre-market high (long) or low (short), from the bot's desk read
+      const pm = liveData?.ripster?.desk?.pm?.[isSpx(sym) ? "SPY" : sym]; if (!pm || pm.pmh == null || pm.pml == null || !E || !sg) return null;
+      const lvl = sg > 0 ? pm.pmh : pm.pml;
+      return (E - lvl) * sg > 0 ? { st: "broken", lvl } : (E - (sg > 0 ? pm.pml : pm.pmh)) * sg < 0 ? { st: "against", lvl: sg > 0 ? pm.pml : pm.pmh } : { st: "inside", lvl };
+    }
     function ripQ(sym, side, o = {}) {
-      const sg = side === "LONG" ? 1 : side === "SHORT" ? -1 : 0, cf = ripCf(sym), b = z40Exps(liveData?.zero40?.blocks?.[sym])[0];
+      const sg = side === "LONG" ? 1 : side === "SHORT" ? -1 : 0, cf = ripCf(sym), blk = liveData?.zero40?.blocks?.[isSpx(sym) ? "SPY" : sym], b = z40Exps(blk)[0];
       const why = [], ag = [];
-      let gOk = false, gT = "No gamma node ahead";
-      if (sg && o.tgt != null && o.stop != null && o.entry != null && (o.tgt - o.entry) * sg > 0) {
-        const risk = Math.max(Math.abs(o.entry - o.stop), Math.abs(o.entry) * 0.003), rr = +((o.tgt - o.entry) * sg / risk).toFixed(1);
-        gOk = rr >= 2; gT = `Target ${ripPx(o.tgt)} pays ${rr} to 1${gOk ? "" : " (under 2)"}`;
-      } else if (sg && b?.k?.length) {
-        const tf = ["TODAY", "1h", "15m"].find(t => b.lag?.[t]) || "TODAY", mid = ghostBands(sym, b.spot)[1];
-        const n = z40Rows(b, tf, "GEX").filter(r => r.d * sg > 0 && r.sz >= 0.25 && Math.abs(r.d) <= mid && typeof r.rr === "number").sort((a, c) => c.rr - a.rr)[0];
-        if (n) { gOk = n.rr >= 2; gT = `Node ${n.k} pays ${n.rr} to 1${gOk ? "" : " (under 2)"}`; }
-      }
       const E = o.entry ?? b?.spot ?? liveData?.zero_dte?.tickers?.[sym]?.spot ?? cf?.spot ?? null;
-      const T = ripTgt(sym, sg, b, o, E), S = o.stop ?? null;
-      if (T && !["ATR", "NEAR", "STATIC"].includes(T.kind) && S != null && E != null) {
-        const rr = +(Math.abs(T.px - E) / Math.max(Math.abs(E - S), Math.abs(E) * 0.003, RISK_MIN_ATR * (T.atr || 0))).toFixed(1);
-        gOk = rr >= 2; gT = `${T.kind === "NODE" ? "Node" : "Target"} ${ripPx(T.px)} pays ${rr} to 1${gOk ? "" : " (under 2)"}`;
-      } else if (T && ["ATR", "NEAR", "STATIC"].includes(T.kind)) { gOk = false; gT = T.kind === "NEAR" ? `Node ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: too small` : T.kind === "STATIC" ? (T.note || "").split(" · ")[0] : T.note || "No gamma node in reach"; }
-      if (T && E != null && !["NEAR", "STATIC"].includes(T.kind) && Math.abs(T.px - E) < (T.min || MIN_MOVE_USD)) {  // the play's own target is a scalp too
-        gOk = false; gT = `Target ${ripPx(T.px)} only $${Math.abs(T.px - E).toFixed(2)} away: under the $${(T.min || MIN_MOVE_USD).toFixed(0)} minimum`;
-      }
-      why.push([gT, gOk, 2]);
-      const gm = o.gamma ?? b?.gamma, pin = !!(sg && gm === "+");
-      why.push([gm === "-" ? "Dealers short gamma: moves run" : gm === "+" ? "Dealers long gamma: moves stall" : "Dealer gamma: no read", gm === "-", 1, pin]);
-      if (pin) ag.push("dealers pin it (+γ)");
-      const cAg = !!(sg && cf && cf.dir === -sg), cOk = !!(sg && cf && cf.dir === sg), cl = (cf?.label || "").toLowerCase();
-      why.push([cOk ? `Confluence agrees (${cl})` : cAg ? `Confluence points the other way (${cl})` : cf ? `Confluence ${cl}, no lean` : "Confluence: no read", cOk, 1, cAg]);
-      if (cAg) ag.push("confluence the other way");
-      const fw = o.fw ?? (cf?.votes?.FLOW?.dir ? cf.votes.FLOW.dir * sg : 0);
-      why.push([fw > 0 ? "Options flow agrees" : fw < 0 ? "Options flow is the other way" : "Options flow: no lean", fw > 0, 1, fw < 0]);
-      if (fw < 0) ag.push("flow the other way");
+      const T = ripTgt(sym, sg, b, o, E);
+      let S = o.stop ?? null;
+      const Sx = S != null && E != null && (E - S) * sg > 0 ? S : (E != null && sg ? E - sg * 0.5 * (T?.atr || E * 0.015) : null);
+      const fd = sg ? (o.fw != null ? Math.sign(o.fw) : (cf?.votes?.FLOW?.dir ? cf.votes.FLOW.dir * sg : 0)) : 0;
+      why.push([fd > 0 ? "Today's options flow agrees" : fd < 0 ? "Today's options flow is the other way" : cf ? "Today's options flow: no lean" : "Today's options flow: no read", fd > 0, 3, fd < 0]);
+      if (fd < 0) ag.push("today's flow the other way");
+      const f3 = cf?.flow30, d3 = sg && f3 ? (f3.dir || 0) * sg : 0, usd = f3?.usd, amt = usd != null && Math.abs(usd) >= 1e5 ? ` (${usd >= 0 ? "+" : "−"}$${(Math.abs(usd) / 1e6).toFixed(1)}M)` : "";
+      why.push([d3 > 0 ? `Last 30 min of flow agrees${amt}` : d3 < 0 ? `Last 30 min of flow is the other way${amt}` : f3 ? "Last 30 min of flow: no lean" : "Last 30 min of flow: no read yet", d3 > 0, 3, d3 < 0]);
+      if (d3 < 0) ag.push("last 30 min of flow the other way");
+      const cr = sg ? cf2Crystal(blk, E, sg, Sx) : null;
+      if (cr && cr.k != null && cr.rr != null) why.push([`🔮 At ${ripPx(cr.px)}, node ${cr.k} pays ${cr.rr} to 1${cr.rr >= CF2.rr ? "" : " (under 2)"}`, cr.rr >= CF2.rr, 2]);
+      else why.push([cr ? "🔮 No strong node $4+ ahead on the crystal map" : "🔮 Crystal ball: no map for this ticker", false, 2]);
+      why.push([cr ? (cr.gamma > 0 ? `🔮 At ${ripPx(cr.px)} dealers are short gamma: moves keep running` : `🔮 At ${ripPx(cr.px)} dealers are long gamma: moves stall`) : "🔮 Dealer gamma at ±$4: no read", !!(cr && cr.gamma > 0), 1]);
       why.push([o.own ? o.own[0] : "trigger", !!(o.own && o.own[1]), 1]);
-      let L = ripLiq(sym); if (!L.tier && o.liq) L = o.liq; const mine = ripMine(sym), V = window.RIP_VAR || "C";
+      let L = ripLiq(sym); if (!L.tier && o.liq) L = o.liq; const mine = ripMine(sym);
       const own = !!(o.own && o.own[1]), iv = ripIv(sym, sg, T, o.days);
-      if (iv?.v === "RICH") ag.push(`IV rich: ${iv.why}`);
-      if (V === "B") {  // liquidity 2 (deep) / 1 (liquid), thin = against; your list = 1 → out of 9
-        why.unshift([`${LIQ_TXT[L.tier]}${L.rank ? ` #${L.rank}` : ""}`, L.tier >= 2, L.tier === 3 ? 2 : 1]);
-        if (L.tier === 2) why[0][2] = 1; else if (L.tier < 2) why[0][2] = 2;
-        why.splice(1, 0, ["★ your list", mine, 1]);
-        if (L.tier === 1) ag.push("thin options");
-        const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0);
-        return { pts, of: 9, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 7 ? (pts >= 8 && gOk && L.tier === 3 ? 2 : 1) : 0, T, E, S, own, t1: o.t1 ?? null, rr1: o.rr1 ?? null, ownL: o.own ? o.own[0] : "trigger" };
-      }
       const pts = why.reduce((t, w) => t + (w[1] ? w[2] : 0), 0);
       if (L.tier === 1) ag.push("thin options");
-      return { pts, of: 6, why, ag, gam: gOk, L, mine, star: !ag.length && pts >= 5 ? (pts === 6 ? 2 : 1) : 0, T, E, S, own, sym, sg, iv, t1: o.t1 ?? null, rr1: o.rr1 ?? null, ownL: o.own ? o.own[0] : "trigger" };
+      const net = Math.max(0, Math.min(10, pts - ag.filter(a => !/thin/.test(a)).length)), clean = !ag.filter(a => !/thin/.test(a)).length;
+      const badges = { iv: iv?.v || null, oi: cf2Oi(blk, E, sg, T?.atr), pm: cf2Pm(sym, E, sg) };
+      return { pts, of: 10, why, ag, gam: !!(cr && cr.rr >= CF2.rr), L, mine, star: clean && net >= 8 ? (net >= 10 ? 2 : 1) : 0, T, E, S, own, sym, sg, iv, cr, badges,
+        t1: o.t1 ?? null, rr1: o.rr1 ?? null, ownL: o.own ? o.own[0] : "trigger" };
     }
+    // the badges in a few words: IV, OI added since yesterday, the pre-market break
+    const cf2BadgeTxt = q => { const b = q?.badges || {}, out = [];
+      if (b.oi) out.push(`OI +${(b.oi.add / 1000).toFixed(1)}k at ${b.oi.k} ${b.oi.ahead ? "ahead" : "behind"}`);
+      if (b.pm) out.push(b.pm.st === "broken" ? `past PM ${q.sg > 0 ? "high" : "low"} ${ripPx(b.pm.lvl)}` : b.pm.st === "inside" ? "inside PM range" : "PM break the other way");
+      return out; };
     // v4.26: confluence level = points minus one for each thing against, in words
-    const LVL = ["LOW", "LOW", "LOW", "FAIR", "GOOD", "HIGH", "MAX"];
-    const qNet = q => Math.max(0, Math.min(6, q.pts - q.ag.filter(a => !/thin/.test(a)).length));
+    const LVL = ["LOW", "LOW", "LOW", "FAIR", "GOOD", "HIGH", "MAX"];   // the /6 scores (GHOST swing, 🔥 BUILDING, turns)
+    const LVLQ = ["LOW", "LOW", "LOW", "LOW", "FAIR", "FAIR", "GOOD", "GOOD", "HIGH", "HIGH", "MAX"];   // v7.08 confluence /10
+    const LV6 = { LOW: 2, FAIR: 3, GOOD: 4, HIGH: 5, MAX: 6 };
+    const qNet = q => Math.max(0, Math.min(q.of || 6, q.pts - q.ag.filter(a => !/thin/.test(a)).length));
+    const qLv = q => (q?.of === 10 ? LVLQ : LVL)[qNet(q)];
+    const q6 = q => q?.of === 10 ? LV6[qLv(q)] : qNet(q);   // the same level on the old /6 scale, for the list filters
+    window.gvConf10 = (sym, side, o) => { try { const q = ripQ(sym, side, o || {}); return { net: qNet(q), of: q.of, level: qLv(q), why: q.why, ag: q.ag, iv: q.iv?.v || null, badges: cf2BadgeTxt(q) }; } catch (e) { return null; } };
     // v4.26: one status everywhere: green LONG ▲ / red SHORT ▼ = take it, orange WAIT (no arrow) = not yet, grey = the play is dead
     const P_DEAD = /^(STOP|EXPIRED|FILLED EARLY|FAILED|SKIP|RAN|OFFSIDE|EXTENDED|TARGET|T2 HIT|DONE|CLOSE|NO( TRADE)?$|CUT)/;
     const P_WAIT = /(WATCH|ARMED|FORMING|WAIT|BREAKING|NECKLINE|BACKTEST|AT TOP|AT BOTTOM|INSIDE|NO BOX|REVERT|READY)/;
@@ -7278,7 +7314,8 @@
     // v5.87: the ticket's reasons as two score bars (setup checks, IV checks) and one price ladder stop → target.
     // Tap the block for the full sentences (the IV box, the target note, warnings, the plan line and the ✓ list).
     const tkFull = new Set();
-    const TK_WHY_IC = (l, q) => /^💧/.test(l) ? "💧" : /your list/.test(l) ? "★" : /^Dealer/.test(l) ? "🌪️" : /^Confluence/.test(l) ? "🔗" : /^Options flow/.test(l) ? "🌊" : l === q.ownL ? "🏅" : "🎯";
+    const TK_WHY_IC = (l, q) => /^💧/.test(l) ? "💧" : /your list/.test(l) ? "★" : /^🔮.*(gamma|Dealer)/.test(l) ? "🌪️" : /^🔮/.test(l) ? "🔮" : /^Dealer/.test(l) ? "🌪️" : /^Confluence/.test(l) ? "🔗"
+      : /^(Options flow|Today's options flow)/.test(l) ? "🌊" : /^Last 30 min/.test(l) ? "⏱️" : l === q.ownL ? "🏅" : "🎯";
     const TK_IV_IC = c => c[2] === "payoff" || /pays [\d.]+×/.test(c[0]) ? "💰" : /rank/i.test(c[0]) ? "📊" : /real moves|realized/i.test(c[0]) ? "📏" : /event/i.test(c[0]) ? "📅" : /skew/i.test(c[0]) ? "⚖️" : "•";
     function tkSeg(cells, head, right, rcls) {
       return `<div class="tkc-h"><b>${head}</b><span class="${rcls}">${right}</span></div><div class="tkc-s" style="grid-template-columns:repeat(${cells.length},minmax(0,1fr))">`
@@ -7349,7 +7386,7 @@
     // v4.26: the ticket (tap open): confluence bar, price line stop → entry → target, then the plain-English reasons
     function pTicket(q, { sub, big, bigLab, det, name }) {
       if (!q) return det ? `<div class="tk"><div class="rc-det">${det}</div></div>` : "";
-      const net = qNet(q), L = LVL[net], T = q.T, E = q.E;
+      const net = qNet(q), L = qLv(q), T = q.T, E = q.E;
       let bar = "";
       if (T && E != null) {
         const pts = [[E, "ENTRY", "en"], [T.px, "🎯 " + T.kind, "tg"]];
@@ -7365,7 +7402,8 @@
       const rr = q.S != null && T && E != null ? +(Math.abs(T.px - E) / Math.max(Math.abs(E - q.S), E * 0.003)).toFixed(1) : null;
       const line = [T && E != null ? `${T.px > E ? "+" : "−"}${ripPx(Math.abs(T.px - E))}${T.x != null ? ` = ${T.x}× ${T.days > 1 ? `${T.days}-day` : "day"} ATR${T.est ? " (est.)" : ""}` : ""}` : "",
         rr != null ? `${rr} to 1` : "", big != null && big !== "—" && bigLab === "now" ? `now ${big}` : ""].filter(Boolean).join(" · ");
-      return `<div class="tk" onclick="event.stopPropagation()"><div class="tk-c ${L}"><span>CONFLUENCE ${L}</span><i><b style="width:${Math.round(net / 6 * 100)}%"></b></i><span>${net}/6</span></div>`
+      return `<div class="tk" onclick="event.stopPropagation()"><div class="tk-c ${L}"><span>CONFLUENCE ${L}</span><i><b style="width:${Math.round(net / (q.of || 6) * 100)}%"></b></i><span>${net}/${q.of || 6}</span></div>`
+        + (q.iv?.v || cf2BadgeTxt(q).length ? `<div class="tk-bdg">${q.iv?.v ? `<i class="iv ${q.iv.v}">IV ${q.iv.v}</i>` : ""}${cf2BadgeTxt(q).map(t => `<i>${esc(t)}</i>`).join("")}</div>` : "")
         + bar + (line ? `<div class="tk-l">${line}</div>` : "") + pContracts(q) + tkScore(q, sub, name)
         + (det ? `<div class="rc-det">${det}</div>` : "") + tkBells(q) + trkCandQ(q, name) + `</div>`;
     }
@@ -8218,7 +8256,7 @@
         if (it.side && !it.go && !it.dead) return;  // v5.91: WAITs never show in the hub, any lane
         out.push({ tf: tfOf[it.cat], hm: "", iv: "", pays: null, dead: false, ...it, k: (it.k || `${it.cat}:${it.sym}:${it.side}`).replace(/[^\w:.|-]/g, "") }); };
       const viaQ = (cat, sym, side, q, st, x) => { const ps = pState(st); if (qHide(q, sym, side) || (x?.gid && vdCut(x.gid))) return;
-        add({ cat, sym, side, net: q ? qNet(q) : 0, go: ps.k === "GO", dead: ps.k === "DEAD", iv: q?.iv?.v || "", pays: qCt(q)?.pays ?? null, ...x }); };
+        add({ cat, sym, side, net: q ? q6(q) : 0, go: ps.k === "GO", dead: ps.k === "DEAD", iv: q?.iv?.v || "", pays: qCt(q)?.pays ?? null, ...x }); };
       const safe = (f) => { try { f(); } catch (e) { console.warn("hub", e); } };
       // 🔥 BUILDING · all stocks
       safe(() => { const z = liveData?.zero40; if (!z?.blocks) return; zdFeed(z);
@@ -8268,7 +8306,7 @@
           det: `<div class="cc-more" onclick="event.stopPropagation();setTab('ripster');setRip('sub','news')">Open on NEWS →</div>` }) }); }); });
       // 📅 EARNINGS (run-up / post; thin and done left out)
       safe(() => (liveData?.earnings?.plays || []).filter(p => p.liq?.grade !== "R" && p.phase !== "DONE" && p.side).forEach(p => {
-        add({ cat: "earn", sym: p.sym, side: p.side, net: p.net ?? 0, go: p.status === "GO", pays: p.pays ?? null, k: `earn:${p.sym}:${p.d}`, render: () => earnRow(p) }); }));
+        add({ cat: "earn", sym: p.sym, side: p.side, net: p.net != null ? LV6[LVLQ[Math.max(0, Math.min(10, p.net))]] : 0, go: p.status === "GO", pays: p.pays ?? null, k: `earn:${p.sym}:${p.d}`, render: () => earnRow(p) }); }));
       // 🔄 ROTATION turns
       safe(() => (liveData?.rotation?.turns || []).forEach(t => {
         add({ cat: "rot", sym: t.sym, side: t.side === "bounce" ? "LONG" : "SHORT", net: t.pts || 0, go: t.state === "SETUP", render: () => rtRow(t) }); }));
@@ -8313,7 +8351,7 @@
       const act = [f.go ? "GO" : "", f.side !== "ALL" ? (f.side === "LONG" ? "▲" : "▼") : "", f.tf !== "ALL" ? f.tf : "", f.iv ? "IV ok" : "", f.pays ? "2×" : "", f.px ? `≤$${f.px}` : "", f.nw ? "new" : "", f.sym].filter(Boolean);
       // v4.75: score filter on top, across every category (lists already hide under 4/6)
       const qn = v => all.filter(it => !v || Math.min(6, it.net) === v).length;
-      const bar = scanBtn() + `<div class="hub-q"><small>SCORE</small><span class="seg">${[[0, "ALL 5–6"], [5, "5 HIGH"], [6, "6 MAX"]].map(([v, l]) => ch("qx", v, `${l} <i>${qn(v)}</i>`)).join("")}</span></div>`
+      const bar = scanBtn() + `<div class="hub-q"><small>SCORE</small><span class="seg">${[[0, "HIGH + MAX"], [5, "HIGH"], [6, "MAX"]].map(([v, l]) => ch("qx", v, `${l} <i>${qn(v)}</i>`)).join("")}</span></div>`
         + `<div class="hub-bar"><span class="seg">${ch("view", "PANELS", "PANELS")}${ch("view", "ALL", "ALL")}</span>`
         + `<span class="seg">${ch("sort", "SCORE", "BEST")}${ch("sort", "NEW", "NEW")}${ch("sort", "TIME", "TIME")}${ch("sort", "AZ", "A–Z")}</span>`
         + `<button class="hub-fb ${act.length ? "on" : ""}" onclick="HUB.filt=!HUB.filt;renderView()">FILTER${act.length ? ` · ${act.join(" ")}` : ""} ${HUB.filt ? "▴" : "▾"}</button></div>`
@@ -8362,8 +8400,8 @@
       const t = x.bb[d], up = d === "up", ok = t.verdict === "BACKED" || t.verdict === "AIR POCKET";
       return ripQ(x.sym, up ? "LONG" : "SHORT", { entry: t.trigger, stop: bbStop(x, d).px, tgt: t.target, own: [`${t.verdict}: ${t.why}`, ok] });
     }
-    function bbNet(x, d) { x.n = x.n || {}; if (x.n[d] == null) { try { x.n[d] = Math.min(6, qNet(bbQ(x, d))); } catch (e) { x.n[d] = 0; } } return x.n[d]; }
-    const bbBadge = (x, d) => { const n = bbNet(x, d), L = LVL[n]; return `<span class="bb-pl pl ${L}${x.bb[d].alive ? "" : " dd"}">${L} <b>${n}</b>/6</span>`; };
+    function bbNet(x, d) { x.n = x.n || {}; x.n10 = x.n10 || {}; if (x.n[d] == null) { try { const q = bbQ(x, d); x.n[d] = Math.min(6, q6(q)); x.n10[d] = qNet(q); } catch (e) { x.n[d] = 0; x.n10[d] = 0; } } return x.n[d]; }
+    const bbBadge = (x, d) => { const n = bbNet(x, d), L = LVL[n]; return `<span class="bb-pl pl ${L}${x.bb[d].alive ? "" : " dd"}">${L} <b>${x.n10[d]}</b>/10</span>`; };
     const bbSides = () => BB.lean === "BULL" ? ["up"] : BB.lean === "BEAR" ? ["down"] : ["up", "down"];
     const bbPassQ = x => !BB.q || bbSides().some(d => x.bb[d].alive && bbNet(x, d) === BB.q);
     function bbRows() {
@@ -8387,14 +8425,14 @@
     function renderBB() {
       const all = bbRows(), L = all.filter(bbPassQ), tf = BB.tf;
       const qn = v => all.filter(x => { const o = BB.q; BB.q = v; const ok = bbPassQ(x); BB.q = o; return ok; }).length;
-      const qbar = `<div class="hub-q"><small>SCORE</small><span class="seg">${[[0, "ALL"], [4, "4 GOOD"], [5, "5 HIGH"], [6, "6 MAX"]].map(([v, l]) => `<button class="${BB.q === v ? "on" : ""}" onclick="bbSet('q',${v})">${l} <i>${qn(v)}</i></button>`).join("")}</span></div>`;
+      const qbar = `<div class="hub-q"><small>SCORE</small><span class="seg">${[[0, "ALL"], [4, "GOOD"], [5, "HIGH"], [6, "MAX"]].map(([v, l]) => `<button class="${BB.q === v ? "on" : ""}" onclick="bbSet('q',${v})">${l} <i>${qn(v)}</i></button>`).join("")}</span></div>`;
       const srcs = [["all", "🌐 All (MARTIS universe)"], ...lsGet().map(l => [`wl:${l.name}`, `📋 ${l.name}`])];
       const seg = (k, o) => `<span class="seg">${o.map(([v, l]) => `<button class="${BB[k] === v ? "on" : ""}" onclick="bbSet('${k}','${v}')">${l}</button>`).join("")}</span>`;
       const bar = `<div class="bb-bar"><select class="sc-src" onchange="bbSet('src',this.value)">${srcs.map(([k, l]) => `<option value="${esc(k)}" ${k === BB.src ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>
         <div class="hs-controls">${seg("tf", [["4h", "4H"], ["1d", "DAILY"]])}${seg("lean", [["ALL", "ALL"], ["BULL", "▲"], ["BEAR", "▼"]])}${seg("sort", [["lean", "STRONGEST"], ["az", "A-Z"]])}</div></div>` + qbar;
       const any = (liveData?.darvas?.rows || []).some(r => r["1d"]?.bb || r["4h"]?.bb);
       if (!any) return bar + `<div class="empty-msg" style="padding:10px">⏳ No bull / bear read yet. The bot reads both theses of every pattern live, from the 9:30 ET open (every few minutes while the market is open).</div>`;
-      if (!L.length) return bar + `<div class="empty-msg" style="padding:10px">${all.length && BB.q ? `Nothing scores ${BB.q}/6 on ${BB.lean === "BULL" ? "the bull side" : BB.lean === "BEAR" ? "the bear side" : "either side"} right now.` : `No ${tf === "4h" ? "4H" : "daily"} patterns or boxes in this list. Try the other timeframe or 🌐 All.`}</div>`;
+      if (!L.length) return bar + `<div class="empty-msg" style="padding:10px">${all.length && BB.q ? `Nothing scores ${LVL[BB.q]} on ${BB.lean === "BULL" ? "the bull side" : BB.lean === "BEAR" ? "the bear side" : "either side"} right now.` : `No ${tf === "4h" ? "4H" : "daily"} patterns or boxes in this list. Try the other timeframe or 🌐 All.`}</div>`;
       const row = x => {
         const m = x.bb.meter, b = x.bb, on = BB.open === x.sym, w = Math.abs(m) / 2;
         const v = d => `<span class="${b[d].alive ? (b[d].verdict === "CAPPED" ? "rd" : b[d].verdict === "NO NODES" ? "" : "gn") : "dd"}">${d === "up" ? "▲" : "▼"} ${b[d].alive ? b[d].verdict : "BROKEN"}</span>`;
@@ -8466,7 +8504,7 @@
       const st = !t.alive ? "dead" : broke ? "go" : "wait";
       const rowv = (k, v, c = "") => `<div><span>${k}</span><b class="${c}">${v}</b></div>`;
       return `<div class="dpb ${L ? "dpb-lg" : "dpb-sh"} dpb-${st}">
-        <div class="dpb-h"><b>${side}</b><span>${esc(bb.name || "")} · ${esc(bb.state || "")}</span><span class="dpb-sc ${Lv}">${Lv} <b>${n}</b>/6</span></div>
+        <div class="dpb-h"><b>${side}</b><span>${esc(bb.name || "")} · ${esc(bb.state || "")}</span><span class="dpb-sc ${Lv}">${Lv} <b>${qNet(q)}</b>/${q.of || 6}</span></div>
         <div class="dpb-how">${how}</div>
         <div class="dpb-g">${rowv(broke ? "Broke at" : "Trigger", ripPx(t.trigger), "yl")}${rowv("🎯 Node target", node != null ? ripPx(node) : "none in reach", "pu")}
           ${rowv("Pattern target", ripPx(t.target))}${rowv("Stop", `${ripPx(stp.px)}${stp.capped ? " <small>1× ATR</small>" : ""}`, "rd")}
@@ -8478,7 +8516,7 @@
         ${t.lock ? (() => { const k = t.lock, rk = k.stop != null ? Math.max(Math.abs(k.entry - k.stop), k.entry * 0.003) : null, R = rk && spot != null ? ((spot - k.entry) * sg / rk).toFixed(1) : null;
           return `<div class="dpb-lk">🔒 LOCKED ${hmS(k.hm)} @ ${ripPx(k.entry)} · target ${ripPx(k.target)} · stop ${ripPx(k.stop)} · ${k.score}/6 at the lock${R != null ? ` · now ${R > 0 ? "+" : ""}${R}R` : ""}</div>`; })()
           : t.alive ? `<div class="dpb-lk off">Locks as a tracked trade after 2 ${tfName(tf).toLowerCase()} closes past ${ripPx(t.trigger)}.</div>` : ""}
-        ${o.alive ? `<div class="dpb-o">Other side: ${L ? "▼ short below" : "▲ long above"} ${ripPx(o.trigger)} → ${ripPx(o.ntgt ?? o.target)} · ${o.verdict} · ${LVL[bbNet(x, L ? "down" : "up")]} ${bbNet(x, L ? "down" : "up")}/6</div>` : `<div class="dpb-o">Other side broken: no ${L ? "short" : "long"} thesis left.</div>`}
+        ${o.alive ? `<div class="dpb-o">Other side: ${L ? "▼ short below" : "▲ long above"} ${ripPx(o.trigger)} → ${ripPx(o.ntgt ?? o.target)} · ${o.verdict} · ${LVL[bbNet(x, L ? "down" : "up")]} ${x.n10[L ? "down" : "up"]}/10</div>` : `<div class="dpb-o">Other side broken: no ${L ? "short" : "long"} thesis left.</div>`}
       </div>`;
     }
     function renderScope() {
@@ -8539,7 +8577,7 @@
     const qIsWait = (q, st) => pState(st).k === "WAIT";
     function qHide(q, sym, side) {
       if (!q) return false;
-      if (qNet(q) < Q_MIN) return true;
+      if (q6(q) < Q_MIN) return true;   // v7.08: HIGH or MAX (8+ of 10), same as 5-6 of 6 before
       const T = q.T, E = q.E;
       return !!(T && E != null && (T.kind === "NEAR" || Math.abs(T.px - E) < (T.min || MIN_MOVE_USD)));
     }
@@ -8549,7 +8587,7 @@
       if (HUBK) on = HUB.open.has(HUBK);
       let ps = pState(st ?? (q?.own ? "GO" : "WAIT"));
       const net = q ? qNet(q) : null, T = q?.T;
-      return cRow({ net, lvl: net == null ? "" : LVL[net], sym, on, click, dead: ps.k === "DEAD", hm,
+      return cRow({ net, of: q?.of || 6, lvl: net == null ? "" : qLv(q), sym, on, click, dead: ps.k === "DEAD", hm,
         chip: (side && trkFind(sym, side) ? `<span class="trk-chip sm">📌</span>` : "") + pBtn(side, ps),
         iv: q?.iv?.v, ct: ct === undefined ? qCt(q) : ct, name, warn: q?.ag?.length, stretch: T?.half != null,
         pre: side && ps.k !== "GO" && ps.k !== "DEAD" ? `<span class="${side === "LONG" ? "c" : "p"}">${side === "LONG" ? "▲ long" : "▼ short"} idea</span>` : "",
@@ -9197,7 +9235,7 @@
         q = qPin({ ...r, iv: null, ag: r.ag.filter(a => !/^IV rich/.test(a)), S: p.stop ?? r.S,
               T: p.node != null ? { ...(r.T || {}), px: p.node, kind: "NODE", x: p.x, half: null, note: "" } : r.T }, p.net);
       } else if (side) {  // no 0DTE 40 block in the app yet: the bot's own score and node
-        q = { sym: p.sym, sg: side === "LONG" ? 1 : -1, pts: p.net ?? 0, ag: [], why: [], iv: null, S: p.stop ?? null, E: p.entry,
+        q = { sym: p.sym, sg: side === "LONG" ? 1 : -1, pts: p.net ?? 0, of: 10, ag: [], why: [], iv: null, S: p.stop ?? null, E: p.entry,
               T: p.node != null ? { px: p.node, kind: "NODE", x: p.x } : null };
       }
       const ph = PH[p.phase] || ["", ""];
