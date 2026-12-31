@@ -11,7 +11,7 @@
 const AL_NOTE_GROUPS = [
   ["KING", [["king_move", "KING MOVED"], ["king_con", "KING CONTESTED"], ["king_set", "KING SETTLED"]]],
   ["FLOW", [["flow_up", "FLOW BUILDING ▲"], ["flow_dn", "FLOW BUILDING ▼"], ["unu", "UNUSUAL print"]]],
-  ["FLAGS · SPY / QQQ", [["trim", "TRIM ZONE"], ["top", "Flag top"], ["reload", "RELOAD ZONE"], ["broke", "FLAG BROKE"], ["fail", "Flag failed"]]],
+  ["ZONES & FLAGS", [["trim", "TRIM ZONE"], ["top", "Flag top"], ["reload", "RELOAD ZONE"], ["broke", "FLAG BROKE"], ["fail", "Flag failed"]]],
   ["SPY Δ FLOW", [["delta_pos", "Δ TURNED POSITIVE"], ["delta_neg", "Δ TURNED NEGATIVE"], ["delta_up", "Δ TURNING UP"], ["delta_dn", "Δ TURNING DOWN"]]],
   ["VIX", [["vix_rise", "VIX RISING"], ["vix_crush", "VIX CRUSH"], ["vix_flat", "VIX: NO LEAN"]]],
   ["OPEN", [["oi", "OI BUILT OVERNIGHT"]]],
@@ -87,7 +87,7 @@ function alNoteTab() {
   return out + `<button class="al-more" onclick="alTab('mine')">See all your alerts ›</button>`;
 }
 function alBotTab() {
-  const sym = alSym(), flags = sym === "SPY" || sym === "QQQ";
+  const sym = alSym(), flags = true;   // v7.03 zones and flags on every ticker
   let out = `<div class="al-sub">A new 📡 BOT note of this type buzzes your phone, with the app closed too. Notes for ${sym}; Δ and VIX notes are market-wide.</div>`;
   for (const [g, items] of AL_NOTE_GROUPS) {
     out += alGrp(g);
