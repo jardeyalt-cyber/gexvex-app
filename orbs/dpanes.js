@@ -150,7 +150,7 @@ function dpDocks(P) {
       if (pend && !DP.vxw) { DP.vxw = 1; pr.then(() => { DP.vxw = 0; if (HUNT.vix[S.day]) dpDocks(P); }); }   // draw it once it arrives
       const mt = huMin(P.d, huIdx(P)), v = huVixAt(mt);
       h = v ? huVxCard(P, v, mt, true) : `<div class="dp-msg">${HUNT.vix[S.day] ? "No VIX map at this minute." : typeof SRV !== "function" || !SRV() ? "The VIX map needs the server (Settings)." : HUNT.vixAsk[S.day] === 0 ? "Couldn't load the VIX map from your server." : "Loading the VIX map…"}</div>`; }
-    if (vw.dataset.h !== h) { vw.innerHTML = h; vw.dataset.h = h; }
+    if (vw.dataset.h !== h && !(h && vw.contains(document.activeElement))) { vw.innerHTML = h; vw.dataset.h = h; }   // v7.11 not while you type a VIX alert level
   }
 }
 // keep the headers' reads and the docked panes in step with the chart (huntCard runs on every minute and redraw)

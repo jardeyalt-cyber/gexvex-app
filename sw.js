@@ -3,7 +3,7 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, the live server) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v441";
+const CACHE_VERSION = "gexvex-v442";
 // v7.07 speed: how long the page and frame scripts wait for the network before the phone's copy opens
 // (v7.09: every file of the app's own site, not only those)
 const SLOW_MS = 4000;
