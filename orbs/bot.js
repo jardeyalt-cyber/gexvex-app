@@ -1,4 +1,4 @@
-/* 📡 BOT (v6.74). Jardey 12-29: "Narrator on Phoenix DNA is a loser. I want to turn it into more of an analysis bot ...
+/* 📡 BOT (v6.74; v7.18 Δ notes coloured by direction). Jardey 12-29: "Narrator on Phoenix DNA is a loser. I want to turn it into more of an analysis bot ...
    unusual flow, unusual oi changes. Anything that can make my life easier and avoid flipping to another screen. ... I no
    longer want the chart screen to display entry and exits ... King node moving is significant. Flow increasing is
    significant, Delta flow on spies significant, vix crush panel killed it"; picked "Bot feed + clean chart".
@@ -114,14 +114,14 @@ function botEvents(P) {
       const sg = Math.sign(v);
       if (j >= 1 && sg && sg !== sg0 && Math.sign(pts[j - 1][1]) === sg && sg0 !== 0) {
         add(m, "delta", "high", `SPY Δ FLOW TURNED ${sg > 0 ? "POSITIVE" : "NEGATIVE"}`,
-          `0DTE out-of-the-money delta is ${botDol(v)}, ${sg > 0 ? `up ${botDol(v - lo).slice(1)} from its ${botHm(loM)} low. Calls are leading.` : `down ${botDol(hi - v).slice(1)} from its ${botHm(hiM)} high. Puts are leading.`}`, { nt: sg > 0 ? "delta_pos" : "delta_neg" });
+          `0DTE out-of-the-money delta is ${botDol(v)}, ${sg > 0 ? `up ${botDol(v - lo).slice(1)} from its ${botHm(loM)} low. Calls are leading.` : `down ${botDol(hi - v).slice(1)} from its ${botHm(hiM)} high. Puts are leading.`}`, { nt: sg > 0 ? "delta_pos" : "delta_neg", sd: sg });
         sg0 = sg; turned = 0;
       } else if (!sg0 && j >= 1 && sg && Math.sign(pts[j - 1][1]) === sg) sg0 = sg;
       const sw = Math.max(hi - lo, 1);
       if (m >= 600 && turned <= 0 && v - lo >= Math.max(0.35 * sw, 5e7) && loM < m && v < 0) { turned = 1;
-        add(m, "delta", "small", "SPY Δ FLOW TURNING UP", `${botDol(v - lo)} off its ${botHm(loM)} low, still below zero.`, { nt: "delta_up" }); }
+        add(m, "delta", "small", "SPY Δ FLOW TURNING UP", `${botDol(v - lo)} off its ${botHm(loM)} low, still below zero.`, { nt: "delta_up", sd: 1 }); }
       if (m >= 600 && turned >= 0 && hi - v >= Math.max(0.35 * sw, 5e7) && hiM < m && v > 0) { turned = -1;
-        add(m, "delta", "small", "SPY Δ FLOW TURNING DOWN", `${botDol(v - hi)} off its ${botHm(hiM)} high, still above zero.`, { nt: "delta_dn" }); }
+        add(m, "delta", "small", "SPY Δ FLOW TURNING DOWN", `${botDol(v - hi)} off its ${botHm(hiM)} high, still above zero.`, { nt: "delta_dn", sd: -1 }); }
     }
   }
   // VIX plan state (🌡 card), checked every 5 min, said when it holds 10 min
@@ -208,7 +208,9 @@ function botNow(P, i) {
 }
 
 function botCard(x, i, j) {   // v6.89: a tap opens 🔔 ALERTS on this note (alerts.js bnTap)
-  const tg = BOT_TAG[x.con ? "con" : x.kind] || ["•", "#94a3b8"], hi = x.tier === "high";
+  // v7.18 (Jardey 1-1: "Flow negative is pointing up and green"): SPY Δ notes take their colour and arrow from the way the
+  // delta turned, green ▲ for turned positive / turning up, red ▼ for turned negative / turning down (the Δ badge read as ▲)
+  const tg = x.kind === "delta" && x.sd ? (x.sd > 0 ? ["▲", "#4ade80"] : ["▼", "#f87171"]) : BOT_TAG[x.con ? "con" : x.kind] || ["•", "#94a3b8"], hi = x.tier === "high";
   let body = x.body;
   if (x.con) { const f = x.con.flips.filter(j => j <= i).length, open = x.con.i1 == null || x.con.i1 > i;
     body = `Flipped ${f} times since ${x.t}. ${open ? "King notes pause until one strike holds 30 min." : "Settled."}`; }
