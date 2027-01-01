@@ -1914,7 +1914,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.23";
+    const APP_VERSION = "v7.24";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -7414,22 +7414,26 @@
       QQQ: "nasdaq", SMH: "nasdaq", TSLA: "nasdaq", AAPL: "nasdaq", NVDA: "nasdaq", MSFT: "nasdaq", AVGO: "nasdaq", AMZN: "nasdaq", PLTR: "nasdaq",
       MSTR: "nasdaq", AFRM: "nasdaq", ARM: "nasdaq", INTC: "nasdaq", NBIS: "nasdaq", RKLB: "nasdaq", SMCI: "nasdaq", META: "nasdaq", GOOGL: "nasdaq",
       AMD: "nasdaq", NFLX: "nasdaq" };
-    const WS_PKG = "com.wealthsimple.trade";
     function wsUrl(sym, exp, call) {
       const ex = WS_EX[sym];
       if (!ex || !/^\d{4}-\d{2}-\d{2}$/.test(String(exp || ""))) return null;
       return `https://my.wealthsimple.com/app/stocks/${sym.toLowerCase()}:${ex}/options/${exp}/${call ? "call" : "put"}`;
     }
-    function wsHref(url) {   // Android: app first, website as the fallback; anywhere else: the website
-      if (!/Android/i.test(navigator.userAgent || "")) return url;
-      return `intent://${url.replace(/^https:\/\//, "")}#Intent;scheme=https;package=${WS_PKG};S.browser_fallback_url=${encodeURIComponent(url)};end`;
+    // v7.24 (01-01 test page, Jardey's Android phone): the app takes only app.wealthsimple.com and wstrade.onelink.me links, not
+    // my.wealthsimple.com, and of the forms tried only app.wealthsimple.com/74rd/... opened it (Wealthsimple's share-link path).
+    // That opens the app, not the options page, so on Android the button opens the app and its second line says what to pick.
+    const WS_APP = "https://app.wealthsimple.com/74rd/gexvex";
+    function wsHref(url) {   // Android: open the Wealthsimple app; anywhere else: the options page on the website
+      return /Android/i.test(navigator.userAgent || "") ? WS_APP : url;
     }
     // the green button itself; target _top so it also works from the TERMINAL / PHX DNA frame (an intent link can't open inside a frame)
     function wsA(sym, exp, call, k, label = "🟢 OPEN IN WEALTHSIMPLE ›") {
       const e = String(exp || "").slice(0, 10), url = wsUrl(sym, e, call);
       if (!url) return "";
       const d = `${+e.slice(5, 7)}/${+e.slice(8, 10)}`;
-      return `<a class="ws-btn" href="${wsHref(url)}" target="_top" rel="noopener" onclick="event.stopPropagation()">${label}<small>${sym} ${d} ${call ? "calls" : "puts"}${k != null ? ` · then tap ${k}${call ? "C" : "P"}` : ""}</small></a>`;
+      const cp = call ? "calls" : "puts", kk = k != null ? `${k}${call ? "C" : "P"}` : "";
+      const how = /Android/i.test(navigator.userAgent || "") ? `then ${sym} › Options › ${d} › ${cp}${kk ? ` › ${kk}` : ""}` : `${sym} ${d} ${cp}${kk ? ` · then tap ${kk}` : ""}`;
+      return `<a class="ws-btn" href="${wsHref(url)}" target="_top" rel="noopener" onclick="event.stopPropagation()">${label}<small>${how}</small></a>`;
     }
     const wsSym = s => isSpx(s) ? "SPY" : String(s || "").toUpperCase();
     window.wsBtn = q => {
