@@ -3,7 +3,7 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, the live server) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v456";
+const CACHE_VERSION = "gexvex-v457";
 // v7.14 no black screen: the network answer is used only if ALL of it arrives within WHOLE_MS. Before, a page whose first
 // bytes came in time could then crawl in for ten seconds on a weak signal (the 1.2 MB page after a new version), with a
 // black screen all that time. Now the phone's copy opens instead, and the new one is saved for the next open (and the
@@ -37,7 +37,7 @@ const SHELL = [
 // started. A device left open for days filled its storage with them, and then the new service worker couldn't save its
 // files, so it never installed, the old one stayed in charge for good and kept serving the old app. Now the new one
 // (1) throws those version-check copies away first, (2) if saving still fails, drops the old version's files and tries
-// again, and (3) takes over even if it couldn't save anything (the page then comes from the site, as on a first visit).
+// again, and (3) takes over even if it couldn't save anything (v7.26: keeping the old copy until it has its own).
 const junk = (u) => /[?&](vc|r)=/.test(u);   // version-check and refresh-button copies: never needed again
 async function install() {
   try {
@@ -48,10 +48,27 @@ async function install() {
     }
   } catch (e) {}
   const save = () => caches.open(CACHE_VERSION).then((cache) => cache.addAll(SHELL));
-  try { await save(); return; } catch (e) {}
-  try {   // still no room: the old version's files go now instead of when this one starts
+  try { await save(); return; } catch (e) { if (!(await full(e))) return; }
+  // v7.26: only when storage is really full do the old version's files go early. A download that failed for any other
+  // reason (a weak signal, the site mid-update) keeps them, so the app can still open from them (v7.23 dropped them
+  // every time, and a tablet that couldn't fetch the page was left with nothing: "can't reach this page").
+  try {
     for (const k of await caches.keys()) if (k !== CACHE_VERSION && k !== DATA_CACHE) await caches.delete(k);
     await save();
+  } catch (e) {}
+}
+async function full(e) {
+  if (e && e.name === "QuotaExceededError") return true;
+  try { const q = await navigator.storage.estimate(); return q.quota > 0 && q.usage > 0.9 * q.quota; } catch (x) { return false; }
+}
+// v7.26: the old version's files are dropped only once this version has its own copy of the page. Until then the app opens
+// from the old copy when the site can't be reached; tidy() drops it as soon as a new page has been saved.
+const PAGES = [new URL("./index.html", self.location.href).href, new URL("./", self.location.href).href];
+async function tidy() {
+  try {
+    const mine = await caches.open(CACHE_VERSION);
+    if (!(await mine.match(PAGES[0])) && !(await mine.match(PAGES[1]))) return;
+    for (const k of await caches.keys()) if (k !== CACHE_VERSION && k !== DATA_CACHE) await caches.delete(k);
   } catch (e) {}
 }
 self.addEventListener("install", (event) => {
@@ -59,11 +76,7 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION && k !== DATA_CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil(tidy().then(() => self.clients.claim()));
 });
 
 // Network first, cache as fallback: you always get the newest index.html when
@@ -110,7 +123,8 @@ self.addEventListener("fetch", (event) => {
     .then((res) => {
       if (res.ok) {
         const copy = res.clone();
-        caches.open(CACHE_VERSION).then((cache) => cache.put(key, copy)).catch(() => {});
+        caches.open(CACHE_VERSION).then((cache) => cache.put(key, copy))
+          .then(() => (req.mode === "navigate" ? tidy() : undefined)).catch(() => {});
       }
       return res;
     })
