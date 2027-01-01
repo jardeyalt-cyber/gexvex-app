@@ -453,6 +453,11 @@
     .pane-head b { color: var(--yellow); font-size: 11px; }
     #chartBox { zoom: var(--unzoom, 1); }  /* keep the chart canvas at 1x so touch/crosshair stay accurate */
     .empty-msg { padding: 18px 12px; color: var(--muted); font-size: 11px; border-bottom: 1px solid #111827; }
+    /* v7.14 no black screen: shown from the first paint until the tab draws (renderView replaces it) */
+    .boot-msg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 60vh; color: var(--muted); font-size: 11px; letter-spacing: 0.5px; }
+    .boot-msg b { color: #fff; font-size: 14px; letter-spacing: 1px; }
+    .boot-msg i { width: 120px; height: 2px; background: linear-gradient(90deg, transparent, var(--yellow), transparent) 0 0 / 60px 2px no-repeat #111827; animation: bootbar 1.1s linear infinite; }
+    @keyframes bootbar { from { background-position: -60px 0; } to { background-position: 120px 0; } }
     nav {
       position: fixed; bottom: 0; left: 0; right: 0; height: calc(var(--navh) + env(safe-area-inset-bottom, 0px));
       padding-bottom: 0;  /* v4.41: the buttons fill the whole bar down to the screen edge (the phone's buttons sit over it) */
@@ -484,8 +489,10 @@
     /* v5.48: fold the tab rail and the ALWAYS ON panel (desk only); a slim tab on the edge brings each back */
     #navFold, .dk-tab { display: none; }
     /* 🔕 v5.49 no-alerts mode: every bell, alert card and the ALWAYS ON panel (its cards are alerts and plays) go away */
-    #dnTop iframe { display: block; width: 100%; height: 100%; border: 0; background: #05070a; }
-    #fgTop iframe { display: block; width: 100%; height: 100%; border: 0; background: #05070a; }
+    #dnTop iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+    #fgTop iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+    /* v7.14 no black screen: a label under the frame until its own page paints over it */
+    #dnTop, #fgTop { background: #05070a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='20'%3E%3Ctext x='110' y='14' fill='%2364748b' font-family='monospace' font-size='11' letter-spacing='.5' text-anchor='middle'%3ELOADING THE CHART%E2%80%A6%3C/text%3E%3C/svg%3E") center 45% no-repeat; }
     #fgBar { display: flex; align-items: center; gap: 4px; padding: 3px 8px; background: #0b1220; border-top: 1px solid #1e3a5f; border-bottom: 1px solid #1e3a5f; font: 700 11px "Roboto Mono", monospace; color: #94a3b8; }
     #fgBar span { flex: 1; } #fgBar .fg-t { color: #64748b; } #fgBar .fg-t.on { color: #e2e8f0; border-color: #475569; } #fgBar button { background: #0f172a; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 3px 10px; font: inherit; cursor: pointer; }
     #fgBar button.on { border-color: #facc15; color: #facc15; }
@@ -1876,7 +1883,7 @@
   <div id="appContent">
     <div class="stale-banner" id="staleBanner"></div>
     <div class="pills" id="tickerPills"></div>
-    <div id="viewContainer"></div>
+    <div id="viewContainer"><div class="boot-msg"><b>GEX/VEX</b><i></i><span>LOADING…</span></div></div>
   </div>
 
   <aside id="deskPanel"></aside>
@@ -1905,7 +1912,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.13";
+    const APP_VERSION = "v7.14";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -11959,19 +11966,72 @@
       verHead(`index.html?vc=${RealDate.now()}`).then(v => {
         const b = document.getElementById("updBar"), dot = document.getElementById("updDot");
         if (!v || v === APP_VERSION || !b) return;
+        UPD.v = v;
         b.textContent = `⬆ NEW VERSION ${v} · UPDATE NOW (this is ${APP_VERSION})`; b.classList.add("on");
         if (dot) { dot.textContent = `NEW ${v}`; dot.classList.add("on"); }
       }).catch(() => {});
     }
     // v5.60: the GEX/VEX LIVE logo is a refresh button: fetch the newest service worker, drop every cached file,
     // and reload from a fresh address, so a phone or iPad can never stay stuck on an old copy.
+    // v7.14: the stored history (gexvex-data-*) stays: it's re-checked in the background anyway, and dropping it made the
+    // next open load every day's maps again on a black screen.
     async function appRefresh() {
       const t = document.getElementById("logoBtn"); if (t) t.firstChild.textContent = "REFRESHING… ";
       try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (e) {}
-      try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+      try { for (const k of await caches.keys()) if (!k.startsWith("gexvex-data")) await caches.delete(k); } catch (e) {}
       const u = new URL(location.href); u.searchParams.set("r", RealDate.now()); location.replace(u.toString());
     }
-    async function appUpdate() { return appRefresh(); }
+    // v7.14 no black screen: ⬆ UPDATE NOW downloads the new version while this one stays on screen, puts it in the phone's
+    // copy and then reloads onto it, so the new version opens at once. Before, it dropped every saved file first and the
+    // phone then sat on a black screen while the whole app came down again (ten seconds and more on a weak signal).
+    // If anything goes wrong it falls back to the old way (appRefresh).
+    let updBusy = false;
+    async function appUpdate() {
+      if (updBusy) return; updBusy = true;
+      const b = document.getElementById("updBar"), say = (t) => { if (b) b.textContent = t; };
+      const get = async (path) => {   // ?vc= goes past the service worker and every cache to the site itself
+        const r = await fetch(`${path}?vc=${RealDate.now()}`, { cache: "no-store" });
+        if (!r.ok) throw new Error(path + " " + r.status);
+        return r.text();
+      };
+      try {
+        say("⬇ DOWNLOADING THE NEW VERSION… (keep using the app)");
+        const reg = await navigator.serviceWorker?.getRegistration();
+        if (reg) {   // a new service worker clears the old saved files when it starts: let it start first
+          await reg.update().catch(() => {});
+          const w = reg.installing || reg.waiting;
+          if (w) await new Promise((ok) => {
+            const t = setTimeout(ok, 20000);
+            w.addEventListener("statechange", () => { if (w.state === "activated" || w.state === "redundant") { clearTimeout(t); ok(); } });
+          });
+        }
+        // a new service worker has just saved the new page: use that copy rather than download it a second time
+        let html = null;
+        for (const k of (await caches.keys()).filter((k) => /^gexvex-v\d+$/.test(k))) {
+          const hit = await (await caches.open(k)).match(new URL("index.html", location.href).href, { ignoreSearch: true });
+          const t = hit ? await hit.text() : "";
+          if (UPD.v && t.includes(`const APP_VERSION = "${UPD.v}"`)) html = t;
+        }
+        if (!html) html = await get("index.html");
+        if (!/const APP_VERSION = "/.test(html)) throw new Error("page");
+        const frame = await get("orbs/index.html");
+        const js = [...frame.matchAll(/<script src="([a-z0-9]+\.js)"/g)].map((m) => "orbs/" + m[1]);
+        const files = [["index.html", html], ["orbs/index.html", frame]];
+        for (const f of js) files.push([f, await get(f)]);
+        const keys = (await caches.keys()).filter((k) => /^gexvex-v\d+$/.test(k));
+        const type = (f) => f.endsWith(".js") ? "application/javascript" : "text/html; charset=utf-8";
+        for (const k of keys) {
+          const c = await caches.open(k);
+          for (const [f, body] of files) {   // the old copies first (saved under addresses like ?tab=1, which would still be found first)
+            const u = new URL(f, location.href).href;
+            await c.delete(u, { ignoreSearch: true });
+            await c.put(u, new Response(body, { headers: { "Content-Type": type(f) } }));
+          }
+        }
+        say("⬆ NEW VERSION READY · OPENING…");
+        location.reload();
+      } catch (e) { updBusy = false; return appRefresh(); }
+    }
     async function appUpdateOld() {
       const b = document.getElementById("updBar"); b.textContent = "UPDATING…";
       try { const r = await navigator.serviceWorker?.getRegistration(); await r?.update(); } catch (e) {}

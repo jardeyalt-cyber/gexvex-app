@@ -597,6 +597,8 @@ body.dna .ph-ts:active { background: var(--yellow); color: #000; } body.dna .ph-
 <div class="ob" id="nf"></div>
 <div class="ob" id="cb"></div>
 <div class="panes n1" id="panes"></div>
+<!-- v7.14 no black screen: shown until the first chart is drawn (draw() in orbs.js removes it) -->
+<div id="boot" style="position:fixed;left:0;right:0;top:45%;text-align:center;color:#64748b;font-size:11px;letter-spacing:.5px;pointer-events:none;z-index:1">LOADING THE CHART…</div>
 <div class="dock" id="dock"></div>
 <div class="res" id="res"></div>
 <script src="../lib/lightweight-charts-4.2.0.standalone.production.js"></script>

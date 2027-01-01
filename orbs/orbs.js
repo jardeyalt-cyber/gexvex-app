@@ -784,6 +784,7 @@ async function draw(resetView) {
   await Promise.all(panes.map(P => Promise.all([(async () => { try { P.d = await load(P.sym, S.day); } catch (e) { if (!P.d || P.d.date !== S.day) P.d = null; } })(), fastBars(P)])).concat(
     panes.filter(P => P.sym === "SPY").map(async P => { P.dx = await load("SPX", S.day).catch(() => null); })));   // v5.89 SPX ♛ ON SPY
   if (tok !== draw.tok || panes[0] !== PANES[0]) return;   // a newer tap already redrew
+  $("boot")?.remove();   // v7.14: the LOADING label goes with the first answer (a chart, or the "No map" note)
   if (!PANES[0].d) { flash(`No map for ${PANES[0].sym} on ${S.day} yet.`); if (isLive(PANES[0].sym, S.day)) S.stale = true; return; }   // v7.09: a live day asks again on the next 5 s tick
   const n = PANES[0].d.T.length;
   if (S.cur == null || S.cur >= n) S.cur = n - 1;
