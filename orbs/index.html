@@ -281,6 +281,14 @@ body.dna .dp-c .hw-ws { box-sizing: border-box; height: 32px; border: 1px solid 
 .tps-lv.tg, .tps-lv.hf { background: #111827; border-color: #334155; } .tps-lv.step { opacity: .7; }
 .tps-plan { border: 1px solid #6b21a8; border-radius: 10px; background: #0a0612; padding: 9px 11px; display: flex; flex-direction: column; gap: 5px; line-height: 1.45; } .tps-plan > b { color: #d8b4fe; font-size: 12px; } .tps-plan b b, .tps-plan div b { color: #facc15; } .tps-plan .x { color: #fca5a5; font-size: 12px; }
 .tps-n { color: #94a3b8; padding: 10px 0; } .tps-f { font-size: 10px; line-height: 1.5; color: #94a3b8; }
+/* v7.27 (01-01, Jardey: "why is everything so huge?") the 🎯 TAKE PROFIT pane, tighter: shorter buttons and rows, smaller numbers */
+.tps-pane { gap: 6px; padding: 6px 8px 10px; font-size: 12px; }
+.tps-seg button, .tps-ks button { min-height: 30px; font-size: 11px; border-radius: 6px; } .tps-ks button { min-height: 34px; } .tps-ks b { font-size: 12px; } .tps-ks small { font-size: 9px; }
+.tps-ct { padding: 5px 8px; gap: 6px; border-radius: 8px; align-items: center; } .tps-ct > b, .tps-ct i b { font-size: 13px; } .tps-ct span, .tps-ct i { font-size: 10px; }
+.tps-lv { min-height: 34px; padding: 2px 6px; } .tps-lv > div b { font-size: 12px; } .tps-lv .tp { font-size: 13px; } .tps-al { min-height: 30px; font-size: 13px; }
+.tps-plan { padding: 7px 9px; gap: 3px; font-size: 11px; } .tps-plan .x { font-size: 11px; }
+/* v7.27 the yellow W (index.html wsIco) also draws inside this frame: before, it showed as a plain blue underlined W here */
+.ws-ico { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 26px; min-width: 26px; height: 26px; border-radius: 6px; background: #facc15; color: #000; font: 900 14px "Roboto Mono", monospace; text-decoration: none; flex: 0 0 auto; align-self: center; margin-left: 4px; }
 body.dna .dp-c .hw-cb.lit { background: #7e22ce; border-color: #e9d5ff; color: #fff; box-shadow: 0 0 10px 3px rgba(192,132,252,.9); animation: cbwGlow 1.2s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { body.dna .dp-c .hw-cb.lit { animation: none; } }
 @media (max-width: 699px) { body.dna .dp-lt { display: none; } }
