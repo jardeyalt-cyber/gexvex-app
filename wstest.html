@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>GexVex · Wealthsimple link test</title>
+<style>
+  body { margin: 0; padding: 14px; background: #000; color: #e2e8f0; font: 14px/1.4 "Roboto Mono", monospace; }
+  h1 { font-size: 16px; margin: 0 0 6px; color: #bbf7d0; }
+  p { margin: 0 0 12px; color: #94a3b8; }
+  a { display: block; margin: 0 0 10px; padding: 12px; border: 1px solid #32d583; border-radius: 8px; background: #06140d; color: #bbf7d0; text-decoration: none; font-weight: 800; }
+  a small { display: block; margin-top: 3px; font-weight: 500; color: #86efac; }
+  a.s { border-color: #475569; background: #0b1220; color: #cbd5e1; }
+</style>
+</head>
+<body>
+<h1>🟢 Which link opens the Wealthsimple app?</h1>
+<p>Open this page in Chrome. Tap each button, come back here, and note the numbers that opened the Wealthsimple app, and where in the app it landed. Chrome, the Play Store or nothing happening all count as "no".</p>
+<div id="list"></div>
+<script>
+  // v7.24 test page (01-01, Jardey: "really need to figure out how to get that link to open into the app ... even if it was
+  // just a link to the app"). Each button tries one way in; the one that opens the app goes into the GexVex buttons.
+  const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+  while (et.getDay() === 0 || et.getDay() === 6) et.setDate(et.getDate() + 1);
+  const day = `${et.getFullYear()}-${String(et.getMonth() + 1).padStart(2, "0")}-${String(et.getDate()).padStart(2, "0")}`;
+  const opt = `stocks/spy:nyse/options/${day}/call`;
+  const T = "com.wealthsimple.trade";
+  // v7.24b: Jardey's phone's "Supported web addresses" for the app list app.wealthsimple.com (verified) and not my.wealthsimple.com,
+  // so the app.wealthsimple.com forms go first. /74rd is the path of Wealthsimple's own app.wealthsimple.com share links.
+  const rows = [
+    [`https://app.wealthsimple.com/app/${opt}`, "app. address, SPY calls page", "same page as GexVex uses, on the address your phone gives to the app"],
+    [`https://app.wealthsimple.com/${opt}`, "app. address, SPY calls page, short form", "without /app in the address"],
+    [`https://app.wealthsimple.com/app/stocks/spy:nyse`, "app. address, SPY page", "the stock page, not options"],
+    [`https://app.wealthsimple.com/74rd/gexvex`, "app. address, share-link form", "might open the app's home screen"],
+    [`https://app.wealthsimple.com/`, "app. address, home", "might open the app's home screen"],
+    [`intent://#Intent;scheme=wealthsimple;package=${T};end`, "Open the app (wealthsimple://)", "just opens the app"],
+    [`wealthsimple://`, "Open the app (wealthsimple://), plain", "just opens the app"],
+    [`https://my.wealthsimple.com/app/${opt}`, "my. address, SPY calls page (what GexVex uses now)", "should open Chrome, for comparison", "s"],
+  ];
+  document.getElementById("list").innerHTML = rows.map(([h, t, n, c], i) => `<a class="${c || ""}" href="${h}">${i + 1}. ${t}<small>${n}</small></a>`).join("");
+</script>
+</body>
+</html>
