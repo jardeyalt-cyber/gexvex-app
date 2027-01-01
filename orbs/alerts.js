@@ -80,9 +80,9 @@ function alNoteTab() {
   const pxs = [...new Set([...(x.px || []), ...(x.k != null ? [x.k] : []), ...(x.stop != null ? [x.stop] : [])].map(v => +(+v).toFixed(2)))];
   if (pxs.length && x.nt !== "unu") {
     out += alGrp(`OR WHEN ${x.sym} PRICE CROSSES`);
-    const r2 = v => v == null ? null : +(+v).toFixed(2), third = x.nt === "reload" ? ["38% of the pole", "50%", "62%"] : x.nt === "trim" ? ["1st third", "2nd third", "3rd third"] : [];
+    const r2 = v => v == null ? null : +(+v).toFixed(2), third = x.nt === "reload" ? ["edge of the 5-12 EMA zone", "halfway", "the 12 EMA"] : x.nt === "trim" ? ["1st third", "2nd third", "3rd third"] : [];
     for (const v of pxs) { const j = (x.px || []).map(r2).indexOf(v);
-      out += alRow(`${x.sym} crosses ${v.toFixed(2)}`, "cross", x.sym, { level: "price", px: v }, r2(x.stop) === v ? "the flag's stop" : r2(x.k) === v ? "the strike in this note" : third[j] || ""); }
+      out += alRow(`${x.sym} crosses ${v.toFixed(2)}`, "cross", x.sym, { level: "price", px: v }, r2(x.stop) === v ? (x.nt === "reload" ? "the zone's out level" : "the flag's stop") : r2(x.k) === v ? "the strike in this note" : third[j] || ""); }
   }
   return out + `<button class="al-more" onclick="alTab('mine')">See all your alerts ›</button>`;
 }
