@@ -3,10 +3,16 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, the live server) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v444";
-// v7.07 speed: how long the page and frame scripts wait for the network before the phone's copy opens
-// (v7.09: every file of the app's own site, not only those)
-const SLOW_MS = 4000;
+const CACHE_VERSION = "gexvex-v445";
+// v7.14 no black screen: the network answer is used only if ALL of it arrives within WHOLE_MS. Before, a page whose first
+// bytes came in time could then crawl in for ten seconds on a weak signal (the 1.2 MB page after a new version), with a
+// black screen all that time. Now the phone's copy opens instead, and the new one is saved for the next open (and the
+// NEW VERSION bar offers it at once). With no copy on the phone, the network answer streams in as before.
+const WHOLE_MS = 1000;
+// v7.14: once one answer came from the phone's copy because the network was too slow, the next 30 s of the app's own files
+// (the TERMINAL's page and scripts, the day list) open from the copy at once too, instead of each waiting WHOLE_MS in turn.
+// They are still fetched behind and saved for the next open.
+let slowUntil = 0;
 // v7.09: the chart library and the font live on the app's own site (they used to come from cdn.jsdelivr.net and
 // fonts.googleapis.com, where a stalled connection left the page or the TERMINAL blank until a refresh). Their names
 // don't change, so the phone's copy answers at once; a release (new CACHE_VERSION) fetches them again.
@@ -86,16 +92,26 @@ self.addEventListener("fetch", (event) => {
       return res;
     })
     .catch(() => copyOf().then((hit) => hit || Response.error()));
-  // v7.07 speed: on a weak signal (connected, but answers crawl) the page and the TERMINAL's scripts don't wait more than
-  // SLOW_MS for the network: the phone's copy opens instead, and the network answer still lands in the cache for next time
-  // (and the NEW VERSION bar still offers an update). On a normal connection nothing changes: the network answers first.
+  // v7.07 speed: on a weak signal (connected, but answers crawl) the page and the TERMINAL's scripts don't wait long for the
+  // network: the phone's copy opens instead, and the network answer still lands in the cache for next time (and the NEW
+  // VERSION bar still offers an update). On a normal connection nothing changes: the network answers first.
   // v7.09: the same for every other file of the site (the TERMINAL's day list, icons), which used to wait with no limit.
+  // v7.14: the limit is WHOLE_MS for the whole answer (it was 4 s for its first bytes).
   event.waitUntil(main.then(() => {}, () => {}));
   event.respondWith(new Promise((resolve) => {
     let done = false;
     const answer = (r) => { if (!done && r) { done = true; resolve(r); } };
-    const t = setTimeout(() => copyOf().then(answer, () => {}), SLOW_MS);
-    main.then((r) => { clearTimeout(t); answer(r); });
+    // v7.14: wait for the whole answer (read from a copy, so the original can still stream if the phone has no copy)
+    if (Date.now() < slowUntil) copyOf().then(answer, () => {});
+    const t = setTimeout(() => copyOf().then((hit) => {
+      if (!hit) return main.then(answer);
+      if (!done) slowUntil = Date.now() + 30000;
+      answer(hit);
+    }, () => main.then(answer)), WHOLE_MS);
+    main.then((r) => (r.ok ? r.clone().arrayBuffer().then((b) => {
+      const h = new Headers(r.headers); h.delete("content-length"); h.delete("content-encoding");
+      return new Response(b, { status: r.status, statusText: r.statusText, headers: h });
+    }) : r)).catch(() => main).then((r) => { clearTimeout(t); answer(r); });
   }));
 });
 
