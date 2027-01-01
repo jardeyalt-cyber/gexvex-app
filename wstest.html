@@ -26,7 +26,7 @@
   const day = `${et.getFullYear()}-${String(et.getMonth() + 1).padStart(2, "0")}-${String(et.getDate()).padStart(2, "0")}`;
   const opt = `stocks/spy:nyse/options/${day}/call`;
   const T = "com.wealthsimple.trade";
-  // v7.24b: his phone's "Supported web addresses" for the app list app.wealthsimple.com (verified) and not my.wealthsimple.com,
+  // v7.24b: Jardey's phone's "Supported web addresses" for the app list app.wealthsimple.com (verified) and not my.wealthsimple.com,
   // so the app.wealthsimple.com forms go first. /74rd is the path of Wealthsimple's own app.wealthsimple.com share links.
   const rows = [
     [`https://app.wealthsimple.com/app/${opt}`, "app. address, SPY calls page", "same page as GexVex uses, on the address your phone gives to the app"],
