@@ -529,7 +529,7 @@
     .tps-ct { display: flex; align-items: baseline; gap: 8px; border: 1px solid #334155; border-radius: 10px; background: #0b1220; padding: 8px 10px; flex-wrap: wrap; }
     .tps-ct > b { font-size: 15px; } .tps-ct > b.c { color: #22c55e; } .tps-ct > b.p { color: #ef4444; } .tps-ct span { flex: 1; color: #94a3b8; font-size: 11px; } .tps-ct i { font-style: normal; color: #94a3b8; font-size: 11px; } .tps-ct i b { color: #facc15; font-size: 15px; }
     .tps-row { display: flex; align-items: center; gap: 6px; } .tps-row > span { width: 58px; color: #94a3b8; font-size: 11px; }
-    .tps-hd, .tps-lv { display: grid; grid-template-columns: minmax(0, 1fr) 62px 52px 72px; gap: 6px; align-items: center; } .tps-hd { font-size: 10px; color: #64748b; padding: 0 6px; } .tps-hd span:not(:first-child) { text-align: right; }
+    .tps-hd, .tps-lv { display: grid; grid-template-columns: minmax(0, 1fr) 60px 50px 68px 40px; gap: 5px; align-items: center; } .tps-al { min-height: 38px; background: #0b1220; border: 1px solid #334155; border-radius: 8px; font-size: 15px; cursor: pointer; padding: 0; opacity: .75; } .tps-al.on { border-color: #facc15; background: #2a2205; opacity: 1; } .tps-hd { font-size: 10px; color: #64748b; padding: 0 6px; } .tps-hd span:not(:first-child) { text-align: right; }
     .tps-lv { min-height: 44px; padding: 3px 6px; border-radius: 8px; border: 1px solid transparent; } .tps-lv > div { display: flex; flex-direction: column; min-width: 0; } .tps-lv > div b { font-size: 14px; } .tps-lv small { font-size: 10px; color: #94a3b8; }
     .tps-lv > span, .tps-lv > b { text-align: right; } .tps-lv > span.y { color: #4ade80; font-weight: 700; } .tps-lv > span.x { color: #f87171; font-weight: 700; } .tps-lv .tp { color: #facc15; font-size: 15px; }
     .tps-lv.tg, .tps-lv.hf { background: #111827; border-color: #334155; } .tps-lv.step { opacity: .7; }
@@ -1905,7 +1905,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.12";
+    const APP_VERSION = "v7.13";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -7329,7 +7329,8 @@
     // cushion. Model: each strike keeps its own IV (from its mid now); time value fades on trading minutes, each night
     // between sessions counting as TP_NIGHT minutes. Tested 12-31 SPY 0DTE (gexvex-research/take-profit): within ~5%
     // near the money, ~30% high five strikes out, so the default cushion is 15% (a limit 15% under filled 81 of 113).
-    const TP = { open: false, key: null, q: null, sym: "", sg: 1, e: null, k: null, t: 0, timer: null };
+    const TP = { id: "o", open: false, key: null, q: null, sym: "", sg: 1, e: null, k: null, t: 0, timer: null };
+    const TPP = { id: "p", q: null, sym: "", sg: 1, e: null, k: null, t: 0, at: 0, read: "" };   // v7.13 the TERMINAL 🎯 TAKE PROFIT pane's own picks
     const TPQ = {};
     const TP_NIGHT = 100, TP_DAY = 390;
     const tpCush = () => { const v = parseFloat(localStorage.getItem("gexvex_tp_cush")); return isFinite(v) ? v : 0.15; };
@@ -7404,49 +7405,77 @@
       clearInterval(TP.timer); TP.timer = setInterval(() => { if (TP.open) tpRender(); }, 15000);
       tpRender();
     };
+    // v7.13: from the TERMINAL chart header (orbs/dpanes.js dpTp) and the 🎯 TAKE PROFIT pane, any time: the ticker's
+    // long read as the play, or a bare one (spot, 1× ATR target) when there's no read, e.g. after the close
+    function tpSymQ(sym, sg = 1) {
+      const spot = trkSpot(sym); let q = null;
+      try { q = spot != null ? ripQ(sym, sg > 0 ? "LONG" : "SHORT", { entry: spot, own: ["🎯 take-profit sheet", false] }) : null; } catch (e) { q = null; }
+      if (!q || !q.sg) q = { sym, sg, E: spot, T: null, S: null, iv: null };
+      q.sym = sym; return q;
+    }
+    window.tpOpenSym = sym => { sym = isSpx(sym) ? "SPY" : sym; const q = tpSymQ(sym); TPQ[trkKeyQ(q)] = q; tpOpen(trkKeyQ(q)); };
+    // the pane: re-read the play every minute (or on a new ticker); the sheet's picks (side, expiry, strike, time) stay
+    window.tpPaneHtml = sym => {
+      sym = isSpx(sym) ? "SPY" : sym;
+      if (TPP.sym !== sym) Object.assign(TPP, { sym, sg: 1, e: null, k: null, t: 0, q: null });
+      if (!TPP.q || Date.now() - TPP.at > 60000) { TPP.q = tpSymQ(sym, 1); TPP.at = Date.now(); }
+      try { return tpHtml(TPP, true); } catch (e) { return `<div class="tps-n">Take-profit prices aren't available right now.</div>`; }
+    };
+    // v7.13 (Jardey 12-31: "Add the ability to set alerts on the take profit prices"): 🔔 on a row = the usual one-time
+    // "price crosses" rule on the ticker at that level (qAlert), so the phone buzzes when the TP price should be there
+    const tpAlertOn = (sym, px) => (RULES.list || []).some(r => r.sym === sym && r.kind === "cross" && r.p?.level === "price" && +r.p.px === +(+px).toFixed(2) && r.on !== false);
+    window.tpAlert = async (sym, px, what, w) => { await qAlert(sym, px, what); if (w === "p") { const f = document.getElementById("dnFrame"); try { f?.contentWindow?.dpTpRedraw?.(); } catch (e) {} } else tpRender(); };
+    window.tpPaneRead = sym => (isSpx(sym) ? "SPY" : sym) === TPP.sym ? TPP.read || "" : "";
+
+    window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "tp" && e.data.sym) tpOpenSym(String(e.data.sym)); });
     window.tpClose = () => { TP.open = false; clearInterval(TP.timer); const el = document.getElementById("tps"); if (el) el.style.display = "none"; document.body.classList.remove("tps-on"); };
-    window.tpSet = (f, v) => { if (f === "cu") localStorage.setItem("gexvex_tp_cush", String(v)); else TP[f] = v; if (f === "sg") { TP.k = null; } if (f === "e") TP.k = null; tpRender(); };
+    window.tpSet = (f, v, w) => { const S = w === "p" ? TPP : TP;
+      if (f === "cu") localStorage.setItem("gexvex_tp_cush", String(v)); else S[f] = v; if (f === "sg" || f === "e") S.k = null;
+      if (S === TP) tpRender(); };
     window.addEventListener("keydown", ev => { if (TP.open && ev.key === "Escape") tpClose(); });
     function tpRender() {
       const el = document.getElementById("tps"); if (!el || !TP.open) return;
       el.innerHTML = `<div class="tps-box" role="dialog" aria-label="Take-profit prices">${tpHtml()}</div>`;
     }
-    function tpHtml() {
-      const { sym, q } = TP, sg = TP.sg, call = sg > 0, spot = trkSpot(sym) ?? q.E, ch = tpChain(sym);
-      const head = `<div class="tps-h"><b>${esc(sym)}</b><span>${spot != null ? ripPx(spot) : "—"}</span><button class="tps-x" aria-label="Close" onclick="tpClose()">✕</button></div>`
+    function tpHtml(S = TP, pane = false) {
+      const { sym, q } = S, sg = S.sg, call = sg > 0, spot = trkSpot(sym) ?? q.E, ch = tpChain(sym);
+      const head = pane ? "" : `<div class="tps-h"><b>${esc(sym)}</b><span>${spot != null ? ripPx(spot) : "—"}</span><button class="tps-x" aria-label="Close" onclick="tpClose()">✕</button></div>`
         + `<div class="tps-t">🎯 TAKE PROFIT · TAP A STRIKE</div>`;
       if (!ch.length || spot == null) return head + `<div class="tps-n">No contract prices for ${esc(sym)} right now.</div>`;
-      const ex = ch.find(x => x.e === TP.e) || ch[0]; TP.e = ex.e;
+      const ex = ch.find(x => x.e === S.e) || ch[0]; S.e = ex.e;
       const mids = call ? ex.c : ex.p, ivs = call ? ex.civ : ex.piv, sps = call ? ex.cs : ex.ps;
       const ix = ex.k.map((k, i) => i).filter(i => mids[i] > 0);
       const near = [...ix].sort((a, c) => Math.abs(ex.k[a] - spot) - Math.abs(ex.k[c] - spot)).slice(0, 10).sort((a, c) => ex.k[a] - ex.k[c]);
-      let si = near.find(i => ex.k[i] === TP.k); if (si == null) { si = near.reduce((a, i) => Math.abs(ex.k[i] - spot) < Math.abs(ex.k[a] - spot) ? i : a, near[0]); TP.k = ex.k[si]; }
+      let si = near.find(i => ex.k[i] === S.k); if (si == null) { si = near.reduce((a, i) => Math.abs(ex.k[i] - spot) < Math.abs(ex.k[a] - spot) ? i : a, near[0]); S.k = ex.k[si]; }
       const K = ex.k[si], mid = mids[si], tm = tpTimes(ex.e);
       const tr = trkFind(sym, call ? "LONG" : "SHORT"), mine = tr?.ct && tr.ct.e === ex.e && +tr.ct.k === +K && tr.ct.t === (call ? "C" : "P") && tr.ct.px ? +tr.ct.px : null, cost = mine || mid;
-      const seg = (on, f, v, l, c = "") => `<button class="${on ? "on " + c : ""}" onclick="tpSet('${f}',${JSON.stringify(v).replace(/"/g, "&quot;")})">${l}</button>`;
+      const seg = (on, f, v, l, c = "") => `<button class="${on ? "on " + c : ""}" onclick="tpSet('${f}',${JSON.stringify(v).replace(/"/g, "&quot;")},'${S.id}')">${l}</button>`;
       let h = head + `<div class="tps-seg two">${seg(call, "sg", 1, "CALLS ▲", "c")}${seg(!call, "sg", -1, "PUTS ▼", "p")}</div>`;
       if (ch.length > 1) h += `<div class="tps-seg">${ch.map(x => seg(x.e === ex.e, "e", x.e, ivDay(x.e))).join("")}</div>`;
-      h += `<div class="tps-ks">${near.map(i => `<button class="${i === si ? "on " + (call ? "c" : "p") : ""}" onclick="tpSet('k',${ex.k[i]})"><b>${ex.k[i]}</b><small>$${(+mids[i]).toFixed(2)}</small></button>`).join("")}</div>`;
+      h += `<div class="tps-ks">${near.map(i => `<button class="${i === si ? "on " + (call ? "c" : "p") : ""}" onclick="tpSet('k',${ex.k[i]},'${S.id}')"><b>${ex.k[i]}</b><small>$${(+mids[i]).toFixed(2)}</small></button>`).join("")}</div>`;
       h += `<div class="tps-ct"><b class="${call ? "c" : "p"}">${K}${call ? "C" : "P"} ${ivDay(ex.e)}</b><span>${sps[si] != null ? `spread ${(+sps[si]).toFixed(2)}` : ""}${ivs[si] ? ` · IV ${Math.round(ivs[si] * 100)}%` : ""}</span><i>${mine ? "your fill" : "mid"} <b>$${cost.toFixed(2)}</b></i></div>`;
       const v0 = tpImpV(mid, spot, K, call);
       if (!tm.list.length || !tm.nowEff || v0 == null) return h + `<div class="tps-n">${!tm.list.length ? "This expiry has closed." : "Can't price this strike (its price is at or under what it's worth now)."}</div>`;
-      const ti = Math.min(TP.t, tm.list.length - 1), T0 = tm.list[ti], vAt = eff => v0 * eff / tm.nowEff, cu = tpCush();
+      const ti = Math.min(S.t, tm.list.length - 1), T0 = tm.list[ti], vAt = eff => v0 * eff / tm.nowEff, cu = tpCush();
       h += `<div class="tps-row"><span>hit by${tm.when ? " " + tm.when : ""}</span><div class="tps-seg">${tm.list.map((x, i) => seg(i === ti, "t", i, x.l)).join("")}</div></div>`;
       const atr = ripAtr(sym), qq = sg === q.sg ? q : { ...q, sg, S: null, T: atr ? { px: +(spot + sg * atr).toFixed(2), kind: "ATR", x: 1 } : null };
       const lv = tpLevels(sym, sg, spot, qq);
       const worth = px => tpBsV(px, K, vAt(T0.eff), call), lim = w => Math.floor(w * (1 - cu) * 100 + 1e-6) / 100, pc = (a, b) => `${a >= b ? "+" : "−"}${Math.abs(Math.round((a / b - 1) * 100))}%`;
-      h += `<div class="tps-hd"><span>SPY AT</span><span>WORTH</span><span>GAIN</span><span>SET TP</span></div>`.replace("SPY", esc(sym));
+      h += `<div class="tps-hd"><span>SPY AT</span><span>WORTH</span><span>GAIN</span><span>SET TP</span><span>🔔</span></div>`.replace("SPY", esc(sym));
       h += lv.map(L => { const w = worth(L.px), tp = lim(w);
-        return `<div class="tps-lv ${L.c}${L.step ? " step" : ""}"><div><b>${ripPx(L.px)}</b><small>${L.n}${L.step ? " · step" : ""}</small></div><span>$${w.toFixed(2)}</span><span class="${tp >= cost ? "y" : "x"}">${pc(tp, cost)}</span><b class="tp">$${tp.toFixed(2)}</b></div>`; }).join("");
+        const on = tpAlertOn(sym, L.px), what = `${K}${call ? "C" : "P"} TP $${tp.toFixed(2)}`;
+        return `<div class="tps-lv ${L.c}${L.step ? " step" : ""}"><div><b>${ripPx(L.px)}</b><small>${L.n}${L.step ? " · step" : ""}</small></div><span>$${w.toFixed(2)}</span><span class="${tp >= cost ? "y" : "x"}">${pc(tp, cost)}</span><b class="tp">$${tp.toFixed(2)}</b>`
+          + `<button class="tps-al${on ? " on" : ""}" aria-label="${on ? "Alert set" : "Alert me"} when ${esc(sym)} reaches ${ripPx(L.px)}" onclick="event.stopPropagation();tpAlert('${esc(sym)}',${L.px},'${what}','${S.id}')">🔔</button></div>`; }).join("");
       const tgt = lv.find(L => L.c === "tg"), first = lv.find(L => L.c === "hf") || lv.find(L => !L.step && L !== tgt && tgt && Math.abs(L.px - spot) < Math.abs(tgt.px - spot));
       const ln = (L, part) => `Sell ${part} at ${ripPx(L.px)} (${L.n.replace(/🎯 |✂️ /g, "")}): limit <b>$${lim(worth(L.px)).toFixed(2)}</b> (${pc(lim(worth(L.px)), cost)})`;
       const plan = tgt ? (first ? [ln(first, "½"), ln(tgt, "the rest")] : [ln(tgt, "all")]) : [];
+      const L1 = first || tgt; S.read = L1 ? `${K}${call ? "C" : "P"} · TP $${lim(worth(L1.px)).toFixed(2)} at ${ripPx(L1.px)}` : `${K}${call ? "C" : "P"}`;
       const st = qq.S != null && (qq.S - spot) * sg < 0 ? tpBsV(qq.S, K, vAt(T0.eff), call) : null, last = tm.list[tm.list.length - 1], stay = tpBsV(spot, K, vAt(last.eff), call);
       h += `<div class="tps-plan"><b>PLAN FOR ${esc(sym)} ${K}${call ? "C" : "P"}</b>${plan.map(p => `<div>${p}</div>`).join("")}`
         + (st != null ? `<div class="x">Stop ${ripPx(qq.S)} by ${T0.l}: worth $${st.toFixed(2)} (${pc(st, cost)})</div>` : "")
         + `<div class="x">If ${esc(sym)} sits at ${ripPx(spot)} until ${last.l}: worth $${stay.toFixed(2)} (${pc(stay, cost)})</div></div>`;
       h += `<div class="tps-row"><span>cushion</span><div class="tps-seg">${[[0, "none"], [0.1, "10%"], [0.15, "15%"]].map(([v, l]) => seg(Math.abs(cu - v) < 1e-6, "cu", v, l, "u")).join("")}</div></div>`;
-      h += `<div class="tps-f">SET TP = what the contract should be worth at that price and time, less the cushion. Each strike keeps its own IV; time value fades through the day. Out-of-the-money strikes run high, so the cushion. Steps are levels under $${(q.T?.min || MIN_MOVE_USD).toFixed(0)} away.${sg !== q.sg ? " Other side of the play: target is 1× ATR." : ""}</div>`;
+      h += `<div class="tps-f">SET TP = what the contract should be worth at that price and time, less the cushion. Each strike keeps its own IV; time value fades through the day. Out-of-the-money strikes run high, so the cushion. Steps are levels under $${(q.T?.min || MIN_MOVE_USD).toFixed(0)} away. 🔔 buzzes your phone once when ${esc(sym)} reaches that level.${sg !== q.sg ? " Other side of the play: target is 1× ATR." : ""}</div>`;
       return h;
     }
     function pIvBox(q) {

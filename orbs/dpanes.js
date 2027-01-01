@@ -11,9 +11,9 @@
 // "crystal ball can actually be its own pane ... list information in its bar when it's minimized and it will be below the
 // charts"): a third column. Wide screens: 📡 BOT over 💎 BARGAIN on the left, 📈 CHART (🔮 CRYSTAL BALL under it) in the
 // middle, 📐 GEXVEX 3.5 on the right. ◀ ▶ move a pane one column. Under 1000px wide the middle column joins the right one.
-const DP_IDS = [["chart", "📈 CHART"], ["gv35", "📐 GEXVEX 3.5"], ["cb", "🔮 CRYSTAL BALL"], ["narr", "📡 BOT"], ["bargain", "💎 BARGAIN"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
+const DP_IDS = [["chart", "📈 CHART"], ["tp", "🎯 TAKE PROFIT"], ["gv35", "📐 GEXVEX 3.5"], ["cb", "🔮 CRYSTAL BALL"], ["narr", "📡 BOT"], ["bargain", "💎 BARGAIN"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
 const DP_LBL = Object.fromEntries(DP_IDS);
-const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, gv35: 1, cb: 1, narr: 1, bargain: 1 }, fold: { cb: 1 }, col: { narr: "L", bargain: "L", chart: "C", cb: "C", gv35: "R" }, ht: "M", wide: "side" };
+const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, tp: 1, gv35: 1, cb: 1, narr: 1, bargain: 1 }, fold: { cb: 1 }, col: { narr: "L", bargain: "L", chart: "C", tp: "C", cb: "C", gv35: "R" }, ht: "M", wide: "side" };
 const DP_COLS = ["L", "C", "R"];
 const dpColOf = c => c === "R" || c === "C" ? c : "L";
 const DP_HT = { S: 200, M: 260, L: 380 };
@@ -26,7 +26,8 @@ const DP = (() => {
   if (!s.lay3 && (s.col || {}).chart !== "L" && (s.col || {}).chart !== "C" && (s.col || {}).gv35 !== "L") {   // v6.94 once: a layout whose charts were never moved off the right takes the new default
     ["narr", "bargain", "chart", "cb", "gv35"].forEach(k => { o.col[k] = DP_DEF.col[k]; o.on[k] = 1; o.fold[k] = DP_DEF.fold[k] || 0; });
     const four = ["chart", "gv35", "cb", "narr", "bargain"], rest = o.order.filter(k => !four.includes(k)); o.order = [...four, ...rest]; o.mig = 1;
-  } else if (!(s.col || {}).cb) o.col.cb = dpColOf(o.col.chart);   // a layout of his own: the 🔮 joins the chart's column
+  } else if (!(s.col || {}).cb) o.col.cb = dpColOf(o.col.chart);
+  if (!(s.col || {}).tp) o.col.tp = dpColOf(o.col.chart);   // v7.13 the 🎯 TAKE PROFIT pane joins the chart's column   // a layout of his own: the 🔮 joins the chart's column
   if (!DP_HT[o.ht] && o.ht !== "F") o.ht = "M"; if (o.wide !== "stack") o.wide = "side";
   o.on.chart = 1; o.max = null; o.ft = null; return o;
 })();
@@ -96,11 +97,16 @@ function dpRead(P, k) {
     if (k === "flow") { { const no = huNoLog(P.sym, S.day); if (no) return no; } const n = huNetAt(P.sym, mt); return n == null ? "…" : `${huM(n)} ${n > 0 ? "calls lead" : n < 0 ? "puts lead" : "even"}`; }
     if (k === "nodes") { const e = huSeries(d).ev[i], f = (j, s) => j >= 0 ? `${s}${fmtK(d.k[j])}` : ""; return [f(e.K, "♛"), f(e.C, "▲"), f(e.F, "▼")].filter(Boolean).join(" · "); }
     if (k === "bargain") return typeof bgFold === "function" ? bgFold() : "";
+    if (k === "tp") return window.parent.tpPaneRead ? window.parent.tpPaneRead(P.sym) : "";
     if (k === "cb") return typeof cbwRead === "function" ? cbwRead(P, i) : "";
     if (k === "vix") { const v = huVixAt(mt); if (!v) return "no VIX map yet"; const c = huVixPlan(v, null).c; return `VIX ${(+v.spot).toFixed(2)} · ${c === "r" ? "RISING ▲" : c === "g" ? "CRUSH ▼" : "NO LEAN"}`; }
   } catch (e) {}
   return "";
 }
+window.tpSet = (f, v, w) => { try { window.parent.tpSet(f, v, w); } catch (e) {} const P = dpP(); if (P) { dpHeads(P); dpDocks(P); } };   // the pane's taps
+window.tpAlert = (sym, px, what, w) => { try { window.parent.tpAlert(sym, px, what, w); } catch (e) {} };
+window.dpTpRedraw = () => { const P = dpP(); if (P) { const t = P.el.querySelector(".tpw"); if (t) t.dataset.h = ""; dpDocks(P); } };
+window.dpTp = () => { const P = dpP(); if (P && P.sym) window.parent.postMessage({ gexvex: "tp", sym: P.sym }, location.origin); };
 function dpHeads(P) {
   P = P || dpP(); if (!P || !P.el.querySelector(".dps")) return;
   const wide = dpWide();
@@ -112,9 +118,12 @@ function dpHeads(P) {
       : b(`dpMove('${k}',-1)`, "▲", "Move up", n <= 0) + b(`dpMove('${k}',1)`, "▼", "Move down", n >= peers.length - 1)
         + (wide ? b(`dpSide('${k}',-1)`, "◀", "Move one column left", dpEff(k) === "L") + b(`dpSide('${k}',1)`, "▶", "Move one column right", dpEff(k) === "R") : "")
         + b(`dpMax('${k}')`, "⛶", "Full screen") + `<button class="fd${fold ? " show" : ""}" onclick="event.stopPropagation();dpFold('${k}')">${fold ? "SHOW" : "HIDE"}</button>`;
-    // v6.86 the 📈 CHART header carries the WATCH read (hunt.js huWatch) and the 🔮 crystal ball, folded or not
-    const w = k === "chart" && window.huWatch ? huWatch(P) : "", cb = w && window.huWatchBtn ? huWatchBtn(P) : "";
-    const h = `<b>${w ? `📈<span class="dp-lt"> CHART</span>` : DP_LBL[k]}</b><span class="dp-r${w ? " dp-w" : ""}">${w || (fold ? dpEsc(dpRead(P, k)) : "")}</span><span class="dp-c">${cb}${ctl}</span>`;
+    // v6.86 the 📈 CHART header carries the WATCH read (hunt.js huWatch), folded or not
+    const w = k === "chart" && window.huWatch ? huWatch(P) : "";
+    // v7.13 (Jardey 12-31: "replace the crystal ball button ... with that bullseye 🎯"): 🎯 opens the take-profit sheet
+    // for this ticker (it lives in the app: index.html tpOpenSym), market open or not. The crystal ball keeps its own pane.
+    const tp = k === "chart" && P.sym ? `<button class="hw-tp" onclick="event.stopPropagation();dpTp()" aria-label="Take-profit prices">🎯</button>` : "";
+    const h = `<b>${w ? `📈<span class="dp-lt"> CHART</span>` : DP_LBL[k]}</b><span class="dp-r${w ? " dp-w" : ""}">${w || (fold ? dpEsc(dpRead(P, k)) : "")}</span><span class="dp-c">${tp}${ctl}</span>`;
     if (h0.dataset.h !== h) { h0.innerHTML = h; h0.dataset.h = h; }
     h0.onclick = mx ? null : () => dpFold(k);
   });
@@ -140,6 +149,9 @@ function dpDocks(P) {
   } else if (DP.bt) { clearInterval(DP.bt); DP.bt = null; }
   if (!dpShown("bargain") && DP.on.bargain && typeof bgLoad === "function" && P.d) bgLoad(S.day);   // folded: keep its header's read fresh
   if (dpShown("gv35") && window.gvTick) gvTick(P);
+  const tpw = P.el.querySelector(".tpw");   // v7.13 🎯 TAKE PROFIT pane: the app draws it (index.html tpPaneHtml), only while it shows
+  if (tpw) { let h = ""; try { h = dpShown("tp") && P.sym && window.parent.tpPaneHtml ? window.parent.tpPaneHtml(P.sym) : ""; } catch (e) { h = ""; }
+    if (tpw.dataset.h !== h) { tpw.innerHTML = h; tpw.dataset.h = h; } }
   const cbx = P.el.querySelector(".cbx");   // v6.94 🔮 CRYSTAL BALL pane, drawn only while it shows
   if (cbx) { const h = dpShown("cb") && typeof cbwPane === "function" && P.d && P.d.T && P.d.T.length ? cbwPane(P) : ""; if (cbx.dataset.h !== h) { cbx.innerHTML = h; cbx.dataset.h = h; } }   // v6.82 📐 GEXVEX 3.5 loads and draws only while it shows
   const vw = P.el.querySelector(".vxw");

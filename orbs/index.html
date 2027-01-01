@@ -262,6 +262,24 @@ body.dna .hw-ns { display: flex; gap: 8px; } .hw-n { white-space: nowrap; } .hw-
 body.dna .dp-c .hw-cb { width: 32px; min-width: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border-color: #7e22ce; background: #1e1036; color: #d8b4fe; }
 body.dna .dp-c .hw-cb svg { width: 22px; height: 22px; }
 body.dna .dp-c .hw-cb.on { background: #581c87; border-color: #c084fc; color: #f3e8ff; }
+body.dna .dp-c .hw-tp { width: 32px; min-width: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border-color: #a16207; background: #1c1606; font-size: 17px; line-height: 1; }
+/* v7.13 🎯 TAKE PROFIT pane: same look as the app's sheet (index.html .tps-*) */
+.tps-pane { display: flex; flex-direction: column; gap: 9px; padding: 8px 10px 12px; font: 13px "Roboto Mono", monospace; color: #e2e8f0; }
+.tps-pane:empty { display: none; }
+.tps-seg { display: flex; gap: 5px; flex: 1; } .tps-seg button, .tps-ks button { flex: 1 1 0; min-width: 0; min-height: 40px; background: #0b1220; border: 1px solid #1d283b; border-radius: 8px; color: #cbd5e1; font: 700 12px "Roboto Mono", monospace; cursor: pointer; padding: 0 4px; }
+.tps-seg button.on { background: #facc15; border-color: #facc15; color: #000; } .tps-seg button.on.c, .tps-ks button.on.c { background: #22c55e; border-color: #22c55e; color: #000; }
+.tps-seg button.on.p, .tps-ks button.on.p { background: #ef4444; border-color: #ef4444; color: #000; } .tps-seg button.on.u { background: #c084fc; border-color: #c084fc; color: #000; }
+.tps-ks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; } .tps-ks button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 46px; }
+.tps-ks b { font-size: 13px; } .tps-ks small { font-size: 10px; font-weight: 600; opacity: .85; }
+.tps-ct { display: flex; align-items: baseline; gap: 8px; border: 1px solid #334155; border-radius: 10px; background: #0b1220; padding: 8px 10px; flex-wrap: wrap; }
+.tps-ct > b { font-size: 15px; } .tps-ct > b.c { color: #22c55e; } .tps-ct > b.p { color: #ef4444; } .tps-ct span { flex: 1; color: #94a3b8; font-size: 11px; } .tps-ct i { font-style: normal; color: #94a3b8; font-size: 11px; } .tps-ct i b { color: #facc15; font-size: 15px; }
+.tps-row { display: flex; align-items: center; gap: 6px; } .tps-row > span { width: 58px; color: #94a3b8; font-size: 11px; }
+.tps-hd, .tps-lv { display: grid; grid-template-columns: minmax(0, 1fr) 60px 50px 68px 40px; gap: 5px; align-items: center; } .tps-al { min-height: 38px; background: #0b1220; border: 1px solid #334155; border-radius: 8px; font-size: 15px; cursor: pointer; padding: 0; opacity: .75; } .tps-al.on { border-color: #facc15; background: #2a2205; opacity: 1; } .tps-hd { font-size: 10px; color: #64748b; padding: 0 6px; } .tps-hd span:not(:first-child) { text-align: right; }
+.tps-lv { min-height: 44px; padding: 3px 6px; border-radius: 8px; border: 1px solid transparent; } .tps-lv > div { display: flex; flex-direction: column; min-width: 0; } .tps-lv > div b { font-size: 14px; } .tps-lv small { font-size: 10px; color: #94a3b8; }
+.tps-lv > span, .tps-lv > b { text-align: right; } .tps-lv > span.y { color: #4ade80; font-weight: 700; } .tps-lv > span.x { color: #f87171; font-weight: 700; } .tps-lv .tp { color: #facc15; font-size: 15px; }
+.tps-lv.tg, .tps-lv.hf { background: #111827; border-color: #334155; } .tps-lv.step { opacity: .7; }
+.tps-plan { border: 1px solid #6b21a8; border-radius: 10px; background: #0a0612; padding: 9px 11px; display: flex; flex-direction: column; gap: 5px; line-height: 1.45; } .tps-plan > b { color: #d8b4fe; font-size: 12px; } .tps-plan b b, .tps-plan div b { color: #facc15; } .tps-plan .x { color: #fca5a5; font-size: 12px; }
+.tps-n { color: #94a3b8; padding: 10px 0; } .tps-f { font-size: 10px; line-height: 1.5; color: #94a3b8; }
 body.dna .dp-c .hw-cb.lit { background: #7e22ce; border-color: #e9d5ff; color: #fff; box-shadow: 0 0 10px 3px rgba(192,132,252,.9); animation: cbwGlow 1.2s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { body.dna .dp-c .hw-cb.lit { animation: none; } }
 @media (max-width: 699px) { body.dna .dp-lt { display: none; } }
