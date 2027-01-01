@@ -107,7 +107,6 @@ window.tpSet = (f, v, w) => { try { window.parent.tpSet(f, v, w); } catch (e) {}
 window.tpAlert = (sym, px, what, w) => { try { window.parent.tpAlert(sym, px, what, w); } catch (e) {} };
 window.dpTpRedraw = () => { const P = dpP(); if (P) { const t = P.el.querySelector(".tpw"); if (t) t.dataset.h = ""; dpDocks(P); } };
 window.dpTp = () => { const P = dpP(); if (P && P.sym) window.parent.postMessage({ gexvex: "tp", sym: P.sym }, location.origin); };
-window.dpWs = () => { const P = dpP(); if (P && P.sym) window.parent.postMessage({ gexvex: "ws", sym: P.sym }, location.origin); };   // v7.22 🟢 today's expiry in Wealthsimple (index.html wsOpenSym)
 function dpHeads(P) {
   P = P || dpP(); if (!P || !P.el.querySelector(".dps")) return;
   const wide = dpWide();
@@ -123,7 +122,7 @@ function dpHeads(P) {
     const w = k === "chart" && window.huWatch ? huWatch(P) : "";
     // v7.13 (Jardey 12-31: "replace the crystal ball button ... with that bullseye 🎯"): 🎯 opens the take-profit sheet
     // for this ticker (it lives in the app: index.html tpOpenSym), market open or not. The crystal ball keeps its own pane.
-    const tp = k === "chart" && P.sym ? `<button class="hw-tp" onclick="event.stopPropagation();dpTp()" aria-label="Take-profit prices">🎯</button><button class="hw-tp hw-ws" onclick="event.stopPropagation();dpWs()" aria-label="Today's expiry in Wealthsimple">🟢</button>` : "";
+    const tp = k === "chart" && P.sym ? `<button class="hw-tp" onclick="event.stopPropagation();dpTp()" aria-label="Take-profit prices">🎯</button><a class="hw-tp hw-ws" href="${dpEsc(window.parent.wsChartHref ? window.parent.wsChartHref(P.sym) : "https://my.wealthsimple.com/")}" target="_top" rel="noopener" onclick="event.stopPropagation()" aria-label="Open Wealthsimple">W</a>` : "";
     const h = `<b>${w ? `📈<span class="dp-lt"> CHART</span>` : DP_LBL[k]}</b><span class="dp-r${w ? " dp-w" : ""}">${w || (fold ? dpEsc(dpRead(P, k)) : "")}</span><span class="dp-c">${tp}${ctl}</span>`;
     if (h0.dataset.h !== h) { h0.innerHTML = h; h0.dataset.h = h; }
     h0.onclick = mx ? null : () => dpFold(k);
