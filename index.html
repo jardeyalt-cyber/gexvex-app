@@ -1434,14 +1434,14 @@
     .ns-tb .up { color: #4ade80; } .ns-tb .dn { color: #f87171; } .ns-tb td.ns-k { color: #facc15; font-weight: 700; } .ns-tb td.ns-k.mv, .ns-tb td.ns-km { background: #3f3511; color: #facc15; }
     .ns-tb td.ns-n.ng, .ns-tb td.ns-m.ng { background: #2e1065; color: #e9d5ff; } .ns-tb td.ns-n.pg, .ns-tb td.ns-m.pg { background: #083344; color: #a5f3fc; } .ns-tb td.ns-n.kg { background: #713f12; color: #fde047; font-weight: 800; }
     .ns-tb td.ns-tap { cursor: pointer; } .ns-tb td.ns-tap:active { outline: 1px solid #facc15; outline-offset: -1px; }
-    #nsCard { position: fixed; inset: 0; z-index: 9600; }
+    #nsCard, #wsCard { position: fixed; inset: 0; z-index: 9600; }
     .nbw { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; } .nb { border: 1px solid #334155; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: 700; color: #cbd5e1; white-space: nowrap; }
     .nb small { font-weight: 400; color: #94a3b8; font-size: 10px; } .nb.y { color: #4ade80; border-color: #166534; } .nb.n { color: #f87171; border-color: #7f1d1d; }
     .nb.tg { color: #c084fc; border-color: #6b21a8; } .nb.st { color: #f87171; border-color: #7f1d1d; } .nb.lv { background: #111827; } .nb.lv.GOOD, .nb.lv.HIGH, .nb.lv.MAX { color: #4ade80; border-color: #166534; } .nb.lv.FAIR { color: #facc15; border-color: #a16207; } .nb.lv.LOW { color: #f87171; border-color: #7f1d1d; }
     .ncw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 6px 0; } .nsc { border: 1px solid #1d283b; border-radius: 6px; padding: 4px 6px; font-size: 12px; background: #0a0e13; line-height: 1.35; min-width: 0; white-space: nowrap; overflow: hidden; }
     .nsc span, .nsc i { display: block; }
     .nsc.best { border-color: #facc15; } .nsc small { display: block; color: #94a3b8; font-size: 10px; } .nsc b.c { color: #4ade80; } .nsc b.p { color: #f87171; } .nsc i { font-style: normal; color: #94a3b8; font-size: 10px; } .ns-cp .ns-seg { margin-left: 0; } .ns-cp { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 11px; }
-    .ns-cp .ns-seg button.on:first-child { background: #22c55e; color: #000; border-color: #22c55e; } .ns-cp .ns-seg button.on:last-child { background: #ef4444; color: #fff; border-color: #ef4444; } #nsCard .rk-sh { max-width: 640px; margin: 0 auto; }
+    .ns-cp .ns-seg button.on:first-child { background: #22c55e; color: #000; border-color: #22c55e; } .ns-cp .ns-seg button.on:last-child { background: #ef4444; color: #fff; border-color: #ef4444; } #nsCard .rk-sh, #wsCard .rk-sh { max-width: 640px; margin: 0 auto; }
     .ns-tb td.ns-ch { color: #94a3b8; text-align: left; font-size: 11px; } .ns-tb tr.kp td { background: #1c1606; }
     .ns-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; scrollbar-width: none; } .ns-chips::-webkit-scrollbar { display: none; }
     .ns-chips button { flex: none; font: 700 13px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 16px; padding: 7px 12px; }
@@ -1914,7 +1914,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.21";
+    const APP_VERSION = "v7.22";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -7424,14 +7424,36 @@
       if (!/Android/i.test(navigator.userAgent || "")) return url;
       return `intent://${url.replace(/^https:\/\//, "")}#Intent;scheme=https;package=${WS_PKG};S.browser_fallback_url=${encodeURIComponent(url)};end`;
     }
+    // the green button itself; target _top so it also works from the TERMINAL / PHX DNA frame (an intent link can't open inside a frame)
+    function wsA(sym, exp, call, k, label = "🟢 OPEN IN WEALTHSIMPLE ›") {
+      const e = String(exp || "").slice(0, 10), url = wsUrl(sym, e, call);
+      if (!url) return "";
+      const d = `${+e.slice(5, 7)}/${+e.slice(8, 10)}`;
+      return `<a class="ws-btn" href="${wsHref(url)}" target="_top" rel="noopener" onclick="event.stopPropagation()">${label}<small>${sym} ${d} ${call ? "calls" : "puts"}${k != null ? ` · then tap ${k}${call ? "C" : "P"}` : ""}</small></a>`;
+    }
+    const wsSym = s => isSpx(s) ? "SPY" : String(s || "").toUpperCase();
     window.wsBtn = q => {
       if (!q?.sg || !q.sym) return "";
-      const sym = isSpx(q.sym) ? "SPY" : String(q.sym).toUpperCase(), A = (liveData?.zero40?.blocks?.[sym]?.atm || []).slice(0, 3), x = A[trkPickI(q)] || A[0];
-      const lg = q.sg > 0, url = x ? wsUrl(sym, String(x.e || "").slice(0, 10), lg) : null;
-      if (!url) return "";
-      const d = `${+x.e.slice(5, 7)}/${+x.e.slice(8, 10)}`;
-      return `<a class="ws-btn" href="${wsHref(url)}" rel="noopener" onclick="event.stopPropagation()">🟢 OPEN IN WEALTHSIMPLE ›<small>${sym} ${d} ${lg ? "calls" : "puts"} · then tap ${x.k}${lg ? "C" : "P"}</small></a>`;
+      const sym = wsSym(q.sym), A = (liveData?.zero40?.blocks?.[sym]?.atm || []).slice(0, 3), x = A[trkPickI(q)] || A[0];
+      return x ? wsA(sym, x.e, q.sg > 0, x.k) : "";
     };
+    // v7.22 (01-01, Jardey: "add a link to today's expiry on the phoenix chart"): the 🟢 in the PHX DNA / TERMINAL chart
+    // header (orbs/dpanes.js dpWs) opens this card: today's expiry (or the next one once today's is gone), calls or puts.
+    function wsTodayExp(sym) {
+      const today = etDay(Date.now() / 1000), es = [...new Set(tpChain(sym).map(x => String(x.e || "").slice(0, 10)))].filter(Boolean).sort();
+      return es.find(e => e >= today) || null;
+    }
+    window.wsOpenSym = s => {
+      const sym = wsSym(s), e = wsTodayExp(sym);
+      let el = document.getElementById("wsCard");
+      if (!el) { el = document.createElement("div"); el.id = "wsCard"; document.body.appendChild(el); }
+      const x = `document.getElementById('wsCard').remove()`;
+      const body = !WS_EX[sym] ? `<div class="rk-l">No Wealthsimple link for ${esc(sym)} yet.</div>`
+        : !e ? `<div class="rk-l">No expiry for ${esc(sym)} in the data right now.</div>`
+        : `<div class="rk-l rk-mu">${e === etDay(Date.now() / 1000) ? "Today's expiry" : "Next expiry"}. Pick the strike in Wealthsimple.</div>${wsA(sym, e, true, null, "▲ CALLS IN WEALTHSIMPLE ›")}${wsA(sym, e, false, null, "▼ PUTS IN WEALTHSIMPLE ›")}`;
+      el.innerHTML = `<div class="rk-dim" onclick="${x}"></div><div class="rk-sh"><div class="rk-shh"><b class="rk-gd">🟢 ${esc(sym)} · WEALTHSIMPLE</b><button onclick="${x}">✕</button></div>${body}</div>`;
+    };
+    window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "ws" && e.data.sym) wsOpenSym(String(e.data.sym)); });
     window.tpOpen = key => {
       const q = TPQ[key]; if (!q) return;
       const sym = isSpx(q.sym) ? "SPY" : q.sym, A = (liveData?.zero40?.blocks?.[sym]?.atm || []).slice(0, 3), x = A[trkPickI(q)] || A[0];
@@ -7493,6 +7515,7 @@
       if (ch.length > 1) h += `<div class="tps-seg">${ch.map(x => seg(x.e === ex.e, "e", x.e, ivDay(x.e))).join("")}</div>`;
       h += `<div class="tps-ks">${near.map(i => `<button class="${i === si ? "on " + (call ? "c" : "p") : ""}" onclick="tpSet('k',${ex.k[i]},'${S.id}')"><b>${ex.k[i]}</b><small>$${(+mids[i]).toFixed(2)}</small></button>`).join("")}</div>`;
       h += `<div class="tps-ct"><b class="${call ? "c" : "p"}">${K}${call ? "C" : "P"} ${ivDay(ex.e)}</b><span>${sps[si] != null ? `spread ${(+sps[si]).toFixed(2)}` : ""}${ivs[si] ? ` · IV ${Math.round(ivs[si] * 100)}%` : ""}</span><i>${mine ? "your fill" : "mid"} <b>$${cost.toFixed(2)}</b></i></div>`;
+      h += wsA(wsSym(sym), ex.e, call, K);   // v7.22 the picked strike's expiry in Wealthsimple
       const v0 = tpImpV(mid, spot, K, call);
       if (!tm.list.length || !tm.nowEff || v0 == null) return h + `<div class="tps-n">${!tm.list.length ? "This expiry has closed." : "Can't price this strike (its price is at or under what it's worth now)."}</div>`;
       const ti = Math.min(S.t, tm.list.length - 1), T0 = tm.list[ti], vAt = eff => v0 * eff / tm.nowEff, cu = tpCush();
