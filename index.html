@@ -1912,7 +1912,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.15";
+    const APP_VERSION = "v7.16";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -7431,7 +7431,9 @@
     // v7.13 (Jardey 12-31: "Add the ability to set alerts on the take profit prices"): 🔔 on a row = the usual one-time
     // "price crosses" rule on the ticker at that level (qAlert), so the phone buzzes when the TP price should be there
     const tpAlertOn = (sym, px) => (RULES.list || []).some(r => r.sym === sym && r.kind === "cross" && r.p?.level === "price" && +r.p.px === +(+px).toFixed(2) && r.on !== false);
-    window.tpAlert = async (sym, px, what, w) => { await qAlert(sym, px, what); if (w === "p") { const f = document.getElementById("dnFrame"); try { f?.contentWindow?.dpTpRedraw?.(); } catch (e) {} } else tpRender(); };
+    // v7.16 (Jardey 12-31: "I need to be able to click the alerts again to turn it off"): a lit 🔔 takes its rule off the
+    // bot again (qAlertDel), so the bell goes dark; an unlit one sets it as before
+    window.tpAlert = async (sym, px, what, w) => { if (tpAlertOn(String(sym).toUpperCase(), px)) await qAlertDel(sym, px); else await qAlert(sym, px, what); if (w === "p") { const f = document.getElementById("dnFrame"); try { f?.contentWindow?.dpTpRedraw?.(); } catch (e) {} } else tpRender(); };
     window.tpPaneRead = sym => (isSpx(sym) ? "SPY" : sym) === TPP.sym ? TPP.read || "" : "";
 
     window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "tp" && e.data.sym) tpOpenSym(String(e.data.sym)); });
@@ -7472,7 +7474,7 @@
       h += lv.map(L => { const w = worth(L.px), tp = lim(w);
         const on = tpAlertOn(sym, L.px), what = `${K}${call ? "C" : "P"} TP $${tp.toFixed(2)}`;
         return `<div class="tps-lv ${L.c}${L.step ? " step" : ""}"><div><b>${ripPx(L.px)}</b><small>${L.n}${L.step ? " · step" : ""}</small></div><span>$${w.toFixed(2)}</span><span class="${tp >= cost ? "y" : "x"}">${pc(tp, cost)}</span><b class="tp">$${tp.toFixed(2)}</b>`
-          + `<button class="tps-al${on ? " on" : ""}" aria-label="${on ? "Alert set" : "Alert me"} when ${esc(sym)} reaches ${ripPx(L.px)}" onclick="event.stopPropagation();tpAlert('${esc(sym)}',${L.px},'${what}','${S.id}')">🔔</button></div>`; }).join("");
+          + `<button class="tps-al${on ? " on" : ""}" aria-label="${on ? "Turn off the alert" : "Alert me"} when ${esc(sym)} reaches ${ripPx(L.px)}" onclick="event.stopPropagation();tpAlert('${esc(sym)}',${L.px},'${what}','${S.id}')">🔔</button></div>`; }).join("");
       const tgt = lv.find(L => L.c === "tg"), first = lv.find(L => L.c === "hf") || lv.find(L => !L.step && L !== tgt && tgt && Math.abs(L.px - spot) < Math.abs(tgt.px - spot));
       const ln = (L, part) => `Sell ${part} at ${ripPx(L.px)} (${L.n.replace(/🎯 |✂️ /g, "")}): limit <b>$${lim(worth(L.px)).toFixed(2)}</b> (${pc(lim(worth(L.px)), cost)})`;
       const plan = tgt ? (first ? [ln(first, "½"), ln(tgt, "the rest")] : [ln(tgt, "all")]) : [];
@@ -7482,7 +7484,7 @@
         + (st != null ? `<div class="x">Stop ${ripPx(qq.S)} by ${T0.l}: worth $${st.toFixed(2)} (${pc(st, cost)})</div>` : "")
         + `<div class="x">If ${esc(sym)} sits at ${ripPx(spot)} until ${last.l}: worth $${stay.toFixed(2)} (${pc(stay, cost)})</div></div>`;
       h += `<div class="tps-row"><span>cushion</span><div class="tps-seg">${[[0, "none"], [0.1, "10%"], [0.15, "15%"]].map(([v, l]) => seg(Math.abs(cu - v) < 1e-6, "cu", v, l, "u")).join("")}</div></div>`;
-      h += `<div class="tps-f">SET TP = what the contract should be worth at that price and time, less the cushion. Each strike keeps its own IV; time value fades through the day. Out-of-the-money strikes run high, so the cushion. Steps are levels under $${(q.T?.min || MIN_MOVE_USD).toFixed(0)} away. 🔔 buzzes your phone once when ${esc(sym)} reaches that level.${sg !== q.sg ? " Other side of the play: target is 1× ATR." : ""}</div>`;
+      h += `<div class="tps-f">SET TP = what the contract should be worth at that price and time, less the cushion. Each strike keeps its own IV; time value fades through the day. Out-of-the-money strikes run high, so the cushion. Steps are levels under $${(q.T?.min || MIN_MOVE_USD).toFixed(0)} away. 🔔 buzzes your phone once when ${esc(sym)} reaches that level. Tap a lit one to turn it off.${sg !== q.sg ? " Other side of the play: target is 1× ATR." : ""}</div>`;
       return h;
     }
     function pIvBox(q) {
