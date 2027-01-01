@@ -522,8 +522,9 @@
     .pr.lean-pr { grid-template-columns: 1fr auto; } .pr.lean-pr > .tk { grid-column: 1 / -1; }
     .tk-al { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 2px; } .tk-al button { flex: 1 1 auto; background: #0b1220; border: 1px solid #facc15; color: #fde68a; border-radius: 8px; padding: 8px 10px; font: 700 12px "Roboto Mono", monospace; cursor: pointer; }
     .tp-btn { display: block; width: 100%; margin: 8px 0 2px; min-height: 40px; background: #0b1220; border: 1px solid #c084fc; color: #e9d5ff; border-radius: 8px; font: 800 12px "Roboto Mono", monospace; cursor: pointer; }
-    .ws-btn { display: block; box-sizing: border-box; width: 100%; margin: 6px 0 2px; padding: 11px 8px; min-height: 40px; background: #06140d; border: 1px solid #32d583; color: #bbf7d0; border-radius: 8px; font: 800 12px "Roboto Mono", monospace; text-align: center; text-decoration: none; }
-    .ws-btn small { display: block; margin-top: 3px; font-weight: 500; color: #86efac; }
+    .ws-ico { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 40px; min-width: 40px; height: 40px; border-radius: 10px; background: #facc15; color: #000; font: 900 20px "Roboto Mono", monospace; text-decoration: none; flex: 0 0 auto; }
+    .ws-row { display: flex; gap: 6px; align-items: stretch; margin: 8px 0 2px; } .ws-row .tp-btn { flex: 1 1 auto; width: auto; margin: 0; } .ws-row .ws-ico { height: auto; min-height: 40px; }
+    .tps-ct .ws-ico { width: 34px; min-width: 34px; height: 34px; font-size: 17px; margin-left: 6px; align-self: center; }
     #tps { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.72); overflow-y: auto; -webkit-overflow-scrolling: touch; }
     body.tps-on { overflow: hidden; }
     .tps-box { max-width: 480px; margin: 0 auto; min-height: 100%; box-sizing: border-box; background: #000; border-left: 1px solid #1d283b; border-right: 1px solid #1d283b; padding: 10px 12px calc(20px + env(safe-area-inset-bottom, 0px)); font: 13px "Roboto Mono", monospace; color: #e2e8f0; display: flex; flex-direction: column; gap: 9px; }
@@ -1434,14 +1435,14 @@
     .ns-tb .up { color: #4ade80; } .ns-tb .dn { color: #f87171; } .ns-tb td.ns-k { color: #facc15; font-weight: 700; } .ns-tb td.ns-k.mv, .ns-tb td.ns-km { background: #3f3511; color: #facc15; }
     .ns-tb td.ns-n.ng, .ns-tb td.ns-m.ng { background: #2e1065; color: #e9d5ff; } .ns-tb td.ns-n.pg, .ns-tb td.ns-m.pg { background: #083344; color: #a5f3fc; } .ns-tb td.ns-n.kg { background: #713f12; color: #fde047; font-weight: 800; }
     .ns-tb td.ns-tap { cursor: pointer; } .ns-tb td.ns-tap:active { outline: 1px solid #facc15; outline-offset: -1px; }
-    #nsCard, #wsCard { position: fixed; inset: 0; z-index: 9600; }
+    #nsCard { position: fixed; inset: 0; z-index: 9600; }
     .nbw { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; } .nb { border: 1px solid #334155; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: 700; color: #cbd5e1; white-space: nowrap; }
     .nb small { font-weight: 400; color: #94a3b8; font-size: 10px; } .nb.y { color: #4ade80; border-color: #166534; } .nb.n { color: #f87171; border-color: #7f1d1d; }
     .nb.tg { color: #c084fc; border-color: #6b21a8; } .nb.st { color: #f87171; border-color: #7f1d1d; } .nb.lv { background: #111827; } .nb.lv.GOOD, .nb.lv.HIGH, .nb.lv.MAX { color: #4ade80; border-color: #166534; } .nb.lv.FAIR { color: #facc15; border-color: #a16207; } .nb.lv.LOW { color: #f87171; border-color: #7f1d1d; }
     .ncw { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 6px 0; } .nsc { border: 1px solid #1d283b; border-radius: 6px; padding: 4px 6px; font-size: 12px; background: #0a0e13; line-height: 1.35; min-width: 0; white-space: nowrap; overflow: hidden; }
     .nsc span, .nsc i { display: block; }
     .nsc.best { border-color: #facc15; } .nsc small { display: block; color: #94a3b8; font-size: 10px; } .nsc b.c { color: #4ade80; } .nsc b.p { color: #f87171; } .nsc i { font-style: normal; color: #94a3b8; font-size: 10px; } .ns-cp .ns-seg { margin-left: 0; } .ns-cp { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 11px; }
-    .ns-cp .ns-seg button.on:first-child { background: #22c55e; color: #000; border-color: #22c55e; } .ns-cp .ns-seg button.on:last-child { background: #ef4444; color: #fff; border-color: #ef4444; } #nsCard .rk-sh, #wsCard .rk-sh { max-width: 640px; margin: 0 auto; }
+    .ns-cp .ns-seg button.on:first-child { background: #22c55e; color: #000; border-color: #22c55e; } .ns-cp .ns-seg button.on:last-child { background: #ef4444; color: #fff; border-color: #ef4444; } #nsCard .rk-sh { max-width: 640px; margin: 0 auto; }
     .ns-tb td.ns-ch { color: #94a3b8; text-align: left; font-size: 11px; } .ns-tb tr.kp td { background: #1c1606; }
     .ns-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px; scrollbar-width: none; } .ns-chips::-webkit-scrollbar { display: none; }
     .ns-chips button { flex: none; font: 700 13px "Roboto Mono", monospace; background: #0a0e13; color: #cbd5e1; border: 1px solid #1d283b; border-radius: 16px; padding: 7px 12px; }
@@ -1914,7 +1915,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.24";
+    const APP_VERSION = "v7.25";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -3075,7 +3076,7 @@
       const A = (liveData?.zero40?.blocks?.[isSpx(sym) ? "SPY" : sym]?.atm || []).slice(0, 3), lg = q.sg > 0, bi = q.iv?.best, pays = q.iv?.pays || [];
       const cts = A.map((x, i) => { const px = lg ? x.c : x.p, iv = lg ? x.civ : x.piv;
         return `<div class="nsc${i === trkPickI(q) ? " best" : ""}" onclick="event.stopPropagation();trkPick('${trkKeyQ(q)}',${i})"><small>${+x.e.slice(5, 7)}/${+x.e.slice(8, 10)}${i === bi ? " ★" : ""}</small><span><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b> $${(+px).toFixed(2)}</span><i>${iv ? `IV ${Math.round(iv * 100)}%` : ""}${pays[i] != null ? ` · ${pays[i]}×` : ""}</i></div>`; }).join("");
-      return `<div class="nbw">${out.join("")}</div>${cts ? `<div class="ncw">${cts}</div>` : ""}${cts ? tpBtn(q) + wsBtn(q) : ""}${trkCandQ(q, name)}`;
+      return `<div class="nbw">${out.join("")}</div>${cts ? `<div class="ncw">${cts}</div>` : ""}${cts ? `<div class="ws-row">${tpBtn(q)}${wsBtn(q)}</div>` : ""}${trkCandQ(q, name)}`;
     }
     function nsSheet() {
       const ds = NS.days.slice(0, NS.shown || 1).filter(d => NS.data[d]);
@@ -7426,38 +7427,28 @@
     function wsHref(url) {   // Android: open the Wealthsimple app; anywhere else: the options page on the website
       return /Android/i.test(navigator.userAgent || "") ? WS_APP : url;
     }
-    // the green button itself; target _top so it also works from the TERMINAL / PHX DNA frame (an intent link can't open inside a frame)
-    function wsA(sym, exp, call, k, label = "🟢 OPEN IN WEALTHSIMPLE ›") {
-      const e = String(exp || "").slice(0, 10), url = wsUrl(sym, e, call);
-      if (!url) return "";
-      const d = `${+e.slice(5, 7)}/${+e.slice(8, 10)}`;
-      const cp = call ? "calls" : "puts", kk = k != null ? `${k}${call ? "C" : "P"}` : "";
-      const how = /Android/i.test(navigator.userAgent || "") ? `then ${sym} › Options › ${d} › ${cp}${kk ? ` › ${kk}` : ""}` : `${sym} ${d} ${cp}${kk ? ` · then tap ${kk}` : ""}`;
-      return `<a class="ws-btn" href="${wsHref(url)}" target="_top" rel="noopener" onclick="event.stopPropagation()">${label}<small>${how}</small></a>`;
+    // v7.25 (01-01, Jardey: "Remove the contract details. Should just be a yellow wealth simple icon", and the chart's button
+    // too): every Wealthsimple button is one yellow W icon. Android: opens the Wealthsimple app. Elsewhere: that expiry's
+    // options page on the website, or Wealthsimple's home when there's no contract. target _top so it also works from the
+    // TERMINAL / PHX DNA frame.
+    function wsIconHref(sym, exp, call) {
+      const url = exp ? wsUrl(sym, String(exp).slice(0, 10), call) : null;
+      return wsHref(url || "https://my.wealthsimple.com/");
     }
+    const wsIco = href => `<a class="ws-ico" href="${href}" target="_top" rel="noopener" aria-label="Open Wealthsimple" title="Open Wealthsimple" onclick="event.stopPropagation()">W</a>`;
+    function wsA(sym, exp, call) { return wsIco(wsIconHref(sym, exp, call)); }
     const wsSym = s => isSpx(s) ? "SPY" : String(s || "").toUpperCase();
     window.wsBtn = q => {
       if (!q?.sg || !q.sym) return "";
       const sym = wsSym(q.sym), A = (liveData?.zero40?.blocks?.[sym]?.atm || []).slice(0, 3), x = A[trkPickI(q)] || A[0];
-      return x ? wsA(sym, x.e, q.sg > 0, x.k) : "";
+      return wsA(sym, x?.e, q.sg > 0);
     };
-    // v7.22 (01-01, Jardey: "add a link to today's expiry on the phoenix chart"): the 🟢 in the PHX DNA / TERMINAL chart
-    // header (orbs/dpanes.js dpWs) opens this card: today's expiry (or the next one once today's is gone), calls or puts.
-    function wsTodayExp(sym) {
+    function wsTodayExp(sym) {   // today's expiry, or the next one once today's is gone
       const today = etDay(Date.now() / 1000), es = [...new Set(tpChain(sym).map(x => String(x.e || "").slice(0, 10)))].filter(Boolean).sort();
       return es.find(e => e >= today) || null;
     }
-    window.wsOpenSym = s => {
-      const sym = wsSym(s), e = wsTodayExp(sym);
-      let el = document.getElementById("wsCard");
-      if (!el) { el = document.createElement("div"); el.id = "wsCard"; document.body.appendChild(el); }
-      const x = `document.getElementById('wsCard').remove()`;
-      const body = !WS_EX[sym] ? `<div class="rk-l">No Wealthsimple link for ${esc(sym)} yet.</div>`
-        : !e ? `<div class="rk-l">No expiry for ${esc(sym)} in the data right now.</div>`
-        : `<div class="rk-l rk-mu">${e === etDay(Date.now() / 1000) ? "Today's expiry" : "Next expiry"}. Pick the strike in Wealthsimple.</div>${wsA(sym, e, true, null, "▲ CALLS IN WEALTHSIMPLE ›")}${wsA(sym, e, false, null, "▼ PUTS IN WEALTHSIMPLE ›")}`;
-      el.innerHTML = `<div class="rk-dim" onclick="${x}"></div><div class="rk-sh"><div class="rk-shh"><b class="rk-gd">🟢 ${esc(sym)} · WEALTHSIMPLE</b><button onclick="${x}">✕</button></div>${body}</div>`;
-    };
-    window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "ws" && e.data.sym) wsOpenSym(String(e.data.sym)); });
+    // the chart header's icon (orbs/dpanes.js): today's calls on the website, the app on Android
+    window.wsChartHref = s => { const sym = wsSym(s); return wsIconHref(sym, wsTodayExp(sym), true); };
     window.tpOpen = key => {
       const q = TPQ[key]; if (!q) return;
       const sym = isSpx(q.sym) ? "SPY" : q.sym, A = (liveData?.zero40?.blocks?.[sym]?.atm || []).slice(0, 3), x = A[trkPickI(q)] || A[0];
@@ -7518,8 +7509,7 @@
       let h = head + `<div class="tps-seg two">${seg(call, "sg", 1, "CALLS ▲", "c")}${seg(!call, "sg", -1, "PUTS ▼", "p")}</div>`;
       if (ch.length > 1) h += `<div class="tps-seg">${ch.map(x => seg(x.e === ex.e, "e", x.e, ivDay(x.e))).join("")}</div>`;
       h += `<div class="tps-ks">${near.map(i => `<button class="${i === si ? "on " + (call ? "c" : "p") : ""}" onclick="tpSet('k',${ex.k[i]},'${S.id}')"><b>${ex.k[i]}</b><small>$${(+mids[i]).toFixed(2)}</small></button>`).join("")}</div>`;
-      h += `<div class="tps-ct"><b class="${call ? "c" : "p"}">${K}${call ? "C" : "P"} ${ivDay(ex.e)}</b><span>${sps[si] != null ? `spread ${(+sps[si]).toFixed(2)}` : ""}${ivs[si] ? ` · IV ${Math.round(ivs[si] * 100)}%` : ""}</span><i>${mine ? "your fill" : "mid"} <b>$${cost.toFixed(2)}</b></i></div>`;
-      h += wsA(wsSym(sym), ex.e, call, K);   // v7.22 the picked strike's expiry in Wealthsimple
+      h += `<div class="tps-ct"><b class="${call ? "c" : "p"}">${K}${call ? "C" : "P"} ${ivDay(ex.e)}</b><span>${sps[si] != null ? `spread ${(+sps[si]).toFixed(2)}` : ""}${ivs[si] ? ` · IV ${Math.round(ivs[si] * 100)}%` : ""}</span><i>${mine ? "your fill" : "mid"} <b>$${cost.toFixed(2)}</b></i>${wsA(wsSym(sym), ex.e, call)}</div>`;   // v7.25 yellow W: this expiry in Wealthsimple
       const v0 = tpImpV(mid, spot, K, call);
       if (!tm.list.length || !tm.nowEff || v0 == null) return h + `<div class="tps-n">${!tm.list.length ? "This expiry has closed." : "Can't price this strike (its price is at or under what it's worth now)."}</div>`;
       const ti = Math.min(S.t, tm.list.length - 1), T0 = tm.list[ti], vAt = eff => v0 * eff / tm.nowEff, cu = tpCush();
@@ -7644,7 +7634,7 @@
         rr != null ? `${rr} to 1` : "", big != null && big !== "—" && bigLab === "now" ? `now ${big}` : ""].filter(Boolean).join(" · ");
       return `<div class="tk" onclick="event.stopPropagation()"><div class="tk-c ${L}"><span>CONFLUENCE ${L}</span><i><b style="width:${Math.round(net / (q.of || 6) * 100)}%"></b></i><span>${net}/${q.of || 6}</span></div>`
         + (q.iv?.v || cf2BadgeTxt(q).length ? `<div class="tk-bdg">${q.iv?.v ? `<i class="iv ${q.iv.v}">IV ${q.iv.v}</i>` : ""}${cf2BadgeTxt(q).map(t => `<i>${esc(t)}</i>`).join("")}</div>` : "")
-        + bar + (line ? `<div class="tk-l">${line}</div>` : "") + pContracts(q) + tpBtn(q) + wsBtn(q) + tkScore(q, sub, name)
+        + bar + (line ? `<div class="tk-l">${line}</div>` : "") + pContracts(q) + `<div class="ws-row">${tpBtn(q)}${wsBtn(q)}</div>` + tkScore(q, sub, name)
         + (det ? `<div class="rc-det">${det}</div>` : "") + tkBells(q) + trkCandQ(q, name) + `</div>`;
     }
     // v5.52: one tap = a 🎯 MY ALERTS rule "price crosses X" on this ticker (phone only)
