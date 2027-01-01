@@ -104,6 +104,8 @@ function dpRead(P, k) {
   return "";
 }
 window.tpSet = (f, v, w) => { try { window.parent.tpSet(f, v, w); } catch (e) {} const P = dpP(); if (P) { dpHeads(P); dpDocks(P); } };   // the pane's taps
+window.tpAlert = (sym, px, what, w) => { try { window.parent.tpAlert(sym, px, what, w); } catch (e) {} };
+window.dpTpRedraw = () => { const P = dpP(); if (P) { const t = P.el.querySelector(".tpw"); if (t) t.dataset.h = ""; dpDocks(P); } };
 window.dpTp = () => { const P = dpP(); if (P && P.sym) window.parent.postMessage({ gexvex: "tp", sym: P.sym }, location.origin); };
 function dpHeads(P) {
   P = P || dpP(); if (!P || !P.el.querySelector(".dps")) return;
