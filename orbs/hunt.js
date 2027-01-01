@@ -841,6 +841,15 @@ window.huntPaint = (P, c, m) => {
     c.font = "900 10px Roboto Mono, monospace"; c.fillStyle = "#000"; c.textAlign = "center"; c.fillText(t, cx, y + 0.5); c.textAlign = "right";
     // v6.76: the 🌊 lean box that sat left of the tag is gone; the flow bar under each ladder bar shows it
   }
+  // v7.17 GATE chip beside the King at the live edge: "♛ 7300 GATE · 7250 behind" (tap it in the header for the sheet)
+  const gt = huGate(d)[i], gy = gt ? Y(gt.k) : null;
+  if (gt && gy != null) {
+    const t = `♛ ${fmtK(gt.k)} GATE · ${fmtK(gt.kb)} behind`; c.font = "800 10px Roboto Mono, monospace"; c.textBaseline = "middle";
+    const w = c.measureText(t).width + 10, x = Math.max(4, m.width - 92 - w), y = Math.min(m.height - 9, Math.max(9, gy + (gt.kb < gt.k ? 12 : -12)));
+    c.fillStyle = "#facc15"; c.beginPath(); c.roundRect ? c.roundRect(x, y - 8, w, 16, 4) : c.rect(x, y - 8, w, 16); c.fill();
+    c.fillStyle = "#000"; c.textAlign = "left"; c.fillText(t, x + 5, y + 0.5);
+  }
+  if (GATE.open) huGateSheet(P);
   c.restore();
 };
 
@@ -1063,9 +1072,15 @@ window.cbwPane = P => {   // the 🔮 pane's body: the same card as under the ch
 // at that strike, so in-the-money puts above price count once price climbs to them.
 HUNT.cbView = (() => { try { return localStorage.getItem("ph_cbw_view") === "wi" ? "wi" : "odds"; } catch (e) { return "odds"; } })();
 HUNT.cbMv = 0;
+// v7.17 TODAY + NEXT 3 (Jardey 1-1: the two-map ladder "with the crystal ball what if so we can mock up price moves for the
+// next expiries and see which ones grow"; picked "Build both"): the same chain read's next 3 expiries, re-priced at the
+// same price with their own OI and IV, stacked by colour on each strike; a box says which expiry's nodes grow there.
+HUNT.cbNx = (() => { try { return localStorage.getItem("ph_cbw_nx") === "1"; } catch (e) { return false; } })();
+const CBW_NXC = ["#e2e8f0", "#22d3ee", "#4ade80", "#c084fc"];
 const CBWI = { max: 10, rows: 21 };
 const cbwRepaint = () => PANES.forEach(P => { huntCard(P); if (typeof dpDocks === "function") dpDocks(P); });
 window.cbwView = v => { HUNT.cbView = v === "wi" ? "wi" : "odds"; try { localStorage.setItem("ph_cbw_view", HUNT.cbView); } catch (e) {} cbwRepaint(); };
+window.cbwNx = v => { HUNT.cbNx = !!v; try { localStorage.setItem("ph_cbw_nx", v ? "1" : "0"); } catch (e) {} cbwRepaint(); };
 window.cbwMv = d => { HUNT.cbMv = d === 0 ? 0 : Math.max(-CBWI.max, Math.min(CBWI.max, HUNT.cbMv + d)); cbwRepaint(); };
 // v7.06 (Jardey 12-30 evening: "What if isn't backfilling previous data or even showing current data"): the map is
 // now read for the day and minute on screen (/api/crystal?date=&t=, the chain read at or before that minute; an older
@@ -1111,9 +1126,18 @@ function cbwGexAt(pl, px) {   // {strike: GEX $ per 1% move} with price at px; c
   return out;
 }
 const cbwSum = g => Object.values(g).reduce((a, b) => a + b, 0);
-function cbwFlip(pl, lo, hi) {   // prices where the whole map's gamma changes sign, scanned every 10 cents
+function cbwNext(sn, pl, n) {   // v7.17 the next n expiries after pl's, with time left from the same minute
+  const from = pl.at, out = [];
+  for (const e of (sn.exps || []).filter(x => x.exp && x.k && x.k.length && x.exp > pl.e.exp).sort((a, b) => a.exp < b.exp ? -1 : 1).slice(0, n)) {
+    const mins = (cbwDayN(e.exp) - cbwDayN(from[0])) * 1440 + cbwEnd(e.exp) - from[1];
+    out.push({ e, t: Math.max(mins, 60) / 525600, next: pl.next, at: from });
+  }
+  return out;
+}
+const cbwGexAll = (pls, px) => { const out = {}; pls.forEach(q => { const g = cbwGexAt(q, px); for (const k in g) out[k] = (out[k] || 0) + g[k]; }); return out; };
+function cbwFlip(pl, lo, hi) {   // prices where the whole map's gamma changes sign, scanned every 10 cents (v7.17: pl may be a list)
   const out = []; let pp = null, pv = null;
-  for (let x = lo; x <= hi + 1e-9; x += 0.1) { const v = cbwSum(cbwGexAt(pl, x)); if (pv != null && pv * v < 0) out.push(+(pp + 0.1 * Math.abs(pv) / (Math.abs(pv) + Math.abs(v))).toFixed(2)); pp = x; pv = v; }
+  for (let x = lo; x <= hi + 1e-9; x += 0.1) { const v = cbwSum(Array.isArray(pl) ? cbwGexAll(pl, x) : cbwGexAt(pl, x)); if (pv != null && pv * v < 0) out.push(+(pp + 0.1 * Math.abs(pv) / (Math.abs(pv) + Math.abs(v))).toFixed(2)); pp = x; pv = v; }
   return out;
 }
 const cbwMoney = v => { const a = Math.abs(v), sg = v < 0 ? "−" : "+"; return a >= 1e9 ? `${sg}$${(a / 1e9).toFixed(2)}B` : a >= 1e6 ? `${sg}$${Math.round(a / 1e6)}M` : `${sg}$${Math.round(a / 1e3)}K`; };
@@ -1124,22 +1148,31 @@ function cbwWhatIf(P) {
   if (!sn) return `<div class="cbw-l">${got && got.err ? esc(got.err) : "Loading the chain read…"}</div>`;
   const pl = cbwPlan(sn, day, m);
   if (!pl) return `<div class="cbw-l">The ${esc(sn.date || "")} chain read for ${esc(sym)} has no expiry left for ${day}.</div>`;
-  const now = d.P[i] > 0 ? d.P[i] : sn.spot, mv = HUNT.cbMv, px = now + mv, g0 = cbwGexAt(pl, now), g1 = mv ? cbwGexAt(pl, px) : g0, ks = Object.keys(g1).map(Number).sort((a, b) => a - b);
+  const nx = HUNT.cbNx ? cbwNext(sn, pl, 3) : [], pls = [pl, ...nx];   // v7.17 TODAY + NEXT 3
+  const now = d.P[i] > 0 ? d.P[i] : sn.spot, mv = HUNT.cbMv, px = now + mv;
+  const E0 = pls.map(q => cbwGexAt(q, now)), E1 = mv ? pls.map(q => cbwGexAt(q, px)) : E0;
+  const tot0 = {}, tot1 = {}; E0.forEach(g => { for (const k in g) tot0[k] = (tot0[k] || 0) + g[k]; }); E1.forEach(g => { for (const k in g) tot1[k] = (tot1[k] || 0) + g[k]; });
+  const g0 = tot0, g1 = tot1, ks = Object.keys(g1).map(Number).sort((a, b) => a - b);
   if (!ks.length) return `<div class="cbw-l">No strikes in the ${esc(sn.date || "")} read for ${esc(sym)}.</div>`;
   const mid = (now + px) / 2; let win = ks.filter(k => k >= Math.min(now, px) - 7 && k <= Math.max(now, px) + 7);
   if (win.length > CBWI.rows) win = ks.slice().sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)).slice(0, CBWI.rows).sort((a, b) => a - b);
   if (win.length < 7) win = ks.slice().sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid)).slice(0, 13).sort((a, b) => a - b);
   const big = Math.max(1, ...win.map(k => Math.max(Math.abs(g0[k] || 0), Math.abs(g1[k] || 0))));
   const tot = cbwSum(g1), king = cbwKingIn(g1, px), above = win.filter(k => k > px && g1[k] > 0).sort((a, b) => g1[b] - g1[a])[0], below = win.filter(k => k < px && g1[k] < 0).sort((a, b) => g1[a] - g1[b])[0];
-  const flips = cbwFlip(pl, win[0], win[win.length - 1]), flip = flips.sort((a, b) => Math.abs(a - px) - Math.abs(b - px))[0];
+  const flips = cbwFlip(nx.length ? pls : pl, win[0], win[win.length - 1]), flip = flips.sort((a, b) => Math.abs(a - px) - Math.abs(b - px))[0];
   const here = win.slice().sort((a, b) => Math.abs(a - px) - Math.abs(b - px))[0];
   const bar = (v, side, ghost) => { if (!v || (side === "l") !== (v < 0)) return ""; const w = Math.max(2, Math.round(100 * Math.abs(v) / big));
     return `<i class="${ghost ? "g" : v < 0 ? "n" : "p"}" style="width:${w}%"></i>`; };
+  const stack = (k, side) => { let at = 0, h = "";   // v7.17 one segment per expiry, in that expiry's colour
+    E1.forEach((g, q) => { const v = g[k] || 0; if (!v || (side === "l") !== (v < 0)) return; const w = 100 * Math.abs(v) / big; if (w < 0.5) return;
+      h += `<i class="sx" style="${side === "l" ? "right" : "left"}:${at.toFixed(1)}%;width:${w.toFixed(1)}%;background:${CBW_NXC[q]}"></i>`; at += w; });
+    return h; };
+  const paint = (k, side) => nx.length ? stack(k, side) : bar(g1[k], side);
   const desc = win.slice().reverse();
   const rows = desc.map((k, q) => {
     const nx = desc[q + 1], fl = flip != null && nx != null && k > flip && nx < flip ? `<div class="cbwi-fl"><span></span><b>FLIP ${flip.toFixed(2)}</b></div>` : "";
     return `<div class="cbwi-r"><b class="${k === here ? "px" : k === king ? "kg" : ""}">${k === here ? "● " : ""}${fmtK(k)}${k === king ? "♛" : ""}</b>`
-      + `<span class="l">${mv ? bar(g0[k], "l", 1) : ""}${bar(g1[k], "l")}</span><span class="ax"></span><span class="r">${mv ? bar(g0[k], "r", 1) : ""}${bar(g1[k], "r")}</span></div>` + fl;
+      + `<span class="l">${mv ? bar(g0[k], "l", 1) : ""}${paint(k, "l")}</span><span class="ax"></span><span class="r">${mv ? bar(g0[k], "r", 1) : ""}${paint(k, "r")}</span></div>` + fl;
   }).join("");
   const up = mv > 0, tr = tot < 0, crossed = flip != null && (now - flip) * (px - flip) < 0;
   const read = !mv ? `This is the map now. Tap +$1 or −$1 to see how it changes as price moves.`
@@ -1147,13 +1180,24 @@ function cbwWhatIf(P) {
     : tr ? `${up ? "Up" : "Down"} $${Math.abs(mv)} keeps the map −γ, so moves can keep running${!up && below ? ` toward ${fmtK(below)}` : ""}.` : `${up ? "Up" : "Down"} $${Math.abs(mv)} keeps the map +γ, so price should stay pinned${king != null ? ` near ${fmtK(king)}` : ""}.`;
   const md = x => x ? `${+x.slice(5, 7)}/${+x.slice(8, 10)}` : "", rd = `${md(sn.date)} ${esc(sn.t_et || sn.at || "")}`.trim();
   const old = pl.next ? ` Shows ${md(pl.e.exp)}'s expiry as at its 9:30 open, from the last read before it; the overnight open interest update isn't in it.` : sn.date && sn.date < day ? ` No read on ${md(day)} yet, so this is the ${md(sn.date)} read.` : "";
-  return `<div class="cbwi-st"><button class="cbwi-b dn" onclick="cbwMv(-1)" aria-label="Move price down one dollar">−$1</button>`
+  const lab = q => q === 0 ? "TODAY" : md(pls[q].e.exp);
+  const nxSw = `<div class="cbwi-nx"><span class="cbw-s"><button class="${nx.length || HUNT.cbNx ? "" : "on"}" onclick="cbwNx(0)">TODAY</button><button class="${HUNT.cbNx ? "on" : ""}" onclick="cbwNx(1)">TODAY + NEXT 3</button></span>`
+    + (HUNT.cbNx && !nx.length ? `<span class="mu">No later expiry in this read.</span>` : "") + `</div>`;
+  const grow = !nx.length ? "" : `<div class="cbw-p cbwi-gw"><b>${mv ? `WHICH EXPIRIES GROW AT ${px.toFixed(2)}` : "EACH EXPIRY NOW"}</b>` + pls.map((q, j) => {
+    const a = E0[j], b = E1[j], k0 = cbwKingIn(a, now), k1 = cbwKingIn(b, px);
+    const near = Object.keys(b).map(Number).filter(k => Math.abs(k - px) <= px * 0.012), top = Math.max(1, ...near.map(k => Math.abs(b[k] || 0)));
+    let gk = null, gd = 0; near.forEach(k => { const dd = Math.abs(b[k] || 0) - Math.abs(a[k] || 0); if (dd > gd) { gd = dd; gk = k; } });
+    const gtx = !mv ? "" : gk != null && gd >= 0.1 * top ? `grows most: ${fmtK(gk)} ${cbwMoney(a[gk] || 0)} → ${cbwMoney(b[gk])}` : "nothing grows much";
+    return `<span class="cbwi-gr"><em style="color:${CBW_NXC[j]}">${lab(j)}</em><span>♛ ${k0 != null ? fmtK(k0) : "—"}${mv ? ` → ${k1 != null ? fmtK(k1) : "—"}` : ""}</span><span class="${gtx.startsWith("grows") ? "u" : "mu"}">${gtx}</span></span>`;
+  }).join("") + `</div>`;
+  const nxLg = nx.length ? pls.map((q, j) => `<span><i style="background:${CBW_NXC[j]}"></i> ${lab(j)}</span>`).join("") : "";
+  return nxSw + `<div class="cbwi-st"><button class="cbwi-b dn" onclick="cbwMv(-1)" aria-label="Move price down one dollar">−$1</button>`
     + `<button class="cbwi-m" onclick="cbwMv(0)" aria-label="Back to now"><b class="${mv < 0 ? "dn" : mv > 0 ? "up" : ""}">${mv ? (mv < 0 ? "▼ $" + -mv : "▲ $" + mv) : "NOW"}</b><span>${esc(sym)} at ${px.toFixed(2)}</span></button>`
     + `<button class="cbwi-b up" onclick="cbwMv(1)" aria-label="Move price up one dollar">+$1</button></div>`
     + `<div class="cbwi-ax"><span>◀ −γ speeds up</span><span>+γ holds ▶</span></div><div class="cbwi">${rows}</div>`
-    + `<div class="cbwi-lg"><span><i class="n"></i><i class="p"></i> ${mv ? "projected" : "now"}</span>${mv ? `<span><i class="g"></i> now</span>` : ""}<span class="px">● price</span></div>`
+    + `<div class="cbwi-lg">${nxLg || `<span><i class="n"></i><i class="p"></i> ${mv ? "projected" : "now"}</span>`}${mv ? `<span><i class="g"></i> now</span>` : ""}<span class="px">● price</span></div>` + grow
     + `<div class="cbw-p cbwi-p"><span class="cbwi-md"><em class="${tr ? "n" : "p"}">${tr ? "TREND −γ" : "CHOP +γ"}</em> Gamma ${cbwMoney(tot)}${king != null ? ` · ♛${fmtK(king)}` : ""}</span><span>${read}</span></div>`
-    + `<div class="cbw-t">${md(pl.e.exp)} expiry · open interest + IV from the ${rd} chain read, price ${now.toFixed(2)}. It re-prices those positions at the new price, so trades after the read don't show.${old}</div>`;
+    + `<div class="cbw-t">${nx.length ? `${md(pl.e.exp)} + ${nx.map(q => md(q.e.exp)).join(", ")} expiries` : `${md(pl.e.exp)} expiry`} · open interest + IV from the ${rd} chain read, price ${now.toFixed(2)}. It re-prices those positions at the new price, so trades after the read don't show.${old}</div>`;
 }
 function cbwKingIn(g, px) { let b = null; for (const s in g) { const k = +s; if (Math.abs(k - px) > px * 0.012) continue; if (b == null || Math.abs(g[k]) > Math.abs(g[b])) b = k; } return b; }
 function cbwHtml(P, i) {
@@ -1185,12 +1229,48 @@ function cbwHtml(P, i) {
     + `<div class="cbw-t"><b>How sure:</b> on 7 test days the 30-min odds held within about 7 points up to 70%, so it shows 85% at most. Which first was right 65% of the time.</div>`;
 }
 
+// ---- v7.17 GATE chips (Jardey 1-1: "D (just the gate chips) no trail"; from Tsumina's Skylit posts, "always respect
+// Gatekeepers"). The 0DTE King is a GATE when the biggest node of all the stored expiries together (gA) is a different
+// strike on the same side of price, farther out, and at least 0.15% away: the far node is "behind" the gate. It must hold
+// 5 minutes (same gate and same node behind). Test (gexvex-research/tsumina-core-gate, bot backups Dec 2-30, SPY QQQ
+// SPX, checks every 30 min): the node behind was reached the same day 1 of 17 times; with no gate in front, 17 of 29.
+// Chips only: on the King's node in the chart header, one beside the King line at the live edge; tap for the sheet.
+const GATE = { pct: 0.0015, hold: 5, open: false };
+function huGate(d) {   // per minute: { j, k, kb } (0DTE King index / strike, strike behind) or null
+  const H = huSeries(d); if (H.gt) return H.gt;
+  const n = d.T.length, raw = [], out = [];
+  for (let i = 0; i < n; i++) {
+    const rowA = (d.gA && d.gA[i]) || [], K0 = H.ev[i].K, px = d.P[i]; let KA = -1;
+    for (let j = 0; j < rowA.length; j++) if (rowA[j] && (KA < 0 || Math.abs(rowA[j]) > Math.abs(rowA[KA]))) KA = j;
+    if (K0 < 0 || KA < 0 || KA === K0 || !(px > 0)) { raw.push(null); continue; }
+    const k0 = d.k[K0], kA = d.k[KA];
+    raw.push((k0 - px) * (kA - px) > 0 && Math.abs(k0 - px) < Math.abs(kA - px) && Math.abs(kA - px) >= px * GATE.pct ? { j: K0, k: k0, kb: kA } : null);
+  }
+  for (let i = 0; i < n; i++) {
+    const g = raw[i]; let ok = !!g;
+    for (let q = i - 1; ok && q > i - GATE.hold; q--) { const h = raw[Math.max(q, 0)]; ok = !!h && h.k === g.k && h.kb === g.kb; }
+    out.push(ok ? g : null);
+  }
+  return (H.gt = out);
+}
+window.huGateTap = ev => { if (ev) ev.stopPropagation(); const P = PANES[0]; if (!P || !P.d) return; GATE.open = !GATE.open; huGateSheet(P); };
+function huGateSheet(P) {
+  let el = document.getElementById("gtSheet");
+  if (!GATE.open) { if (el) el.remove(); return; }
+  const d = P.d, g = huGate(d)[huIdx(P)];
+  if (!el) { el = document.createElement("div"); el.id = "gtSheet"; el.onclick = () => { GATE.open = false; el.remove(); }; document.body.appendChild(el); }
+  el.innerHTML = g ? `<div class="gt-b"><b>♛ ${fmtK(g.k)} is a GATE</b><p>A bigger node, ${fmtK(g.kb)}, sits behind it when all the stored expiries are added together. Price usually stops at the gate first.</p>`
+      + `<p class="mu">Dec 2-30 (SPY, QQQ, SPX): nodes behind a gate were reached the same day 1 of 17 times; with no gate in front, 17 of 29. Small sample.</p><i>tap to close</i></div>`
+    : `<div class="gt-b"><b>No gate right now</b><p>The 0DTE King has no bigger node behind it on the same side of price.</p><i>tap to close</i></div>`;
+}
 // ---- v6.86 the WATCH read in one or two short lines: the verdict, then the King, ceiling and floor with their icons
 // (✓ holds · • OK · ✗ skip · − weak, the chart's skinny column). No key, no jump buttons, no touch-play tally.
 function huWatchNodes(P, i) {
   const d = P.d, e = huSeries(d).ev[i];
+  const gt = huGate(d)[i];   // v7.17 GATE chip on the node that is the gate
   const one = (s, j, col) => { if (j < 0) return ""; const k = d.k[j], N = huDna(P.sym, k);
-    return `<span class="hw-n"><i style="color:${col}">${s}</i>${fmtK(k)}${N ? `<b style="color:${HU_COL[N.st]}">${HU_ICON[N.st]}</b>` : ""}</span>`; };
+    return `<span class="hw-n"><i style="color:${col}">${s}</i>${fmtK(k)}${N ? `<b style="color:${HU_COL[N.st]}">${HU_ICON[N.st]}</b>` : ""}`
+      + `${gt && s === "♛" && gt.k === k ? `<em class="hw-gt" onclick="huGateTap(event)" title="GATE: ${fmtK(gt.kb)} behind">GATE</em>` : ""}</span>`; };
   return one("♛", e.K, "#facc15") + one("▲", e.C, "#f87171") + one("▼", e.F, "#4ade80");
 }
 function huWatchHead(P, i) {
