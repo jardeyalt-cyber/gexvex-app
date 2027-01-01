@@ -3,7 +3,7 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, the live server) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v453";
+const CACHE_VERSION = "gexvex-v454";
 // v7.14 no black screen: the network answer is used only if ALL of it arrives within WHOLE_MS. Before, a page whose first
 // bytes came in time could then crawl in for ten seconds on a weak signal (the 1.2 MB page after a new version), with a
 // black screen all that time. Now the phone's copy opens instead, and the new one is saved for the next open (and the
@@ -32,10 +32,30 @@ const SHELL = [
   "./icons/favicon-32.png",
 ];
 
+// v7.23 iPad stuck on v6.92: up to v7.06 every version check (index.html?vc=..., every 10 min and each time the app came
+// to the front) saved a whole 1.2 MB page in the phone's copy, and those copies were only cleared when a NEW service worker
+// started. A device left open for days filled its storage with them, and then the new service worker couldn't save its
+// files, so it never installed, the old one stayed in charge for good and kept serving the old app. Now the new one
+// (1) throws those version-check copies away first, (2) if saving still fails, drops the old version's files and tries
+// again, and (3) takes over even if it couldn't save anything (the page then comes from the site, as on a first visit).
+const junk = (u) => /[?&](vc|r)=/.test(u);   // version-check and refresh-button copies: never needed again
+async function install() {
+  try {
+    for (const k of await caches.keys()) {
+      if (k === CACHE_VERSION || k === DATA_CACHE) continue;
+      const c = await caches.open(k);
+      for (const r of await c.keys()) if (junk(r.url)) await c.delete(r);
+    }
+  } catch (e) {}
+  const save = () => caches.open(CACHE_VERSION).then((cache) => cache.addAll(SHELL));
+  try { await save(); return; } catch (e) {}
+  try {   // still no room: the old version's files go now instead of when this one starts
+    for (const k of await caches.keys()) if (k !== CACHE_VERSION && k !== DATA_CACHE) await caches.delete(k);
+    await save();
+  } catch (e) {}
+}
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())
-  );
+  event.waitUntil(install().then(() => self.skipWaiting(), () => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
@@ -83,11 +103,14 @@ self.addEventListener("fetch", (event) => {
   const copyOf = () => caches.match(req, { ignoreSearch: true }).then(
     (hit) => hit || (req.mode === "navigate" ? caches.match("./index.html") : undefined)
   );
+  // v7.23: a page is saved under its plain address, so refresh-button (?r=) and notification (?tab=) opens replace the one
+  // copy instead of each adding another whole page to the phone's storage
+  const key = req.mode === "navigate" ? url.origin + url.pathname : req;
   const main = net
     .then((res) => {
       if (res.ok) {
         const copy = res.clone();
-        caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
+        caches.open(CACHE_VERSION).then((cache) => cache.put(key, copy)).catch(() => {});
       }
       return res;
     })
