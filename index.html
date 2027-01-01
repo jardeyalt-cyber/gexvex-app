@@ -522,6 +522,8 @@
     .pr.lean-pr { grid-template-columns: 1fr auto; } .pr.lean-pr > .tk { grid-column: 1 / -1; }
     .tk-al { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 2px; } .tk-al button { flex: 1 1 auto; background: #0b1220; border: 1px solid #facc15; color: #fde68a; border-radius: 8px; padding: 8px 10px; font: 700 12px "Roboto Mono", monospace; cursor: pointer; }
     .tp-btn { display: block; width: 100%; margin: 8px 0 2px; min-height: 40px; background: #0b1220; border: 1px solid #c084fc; color: #e9d5ff; border-radius: 8px; font: 800 12px "Roboto Mono", monospace; cursor: pointer; }
+    .ws-btn { display: block; box-sizing: border-box; width: 100%; margin: 6px 0 2px; padding: 11px 8px; min-height: 40px; background: #06140d; border: 1px solid #32d583; color: #bbf7d0; border-radius: 8px; font: 800 12px "Roboto Mono", monospace; text-align: center; text-decoration: none; }
+    .ws-btn small { display: block; margin-top: 3px; font-weight: 500; color: #86efac; }
     #tps { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.72); overflow-y: auto; -webkit-overflow-scrolling: touch; }
     body.tps-on { overflow: hidden; }
     .tps-box { max-width: 480px; margin: 0 auto; min-height: 100%; box-sizing: border-box; background: #000; border-left: 1px solid #1d283b; border-right: 1px solid #1d283b; padding: 10px 12px calc(20px + env(safe-area-inset-bottom, 0px)); font: 13px "Roboto Mono", monospace; color: #e2e8f0; display: flex; flex-direction: column; gap: 9px; }
@@ -1912,7 +1914,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.20";
+    const APP_VERSION = "v7.21";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -3073,7 +3075,7 @@
       const A = (liveData?.zero40?.blocks?.[isSpx(sym) ? "SPY" : sym]?.atm || []).slice(0, 3), lg = q.sg > 0, bi = q.iv?.best, pays = q.iv?.pays || [];
       const cts = A.map((x, i) => { const px = lg ? x.c : x.p, iv = lg ? x.civ : x.piv;
         return `<div class="nsc${i === trkPickI(q) ? " best" : ""}" onclick="event.stopPropagation();trkPick('${trkKeyQ(q)}',${i})"><small>${+x.e.slice(5, 7)}/${+x.e.slice(8, 10)}${i === bi ? " ★" : ""}</small><span><b class="${lg ? "c" : "p"}">${x.k}${lg ? "C" : "P"}</b> $${(+px).toFixed(2)}</span><i>${iv ? `IV ${Math.round(iv * 100)}%` : ""}${pays[i] != null ? ` · ${pays[i]}×` : ""}</i></div>`; }).join("");
-      return `<div class="nbw">${out.join("")}</div>${cts ? `<div class="ncw">${cts}</div>` : ""}${cts ? tpBtn(q) : ""}${trkCandQ(q, name)}`;
+      return `<div class="nbw">${out.join("")}</div>${cts ? `<div class="ncw">${cts}</div>` : ""}${cts ? tpBtn(q) + wsBtn(q) : ""}${trkCandQ(q, name)}`;
     }
     function nsSheet() {
       const ds = NS.days.slice(0, NS.shown || 1).filter(d => NS.data[d]);
@@ -7402,6 +7404,34 @@
       const key = trkKeyQ(q); TPQ[key] = q;
       return `<button class="tp-btn" onclick="event.stopPropagation();tpOpen('${key}')">🎯 TAKE-PROFIT PRICES</button>`;
     };
+    // v7.21 WEALTHSIMPLE button (01-01, Jardey: tap a node and land as close as possible to buying the contract in Wealthsimple,
+    // placing the order in Wealthsimple by hand). Wealthsimple's web link opens a stock's option chain at one expiry, calls or puts:
+    // my.wealthsimple.com/app/stocks/<ticker>:<exchange>/options/<YYYY-MM-DD>/<call|put> (format from his own SPY link).
+    // No link reaches one strike, so the button names the picked contract and Jardey taps that strike there. On Android the link
+    // asks the Wealthsimple app first (intent link) and opens the website in Chrome if the app won't take it. Nothing is ordered.
+    // Exchange names: SPY's link says nyse for an NYSE Arca ETF; nasdaq for Nasdaq listings is assumed. Tickers not listed: no button.
+    const WS_EX = { SPY: "nyse", IWM: "nyse", XLE: "nyse", USO: "nyse", XLK: "nyse", XLF: "nyse", XLY: "nyse", XLP: "nyse", XLV: "nyse", RBLX: "nyse",
+      QQQ: "nasdaq", SMH: "nasdaq", TSLA: "nasdaq", AAPL: "nasdaq", NVDA: "nasdaq", MSFT: "nasdaq", AVGO: "nasdaq", AMZN: "nasdaq", PLTR: "nasdaq",
+      MSTR: "nasdaq", AFRM: "nasdaq", ARM: "nasdaq", INTC: "nasdaq", NBIS: "nasdaq", RKLB: "nasdaq", SMCI: "nasdaq", META: "nasdaq", GOOGL: "nasdaq",
+      AMD: "nasdaq", NFLX: "nasdaq" };
+    const WS_PKG = "com.wealthsimple.trade";
+    function wsUrl(sym, exp, call) {
+      const ex = WS_EX[sym];
+      if (!ex || !/^\d{4}-\d{2}-\d{2}$/.test(String(exp || ""))) return null;
+      return `https://my.wealthsimple.com/app/stocks/${sym.toLowerCase()}:${ex}/options/${exp}/${call ? "call" : "put"}`;
+    }
+    function wsHref(url) {   // Android: app first, website as the fallback; anywhere else: the website
+      if (!/Android/i.test(navigator.userAgent || "")) return url;
+      return `intent://${url.replace(/^https:\/\//, "")}#Intent;scheme=https;package=${WS_PKG};S.browser_fallback_url=${encodeURIComponent(url)};end`;
+    }
+    window.wsBtn = q => {
+      if (!q?.sg || !q.sym) return "";
+      const sym = isSpx(q.sym) ? "SPY" : String(q.sym).toUpperCase(), A = (liveData?.zero40?.blocks?.[sym]?.atm || []).slice(0, 3), x = A[trkPickI(q)] || A[0];
+      const lg = q.sg > 0, url = x ? wsUrl(sym, String(x.e || "").slice(0, 10), lg) : null;
+      if (!url) return "";
+      const d = `${+x.e.slice(5, 7)}/${+x.e.slice(8, 10)}`;
+      return `<a class="ws-btn" href="${wsHref(url)}" rel="noopener" onclick="event.stopPropagation()">🟢 OPEN IN WEALTHSIMPLE ›<small>${sym} ${d} ${lg ? "calls" : "puts"} · then tap ${x.k}${lg ? "C" : "P"}</small></a>`;
+    };
     window.tpOpen = key => {
       const q = TPQ[key]; if (!q) return;
       const sym = isSpx(q.sym) ? "SPY" : q.sym, A = (liveData?.zero40?.blocks?.[sym]?.atm || []).slice(0, 3), x = A[trkPickI(q)] || A[0];
@@ -7587,7 +7617,7 @@
         rr != null ? `${rr} to 1` : "", big != null && big !== "—" && bigLab === "now" ? `now ${big}` : ""].filter(Boolean).join(" · ");
       return `<div class="tk" onclick="event.stopPropagation()"><div class="tk-c ${L}"><span>CONFLUENCE ${L}</span><i><b style="width:${Math.round(net / (q.of || 6) * 100)}%"></b></i><span>${net}/${q.of || 6}</span></div>`
         + (q.iv?.v || cf2BadgeTxt(q).length ? `<div class="tk-bdg">${q.iv?.v ? `<i class="iv ${q.iv.v}">IV ${q.iv.v}</i>` : ""}${cf2BadgeTxt(q).map(t => `<i>${esc(t)}</i>`).join("")}</div>` : "")
-        + bar + (line ? `<div class="tk-l">${line}</div>` : "") + pContracts(q) + tpBtn(q) + tkScore(q, sub, name)
+        + bar + (line ? `<div class="tk-l">${line}</div>` : "") + pContracts(q) + tpBtn(q) + wsBtn(q) + tkScore(q, sub, name)
         + (det ? `<div class="rc-det">${det}</div>` : "") + tkBells(q) + trkCandQ(q, name) + `</div>`;
     }
     // v5.52: one tap = a 🎯 MY ALERTS rule "price crosses X" on this ticker (phone only)
