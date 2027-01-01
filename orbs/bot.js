@@ -1,4 +1,4 @@
-/* 📡 BOT (v6.74; v7.18 Δ notes coloured by direction). Jardey 12-29: "Narrator on Phoenix DNA is a loser. I want to turn it into more of an analysis bot ...
+/* 📡 BOT (v6.74; v7.20 Δ notes coloured by direction). Jardey 12-29: "Narrator on Phoenix DNA is a loser. I want to turn it into more of an analysis bot ...
    unusual flow, unusual oi changes. Anything that can make my life easier and avoid flipping to another screen. ... I no
    longer want the chart screen to display entry and exits ... King node moving is significant. Flow increasing is
    significant, Delta flow on spies significant, vix crush panel killed it"; picked "Bot feed + clean chart".
@@ -177,14 +177,17 @@ function botEvents(P) {
                     : `3 yrs of ${sym} 5-min bars: trimming in thirds averaged ${sym === "QQQ" ? "$0.42" : "$0.34"} under the real top (one mark: ${sym === "QQQ" ? "$0.51" : "$0.40"}).`, nt: "trim", px: lv, sd: p.sd }); }
       if (p.top != null && p.fills.length) add(p.seen, "flag", "small", `${dn ? "Low" : "Top"} ${$(p.top)} · trimmed ${p.fills.length}/3, avg ${$(avg(p.fills))}`, `${dn ? "Drop" : "Pole"} ${$(p.lo)} → ${$(p.top)}. Watch the reload zone next.`, { nt: "top", px: [p.top], sd: p.sd });
     }
+    for (const z of Z.ez) {   // v7.19 the reload zone rides the 5-12 EMA band after a flush
+      const dn = z.sd < 0; if (!z.lv0) continue;
+      add(z.m0 + 5, "flag", "high", `RELOAD ZONE ${dn ? "▲" : "▼"} · ${$(Math.min(z.lv0[0], z.lv0[2]))} – ${$(Math.max(z.lv0[0], z.lv0[2]))}`, dn
+          ? `Flush to ${$(z.top)}. Short the bounce into the 5-12 EMA: thirds now at ${z.lv0.map($).join(" / ")}; they follow the EMAs until one fills. Out over ${$(z.stop0)}, 1 range past the 12 EMA.`
+          : `Flush to ${$(z.top)}. Buy the dip into the 5-12 EMA: thirds now at ${z.lv0.map($).join(" / ")}; they follow the EMAs until one fills. Out under ${$(z.stop0)}, 1 range past the 12 EMA.`,
+        { rec: `3 yrs of 5-min bars, 8 tickers: after a fill in the 5-12 EMA zone, price made a new ${dn ? "low" : "high"} before the out level 64% of the time; one range either way it was about even.`, nt: "reload", px: z.lv0, stop: z.stop0, sd: z.sd });
+    }
     for (const f of Z.flags) {
       const dn = f.sd < 0;
-      add(f.m0 + 5, "flag", "high", `RELOAD ZONE ${dn ? "▲" : "▼"} · ${$(Math.min(f.lv[2], f.lv[0]))} – ${$(Math.max(f.lv[2], f.lv[0]))}`, dn
-          ? `Bounce from ${$(f.top)}. Thirds at ${f.lv.map($).join(" / ")} (38/50/62% of the drop), to short or add puts. Out over ${$(f.stop)}.`
-          : `Pullback from ${$(f.top)}. Thirds at ${f.lv.map($).join(" / ")} (38/50/62% of the pole). Out under ${$(f.stop)}.`,
-        { rec: dn ? `Mirrored on 3 yrs of ${sym}: bounces that went on to a new low reloaded ${sym === "QQQ" ? "$1.16" : "$0.88"} under the real high on average.` : `3 yrs of ${sym}: flag lows land at a median 49% of the pole, middle half 36-63%.`, nt: "reload", px: f.lv, stop: f.stop, sd: f.sd });
       if (f.end) add(f.end.m, "flag", f.end.broke ? "high" : "small", f.end.broke ? (dn ? `FLAG BROKE ▼ · new low under ${$(f.top)}` : `FLAG BROKE ▲ · new high over ${$(f.top)}`) : `Flag failed ${dn ? "over" : "under"} ${$(f.stop)}`,
-        f.fills.length ? `Reloaded ${f.fills.length}/3, avg ${$(avg(f.fills))}; the ${dn ? "high" : "low"} was ${$(f.low)}.` : `No reload third filled; the ${dn ? "high" : "low"} was ${$(f.low)}.`, { nt: f.end.broke ? "broke" : "fail", px: [f.end.broke ? f.top : f.stop], sd: f.sd });
+        `The ${dn ? "high" : "low"} was ${$(f.low)}.`, { nt: f.end.broke ? "broke" : "fail", px: [f.end.broke ? f.top : f.stop], sd: f.sd });
     }
   } catch (e) { console.warn("zones", e); }
   out.sort((a, b) => a.m - b.m);
@@ -208,7 +211,7 @@ function botNow(P, i) {
 }
 
 function botCard(x, i, j) {   // v6.89: a tap opens 🔔 ALERTS on this note (alerts.js bnTap)
-  // v7.18 (Jardey 1-1: "Flow negative is pointing up and green"): SPY Δ notes take their colour and arrow from the way the
+  // v7.20 (Jardey 1-1: "Flow negative is pointing up and green"): SPY Δ notes take their colour and arrow from the way the
   // delta turned, green ▲ for turned positive / turning up, red ▼ for turned negative / turning down (the Δ badge read as ▲)
   const tg = x.kind === "delta" && x.sd ? (x.sd > 0 ? ["▲", "#4ade80"] : ["▼", "#f87171"]) : BOT_TAG[x.con ? "con" : x.kind] || ["•", "#94a3b8"], hi = x.tier === "high";
   let body = x.body;
@@ -401,11 +404,18 @@ function botFlags(P) {
 // the mirror of the bull rule; each side runs on its own, so a day can show both. 3 yrs of 5-min bars, mirrored (ladder.py):
 // SPY 2.1 drops a day, covering in thirds averaged $0.45 over the real low (one mark $0.35); QQQ $0.61 ($0.45).
 const ZN = { key: "", v: null }, ZN_TM = [1.5, 2.0, 2.8], ZN_RL = [0.38, 0.50, 0.62];
+// v7.19 EMA RELOAD ZONE (Jardey 1-1: "the momentum short algo flushes and then pulls back to the 5-12 Ema"): inside a ribbon
+// run, a flush ZE.s ranges past the 12 EMA arms it; the zone is then the live 5/12 EMA band (values from the bar before, so an
+// order can rest there): thirds at ZE.tol ranges before the 5 EMA, halfway, the 12 EMA; out ZE.k ranges past the 12; target the
+// flush extreme; it gives up ZE.wait bars after the last flush bar or when the 5 EMA crosses the 12. Replaces the 38/50/62% thirds
+// (62% of those showed up late, the bar that drew them already through the thirds). 3 yrs x 8 tickers of 5-min bars
+// (gexvex-research/ribbon-accuracy): 6.7 fills a day a ticker, new extreme before the out level 64%; one range either way 48%.
+const ZE = { s: 1.5, tol: 0.25, k: 1.0, wait: 12 };
 function botZones(P) {
   const d = P.d, rbk = RB[P.sym + S.day], prev = FLG_PREV[P.sym + "|" + S.day];
   const key = [P.sym, S.day, d.T.length, rbk ? Object.keys(rbk.m || {}).length : 0, prev ? prev.day : "-"].join("|");
   if (ZN.key === key && ZN.v.sym === P.sym) return ZN.v;
-  const poles = [], flags = [], v = { poles, flags, sym: P.sym, why: "" }; ZN.key = key; ZN.v = v;
+  const poles = [], flags = [], ez = [], v = { poles, flags, ez, sym: P.sym, why: "" }; ZN.key = key; ZN.v = v;
   // v7.03 (Jardey 12-31: "it only shows the ribbon zones on spy and QQQ when I tab through to Tesla Nvidia etc it doesn't
   // show them"): every ticker. The 3-year ladder test (phx-bot/flags/ladder.py) held on IWM NVDA AAPL TSLA MSFT SMH too:
   // about half the flags broke to a new high, reloads +0.08 to +0.25 pts on average, trims a similar share of the move.
@@ -418,8 +428,11 @@ function botZones(P) {
   const ng = x => x == null ? x : -x;
   dn.poles.forEach(p => { p.lo = ng(p.lo); p.hi = ng(p.hi); p.top = ng(p.top); p.band.forEach(r => { r.lv = r.lv.map(ng); }); p.fills.forEach(f => { f.p = ng(f.p); }); });
   dn.flags.forEach(f => { f.top = ng(f.top); f.lv = f.lv.map(ng); f.stop = ng(f.stop); f.low = ng(f.low); f.fills.forEach(q => { q.p = ng(q.p); }); });
+  dn.ez.forEach(z => { z.top = ng(z.top); z.stop = ng(z.stop); z.stop0 = ng(z.stop0); z.lv = z.lv && z.lv.map(ng); z.lv0 = z.lv0 && z.lv0.map(ng);
+    z.band.forEach(r => { r.lv = r.lv.map(ng); }); z.fills.forEach(q => { q.p = ng(q.p); }); });
   up.poles.forEach(p => { p.sd = 1; }); up.flags.forEach(f => { f.sd = 1; }); dn.poles.forEach(p => { p.sd = -1; }); dn.flags.forEach(f => { f.sd = -1; });
-  poles.push(...up.poles, ...dn.poles); flags.push(...up.flags, ...dn.flags);
+  up.ez.forEach(z => { z.sd = 1; }); dn.ez.forEach(z => { z.sd = -1; });
+  poles.push(...up.poles, ...dn.poles); flags.push(...up.flags, ...dn.flags); ez.push(...up.ez, ...dn.ez);
   return v;
 }
 // the v6.81 rules, written for an uptrend (botZones also runs them on the mirrored day for a downtrend)
@@ -431,7 +444,9 @@ function zRun(days, pbars, done) {
   let e5 = null, e12 = null; for (const b of pb) { e5 = e5 == null ? b.c : e5 + (b.c - e5) / 3; e12 = e12 == null ? b.c : e12 + (b.c - e12) * 2 / 13; }
   const rgs = pb.slice(-20).map(b => b.h - b.l), med = () => { const r = rgs.slice(-20).sort((x, y) => x - y), q = r.length; return q ? (q % 2 ? r[(q - 1) / 2] : (r[q / 2 - 1] + r[q / 2]) / 2) : 0; };
   let st = "seek", lo = Infinity, loM = 0, pole = null, flag = null, prevE5 = e5, prevE12 = e12, prevC = pb.length ? pb[pb.length - 1].c : null, prevAv = vv ? pv / vv : null, R = med();
+  const ez = []; let arm = null, zopen = [], allow = true;
   for (const b of done) {
+    const np0 = poles.length;
     if (st === "seek") {
       if (b.l < lo) { lo = b.l; loM = b.lowM; }
       if (prevE5 > prevE12 && prevC > prevAv && R > 0 && b.h - lo >= 3 * R) { st = "pole"; pole = { m0: loM, lo, band: [], fills: [], hi: b.h, hiM: b.m }; poles.push(pole); }
@@ -451,11 +466,41 @@ function zRun(days, pbars, done) {
       if (b.h > flag.top) { flag.end = { m: b.m, broke: true }; st = "pole"; pole = { m0: flag.lowM, lo: flag.low, band: [], fills: [], hi: b.h, hiM: b.m }; poles.push(pole); flag = null; }
       else if (b.l < flag.stop) { flag.end = { m: b.m, broke: false }; st = "seek"; lo = b.l; loM = b.lowM; flag = null; }
     }
+    let newArm = false;
+    if (poles.length && prevE5 != null && prevE12 != null && R > 0) {   // v7.19 EMA reload zone
+      if (poles.length > np0) { if (arm) arm.cut = b.m; arm = null; allow = true; }   // a new run: start over
+      for (const z of [...zopen]) if (z.mE < b.m) {
+        z.lv.forEach((L, q) => { if (!z.fills.some(f => f.q === q) && b.l <= L) z.fills.push({ q, m: b.m, p: Math.min(L, b.o) }); });
+        if (b.h > z.top) { z.end = { m: b.m, won: true }; zopen.splice(zopen.indexOf(z), 1); }
+        else if (b.l < z.stop) { z.end = { m: b.m, won: false }; zopen.splice(zopen.indexOf(z), 1); }
+      }
+      if (!allow && ez.length && b.h > ez[ez.length - 1].top) allow = true;
+      let entered = false;
+      if (arm && arm.m0 < b.m) {
+        const edge = prevE5 + ZE.tol * R; arm.band.push({ m: b.m, lv: [edge, prevE12] });
+        if (prevE5 <= prevE12) { arm.cut = b.m; arm = null; }
+        else if (b.l <= edge) {
+          const lv = [edge, (edge + prevE12) / 2, prevE12]; arm.mE = b.m; arm.lv = lv; arm.stop = prevE12 - ZE.k * R;
+          lv.forEach((L, q) => { if (b.l <= L) arm.fills.push({ q, m: b.m, p: q === 0 ? Math.min(L, b.o) : L }); });
+          if (b.l < arm.stop) arm.end = { m: b.m, won: false }; else zopen.push(arm);
+          arm = null; allow = false; entered = true;
+        } else {
+          arm.top = Math.max(arm.top, b.h);
+          if (b.h >= prevE12 + ZE.s * R) arm.last = b.m;
+          if (b.m - arm.last >= 5 * ZE.wait) { arm.cut = b.m; arm = null; }
+        }
+      }
+      if (!arm && allow && !entered && b.h >= prevE12 + ZE.s * R) {
+        arm = { m0: b.m, last: b.m, top: b.h, band: [], lv: null, lv0: null, stop: null, stop0: null, mE: null, fills: [], end: null, cut: null };
+        ez.push(arm); newArm = true;
+      }
+    }
     // indicators for the next bar
     const t5 = (b.h + b.l + b.c) / 3; let pv2 = pv, vv2 = vv; pv += t5 * (b.v || 0); vv += b.v || 0;
     prevE5 = e5 = e5 + (b.c - e5) / 3; prevE12 = e12 = e12 + (b.c - e12) * 2 / 13; prevC = b.c; prevAv = vv ? pv / vv : prevAv; rgs.push(b.h - b.l); R = med();
+    if (newArm) { const edge = e5 + ZE.tol * R; arm.lv0 = [edge, (edge + e12) / 2, e12]; arm.stop0 = e12 - ZE.k * R; }   // what the note reads
   }
-  return { poles, flags };
+  return { poles, flags, ez };
 }
 // the chart: each flag's top line (red), RELOAD where it broke, TRIM where it reached the target; only what had happened by now
 window.botFlagPaint = (P, c, m, i) => {   // v6.81 (Jardey picked mock-up 2): one soft ribbon per run, one thin box per pullback, numbered rings
@@ -480,11 +525,14 @@ window.botZoneDraw = (c, Z, mt, ph, X, Y, bar, only) => {
     c.fillStyle = `rgba(${YEL},0.13)`; c.beginPath(); pts.forEach(([x, , y2], j) => j ? c.lineTo(x, y2) : c.moveTo(x, y2)); for (let j = pts.length - 1; j >= 0; j--) c.lineTo(pts[j][0], pts[j][1]); c.closePath(); c.fill();
     c.strokeStyle = `rgba(${YEL},0.5)`; c.lineWidth = 1; c.beginPath(); pts.forEach(([x, y0], j) => j ? c.lineTo(x, y0) : c.moveTo(x, y0)); c.stroke();
   }
-  for (const f of Z.flags) {   // the pullback: one thin box over 38-62% of the run, once a third has bought back (v6.96 a bounce in a drop: red)
-    const got = f.fills.filter(q => q.m <= mt); if (!got.length || f.m0 > mt) continue;
-    const x0 = X(f.m0), x1 = X(Math.min(f.end ? f.end.m : mt, mt)), yA = Y(f.lv[0]), yC = Y(f.lv[2]); if ([x0, x1, yA, yC].some(v => v == null)) continue;
-    const col = f.sd < 0 ? RED : GRN;
-    c.fillStyle = `rgba(${col},0.12)`; c.strokeStyle = `rgba(${col},0.5)`; c.lineWidth = 1; c.beginPath(); c.rect(x0, Math.min(yA, yC), Math.max(6, x1 - x0), Math.abs(yC - yA)); c.fill(); c.stroke();
+  for (const z of Z.ez) {   // v7.19 the reload zone: the live 5-12 EMA band from the flush, then fixed once a third fills (red on a bounce in a drop)
+    if (z.m0 > mt) continue;
+    const endM = Math.min(z.end ? z.end.m : z.cut != null ? z.cut : mt, mt), col = z.sd < 0 ? RED : GRN;
+    const pts = z.band.filter(q => q.m <= endM && (z.mE == null || q.m <= z.mE)).map(q => [X(q.m), Y(q.lv[0]), Y(q.lv[1])]);
+    if (z.mE != null && z.mE <= mt) { const xe = X(endM); pts.push([xe, Y(z.lv[0]), Y(z.lv[2])]); }
+    const ok = pts.filter(q => q.every(v => v != null)); if (ok.length < 2) continue;
+    c.fillStyle = `rgba(${col},0.12)`; c.beginPath(); ok.forEach(([x, y0], j) => j ? c.lineTo(x, y0) : c.moveTo(x, y0)); for (let j = ok.length - 1; j >= 0; j--) c.lineTo(ok[j][0], ok[j][2]); c.closePath(); c.fill();
+    c.strokeStyle = `rgba(${col},0.5)`; c.lineWidth = 1; c.beginPath(); ok.forEach(([x, y0], j) => j ? c.lineTo(x, y0) : c.moveTo(x, y0)); c.stroke();
   }
   }
   // v6.99 (Jardey 12-30: "stack them a little further above or below the candle that they fire on", "the same size as
@@ -494,6 +542,6 @@ window.botZoneDraw = (c, Z, mt, ph, X, Y, bar, only) => {
     const k = `${b.k}|${up ? 1 : 0}`, n = stk[k] = (stk[k] || 0) + 1, y0 = Y(up ? b.h : b.l); if (y0 == null) return;
     ring(b.x, y0 + (up ? -1 : 1) * (r + 3 + (n - 1) * (2 * r + 1)), q.q + 1, rgb); };
   for (const p of Z.poles) for (const q of [...p.fills].sort((a, b) => a.q - b.q)) if (q.m <= mt) mark(q, p.sd >= 0, YEL);
-  for (const f of Z.flags) for (const q of [...f.fills].sort((a, b) => a.q - b.q)) if (q.m <= mt) mark(q, f.sd < 0, f.sd < 0 ? RED : GRN);
+  for (const z of Z.ez || []) for (const q of [...z.fills].sort((a, b) => a.q - b.q)) if (q.m <= mt) mark(q, z.sd < 0, z.sd < 0 ? RED : GRN);
   c.restore();
 };
