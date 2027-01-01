@@ -16,7 +16,7 @@
 </head>
 <body>
 <h1>🟢 Which link opens the Wealthsimple app?</h1>
-<p>Open this page in Chrome. Tap each button, come back here, and note the numbers that opened the Wealthsimple app. The Play Store, Chrome or nothing happening all count as "no".</p>
+<p>Open this page in Chrome. Tap each button, come back here, and note the numbers that opened the Wealthsimple app, and where in the app it landed. Chrome, the Play Store or nothing happening all count as "no".</p>
 <div id="list"></div>
 <script>
   // v7.24 test page (01-01, Jardey: "really need to figure out how to get that link to open into the app ... even if it was
@@ -24,19 +24,19 @@
   const et = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
   while (et.getDay() === 0 || et.getDay() === 6) et.setDate(et.getDate() + 1);
   const day = `${et.getFullYear()}-${String(et.getMonth() + 1).padStart(2, "0")}-${String(et.getDate()).padStart(2, "0")}`;
-  const path = `my.wealthsimple.com/app/stocks/spy:nyse/options/${day}/call`;
-  const T = "com.wealthsimple.trade", A = "com.wealthsimple.app";
+  const opt = `stocks/spy:nyse/options/${day}/call`;
+  const T = "com.wealthsimple.trade";
+  // v7.24b: his phone's "Supported web addresses" for the app list app.wealthsimple.com (verified) and not my.wealthsimple.com,
+  // so the app.wealthsimple.com forms go first. /74rd is the path of Wealthsimple's own app.wealthsimple.com share links.
   const rows = [
-    [`intent://${path}#Intent;scheme=https;package=${T};end`, "SPY calls page, app package .trade", "what GexVex uses now, without the Chrome backup"],
-    [`intent://${path}#Intent;scheme=https;package=${A};end`, "SPY calls page, app package .app", "in case the app on your phone is the other package"],
-    [`intent://${path}#Intent;scheme=https;end`, "SPY calls page, Android picks the app", "no package named"],
-    [`https://${path}`, "SPY calls page, plain web link", "an ordinary link"],
-    [`intent://my.wealthsimple.com/app/home#Intent;scheme=https;package=${T};end`, "Wealthsimple home, app package .trade", "a shorter web address"],
-    [`intent://#Intent;scheme=wealthsimple;package=${T};end`, "Open the app (wealthsimple://), package .trade", "just opens the app"],
-    [`intent://#Intent;scheme=wealthsimple;package=${A};end`, "Open the app (wealthsimple://), package .app", "just opens the app"],
+    [`https://app.wealthsimple.com/app/${opt}`, "app. address, SPY calls page", "same page as GexVex uses, on the address your phone gives to the app"],
+    [`https://app.wealthsimple.com/${opt}`, "app. address, SPY calls page, short form", "without /app in the address"],
+    [`https://app.wealthsimple.com/app/stocks/spy:nyse`, "app. address, SPY page", "the stock page, not options"],
+    [`https://app.wealthsimple.com/74rd/gexvex`, "app. address, share-link form", "might open the app's home screen"],
+    [`https://app.wealthsimple.com/`, "app. address, home", "might open the app's home screen"],
+    [`intent://#Intent;scheme=wealthsimple;package=${T};end`, "Open the app (wealthsimple://)", "just opens the app"],
     [`wealthsimple://`, "Open the app (wealthsimple://), plain", "just opens the app"],
-    [`market://details?id=${T}`, "Play Store page for package .trade", "if it shows your Wealthsimple app with Open, that's the package", "s"],
-    [`market://details?id=${A}`, "Play Store page for package .app", "if it shows your Wealthsimple app with Open, that's the package", "s"],
+    [`https://my.wealthsimple.com/app/${opt}`, "my. address, SPY calls page (what GexVex uses now)", "should open Chrome, for comparison", "s"],
   ];
   document.getElementById("list").innerHTML = rows.map(([h, t, n, c], i) => `<a class="${c || ""}" href="${h}">${i + 1}. ${t}<small>${n}</small></a>`).join("");
 </script>
