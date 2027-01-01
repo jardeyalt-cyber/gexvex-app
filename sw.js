@@ -3,7 +3,7 @@
 // and opens even on a flaky connection. Live data is never cached: requests to
 // other origins (the GitHub Gist API, the live server) go straight to the network.
 // Bump CACHE_VERSION whenever you want installed phones to drop old files.
-const CACHE_VERSION = "gexvex-v445";
+const CACHE_VERSION = "gexvex-v446";
 // v7.14 no black screen: the network answer is used only if ALL of it arrives within WHOLE_MS. Before, a page whose first
 // bytes came in time could then crawl in for ten seconds on a weak signal (the 1.2 MB page after a new version), with a
 // black screen all that time. Now the phone's copy opens instead, and the new one is saved for the next open (and the
