@@ -283,9 +283,9 @@ function botStrikeFlow(P) {
   map.mx = mx; BLF.key = key; BLF.map = map; return map;
 }
 // one ladder row: the flow bar under the GexVex bar, right-aligned like it; BUILDING gets a yellow outline and a tag left of the row
-window.botLadFlow = (P, c, k, x0, W, y, h, fh, big) => {
+window.botLadFlow = (P, c, k, x0, W, y, h, fh, big, rsv) => {   // v7.30 rsv: px kept clear on the left for the row's second line
   if (!DNA_TAB) return; const map = botStrikeFlow(P), r = map && map[k]; if (!r || !map.mx || Math.abs(r.tot) < 25) return;
-  const cap = h >= 24 ? Math.max(20, W - 104) : W - 4, wd = v => Math.max(3, cap * Math.sqrt(Math.abs(v) / map.mx)), w = wd(r.tot);   // square root so a $300K strike still shows next to a $4M one
+  const cap = h >= 24 ? Math.max(20, W - (rsv || 104)) : W - 4, wd = v => Math.max(3, cap * Math.sqrt(Math.abs(v) / map.mx)), w = wd(r.tot);   // square root so a $300K strike still shows next to a $4M one
   const bh = big ? Math.max(3, Math.min(7, h - fh - 4)) : 3, by = big ? y + fh + 2 : y + h - bh;
   const col = r.tot >= 0 ? "#4ade80" : "#f87171";
   // v6.95 SHADOW (Jardey 12-29: "how I know that the flow bars are increasing in size", then "Add the shadow"): the part of the
