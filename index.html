@@ -1919,7 +1919,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.34";
+    const APP_VERSION = "v7.35";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -3524,7 +3524,15 @@
     function dnFit() {  // 🧬 PHOENIX DNA fills the screen above the tab bar
       const top = document.getElementById("dnTop"); if (!top) return;
       const n = document.querySelector("nav"), nb = n && getComputedStyle(n).flexDirection !== "column" && n.offsetWidth > n.offsetHeight ? n.offsetHeight : 0;
-      top.style.height = Math.max(420, window.innerHeight - top.getBoundingClientRect().top - nb) + "px";
+      // v7.35 (Jardey 01-02: "When it's full screen and you switch to the bot the buttons down below for all the other menus
+      // disappear"): measured from its place on the page, not on the screen. The page's bottom padding let it scroll a few
+      // pixels (a scroll at the end of the 📡 BOT list carries on into the page), and every redraw then added those pixels
+      // to the height, so the TERMINAL grew past the bottom of the screen and took the SWITCH bar with it. With the tab
+      // rail at the side (no tab bar), padding that would still let the page scroll comes off the height too.
+      const y = top.getBoundingClientRect().top + window.scrollY, h = Math.max(420, Math.round(window.innerHeight - y - nb));
+      top.style.height = h + "px";
+      const over = document.scrollingElement.scrollHeight - window.innerHeight;
+      if (!nb && over > 0 && h - over >= 420) top.style.height = (h - over) + "px";
     }
     // v6.32: PHOENIX folds the map; REAPER and NARRATOR take turns in the bottom half. Tapping the one that is open folds the
     // bottom half (the map takes the screen); tapping the other swaps it in (and opens the bottom half if it was folded).
