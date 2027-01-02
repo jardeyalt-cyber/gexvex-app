@@ -151,7 +151,7 @@ const LAD_BACK = 60;
 // the last row at or before `min` minutes before row i, by the rows' own times (a missed minute can't shift it); the
 // day's first row when the day is younger than that
 function rowAgo(d, i, min) { const t = d.T[i] - min * 60; let a = i; while (a > 0 && d.T[a] > t) a--; return a; }
-// v7.30 (Jardey 1-2: "can I get the oi change for the day listed on the sidebar where it lists the gamma exposure"): each
+// v7.31 (Jardey 1-2: "can I get the oi change for the day listed on the sidebar where it lists the gamma exposure"): each
 // ladder row also shows how much open interest changed today, in contracts (calls + puts): this morning's OI minus
 // yesterday's, from the bot's live 0DTE 40 block (oi / poi per strike). OI is set once a day, so the number holds all
 // day; only today's live maps have it (a past day or a ticker outside the 0DTE 40 list shows none). 0DTE = the ladder's
@@ -482,7 +482,7 @@ function paint(P, c, m) {
     const W = combo && xl != null ? Math.max(26, Math.min(m.width * 0.16, x0 - xl - 8)) : m.width * 0.2;
     const top = row.map((v, j) => ({ j, v })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, combo ? Math.min(3, S.nodes) : S.nodes).map(n => n.j);
     const labels = []; let kMax = 0; for (const v of row) kMax = Math.max(kMax, Math.abs(v));
-    const OIM = S.delta ? null : ladOi(P);   // v7.30 today's OI change per strike
+    const OIM = S.delta ? null : ladOi(P);   // v7.31 today's OI change per strike
     for (let j = 0; j < d.k.length; j++) {
       const bd = band(j); if (!bd || bd[0] > m.height || bd[0] + bd[1] < 0) continue;
       const h = Math.max(2, bd[1] - 2), y = bd[0] + 1;
@@ -502,7 +502,7 @@ function paint(P, c, m) {
         }
         if (wAgo > 0.5) { c.fillStyle = "rgba(229,231,235,.75)"; c.fillRect(x0 - wAgo - 1, y, 2, fh); }
         if (kingRow) { c.strokeStyle = "#facc15"; c.lineWidth = 1.5; c.strokeRect(x0 - W + 0.75, y + 0.75, W - 1.5, h - 1.5); }
-        // v7.30: the second line reads "61% of king · OI +2.1K"; the flow strip under the bar starts right of that text
+        // v7.31: the second line reads "61% of king · OI +2.1K"; the flow strip under the bar starts right of that text
         const oiR = OIM && OIM.get(+d.k[j]), oiT = oiR ? fmtOi(oiR.d) : "", pc = Math.round(Math.abs(row[j]) / (kMax || 1) * 100);
         let pcT = kingRow ? "👑 king" : `${pc}% of king`, rsv = 104;
         if (oiT && h >= 24) { c.font = "600 10px Roboto Mono, monospace";
