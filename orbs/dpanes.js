@@ -11,7 +11,9 @@
 // "crystal ball can actually be its own pane ... list information in its bar when it's minimized and it will be below the
 // charts"): a third column. Wide screens: 📡 BOT over 💎 BARGAIN on the left, 📈 CHART (🔮 CRYSTAL BALL under it) in the
 // middle, 📐 GEXVEX 3.5 on the right. ◀ ▶ move a pane one column. Under 1000px wide the middle column joins the right one.
-const DP_IDS = [["chart", "📈 CHART"], ["tp", "🎯 TAKE PROFIT"], ["gv35", "📐 GEXVEX 3.5"], ["cb", "🔮 CRYSTAL BALL"], ["narr", "📡 BOT"], ["bargain", "💎 BARGAIN"], ["gh", "👻 GHOST"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
+// v7.34 (Jardey 01-02: "Chart pane is now called Phoenix", "gex vex 3.5 is called Tradingview"): new names only; the
+// keys chart / gv35 stay, so saved layouts keep working.
+const DP_IDS = [["chart", "🐦‍🔥 PHOENIX"], ["tp", "🎯 TAKE PROFIT"], ["gv35", "📐 TRADINGVIEW"], ["cb", "🔮 CRYSTAL BALL"], ["narr", "📡 BOT"], ["bargain", "💎 BARGAIN"], ["gh", "👻 GHOST"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
 const DP_LBL = Object.fromEntries(DP_IDS);
 const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, tp: 1, gv35: 1, cb: 1, narr: 1, bargain: 1, gh: 1 }, fold: { cb: 1 }, col: { narr: "L", bargain: "L", gh: "L", chart: "C", tp: "C", cb: "C", gv35: "R" }, ht: "M", wide: "side" };
 const DP_COLS = ["L", "C", "R"];
@@ -140,7 +142,7 @@ function dpHeads(P) {
     // v7.13 (Jardey 12-31: "replace the crystal ball button ... with that bullseye 🎯"): 🎯 opens the take-profit sheet
     // for this ticker (it lives in the app: index.html tpOpenSym), market open or not. The crystal ball keeps its own pane.
     const tp = k === "chart" && P.sym ? `<button class="hw-tp" onclick="event.stopPropagation();dpTp()" aria-label="Take-profit prices">🎯</button><a class="hw-tp hw-ws" href="${dpEsc(window.parent.wsChartHref ? window.parent.wsChartHref(P.sym) : "https://my.wealthsimple.com/")}" target="_top" rel="noopener" onclick="event.stopPropagation()" aria-label="Open Wealthsimple">W</a>` : "";
-    const h = `<b>${w ? `📈<span class="dp-lt"> CHART</span>` : DP_LBL[k]}</b><span class="dp-r${w ? " dp-w" : ""}">${w || (fold ? dpEsc(dpRead(P, k)) : "")}</span><span class="dp-c">${tp}${ctl}</span>`;
+    const h = `<b>${w ? `🐦‍🔥<span class="dp-lt"> PHOENIX</span>` : DP_LBL[k]}</b><span class="dp-r${w ? " dp-w" : ""}">${w || (fold ? dpEsc(dpRead(P, k)) : "")}</span><span class="dp-c">${tp}${ctl}</span>`;
     if (h0.dataset.h !== h) { h0.innerHTML = h; h0.dataset.h = h; }
     h0.onclick = mx ? null : () => dpFold(k);
   });
@@ -207,7 +209,7 @@ window.dpMoreHtml = () => {
   return `<div class="dm-s">PANES</div>${rows}`
     + `<div class="dm-r"><small>CHART HEIGHT</small>${seg([["S", "S"], ["M", "M"], ["L", "L"], ["F", "FILL"]], DP.ht, "dpSetHt")}</div>`
     + `<div class="dm-r"><small>WIDE SCREENS</small>${seg([["side", "Side by side"], ["stack", "Stacked"]], DP.wide, "dpSetWide")}</div>`
-    + `<p class="dm-n">Tick a pane to show it; the chart always shows. A pane's header: ▲ ▼ move it, ◀ ▶ move it a column, ⛶ full screen, HIDE folds it. Side by side is for tablets and computers; a phone stacks. Saved on this device. RESET PANES brings back BOT and BARGAIN on the left, both charts side by side, the crystal ball under the chart.</p>`
+    + `<p class="dm-n">Tick a pane to show it; 🐦‍🔥 PHOENIX always shows. A pane's header: ▲ ▼ move it, ◀ ▶ move it a column, ⛶ full screen, HIDE folds it. Side by side is for tablets and computers; a phone stacks. Saved on this device. RESET PANES brings back BOT and BARGAIN on the left, both charts side by side, the crystal ball under the chart.</p>`
     + `<button class="dm-rs" onclick="dpReset()">RESET PANES</button>`;
 };
 let dpW0 = null;
