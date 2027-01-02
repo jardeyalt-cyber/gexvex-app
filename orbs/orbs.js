@@ -144,6 +144,13 @@ function prep(d) {
   return d;
 }
 function mat(d) { return d[(S.greek === "g" ? "g" : "v") + (S.exp === "0" ? "0" : "A")]; }
+// v7.29 (Jardey 01-01: "Make it longer than 15 minutes. Let's try an hour"): the ladder's white tick, its +% / −% tag and
+// the flow strip's dark part and dashed outline (bot.js) look back LAD_BACK minutes. Δ mode, the rails, the ⚡ pop and
+// the flow BUILDING ×n tag keep their own 15-min windows.
+const LAD_BACK = 60;
+// the last row at or before `min` minutes before row i, by the rows' own times (a missed minute can't shift it); the
+// day's first row when the day is younger than that
+function rowAgo(d, i, min) { const t = d.T[i] - min * 60; let a = i; while (a > 0 && d.T[a] > t) a--; return a; }
 function popsOf(d) {
   const key = S.greek + S.exp;
   if (d.pops[key]) return d.pops[key];
@@ -445,7 +452,7 @@ function paint(P, c, m) {
         }
       }
     }
-    const i = P.bars[P.bars.length - 1].last, row = M[i], ago = M[Math.max(0, i - 15)];
+    const i = P.bars[P.bars.length - 1].last, row = M[i], ago = M[S.delta ? Math.max(0, i - 15) : rowAgo(d, i, LAD_BACK)];   // v7.29 tick = an hour ago (Δ keeps 15 min)
     let mx = 0; for (const v of row) mx = Math.max(mx, Math.abs(v), 0);
     for (const v of ago) mx = Math.max(mx, Math.abs(v));
     const combo = V === "combo" || V === "orbs", x0 = m.width - (DNA_TAB ? 21 : 4);   // v6.76 PHX DNA keeps a skinny 18px column on the right for the node icons
@@ -464,7 +471,7 @@ function paint(P, c, m) {
         if (base > 0.5) { c.fillStyle = row[j] > 0 ? "rgba(34,211,238,.7)" : "rgba(168,85,247,.75)"; c.fillRect(x0 - base, y, base, h); }
         if (wNow > wAgo + 0.5) { c.fillStyle = "rgba(74,222,128,.95)"; c.fillRect(x0 - wNow, y, wNow - wAgo, h); }
         if (wAgo > wNow + 0.5) { c.strokeStyle = "rgba(248,113,113,.9)"; c.lineWidth = 1.2; c.setLineDash([3, 2]); c.strokeRect(x0 - wAgo + 0.5, y + 0.5, wAgo - wNow - 1, h - 1); c.setLineDash([]); }
-      } else {   // REAPER bars: dark track, fill fading from slate to cyan (+γ) / purple (−γ), white tick = 15 min ago
+      } else {   // REAPER bars: dark track, fill fading from slate to cyan (+γ) / purple (−γ), white tick = 1 hour ago (v7.29)
         if (!row[j] && !ago[j]) continue;
         const kingRow = Math.abs(row[j]) === kMax && kMax > 0, big = h >= 15, fh = big ? Math.max(5, Math.round(h * 0.5)) : h;
         c.fillStyle = "#0f172a"; c.fillRect(x0 - W, y, W, h);
@@ -475,7 +482,7 @@ function paint(P, c, m) {
         if (wAgo > 0.5) { c.fillStyle = "rgba(229,231,235,.75)"; c.fillRect(x0 - wAgo - 1, y, 2, fh); }
         if (kingRow) { c.strokeStyle = "#facc15"; c.lineWidth = 1.5; c.strokeRect(x0 - W + 0.75, y + 0.75, W - 1.5, h - 1.5); }
         if (window.botLadFlow) try { botLadFlow(P, c, d.k[j], x0, W, y, h, fh, big); } catch (e) {}   // v6.76 🌊 strike flow under the GexVex bar (PHX DNA)
-        {  // v5.59: how much this strike grew or shrank in the last 15 min, e.g. +36% (green) / −52% (red), NEW for a fresh one
+        {  // v5.59: how much this strike grew or shrank in the last hour (15 min before v7.29), e.g. +36% (green) / −52% (red), NEW for a fresh one
           const a = Math.abs(ago[j]), b = Math.abs(row[j]), ch = a ? (b / a - 1) * 100 : null;
           const t = ch == null ? (b >= 0.1 * kMax ? "NEW" : "") : Math.abs(ch) >= 15 && Math.max(a, b) >= 0.05 * kMax ? `${ch > 0 ? "+" : "−"}${Math.min(999, Math.round(Math.abs(ch)))}%` : "";
           if (t && !DNA_TAB) { c.font = `800 ${h >= 14 ? 10.5 : 9}px Roboto Mono, monospace`; c.textAlign = "right"; c.textBaseline = "middle";
@@ -1082,10 +1089,10 @@ function legend() {
   const L = { rails: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span><span style="color:#fb923c">┅ γ FLIP</span>` + (S.delta ? `<span>thick = growing · dashed = shrinking</span>${dl}` : `<span>░ range</span>`),
     heat: `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">━ KING</span><span>darker = bigger</span>`,
     change: `<span style="color:#4ade80">■ grew in 15m</span><span style="color:#f87171">■ shrank</span>`,
-    profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`,
-    combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span><span style="color:#fb923c">┅ γ FLIP</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 15 min ago</span>`),
-    orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span><span>▤ bars = the map now · | 15 min ago</span><span style="color:#fb923c">┅ γ FLIP</span>` }[S.view];
-  $("leg").innerHTML = L + (S.spxLine && (S.tri || S.sym === "SPY") ? `<span style="color:#fde68a">┅ SPX ♛</span>` : "") + `<span>⚡ pop: a strike's gamma doubled in 15 min</span><span style="color:#4ade80">+% / −% = bar's 15-min change</span>`;
+    profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 1 hour ago</span>`,
+    combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span><span style="color:#fb923c">┅ γ FLIP</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 1 hour ago</span>`),
+    orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span><span>▤ bars = the map now · | 1 hour ago</span><span style="color:#fb923c">┅ γ FLIP</span>` }[S.view];
+  $("leg").innerHTML = L + (S.spxLine && (S.tri || S.sym === "SPY") ? `<span style="color:#fde68a">┅ SPX ♛</span>` : "") + `<span>⚡ pop: a strike's gamma doubled in 15 min</span><span style="color:#4ade80">+% / −% = bar's ${S.delta ? "15-min" : "1-hour"} change</span>`;
   const l2 = document.querySelector(".leg2"); if (l2) l2.innerHTML = $("leg").innerHTML;
 }
 function res() {

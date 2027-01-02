@@ -273,7 +273,8 @@ function botStrikeFlow(P) {
   for (const kk of Object.keys(F.by)) {
     let tot = 0, last = 0, past = 0, ago = 0; const bk = {};
     for (const [mm, x, y] of F.by[kk]) { if (mm > mt) break; const v = x - y; tot += v;
-      if (mm > mt - 15) last += v; else { ago += v; const q = Math.floor((mm - 570) / 15); bk[q] = (bk[q] || 0) + v; } }
+      if (mm > mt - 15) last += v; else { const q = Math.floor((mm - 570) / 15); bk[q] = (bk[q] || 0) + v; }
+      if (mm <= mt - LAD_BACK) ago += v; }   // v7.29: the shadow is the flow that was already there an hour ago
     const nq = Math.max(1, Math.floor((mt - 15 - 570) / 15)); for (const q in bk) past += Math.abs(bk[q]);
     const pace = past / nq, x = mt >= 615 && Math.abs(last) >= fl && pace > 0 && Math.abs(last) >= 2.5 * pace ? Math.abs(last) / pace : 0;
     map[+kk] = { tot, last, x, ago }; mx = Math.max(mx, Math.abs(tot), Math.abs(ago));
@@ -288,8 +289,9 @@ window.botLadFlow = (P, c, k, x0, W, y, h, fh, big) => {
   const bh = big ? Math.max(3, Math.min(7, h - fh - 4)) : 3, by = big ? y + fh + 2 : y + h - bh;
   const col = r.tot >= 0 ? "#4ade80" : "#f87171";
   // v6.95 SHADOW (Jardey 12-29: "how I know that the flow bars are increasing in size", then "Add the shadow"): the part of the
-  // bar that was already there 15 minutes ago is dimmed, so the bright tip on the left is what came in since. A bar that
-  // shrank (or flipped side) shows a thin outline out to where it reached 15 minutes ago.
+  // bar that was already there an hour ago is dimmed, so the bright tip on the left is what came in since. A bar that
+  // shrank (or flipped side) shows a thin outline out to where it reached an hour ago. v7.29: 15 min → 1 hour (LAD_BACK);
+  // BUILDING ×n still compares the last 15 min with its own 15-min pace.
   const wa = Math.abs(r.ago) >= 25 ? wd(r.ago) : 0, same = r.ago * r.tot > 0;
   c.save(); c.fillStyle = col; c.globalAlpha = .9; c.fillRect(x0 - w, by, w, bh);
   if (wa && same) { const wo = Math.min(w, wa); c.globalAlpha = .6; c.fillStyle = "#05070a"; c.fillRect(x0 - wo, by, wo, bh); }
