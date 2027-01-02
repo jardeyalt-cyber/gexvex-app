@@ -673,7 +673,7 @@
     .ls-ed { margin-top: 6px; border-top: 1px solid #1f2937; padding-top: 5px; }
     .ls-row { display: grid; grid-template-columns: 50px 1fr 30px 30px 30px; gap: 4px; align-items: center; height: 30px; border-bottom: 1px solid #0d1320; }
     .ls-row b { color: #fff; font-size: 11px; } .ls-row button { background: #111827; border: 1px solid #334155; color: #cbd5e1; border-radius: 4px; height: 24px; font-size: 10px; }
-    .ls-row.add { grid-template-columns: 70px 1fr; cursor: pointer; } .ls-row.add b { color: #4ade80; }
+    .ls-row.add { grid-template-columns: 70px 1fr; cursor: pointer; } .ls-row.add b { color: #4ade80; } .ls-row.have { grid-template-columns: 70px 1fr; } .ls-row.have b { color: #facc15; }
     .ls-name, .ls-q { width: 100%; box-sizing: border-box; background: #05070a; border: 1px solid #334155; color: #fff; border-radius: 6px; padding: 7px 9px; font-size: 13px; margin: 4px 0; font-family: inherit; }
     .ls-q { border-color: #a16207; }
     .ls-btns { display: flex; gap: 5px; margin-top: 6px; } .ls-btns button { flex: 1; background: #111827; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px; padding: 8px 0; font-size: 9.5px; font-weight: 800; }
@@ -1457,6 +1457,7 @@
     .rk-mvr { display: grid; grid-template-columns: 50px 84px 22px 26px 28px 22px 1fr; gap: 3px; align-items: center; padding: 9px 12px; border-bottom: 1px solid #111827; font-size: 12px; cursor: pointer; } .rk-mvr.on { background: #0d1320; } .rk-mvh { font-size: 10px; color: #64748b; cursor: default; padding: 8px 12px 4px; }
     .rk-mvt { background: #05080c; border-bottom: 1px solid #1d283b; max-height: 320px; overflow-y: auto; padding: 2px 12px 6px; overscroll-behavior: contain; } .rk-mve { display: grid; grid-template-columns: 38px 36px 1fr; gap: 4px; padding: 6px 0; border-bottom: 1px solid #111827; font-size: 12px; } .rk-mve > span:first-child, .rk-mve small { color: #64748b; font-size: 10px; }
     .rk-msg { margin: 4px 12px; font-size: 12px; color: #fde68a; } .rk-note { padding: 10px 14px 18px; font-size: 11px; color: #64748b; }
+    .rk-miss { padding: 6px 12px; font-size: 11px; color: #94a3b8; border-bottom: 1px solid #1e293b; } .rk-miss b { color: #e2e8f0; margin-right: 4px; } .rk-miss span { color: #64748b; }
     .rk-cap { font-size: 10px; color: #94a3b8; padding: 6px 12px 4px; letter-spacing: .5px; }
     .rk-strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 12px 8px; scrollbar-width: none; } .rk-strip::-webkit-scrollbar { display: none; }
     .rk-rise { flex: none; min-width: 148px; background: #0a0e13; border: 1px solid #1d283b; border-radius: 12px; padding: 8px 10px; }
@@ -1915,7 +1916,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.27";
+    const APP_VERSION = "v7.28";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -2028,6 +2029,7 @@
             <input class="ls-name" value="${esc(x.name)}" onchange="lsRename('${x.name}', this.value)" maxlength="16">
             ${x.t.map(t => `<div class="ls-row"><b>${t}</b><span class="lsx">${tier(t) === "f" ? "FULL" : tier(t) === "l" ? "LIGHT" : srvKey() ? "LIGHT · starts within 15 min" : "not collected yet"}</span><button onclick="lsMove('${x.name}','${t}',-1)">▲</button><button onclick="lsMove('${x.name}','${t}',1)">▼</button><button onclick="lsDel('${x.name}','${t}')">✕</button></div>`).join("")}
             <input id="lsQ" class="ls-q" placeholder="🔍 add a symbol" value="${esc(lsQ)}" oninput="lsQ=this.value;renderView()" autocomplete="off">
+            ${q ? x.t.filter(t => t === q || t.startsWith(q)).slice(0, 3).map(t => `<div class="ls-row have"><b>✓ ${t}</b><span class="lsx">already on ${esc(x.name)}, in the rows above</span></div>`).join("") : ""}
             ${sugg.map(t => `<div class="ls-row add" onclick="lsAdd('${x.name}','${t}')"><b>＋ ${t}</b><span class="lsx">${cov.includes(t) ? (TICKERS.includes(t) ? "FULL" : "collected") : srvKey() ? "new: the bot starts collecting it within 15 min" : "not collected yet: needs the live server link"}</span></div>`).join("")}
             <div class="ls-btns"><button onclick="lsOrder('${x.name}',-1)">▲ LIST UP</button><button onclick="lsOrder('${x.name}',1)">▼ DOWN</button>${lists.length > 1 ? `<button class="rm" onclick="lsRemove('${x.name}')">DELETE</button>` : ""}<button class="y" onclick="lsEdit=null;lsQ='';renderView()">DONE</button></div></div>` : "";
         return `<div class="ls ${x.name === act ? "on" : ""}"><div class="t">📋 ${esc(x.name)}${x.name === act ? " ✓" : ""}<span>${x.t.length}${x.name === act ? "" : ` · <a onclick="lsPick('${x.name}')">USE</a>`} · <a onclick="lsEdit=${ed ? "null" : `'${x.name}'`};lsQ='';renderView()">${ed ? "close" : "edit"} ›</a></span></div><div class="chips">${chips}</div>${editor}</div>`;
@@ -3135,11 +3137,14 @@
     }
     const rkMv = r => !r || r.mv === 0 ? `<b class="rk-mu">=</b>` : r.mv === "NEW" ? `<b class="rk-gd">NEW</b>` : r.mv > 0 ? `<b class="rk-up">▲${r.mv}</b>` : `<b class="rk-dn">▼${-r.mv}</b>`;
     const rkKg = e => Math.max(0, ...(e.g || []).map(x => Math.abs(x || 0)));
-    function rkSyms() {
-      const b = rkBlocks(), z = liveData?.zero40 || {};
-      const wl = lsCur().t.map(t => isSpx(t) ? "SPY" : t).filter((t, i, a) => b[t] && a.indexOf(t) === i);
+    // v7.28 (Jardey 01-01: "Add spx to my watchlist" / "SPX won't come up"): the 📋 list on FORGE shows the list's own tickers,
+    // SPX included (it used to be swapped for SPY and vanish). show=true is the on-screen list; the alert scopes (flip, wall)
+    // still get the old SPY-for-SPX list, so what the bot watches doesn't change. miss = list tickers with no 0DTE 40 map now.
+    function rkSyms(show) {
+      const b = rkBlocks(), z = liveData?.zero40 || {}, L = lsCur().t.filter((t, i, a) => a.indexOf(t) === i);
+      const wl = show ? L.filter(t => b[t]) : L.map(t => isSpx(t) ? "SPY" : t).filter((t, i, a) => b[t] && a.indexOf(t) === i);
       const rest = [...new Set([...(z.order || []), ...Object.keys(b)])].filter(t => b[t] && !wl.includes(t) && !isSpx(t) && t !== "SPXW");
-      return { wl, rest };
+      return { wl, rest, miss: show ? L.filter(t => !b[t]) : [] };
     }
     function rkSeries(e, k, key = "g") {  // |value| at the strike: first snapshot today, 1h, 15m, 10m, 5m ago, now
       const i = e.k.indexOf(k); if (i < 0) return [];
@@ -3633,11 +3638,12 @@
         + `<div class="rk-note">Alerts go to your phone (not Discord). Tracks end at the close unless set to KEEP.</div>`;
       const rs = rkRisers();
       const strip = rs.length ? `<div class="rk-cap">🔥 WOULD-BE KINGS · fastest growing, all tickers</div><div class="rk-strip" id="rkStrip">${rs.map(r => `<div class="rk-rise" onclick="rkSheet('${r.s}',${r.k},'${r.exp}')"><div><b class="rk-w">${r.s}</b><span class="rk-bell ${rkOn(r.s, r.k) ? "t" : ""}">🔔</span></div><b class="rk-pu rk-big">${rkK(r.k)}</b> ${rkPct(r.p)}<small>${Math.round(r.sh * 100)}% of king · $${Math.abs(r.d).toFixed(1)} ${r.d >= 0 ? "↑" : "↓"}</small></div>`).join("")}</div>` : "";
-      const { wl, rest } = rkSyms();
+      const { wl, rest, miss } = rkSyms(true);
       const key = s => { const e = z40Exps(b[s])[0]; return REAP.f === "near" ? Math.abs(e.king - e.spot) / e.spot : -(rkToday(e, e.king)?.p ?? -1e9); };
       const srt = a => [...a].sort((x, y) => key(x) - key(y));
       const cols = l => `<div class="rk-cols rk-tkc"><span>${l}</span><span>KING</span><span>${REAP.f === "near" ? "KING vs SPOT · READ" : "KING · GHOST SCORE · GROWTH"}</span><span></span></div>`;
-      return tri + rkReport() + rkAlerts() + filRow + msg + (wl.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") : "")
+      const missRow = miss.length ? `<div class="rk-miss">📋 also on ${esc(lsCur()?.name || "your list")}: ${miss.map(t => `<b>${esc(t)}</b>`).join(" ")} <span>no 0DTE map from the scanner right now</span></div>` : "";
+      return tri + rkReport() + rkAlerts() + filRow + msg + (wl.length || miss.length ? cols(`📋 ${esc(lsCur()?.name || "LIST")}`) + (REAP.f === "near" ? srt(wl) : wl).map(rkRow).join("") + missRow : "")
         + (rest.length ? cols("ALL") + srt(rest).map(rkRow).join("") : "")
         + `<div class="rk-note">${REAP.f === "near" ? "Sorted by how close spot is to its king. Cyan king = +γ: a wall above (fade) or floor below (bounce). Purple king = −γ: a magnet that pulls price to it, can overshoot. Check the GHOST bar that the king isn't shrinking." : "Sorted by the king's growth since the first read today."} Bars = GHOST score (60% size, 40% growth rank) with the growth % under it; MOVE = places a strike climbed (▲) or dropped (▼) in size over that window. Nearest expiry per ticker (0DTE when listed).</div>`;
     }
