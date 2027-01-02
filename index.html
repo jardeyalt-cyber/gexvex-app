@@ -1919,7 +1919,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.34";
+    const APP_VERSION = "v7.35";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -7501,8 +7501,9 @@
     const GHP = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("gexvex_ghp") || "{}") || {}; } catch (e) {}
       return { v: ["ALL", "Z40", "SW"].includes(o.v) ? o.v : "ALL", sym: typeof o.sym === "string" ? o.sym : "",
                list: ["ALL", "INDEX", "MINE", "STOCKS"].includes(o.list) ? o.list : "ALL", menu: "", swAt: {}, swErr: "",
-               oi: "", oiw: [5, 10].includes(o.oiw) ? o.oiw : 10, ois: o.ois === "EXP" ? "EXP" : "ALL", oic: {}, oiv: 0 }; })();
-    const ghpSave = () => { try { localStorage.setItem("gexvex_ghp", JSON.stringify({ v: GHP.v, sym: GHP.sym, list: GHP.list, oiw: GHP.oiw, ois: GHP.ois })); } catch (e) {} };
+               oi: "", oiw: [5, 10].includes(o.oiw) ? o.oiw : 10, ois: o.ois === "EXP" ? "EXP" : "ALL", oic: {}, oiv: 0,
+               oim: ["OI", "CP", "G"].includes(o.oim) ? o.oim : "OI", cry: {} }; })();
+    const ghpSave = () => { try { localStorage.setItem("gexvex_ghp", JSON.stringify({ v: GHP.v, sym: GHP.sym, list: GHP.list, oiw: GHP.oiw, ois: GHP.ois, oim: GHP.oim })); } catch (e) {} };
     const ghpRedraw = () => { const f = document.getElementById("dnFrame"); try { f?.contentWindow?.dpGhRedraw?.(); } catch (e) {} };
     const GHP_VIEWS = [["ALL", "🔥 ALL STOCKS", "one row per ticker", "bd"], ["Z40", "⚡ 0DTE", "one ticker's strikes", "zd"], ["SW", "🎯 SWING", "days → weeks", "sw"]];
     const GHP_LISTS = [["ALL", "ALL"], ["INDEX", "INDEX 0DTE"], ["MINE", "MY LIST ★"], ["STOCKS", "STOCKS"]];
@@ -7512,6 +7513,7 @@
       if (k === "oi") { GHP.oi = GHP.oi === v ? "" : v; return; }   // v7.33 📈 OI RAMP under a tapped row
       if (k === "oiw") { GHP.oiw = +v === 5 ? 5 : 10; ghpSave(); return; }
       if (k === "ois") { GHP.ois = v === "EXP" ? "EXP" : "ALL"; ghpSave(); return; }
+      if (k === "oim") { GHP.oim = ["OI", "CP", "G"].includes(v) ? v : "OI"; ghpSave(); return; }   // v7.35 OI / CALLS·PUTS / ±GAMMA
       if (k === "v") GHP.v = v;
       if (k === "sym") GHP.sym = v;
       if (k === "go") { GHP.v = "Z40"; GHP.sym = v; }
@@ -7583,6 +7585,76 @@
         .finally(() => { c.busy = false; c.at = Date.now(); GHP.oiv++; ghpRedraw(); });
       return c;
     }
+    // ---- v7.35 (Jardey 1-2: "another variation of the oi ramp, I'm interested in tracking positive and negative gamma as
+    // well as calls and puts"). The bot's oi_daily sums calls and puts, so the split comes from its 🔮 crystal-ball reads
+    // (/api/crystal?sym=&date=&t=, saved every 5 min since 12-21: per expiry and strike, call / put OI and IV near price).
+    // One early read a session (09:45; OI is fixed for the day). CALLS · PUTS = call OI vs put OI. +γ · −γ = the gamma
+    // dollars those positions carry at that morning's price (calls +, puts −, the app's GEX sign), net as a dot.
+    // ALL EXP = that day's nearest 4 expiries, the same set as the OI bars.
+    function ghpCryFetch(sym, day, today) {
+      const key = `${sym}|${day}`, c = GHP.cry[key] = GHP.cry[key] || {};
+      if (c.busy || (c.at && (c.err ? Date.now() - c.at < 60000 : day < today || Date.now() - c.at < 300000))) return c;
+      if (!srvUrl() || !srvKey()) { c.err = "no server"; return c; }
+      c.busy = true;
+      fetch(apiUrl("/api/crystal", `&sym=${encodeURIComponent(sym)}&date=${day}${day < today ? "&t=09:45" : ""}`), { cache: "no-store" })
+        .then(r => r.ok ? r.json() : Promise.reject(`HTTP ${r.status}`))
+        .then(d => { c.data = d && d.date === day && Array.isArray(d.exps) ? d : null; c.err = null; })
+        .catch(e => { c.err = String(e); })
+        .finally(() => { c.busy = false; c.at = Date.now(); GHP.oiv++; ghpRedraw(); });
+      return c;
+    }
+    function ghoGamma(S, K, t, iv) {   // Black-Scholes gamma, as the bot's magnet_math
+      if (!(S > 0 && K > 0 && t > 0 && iv > 0)) return 0;
+      const srt = iv * Math.sqrt(t), d1 = (Math.log(S / K) + 0.5 * iv * iv * t) / srt;
+      return Math.exp(-0.5 * d1 * d1) / Math.sqrt(2 * Math.PI) / (S * srt);
+    }
+    function ghpOiSplit(sym, exp, k, scope, nW, d) {
+      const today = d.date, dates = [...new Set((d.oi_daily || []).map(o => o.date))].filter(x => x <= today).sort();
+      if (!dates.includes(today)) dates.push(today);
+      const want = dates.filter(x => x >= "2026-12-21").slice(-(nW + 1));
+      const rows = want.map(day => {
+        const c = ghpCryFetch(sym, day, today), cd = c.data; if (!cd) return { day, busy: c.busy || !c.at };
+        const ex = scope === "EXP" ? cd.exps.filter(e => e.exp === exp) : cd.exps.slice(0, 4);
+        let call = 0, put = 0, gp = 0, gn = 0, seen = false; const S = cd.spot;
+        for (const e of ex) { const j = e.k.findIndex(x => +x === +k); if (j < 0) continue; seen = true;
+          call += e.c[j] || 0; put += e.p[j] || 0;
+          const m = 100 * S * S * 0.01;
+          gp += ghoGamma(S, +k, e.t, e.ic[j]) * (e.c[j] || 0) * m; gn -= ghoGamma(S, +k, e.t, e.ip[j]) * (e.p[j] || 0) * m; }
+        return seen ? { day, call, put, gp, gn } : { day, none: true };
+      });
+      const got = rows.filter(r => r.call != null), wait = rows.some(r => r.busy);
+      const G = GHP.oim === "G", pc = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}%`;
+      const usd = v => { const a = Math.abs(v); return `${v < 0 ? "−" : "+"}$${a >= 1e9 ? (a / 1e9).toFixed(1) + "B" : a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : Math.round(a / 1e3) + "K"}`; };
+      if (!got.length) return `<div style="color:#94a3b8">${wait ? "Loading the calls and puts…" : `No call / put split on record for ${esc(sym)} ${k}${scope === "EXP" ? ` on the ${exp.slice(5)} expiry` : ""}. The bot has saved it since 12/21 for the 0DTE 40 tickers' strikes near price.`}</div>`;
+      const n = got.length, W = 340, H = G ? 150 : 128, T = 16, B = 18, slot = (W - 2) / Math.max(n, 5), bw = Math.min(13, (slot - 6) / 2);
+      let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`;
+      if (!G) {
+        const top = Math.max(1, ...got.map(r => Math.max(r.call, r.put))), yv = v => (H - B) - v / top * (H - B - T);
+        got.forEach((r, i) => { const x = 2 + i * slot + slot / 2, isT = r.day === today;
+          g += `<rect x="${(x - bw - 1).toFixed(1)}" y="${yv(r.call).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H - B - yv(r.call)).toFixed(1)}" fill="#22c55e"/>`
+            + `<rect x="${(x + 1).toFixed(1)}" y="${yv(r.put).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H - B - yv(r.put)).toFixed(1)}" fill="#ef4444"/>`
+            + `<text x="${x.toFixed(1)}" y="${(Math.min(yv(r.call), yv(r.put)) - 3).toFixed(1)}" font-size="8.5" fill="#e2e8f0" text-anchor="middle">${ghoK(r.call + r.put)}</text>`
+            + `<text x="${x.toFixed(1)}" y="${H - 5}" font-size="8.5" fill="${isT ? "#facc15" : "#94a3b8"}" text-anchor="middle">${isT ? "TODAY" : r.day.slice(5).replace("-", "/")}</text>`; });
+      } else {
+        const top = Math.max(1, ...got.map(r => Math.max(r.gp, -r.gn))), mid = T + (H - B - T) / 2, yv = v => mid - v / top * ((H - B - T) / 2);
+        g += `<line x1="2" x2="${W}" y1="${mid}" y2="${mid}" stroke="#334155"/>`;
+        got.forEach((r, i) => { const x = 2 + i * slot + slot / 2, isT = r.day === today, net = r.gp + r.gn, w = bw * 2;
+          g += `<rect x="${(x - w / 2).toFixed(1)}" y="${yv(r.gp).toFixed(1)}" width="${w.toFixed(1)}" height="${(mid - yv(r.gp)).toFixed(1)}" fill="#22d3ee" opacity=".85"/>`
+            + `<rect x="${(x - w / 2).toFixed(1)}" y="${mid}" width="${w.toFixed(1)}" height="${(yv(r.gn) - mid).toFixed(1)}" fill="#a855f7" opacity=".85"/>`
+            + `<circle cx="${x.toFixed(1)}" cy="${yv(net).toFixed(1)}" r="3" fill="${net >= 0 ? "#67e8f9" : "#d8b4fe"}" stroke="#0b1220"/>`
+            + `<text x="${x.toFixed(1)}" y="${H - 5}" font-size="8.5" fill="${isT ? "#facc15" : "#94a3b8"}" text-anchor="middle">${isT ? "TODAY" : r.day.slice(5).replace("-", "/")}</text>`; });
+        g += `<polyline points="${got.map((r, i) => `${(2 + i * slot + slot / 2).toFixed(1)},${yv(r.gp + r.gn).toFixed(1)}`).join(" ")}" fill="none" stroke="#facc15" stroke-width="1.1" opacity=".55"/>`;
+      }
+      g += `</svg>`;
+      const a = got[0], b = got[n - 1], ch = (x, y) => x ? Math.round(100 * (y / x - 1)) : null;
+      const leg = G ? `<span style="color:#22d3ee">■ +γ calls</span> <span style="color:#a855f7">■ −γ puts</span> <span style="color:#facc15">● net</span>`
+        : `<span style="color:#22c55e">■ calls</span> <span style="color:#ef4444">■ puts</span>`;
+      const read = n < 2 ? `Only one session on record so far.` : G
+        ? `Net ${usd(a.gp + a.gn)} → ${usd(b.gp + b.gn)} over ${n} sessions (+γ ${usd(a.gp)} → ${usd(b.gp)}, −γ ${usd(a.gn)} → ${usd(b.gn)}).`
+        : `Calls ${ghoK(a.call)} → ${ghoK(b.call)}${ch(a.call, b.call) != null ? ` (${pc(ch(a.call, b.call))})` : ""}, puts ${ghoK(a.put)} → ${ghoK(b.put)}${ch(a.put, b.put) != null ? ` (${pc(ch(a.put, b.put))})` : ""} over ${n} sessions. Calls are ${Math.round(100 * b.call / Math.max(1, b.call + b.put))}% now.`;
+      const note = (want.length < nW + 1 ? " The split has been saved since 12/21." : "") + (wait ? " Loading more days…" : "");
+      return g + `<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:9.5px;margin-top:2px">${leg}</div><div style="color:#cbd5e1;margin-top:4px;line-height:1.35">${read}${note} ${G ? "Gamma dollars per 1% move at that morning's price." : "Official OI."}</div>`;
+    }
     function ghpOiPanel(sym, exp, k) {
       const wrap = h => `<div onclick="event.stopPropagation()" style="border-left:3px solid #facc15;background:#0b1220;padding:7px 8px 9px;margin:0 0 6px;font-size:11px;color:#e2e8f0">${h}</div>`;
       const one = exp && exp !== "ALL", scope = one ? GHP.ois : "ALL", nW = GHP.oiw, key = `${sym}|${exp}|${k}`;
@@ -7590,8 +7662,10 @@
       const head = `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:5px"><b style="color:#facc15;font-size:11.5px;margin-right:auto">📈 OI RAMP · ${esc(sym)} ${k}</b>`
         + chip(nW === 5, "oiw", 5, "1W") + chip(nW === 10, "oiw", 10, "2W")
         + (one ? chip(scope === "EXP", "ois", "EXP", `${exp.slice(5)} EXP`) + chip(scope === "ALL", "ois", "ALL", "ALL EXP") : "")
-        + `<button onclick="ghp('oi','${key}')" aria-label="Close the OI ramp" style="background:#0f172a;color:#94a3b8;border:1px solid #334155;border-radius:5px;font:700 12px 'Roboto Mono',monospace;min-width:30px;min-height:28px">✕</button></div>`;
+        + `<button onclick="ghp('oi','${key}')" aria-label="Close the OI ramp" style="background:#0f172a;color:#94a3b8;border:1px solid #334155;border-radius:5px;font:700 12px 'Roboto Mono',monospace;min-width:30px;min-height:28px">✕</button></div>`
+        + `<div style="display:flex;gap:5px;margin:-1px 0 5px">${chip(GHP.oim === "OI", "oim", "OI", "OI")}${chip(GHP.oim === "CP", "oim", "CP", "CALLS · PUTS")}${chip(GHP.oim === "G", "oim", "G", "+γ · −γ")}</div>`;
       const c = ghpOiFetch(sym, k);
+      if (GHP.oim !== "OI" && c.data) return wrap(head + ghpOiSplit(sym, exp, k, scope, nW, c.data));
       if (!c.data) return wrap(head + `<div style="color:#94a3b8">${c.err ? "OI ramp: " + esc(c.err) : "Loading the OI history…"}</div>`);
       const d = c.data, today = d.date, all = d.oi_daily || [];
       const val = o => !o ? null : scope === "EXP" ? (o.by_exp || {})[exp] ?? null : Object.values(o.by_exp || {}).reduce((a, v) => a + (v || 0), 0);
@@ -7685,7 +7759,7 @@
     // the TERMINAL asks on every chart redraw (many a second in replay); the rows are rebuilt only when something changed
     function ghpBuild(chart) {
       chart = String(chart || "").toUpperCase();
-      const z0 = liveData?.zero40, key = [chart, GHP.v, GHP.sym, GHP.list, GHP.menu, z40Tf, z40Mode, z40MvMode, z40Exp, z40Fil, ghostTf, ghostMode, ghostFilter, GHP.swErr, GHP.oi, GHP.oiw, GHP.ois, GHP.oiv].join("|");
+      const z0 = liveData?.zero40, key = [chart, GHP.v, GHP.sym, GHP.list, GHP.menu, z40Tf, z40Mode, z40MvMode, z40Exp, z40Fil, ghostTf, ghostMode, ghostFilter, GHP.swErr, GHP.oi, GHP.oiw, GHP.ois, GHP.oiv, GHP.oim].join("|");
       const m = GHP.memo;
       if (m && m.key === key && m.z === z0 && m.gd === ghostData && m.gb === Object.keys(ghostBlocks).length && Date.now() - m.at < 30000) return m.o;
       const o = ghpBuild0(chart);
