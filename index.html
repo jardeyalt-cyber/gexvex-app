@@ -1919,7 +1919,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.33";
+    const APP_VERSION = "v7.34";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -7534,7 +7534,7 @@
     const ghpView = () => { const c = GHP_VIEWS.find(x => x[0] === GHP.v) || GHP_VIEWS[0]; return { k: "v", l: c[1], cls: c[3], o: GHP_VIEWS.map(([k, l, d]) => [k === GHP.v, "v", k, l, d]) }; };
     // the ticker: the one picked here, else the TERMINAL chart's, else the first one that has data
     function ghpSymItem(syms, chart, cur) {
-      return { k: "sym", l: `${cur}${GHP.sym ? "" : " 📈"}`, o: [[!GHP.sym, "sym", "", `📈 ${chart || "CHART"}`, "follows the chart"], ...syms.map(s => [GHP.sym === s, "sym", s, s])] };
+      return { k: "sym", l: `${cur}${GHP.sym ? "" : " 🐦‍🔥"}`, o: [[!GHP.sym, "sym", "", `🐦‍🔥 ${chart || "PHOENIX"}`, "follows 🐦‍🔥 PHOENIX"], ...syms.map(s => [GHP.sym === s, "sym", s, s])] };
     }
     const ghpPick = (syms, chart) => [GHP.sym, chart, isSpx(chart) ? "SPY" : "", syms[0]].find(s => s && syms.includes(s)) || "";
     function ghpAll(z) {

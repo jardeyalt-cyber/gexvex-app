@@ -187,7 +187,7 @@ window.gvTick = P => {
   if (!P || !DNA_TAB || !P.d || !P.d.T || !P.d.T.length) return;
   if (typeof dpShown === "function" && !dpShown("gv35")) return;   // folded or switched off: nothing to do
   gvMake(P); if (!GVS.ch) return;
-  if (!SRV()) { gvMsg("The GexVex 3.5 window reads price history from your server. Add it in Settings › LIVE SERVER."); return; }
+  if (!SRV()) { gvMsg("The 📐 TRADINGVIEW window reads price history from your server. Add it in Settings › LIVE SERVER."); return; }
   const key = P.sym + "|" + S.day;
   if (GVS.key !== key) { GVS.key = key; GVS.sym = P.sym; GVS.data = null; GVS.out = null; GVS.B = []; GVS.DB = []; GVS.M = null; GVS.runKey = ""; GVS.rows = {}; gvDraw(); gvMsg(`Loading ${P.sym} 10-minute bars…`); }
   const { cut, live } = gvCut(P);
