@@ -11,9 +11,9 @@
 // "crystal ball can actually be its own pane ... list information in its bar when it's minimized and it will be below the
 // charts"): a third column. Wide screens: 📡 BOT over 💎 BARGAIN on the left, 📈 CHART (🔮 CRYSTAL BALL under it) in the
 // middle, 📐 GEXVEX 3.5 on the right. ◀ ▶ move a pane one column. Under 1000px wide the middle column joins the right one.
-const DP_IDS = [["chart", "📈 CHART"], ["tp", "🎯 TAKE PROFIT"], ["gv35", "📐 GEXVEX 3.5"], ["cb", "🔮 CRYSTAL BALL"], ["narr", "📡 BOT"], ["bargain", "💎 BARGAIN"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
+const DP_IDS = [["chart", "📈 CHART"], ["tp", "🎯 TAKE PROFIT"], ["gv35", "📐 GEXVEX 3.5"], ["cb", "🔮 CRYSTAL BALL"], ["narr", "📡 BOT"], ["bargain", "💎 BARGAIN"], ["gh", "👻 GHOST"], ["flow", "💰 NET FLOW"], ["nodes", "🧱 NODES"], ["vix", "🌡 VIX"]];
 const DP_LBL = Object.fromEntries(DP_IDS);
-const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, tp: 1, gv35: 1, cb: 1, narr: 1, bargain: 1 }, fold: { cb: 1 }, col: { narr: "L", bargain: "L", chart: "C", tp: "C", cb: "C", gv35: "R" }, ht: "M", wide: "side" };
+const DP_DEF = { order: DP_IDS.map(x => x[0]), on: { chart: 1, tp: 1, gv35: 1, cb: 1, narr: 1, bargain: 1, gh: 1 }, fold: { cb: 1 }, col: { narr: "L", bargain: "L", gh: "L", chart: "C", tp: "C", cb: "C", gv35: "R" }, ht: "M", wide: "side" };
 const DP_COLS = ["L", "C", "R"];
 const dpColOf = c => c === "R" || c === "C" ? c : "L";
 const DP_HT = { S: 200, M: 260, L: 380 };
@@ -98,6 +98,7 @@ function dpRead(P, k) {
     if (k === "nodes") { const e = huSeries(d).ev[i], f = (j, s) => j >= 0 ? `${s}${fmtK(d.k[j])}` : ""; return [f(e.K, "♛"), f(e.C, "▲"), f(e.F, "▼")].filter(Boolean).join(" · "); }
     if (k === "bargain") return typeof bgFold === "function" ? bgFold() : "";
     if (k === "tp") return window.parent.tpPaneRead ? window.parent.tpPaneRead(P.sym) : "";
+    if (k === "gh") return window.parent.ghPaneRead ? window.parent.ghPaneRead(P.sym) : "";
     if (k === "cb") return typeof cbwRead === "function" ? cbwRead(P, i) : "";
     if (k === "vix") { const v = huVixAt(mt); if (!v) return "no VIX map yet"; const c = huVixPlan(v, null).c; return `VIX ${(+v.spot).toFixed(2)} · ${c === "r" ? "RISING ▲" : c === "g" ? "CRUSH ▼" : "NO LEAN"}`; }
   } catch (e) {}
@@ -106,6 +107,22 @@ function dpRead(P, k) {
 window.tpSet = (f, v, w) => { try { window.parent.tpSet(f, v, w); } catch (e) {} const P = dpP(); if (P) { dpHeads(P); dpDocks(P); } };   // the pane's taps
 window.tpAlert = (sym, px, what, w) => { try { window.parent.tpAlert(sym, px, what, w); } catch (e) {} };
 window.dpTpRedraw = () => { const P = dpP(); if (P) { const t = P.el.querySelector(".tpw"); if (t) t.dataset.h = ""; dpDocks(P); } };
+// v7.30 👻 GHOST pane: the app builds it (index.html ghPaneHtml); its chips call ghp(), which sets the pick in the app and redraws
+window.ghp = (k, v) => { try { window.parent.ghpSet(k, v); } catch (e) {} dpGhRedraw(); };
+window.dpGhRedraw = () => { const P = dpP(); if (!P) return; const g = P.el.querySelector(".ghw"); if (g) g.dataset.h = ""; dpHeads(P); dpDocks(P); };
+// its look is the GHOST tab's: copy the app's row and chip styles once, kept inside the pane (.ghw)
+function dpGhCss() {
+  if (document.getElementById("ghcss")) return;
+  const want = /\.(g-row|g-hdr|g-bar|gh-bar|gh-menu|g-chip|sc2-hdr|sc2-row|sc2-pill|nw-[A-Za-z]+|gw)\b/, out = [];
+  const scope = sel => sel.split(",").map(x => `.ghw ${x.trim()}`).join(", ");
+  const walk = rules => { for (const r of rules) {
+    if (r.cssRules && r.media) { const o = out.length; walk(r.cssRules); const add = out.splice(o); if (add.length) out.push(`@media ${r.media.mediaText} { ${add.join(" ")} }`); continue; }
+    if (r.selectorText && want.test(r.selectorText)) out.push(`${scope(r.selectorText)} { ${r.style.cssText} }`); } };
+  try { for (const sh of window.parent.document.styleSheets) { try { walk(sh.cssRules); } catch (e) {} } } catch (e) { return; }
+  let vars = "";
+  try { const cs = window.parent.getComputedStyle(window.parent.document.documentElement); vars = ["--muted", "--yellow", "--border", "--text"].map(v => `${v}:${cs.getPropertyValue(v).trim() || "initial"}`).join(";"); } catch (e) {}
+  const st = document.createElement("style"); st.id = "ghcss"; st.textContent = `.ghw { ${vars} } ` + out.join("\n"); document.head.appendChild(st);
+}
 window.dpTp = () => { const P = dpP(); if (P && P.sym) window.parent.postMessage({ gexvex: "tp", sym: P.sym }, location.origin); };
 function dpHeads(P) {
   P = P || dpP(); if (!P || !P.el.querySelector(".dps")) return;
@@ -152,6 +169,9 @@ function dpDocks(P) {
   const tpw = P.el.querySelector(".tpw");   // v7.13 🎯 TAKE PROFIT pane: the app draws it (index.html tpPaneHtml), only while it shows
   if (tpw) { let h = ""; try { h = dpShown("tp") && P.sym && window.parent.tpPaneHtml ? window.parent.tpPaneHtml(P.sym) : ""; } catch (e) { h = ""; }
     if (tpw.dataset.h !== h) { tpw.innerHTML = h; tpw.dataset.h = h; } }
+  const ghw = P.el.querySelector(".ghw");   // v7.30 👻 GHOST pane, drawn only while it shows
+  if (ghw) { let h = ""; try { h = dpShown("gh") && window.parent.ghPaneHtml ? (dpGhCss(), window.parent.ghPaneHtml(P.sym)) : ""; } catch (e) { h = ""; }
+    if (ghw.dataset.h !== h) { const y = ghw.scrollLeft; ghw.innerHTML = h; ghw.dataset.h = h; ghw.scrollLeft = y; } }
   const cbx = P.el.querySelector(".cbx");   // v6.94 🔮 CRYSTAL BALL pane, drawn only while it shows
   if (cbx) { const h = dpShown("cb") && typeof cbwPane === "function" && P.d && P.d.T && P.d.T.length ? cbwPane(P) : ""; if (cbx.dataset.h !== h) { cbx.innerHTML = h; cbx.dataset.h = h; } }   // v6.82 📐 GEXVEX 3.5 loads and draws only while it shows
   const vw = P.el.querySelector(".vxw");

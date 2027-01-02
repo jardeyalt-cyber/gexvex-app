@@ -7489,6 +7489,147 @@
     window.tpAlert = async (sym, px, what, w) => { if (tpAlertOn(String(sym).toUpperCase(), px)) await qAlertDel(sym, px); else await qAlert(sym, px, what); if (w === "p") { const f = document.getElementById("dnFrame"); try { f?.contentWindow?.dpTpRedraw?.(); } catch (e) {} } else tpRender(); };
     window.tpPaneRead = sym => (isSpx(sym) ? "SPY" : sym) === TPP.sym ? TPP.read || "" : "";
 
+    // v7.30 👻 GHOST pane in TERMINAL (Jardey 01-02: "a version of ghost in the drop-down, I don't want any of the play
+    // cards only the skinny row top 40 list ... switch back between all stocks, 0dte etc."). GHOST's skinny rows and nothing
+    // else: no play cards, award cards, TOP 5 CARDS, THE PLAY or HOT MOVERS. One chip switches the view: 🔥 ALL STOCKS (one
+    // row per ticker of the 0DTE 40, its fastest-climbing strike; a tap opens that ticker's 0DTE rows), ⚡ 0DTE (one ticker's
+    // strike rows) and 🎯 SWING (one ticker's GHOST 25 rows). The ticker follows the TERMINAL chart until one is picked here.
+    // Window, GEX / VEX, expiry and filter are the GHOST tab's own picks, so the two stay in step. orbs/dpanes.js draws it.
+    const GHP = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("gexvex_ghp") || "{}") || {}; } catch (e) {}
+      return { v: ["ALL", "Z40", "SW"].includes(o.v) ? o.v : "ALL", sym: typeof o.sym === "string" ? o.sym : "",
+               list: ["ALL", "INDEX", "MINE", "STOCKS"].includes(o.list) ? o.list : "ALL", menu: "", swAt: {}, swErr: "" }; })();
+    const ghpSave = () => { try { localStorage.setItem("gexvex_ghp", JSON.stringify({ v: GHP.v, sym: GHP.sym, list: GHP.list })); } catch (e) {} };
+    const ghpRedraw = () => { const f = document.getElementById("dnFrame"); try { f?.contentWindow?.dpGhRedraw?.(); } catch (e) {} };
+    const GHP_VIEWS = [["ALL", "🔥 ALL STOCKS", "one row per ticker", "bd"], ["Z40", "⚡ 0DTE", "one ticker's strikes", "zd"], ["SW", "🎯 SWING", "days → weeks", "sw"]];
+    const GHP_LISTS = [["ALL", "ALL"], ["INDEX", "INDEX 0DTE"], ["MINE", "MY LIST ★"], ["STOCKS", "STOCKS"]];
+    window.ghpSet = (k, v) => {
+      v = String(v);
+      if (k === "menu") { GHP.menu = GHP.menu === v ? "" : v; return; }
+      if (k === "v") GHP.v = v;
+      if (k === "sym") GHP.sym = v;
+      if (k === "go") { GHP.v = "Z40"; GHP.sym = v; }
+      if (k === "list") GHP.list = v;
+      if (k === "tf") { z40Tf = v; savePref("gexvex_z40_tf", v); }
+      if (k === "mode") { z40Mode = v; savePref("gexvex_z40_mode", v); }
+      if (k === "mv") { z40MvMode = v; savePref("gexvex_z40_mvmode", v); }
+      if (k === "exp") { z40Exp = v; savePref("gexvex_z40_exp", v); }
+      if (k === "fil") { z40Fil = v; savePref("gexvex_z40_fil", v); }
+      if (k === "stf") { ghostTf = v; savePref("gexvex_ghost_tf", v); }
+      if (k === "smode") { ghostMode = v; savePref("gexvex_ghost_mode", v); ghostAll = false; }
+      if (k === "sfil") { ghostFilter = v; savePref("gexvex_ghost_filter", v); }
+      GHP.menu = ""; ghpSave();
+    };
+    function ghpBar(items) {
+      const open = items.find(it => it.k === GHP.menu);
+      return `<div class="gh-bar">${items.map(it => `<button class="${it.cls || ""}${GHP.menu === it.k ? " open" : ""}" onclick="ghp('menu','${it.k}')">${it.l} ▾</button>`).join("")}</div>`
+        + (open ? `<div class="gh-menu">${open.o.map(([on, k, v, l, sub]) => `<button class="${on ? "on" : ""}" onclick="ghp('${k}','${v}')">${l}${sub ? `<small>${sub}</small>` : ""}</button>`).join("")}</div>` : "");
+    }
+    const ghpView = () => { const c = GHP_VIEWS.find(x => x[0] === GHP.v) || GHP_VIEWS[0]; return { k: "v", l: c[1], cls: c[3], o: GHP_VIEWS.map(([k, l, d]) => [k === GHP.v, "v", k, l, d]) }; };
+    // the ticker: the one picked here, else the TERMINAL chart's, else the first one that has data
+    function ghpSymItem(syms, chart, cur) {
+      return { k: "sym", l: `${cur}${GHP.sym ? "" : " 📈"}`, o: [[!GHP.sym, "sym", "", `📈 ${chart || "CHART"}`, "follows the chart"], ...syms.map(s => [GHP.sym === s, "sym", s, s])] };
+    }
+    const ghpPick = (syms, chart) => [GHP.sym, chart, isSpx(chart) ? "SPY" : "", syms[0]].find(s => s && syms.includes(s)) || "";
+    function ghpAll(z) {
+      const g = z.groups || {}, idx = new Set([...(g.INDEX || []), "SPY", "QQQ", "SPX", "IWM", "DIA", "XSP", "NDX", "RUT"]);
+      const mine = new Set(g.MINE || lsCur().t), skip = new Set(["VIX", "XSP", "NDX", "RUT", ...MACRO_TICKERS]);
+      const inL = s => GHP.list === "INDEX" ? idx.has(s) : GHP.list === "MINE" ? mine.has(s) : GHP.list === "STOCKS" ? (g.STOCKS ? g.STOCKS.includes(s) : !idx.has(s) && !mine.has(s)) : true;
+      const syms = Object.keys(z.blocks).filter(s => !skip.has(s) && inL(s));
+      const pool = z40MoverPool(z);
+      const hs = syms.map(s => (pool[s] || [])[0]).filter(Boolean).sort((a, c) => c.sc - a.sc).slice(0, 40);
+      const pill = h => h.mv === "NEW" ? `<span class="sc2-pill new">NEW</span>` : h.mv === "RE" ? `<span class="sc2-pill re">RE</span>` : `<span class="sc2-pill u">▲${h.mv}</span>`;
+      const row = (h, i) => { const sc = Math.max(3, h.r.s), [c1, c2, c3] = viridis(0.15 + 0.8 * sc / 100);
+        return `<div class="sc2-row ${i === 0 ? "one" : ""}" onclick="ghp('go','${h.sym}')"><span class="rk">${i + 1}</span>`
+          + `<span class="tk"><b class="${h.far ? "far" : ""}">${h.sym}</b><small>№${h.r.rank} strike</small></span>`
+          + `<span class="br"><i style="width:${sc}%;background:linear-gradient(90deg,#3b528b,rgb(${c1},${c2},${c3}))"></i><em>${h.r.s}</em>`
+          + `<s><span class="${h.r.d >= 0 ? "c" : "p"}">${h.r.k}${h.r.d >= 0 ? "C" : "P"}</span> · ${h.pct > 0 ? "+" : ""}${h.pct.toFixed(1)}% · ${z40Money(h.val)}${h.both ? " ◆" : ""}${h.r.x > 1 ? ` ×${h.r.x}` : ""}</s></span>`
+          + `${pill(h)}${z40Spark(h.trail, h.mv === "NEW") || "<span></span>"}</div>`; };
+      const lab = (GHP_LISTS.find(x => x[0] === GHP.list) || GHP_LISTS[0])[1];
+      const items = [ghpView(), { k: "list", l: lab, o: GHP_LISTS.map(([k, l]) => [k === GHP.list, "list", k, l]) },
+        { k: "tf", l: z40Tf, o: Z40_TFS.map(t => [t === z40Tf, "tf", t, t]) },
+        { k: "mv", l: z40MvMode, o: ["GEX", "VEX", "BOTH"].map(m => [m === z40MvMode, "mv", m, m]) }];
+      const top = hs[0];
+      return { read: top ? `№1 ${top.sym} ${top.r.k}${top.r.d >= 0 ? "C" : "P"} ${top.mv === "NEW" ? "NEW" : top.mv === "RE" ? "RE" : "▲" + top.mv} · ${hs.length} climbing` : `${lab} · no climbers yet`,
+        html: ghpBar(items)
+          + (hs.length ? `<div class="sc2-hdr"><span>#</span><span>TICKER</span><span>GHOST SCORE · STRIKE · FROM SPOT · SIZE</span><span>MOVE</span><span>TRAIL</span></div>${hs.map(row).join("")}`
+            : `<div class="ghp-e">No climbers on ${esc(lab)} for ${z40Tf} yet.${z40Tf !== "TODAY" ? ` <button onclick="ghp('tf','TODAY')">TODAY →</button>` : ""}</div>`)
+          + `<div class="ghp-f">${hs.length} of ${syms.length} tickers climbing · ${z40Tf} · ${String(z.updated_at || "").slice(0, 5)} · tap a row for its strikes</div>` };
+    }
+    function ghpZ40(z, chart) {
+      const syms = z40Tickers().filter(s => z.blocks[s]), sym = ghpPick(syms, chart);
+      const tb = z.blocks[sym], exps = z40Exps(tb), b = sym ? z40Blk(sym) : null;
+      if (!b || !b.k?.length) return { read: "no 0DTE rows yet", html: ghpBar([ghpView()]) + `<div class="ghp-e">No 0DTE rows${sym ? ` for ${sym}` : ""} yet.</div>` };
+      const wd = d => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" }).toUpperCase(), dteOf = e => e.dte ?? (e.lab === "0DTE" ? 0 : null);
+      const tfs = Z40_TFS.filter(t => b.lag?.[t] || z40Mode === "OI"), filL = Object.fromEntries(Z40_FILS);
+      const items = [ghpView(), ghpSymItem(syms, chart, sym),
+        { k: "exp", l: b.exp === "ALL" ? `ALL ${exps.length} EXP` : `${dteOf(b) ?? "?"}DTE ${b.exp.slice(5)}`,
+          o: exps.map((e, i) => [z40Exp === String(i), "exp", i, `${dteOf(e) ?? "?"}DTE`, `${wd(e.exp)} ${e.exp.slice(5)}`]).concat(exps.length > 1 ? [[z40Exp === "ALL", "exp", "ALL", "ALL", "combined"]] : []) },
+        { k: "mode", l: z40Mode, o: ["GEX", "VEX", "OI"].map(m => [m === z40Mode, "mode", m, m]) },
+        tfs.length ? { k: "tf", l: z40Tf, o: tfs.map(t => [t === z40Tf, "tf", t, t]) } : null,
+        { k: "fil", l: filL[z40Fil] || "ALL", o: Z40_FILS.map(([k, l]) => [k === z40Fil, "fil", k, l]) }].filter(Boolean);
+      const rows = z40Rows(b, z40Tf, z40Mode), shown = z40Filter(rows, b), ready = z40Mode === "OI" || !!b.lag?.[z40Tf], far = ghostBands(sym, b.spot)[1];
+      const mv = r => typeof r.mv === "number" && r.mv ? (r.mv > 0 ? "▲" : "▼") + Math.abs(r.mv) : r.mv === "NEW" ? "NEW" : "held";
+      return { read: rows[0] ? `${sym} №1 ${rows[0].k} ${mv(rows[0])} · king ${b.king} · spot ${b.spot}` : sym,
+        html: ghpBar(items) + `<div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>${ready ? `SCORE · ${z40Tf} ${z40Mode} · OI Δ` : "SCORE · SIZE · OI Δ"}</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>`
+          + (shown.map(r => ghostRow(r, Math.abs(r.d) > far, "", true)).join("") || `<div class="ghp-e">No strikes in this filter.</div>`)
+          + `<div class="ghp-f">${sym} ${b.gamma}γ · spot ${b.spot} · king ${b.king} · ${ready ? "" : "by size · "}${String(z.updated_at || "").slice(0, 5)}</div>` };
+    }
+    // SWING rows come from the bot's GHOST files on the gist (the GHOST tab fetches only its own ticker, so the pane fetches its own)
+    async function ghpFetchSw(sym) {
+      if (!sym || Date.now() - (GHP.swAt[sym] || 0) < 180000) return;
+      GHP.swAt[sym] = Date.now();
+      try {
+        const gistId = getGistId(); if (!gistId) throw new Error("no gist");
+        const owner = await getGistOwner(gistId);
+        const raw = f => fetch(`https://gist.githubusercontent.com/${owner}/${gistId}/raw/${f}?t=${Date.now()}`, { cache: "no-store" });
+        const res = await raw(GHOST_FILE);
+        if (!res.ok) throw new Error(res.status === 404 ? "no GHOST file yet" : `HTTP ${res.status}`);
+        const idx = await res.json();
+        if (idx.tickers) Object.assign(ghostBlocks, idx.tickers);
+        else if ((idx.symbols || []).includes(sym)) { const r2 = await raw(GHOST_FILE.replace(".json", `_${sym}.json`)); if (r2.ok) ghostBlocks[sym] = (await r2.json()).block; }
+        ghostData = idx; GHP.swErr = "";
+      } catch (e) { GHP.swErr = e.message || String(e); }
+      ghpRedraw();
+    }
+    function ghpSw(chart) {
+      const syms = ghostData ? (ghostData.symbols || Object.keys(ghostData.tickers || {})) : GHOST_TICKERS;
+      const sym = ghpPick(syms, chart) || chart || "SPY";
+      ghpFetchSw(sym);
+      const bar0 = ghpBar([ghpView(), ghpSymItem(syms, chart, sym)]);
+      const base = ghostBlocks[sym];
+      if (!base) return { read: sym, html: bar0 + `<div class="ghp-e">${GHP.swErr ? `GHOST: ${esc(GHP.swErr)}` : ghostData && !syms.includes(sym) ? `No GHOST chart for ${sym}.` : `Loading ${sym}…`}</div>` };
+      const g = ghostView(base, ghostMode), t = g.tfs?.[ghostTf] || {}, spot = g.spot, [nB, mB, fB] = ghostBands(sym, spot);
+      const lab = v => sym === "SPY" ? `$${Math.round(v)}` : `${(100 * v / spot).toFixed(1)}%`;
+      const fils = [...(["1D", "5D", "WEEK", "MONTH"].includes(ghostTf) ? [["MONEY", "REAL MONEY"]] : []), ["RR", "BEST R:R"], ["ALL", `BY SCORE ±${lab(fB)}`], ["NEAR", `NEAR ±${lab(nB)}`], ["MID", `MID ${lab(nB)}–${lab(mB)}`], ["FAR", `FAR ${lab(mB)}+`], ["FLIP", "FLIP SIDE"], ["CALLS", "CALLS"], ["PUTS", "PUTS"]];
+      const items = [ghpView(), ghpSymItem(syms, chart, sym),
+        { k: "stf", l: ghostTf, o: GHOST_TFS.map(x => [x === ghostTf, "stf", x, x]) },
+        { k: "smode", l: (GHOST_MODES.find(m => m[0] === ghostMode) || GHOST_MODES[0])[1], o: GHOST_MODES.map(([m, l]) => [m === ghostMode, "smode", m, l]) },
+        { k: "sfil", l: (fils.find(f => f[0] === ghostFilter) || fils[1])[1], o: fils.map(([k, l]) => [k === ghostFilter, "sfil", k, l]) }];
+      const rows = ghostFilterRows(t.rows || [], sym, spot).slice(0, 25);
+      const hdr = `<div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>${t.ready ? `GHOST SCORE · ${ghostTf} ${ghostMode === "VEX" ? "VEX" : "GEX"} GROWTH · OI` : "SIZE (BASELINE BUILDING)"}</span><span>R:R</span><span>LW</span><span>PK</span><span>WKS</span></div>`;
+      return { read: rows[0] ? `${sym} №1 ${rows[0].k} · ${ghostTf} · king ${g.king}` : `${sym} · ${ghostTf}`,
+        html: ghpBar(items) + hdr + (rows.map(r => ghostRow(r, Math.abs(r.d) > mB)).join("") || `<div class="ghp-e">No nodes in this filter.</div>`)
+          + `<div class="ghp-f">${sym} ${g.gamma}γ · spot ${spot} · king ${g.king} · ${ghostData?.updated_at || ""}</div>` };
+    }
+    // the TERMINAL asks on every chart redraw (many a second in replay); the rows are rebuilt only when something changed
+    function ghpBuild(chart) {
+      chart = String(chart || "").toUpperCase();
+      const z0 = liveData?.zero40, key = [chart, GHP.v, GHP.sym, GHP.list, GHP.menu, z40Tf, z40Mode, z40MvMode, z40Exp, z40Fil, ghostTf, ghostMode, ghostFilter, GHP.swErr].join("|");
+      const m = GHP.memo;
+      if (m && m.key === key && m.z === z0 && m.gd === ghostData && m.gb === Object.keys(ghostBlocks).length && Date.now() - m.at < 30000) return m.o;
+      const o = ghpBuild0(chart);
+      GHP.memo = { key, z: z0, gd: ghostData, gb: Object.keys(ghostBlocks).length, at: Date.now(), o };
+      return o;
+    }
+    function ghpBuild0(chart) {
+      if (GHP.v === "SW") return ghpSw(chart);
+      const z = liveData?.zero40;
+      if (!z || !z.blocks) return { read: "starts with the bot in market hours", html: ghpBar([ghpView()]) + `<div class="ghp-e">The 0DTE 40 rows start when the bot runs during market hours (every 2 min).</div>` };
+      return GHP.v === "Z40" ? ghpZ40(z, chart) : ghpAll(z);
+    }
+    window.ghPaneHtml = sym => { try { const o = ghpBuild(sym); GHP.read = o.read; return o.html; } catch (e) { return `<div class="ghp-e">GHOST rows aren't available right now.</div>`; } };
+    window.ghPaneRead = sym => { try { return ghpBuild(sym).read || ""; } catch (e) { return ""; } };
+
     window.addEventListener("message", e => { if (e.origin === location.origin && e.data?.gexvex === "tp" && e.data.sym) tpOpenSym(String(e.data.sym)); });
     window.tpClose = () => { TP.open = false; clearInterval(TP.timer); const el = document.getElementById("tps"); if (el) el.style.display = "none"; document.body.classList.remove("tps-on"); };
     window.tpSet = (f, v, w) => { const S = w === "p" ? TPP : TP;
