@@ -358,7 +358,7 @@ body.dna.dpw { overflow: hidden; } body.dna.dpw .panes { flex: 1 1 auto; min-hei
 body.dna.dpw .pane > .ph, body.dna.dpw .pane > .dock { position: static; }
 body.dna.dpw .dps { flex: 1 1 auto; min-height: 0; flex-direction: row; }
 /* v6.94 three columns: L (📡 BOT, 💎 BARGAIN) keeps a fixed width, the middle (📈 CHART, 🔮) and right (📐 GEXVEX 3.5) share the rest */
-body.dna.dpw .dcol { flex: 1 1 0; overflow-y: auto; border-right: 1px solid #1d283b; } body.dna.dpw .dcol.dlast { border-right: 0; }
+body.dna.dpw .dcol { flex: 1 1 0; overflow-y: auto; overscroll-behavior: contain; border-right: 1px solid #1d283b; } body.dna.dpw .dcol.dlast { border-right: 0; }
 body.dna.dpw .dL:not(.dsolo) { flex: 0 0 auto; width: max(280px, 24%); }
 body.dna .dbar[hidden], body.dna.dpmax .dbar { display: none; }
 body.dna.dpw .dbar { display: flex; flex: none; gap: 0; border-bottom: 1px solid #1d283b; } body.dna.dpw .dbar > .dp { flex: 1 1 0; min-width: 0; border-right: 1px solid #1d283b; } body.dna.dpw .dbar > .dp:last-child { border-right: 0; }
@@ -369,7 +369,7 @@ body.dna.dpmax { overflow: hidden; } body.dna.dpmax .panes { flex: 1 1 auto; min
 body.dna.dpmax .pane { flex: 1 1 auto; min-height: 0; overflow: hidden; } body.dna.dpmax .pane > .ph, body.dna.dpmax .pane > .dock { position: static; }
 body.dna.dpmax .dps { flex: 1 1 auto; min-height: 0; flex-direction: column; } body.dna.dpmax .dcol:not(.has-max), body.dna.dpmax .dp:not(.max) { display: none; }
 body.dna.dpmax .dcol.has-max { flex: 1 1 auto; min-height: 0; width: auto; border: 0; overflow: hidden; }
-body.dna.dpmax .dp.max { flex: 1 1 auto; min-height: 0; } body.dna.dpmax .dp.max > .dp-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+body.dna.dpmax .dp.max { flex: 1 1 auto; min-height: 0; } body.dna.dpmax .dp.max > .dp-b { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }   /* v7.35 a scroll at the end stays in the pane, not the app page */
 body.dna.dpmax .dp.max .ch { flex: 1 1 auto; height: auto; min-height: 140px; }
 body.dna.dpmax .dp-sw { display: flex; flex: none; align-items: center; gap: 6px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #1d283b; background: #05070a; overflow-x: auto; scrollbar-width: none; }
 body.dna .dp-sw span { flex: none; color: #94a3b8; font-size: 10px; font-weight: 800; }
