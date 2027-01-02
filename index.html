@@ -1210,7 +1210,10 @@
     .g-fil { display: flex; gap: 3px; padding: 5px 10px; border-bottom: 1px solid #111827; flex-wrap: wrap; }
     .g-fil button { font: inherit; font-size: 9px; font-weight: 700; padding: 5px 7px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); background: var(--panel); cursor: pointer; }
     .g-fil button.on { background: #fff; color: #000; border-color: #fff; }
-    .g-hdr, .g-row { display: grid; grid-template-columns: 17px 30px 44px 1fr 26px 17px 17px 19px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+    /* v7.32 (Jardey 01-02 photo: "the oi is cut off on the right column"): RAMP holds a time like 11:17 and OI a size like
+       456K, so both columns got wide enough for them; before, the time ran into the OI number. The pane in TERMINAL copies this. */
+    .g-hdr, .g-row { display: grid; grid-template-columns: 17px 30px 44px minmax(0, 1fr) 24px 17px 30px 28px; gap: 4px; align-items: center; padding: 0 10px; white-space: nowrap; }
+    .g-row > .c, .g-row > .rr { overflow: hidden; text-overflow: clip; }
     .g-hdr { font-size: 9px; color: var(--muted); font-weight: 700; padding-top: 5px; padding-bottom: 3px; border-bottom: 1px solid #111827; }
     .g-hdr span { text-align: center; } .g-hdr span:nth-child(4) { text-align: left; }
     .g-row { font-size: 9.5px; height: 25px; border-bottom: 1px solid #0d1320; }
@@ -1916,7 +1919,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.31";
+    const APP_VERSION = "v7.32";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
