@@ -151,6 +151,26 @@ const LAD_BACK = 60;
 // the last row at or before `min` minutes before row i, by the rows' own times (a missed minute can't shift it); the
 // day's first row when the day is younger than that
 function rowAgo(d, i, min) { const t = d.T[i] - min * 60; let a = i; while (a > 0 && d.T[a] > t) a--; return a; }
+// v7.31 (Jardey 1-2: "can I get the oi change for the day listed on the sidebar where it lists the gamma exposure"): each
+// ladder row also shows how much open interest changed today, in contracts (calls + puts): this morning's OI minus
+// yesterday's, from the bot's live 0DTE 40 block (oi / poi per strike). OI is set once a day, so the number holds all
+// day; only today's live maps have it (a past day or a ticker outside the 0DTE 40 list shows none). 0DTE = the ladder's
+// own expiry; ALL = the expiries the block carries (the nearest, up to 4).
+const LOI = { key: "", map: null };
+function ladOi(P) {
+  const d = P.d; if (!d || !LIVE || S.day !== LIVE.date || typeof huLive !== "function") return null;
+  const L = huLive(), b = L && L.zero40 && L.zero40.blocks ? L.zero40.blocks[P.sym] : null; if (!b) return null;
+  const exps = (b.exps || [b]).filter(e => e && Array.isArray(e.k) && Array.isArray(e.oi) && Array.isArray(e.poi));
+  const use = S.exp === "0" ? exps.filter(e => e.exp === d.exp0) : exps; if (!use.length) return null;
+  const key = [P.sym, S.day, S.exp, d.exp0, b.ts || "", use.length].join("|"); if (LOI.key === key) return LOI.map;
+  const map = new Map();
+  for (const e of use) e.k.forEach((k, j) => { const oi = e.oi[j], po = e.poi[j]; if (oi == null || po == null) return;
+    const r = map.get(+k) || { d: 0, p: 0 }; r.d += oi - po; r.p += po; map.set(+k, r); });
+  LOI.key = key; LOI.map = map; return map;
+}
+const fmtOi = v => { const a = Math.abs(v), t = a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e4 ? Math.round(a / 1e3) + "K" : a >= 1e3 ? (a / 1e3).toFixed(1) + "K" : String(Math.round(a));
+  return `OI ${v > 0 ? "+" : v < 0 ? "−" : ""}${t}`; };
+const oiCol = v => v > 0 ? "#4ade80" : v < 0 ? "#f87171" : "#94a3b8";
 function popsOf(d) {
   const key = S.greek + S.exp;
   if (d.pops[key]) return d.pops[key];
@@ -462,6 +482,7 @@ function paint(P, c, m) {
     const W = combo && xl != null ? Math.max(26, Math.min(m.width * 0.16, x0 - xl - 8)) : m.width * 0.2;
     const top = row.map((v, j) => ({ j, v })).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, combo ? Math.min(3, S.nodes) : S.nodes).map(n => n.j);
     const labels = []; let kMax = 0; for (const v of row) kMax = Math.max(kMax, Math.abs(v));
+    const OIM = S.delta ? null : ladOi(P);   // v7.31 today's OI change per strike
     for (let j = 0; j < d.k.length; j++) {
       const bd = band(j); if (!bd || bd[0] > m.height || bd[0] + bd[1] < 0) continue;
       const h = Math.max(2, bd[1] - 2), y = bd[0] + 1;
@@ -481,7 +502,13 @@ function paint(P, c, m) {
         }
         if (wAgo > 0.5) { c.fillStyle = "rgba(229,231,235,.75)"; c.fillRect(x0 - wAgo - 1, y, 2, fh); }
         if (kingRow) { c.strokeStyle = "#facc15"; c.lineWidth = 1.5; c.strokeRect(x0 - W + 0.75, y + 0.75, W - 1.5, h - 1.5); }
-        if (window.botLadFlow) try { botLadFlow(P, c, d.k[j], x0, W, y, h, fh, big); } catch (e) {}   // v6.76 🌊 strike flow under the GexVex bar (PHX DNA)
+        // v7.31: the second line reads "61% of king · OI +2.1K"; the flow strip under the bar starts right of that text
+        const oiR = OIM && OIM.get(+d.k[j]), oiT = oiR ? fmtOi(oiR.d) : "", pc = Math.round(Math.abs(row[j]) / (kMax || 1) * 100);
+        let pcT = kingRow ? "👑 king" : `${pc}% of king`, rsv = 104;
+        if (oiT && h >= 24) { c.font = "600 10px Roboto Mono, monospace";
+          if (c.measureText(`${pcT} · ${oiT}`).width > W - 8) pcT = kingRow ? "👑" : `${pc}%`;   // a narrow ladder: "61% · OI +2.1K"
+          rsv = Math.max(104, Math.ceil(c.measureText(`${pcT} · ${oiT}`).width) + 12); }
+        if (window.botLadFlow) try { botLadFlow(P, c, d.k[j], x0, W, y, h, fh, big, rsv); } catch (e) {}   // v6.76 🌊 strike flow under the GexVex bar (PHX DNA)
         {  // v5.59: how much this strike grew or shrank in the last hour (15 min before v7.29), e.g. +36% (green) / −52% (red), NEW for a fresh one
           const a = Math.abs(ago[j]), b = Math.abs(row[j]), ch = a ? (b / a - 1) * 100 : null;
           const t = ch == null ? (b >= 0.1 * kMax ? "NEW" : "") : Math.abs(ch) >= 15 && Math.max(a, b) >= 0.05 * kMax ? `${ch > 0 ? "+" : "−"}${Math.min(999, Math.round(Math.abs(ch)))}%` : "";
@@ -492,10 +519,16 @@ function paint(P, c, m) {
         const vt = `${kingRow ? "★ " : ""}${fmtK(d.k[j])} ${fmtM(row[j])}`;
         c.font = `800 ${h >= 24 ? 12 : 10.5}px Roboto Mono, monospace`;
         if (big && W >= c.measureText(vt).width + 40) {   // value bold white at the outer end; % of king underneath, like REAPER's ladder
-          const pc = Math.round(Math.abs(row[j]) / (kMax || 1) * 100);
+          const vw = c.measureText(vt).width;
           c.textBaseline = "middle"; c.textAlign = "left"; c.shadowColor = "#000"; c.shadowBlur = 3; c.fillStyle = "#fff";
           c.fillText(vt, x0 - W + 4, y + fh / 2 + 0.5);
-          if (h >= 24) { c.font = "600 10px Roboto Mono, monospace"; c.fillStyle = "#cbd5e1"; c.fillText(kingRow ? "👑 king" : `${pc}% of king`, x0 - W + 4, y + h - 6); }
+          if (h >= 24) { c.font = "600 10px Roboto Mono, monospace"; c.fillStyle = "#cbd5e1"; c.fillText(pcT, x0 - W + 4, y + h - 6);
+            if (oiT) { const pw = c.measureText(`${pcT} · `).width; c.fillStyle = "#64748b"; c.fillText("·", x0 - W + 4 + c.measureText(`${pcT} `).width, y + h - 6);
+              c.font = "800 10px Roboto Mono, monospace"; c.fillStyle = oiCol(oiR.d); c.fillText(oiT, x0 - W + 4 + pw, y + h - 6); } }
+          else if (oiT) {   // a short row has one line: the OI change goes after the value when it fits
+            c.font = "800 9.5px Roboto Mono, monospace"; const ow = c.measureText(oiT).width;
+            if (W >= vw + ow + 48) { c.fillStyle = oiCol(oiR.d); c.fillText(oiT, x0 - W + 4 + vw + 8, y + fh / 2 + 0.5); }
+          }
           c.shadowBlur = 0;
         }
         continue;
@@ -1084,14 +1117,15 @@ function dock() {
       + `<input type="range" min="0" max="${n - 1}" value="${S.cur}" oninput="seek(+this.value)">`
       + (DNA_TAB ? `<div class="dk-r"><span>${hm(d.T[0])}</span><span>${hm(d.T[Math.floor((n - 1) / 2)])}</span><span>${hm(d.T[n - 1])}</span></div>` : "");
 }
+const oiLeg = () => PANES.some(P => ladOi(P)) ? `<span><b style="color:#4ade80">OI +</b>/<b style="color:#f87171">−</b> = open interest change today (contracts)</span>` : "";
 function legend() {
   const dl = `<span style="color:#4ade80">■ added 15m</span><span style="color:#f87171">■ lost</span>`;
   const L = { rails: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span><span style="color:#fb923c">┅ γ FLIP</span>` + (S.delta ? `<span>thick = growing · dashed = shrinking</span>${dl}` : `<span>░ range</span>`),
     heat: `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">━ KING</span><span>darker = bigger</span>`,
     change: `<span style="color:#4ade80">■ grew in 15m</span><span style="color:#f87171">■ shrank</span>`,
-    profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 1 hour ago</span>`,
-    combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span><span style="color:#fb923c">┅ γ FLIP</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 1 hour ago</span>`),
-    orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span><span>▤ bars = the map now · | 1 hour ago</span><span style="color:#fb923c">┅ γ FLIP</span>` }[S.view];
+    profile: S.delta ? `<span class="p">+γ held</span><span class="n">−γ held</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 1 hour ago</span>${oiLeg()}`,
+    combo: `<span style="color:#facc15">━ KING</span><span style="color:#f87171">━ CEILING</span><span style="color:#4ade80">━ FLOOR</span><span style="color:#fb923c">┅ γ FLIP</span>` + (S.delta ? `<span>thick = growing</span>${dl}` : `<span class="p">+γ</span><span class="n">−γ</span><span style="color:#facc15">▢ king</span><span>▏ 1 hour ago</span>${oiLeg()}`),
+    orbs: `<span class="p">+γ</span><span class="n">−γ</span><span class="k">KING</span><span>▤ bars = the map now · | 1 hour ago</span><span style="color:#fb923c">┅ γ FLIP</span>${oiLeg()}` }[S.view];
   $("leg").innerHTML = L + (S.spxLine && (S.tri || S.sym === "SPY") ? `<span style="color:#fde68a">┅ SPX ♛</span>` : "") + `<span>⚡ pop: a strike's gamma doubled in 15 min</span><span style="color:#4ade80">+% / −% = bar's ${S.delta ? "15-min" : "1-hour"} change</span>`;
   const l2 = document.querySelector(".leg2"); if (l2) l2.innerHTML = $("leg").innerHTML;
 }
