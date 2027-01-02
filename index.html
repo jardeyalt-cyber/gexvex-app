@@ -1919,7 +1919,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.32";
+    const APP_VERSION = "v7.33";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -7509,7 +7509,7 @@
     window.ghpSet = (k, v) => {
       v = String(v);
       if (k === "menu") { GHP.menu = GHP.menu === v ? "" : v; return; }
-      if (k === "oi") { GHP.oi = GHP.oi === v ? "" : v; return; }   // v7.32 📈 OI RAMP under a tapped row
+      if (k === "oi") { GHP.oi = GHP.oi === v ? "" : v; return; }   // v7.33 📈 OI RAMP under a tapped row
       if (k === "oiw") { GHP.oiw = +v === 5 ? 5 : 10; ghpSave(); return; }
       if (k === "ois") { GHP.ois = v === "EXP" ? "EXP" : "ALL"; ghpSave(); return; }
       if (k === "v") GHP.v = v;
@@ -7562,7 +7562,7 @@
             : `<div class="ghp-e">No climbers on ${esc(lab)} for ${z40Tf} yet.${z40Tf !== "TODAY" ? ` <button onclick="ghp('tf','TODAY')">TODAY →</button>` : ""}</div>`)
           + `<div class="ghp-f">${hs.length} of ${syms.length} tickers climbing · ${z40Tf} · ${String(z.updated_at || "").slice(0, 5)} · tap a row for its strikes</div>` };
     }
-    // ---- v7.32 📈 OI RAMP (Jardey 1-2: "Needs to have an OI ramp when you click on the node ... should show a graph and be
+    // ---- v7.33 📈 OI RAMP (Jardey 1-2: "Needs to have an OI ramp when you click on the node ... should show a graph and be
     // customizable for the last one to two weeks of data if available"). A tap on a 0DTE or SWING row opens it under the row.
     // Daily official OI per strike comes from the bot's oi_daily table (written each morning for the 0DTE 40 tickers and their
     // nearest expiries, up to 4) through /api/ghost_series, which sends the last 11 sessions. 1W = the last 5 sessions, 2W = 10,
