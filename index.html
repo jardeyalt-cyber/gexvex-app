@@ -1916,7 +1916,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.31";
+    const APP_VERSION = "v7.32";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -7497,14 +7497,18 @@
     // Window, GEX / VEX, expiry and filter are the GHOST tab's own picks, so the two stay in step. orbs/dpanes.js draws it.
     const GHP = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem("gexvex_ghp") || "{}") || {}; } catch (e) {}
       return { v: ["ALL", "Z40", "SW"].includes(o.v) ? o.v : "ALL", sym: typeof o.sym === "string" ? o.sym : "",
-               list: ["ALL", "INDEX", "MINE", "STOCKS"].includes(o.list) ? o.list : "ALL", menu: "", swAt: {}, swErr: "" }; })();
-    const ghpSave = () => { try { localStorage.setItem("gexvex_ghp", JSON.stringify({ v: GHP.v, sym: GHP.sym, list: GHP.list })); } catch (e) {} };
+               list: ["ALL", "INDEX", "MINE", "STOCKS"].includes(o.list) ? o.list : "ALL", menu: "", swAt: {}, swErr: "",
+               oi: "", oiw: [5, 10].includes(o.oiw) ? o.oiw : 10, ois: o.ois === "EXP" ? "EXP" : "ALL", oic: {}, oiv: 0 }; })();
+    const ghpSave = () => { try { localStorage.setItem("gexvex_ghp", JSON.stringify({ v: GHP.v, sym: GHP.sym, list: GHP.list, oiw: GHP.oiw, ois: GHP.ois })); } catch (e) {} };
     const ghpRedraw = () => { const f = document.getElementById("dnFrame"); try { f?.contentWindow?.dpGhRedraw?.(); } catch (e) {} };
     const GHP_VIEWS = [["ALL", "🔥 ALL STOCKS", "one row per ticker", "bd"], ["Z40", "⚡ 0DTE", "one ticker's strikes", "zd"], ["SW", "🎯 SWING", "days → weeks", "sw"]];
     const GHP_LISTS = [["ALL", "ALL"], ["INDEX", "INDEX 0DTE"], ["MINE", "MY LIST ★"], ["STOCKS", "STOCKS"]];
     window.ghpSet = (k, v) => {
       v = String(v);
       if (k === "menu") { GHP.menu = GHP.menu === v ? "" : v; return; }
+      if (k === "oi") { GHP.oi = GHP.oi === v ? "" : v; return; }   // v7.32 📈 OI RAMP under a tapped row
+      if (k === "oiw") { GHP.oiw = +v === 5 ? 5 : 10; ghpSave(); return; }
+      if (k === "ois") { GHP.ois = v === "EXP" ? "EXP" : "ALL"; ghpSave(); return; }
       if (k === "v") GHP.v = v;
       if (k === "sym") GHP.sym = v;
       if (k === "go") { GHP.v = "Z40"; GHP.sym = v; }
@@ -7555,6 +7559,68 @@
             : `<div class="ghp-e">No climbers on ${esc(lab)} for ${z40Tf} yet.${z40Tf !== "TODAY" ? ` <button onclick="ghp('tf','TODAY')">TODAY →</button>` : ""}</div>`)
           + `<div class="ghp-f">${hs.length} of ${syms.length} tickers climbing · ${z40Tf} · ${String(z.updated_at || "").slice(0, 5)} · tap a row for its strikes</div>` };
     }
+    // ---- v7.32 📈 OI RAMP (Jardey 1-2: "Needs to have an OI ramp when you click on the node ... should show a graph and be
+    // customizable for the last one to two weeks of data if available"). A tap on a 0DTE or SWING row opens it under the row.
+    // Daily official OI per strike comes from the bot's oi_daily table (written each morning for the 0DTE 40 tickers and their
+    // nearest expiries, up to 4) through /api/ghost_series, which sends the last 11 sessions. 1W = the last 5 sessions, 2W = 10,
+    // plus today. ALL EXP stacks every logged expiry at the strike; THIS EXP is the row's own contract (a daily expiry is only
+    // logged from when it became one of the nearest 4, so it has fewer days). Today's dashed outline on ALL EXP is the bot's
+    // estimate from today's volume (oi_est_today); the real number arrives tomorrow morning.
+    const GHO_COL = ["#5b2a86", "#31688e", "#21918c", "#5ec962", "#a3e635"];
+    const ghoK = n => { const a = Math.abs(n || 0); return a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e4 ? Math.round(a / 1e3) + "K" : a >= 1e3 ? (a / 1e3).toFixed(1) + "K" : String(Math.round(a)); };
+    function ghpOiFetch(sym, k) {
+      const key = `${sym}|${k}`, c = GHP.oic[key] = GHP.oic[key] || {};
+      if (c.busy || (c.at && Date.now() - c.at < 300000)) return c;
+      if (!srvUrl() || !srvKey()) { c.err = "the OI ramp reads the live server: open the server link once on this phone"; return c; }
+      c.busy = true;
+      fetch(apiUrl("/api/ghost_series", `&symbol=${encodeURIComponent(sym)}&strike=${k}&exp=ALL`), { cache: "no-store" })
+        .then(r => r.ok ? r.json() : Promise.reject(r.status === 404 ? "no history on the server yet" : `HTTP ${r.status}`))
+        .then(d => { c.data = d; c.err = null; })
+        .catch(e => { c.err = String(e); })
+        .finally(() => { c.busy = false; c.at = Date.now(); GHP.oiv++; ghpRedraw(); });
+      return c;
+    }
+    function ghpOiPanel(sym, exp, k) {
+      const wrap = h => `<div onclick="event.stopPropagation()" style="border-left:3px solid #facc15;background:#0b1220;padding:7px 8px 9px;margin:0 0 6px;font-size:11px;color:#e2e8f0">${h}</div>`;
+      const one = exp && exp !== "ALL", scope = one ? GHP.ois : "ALL", nW = GHP.oiw, key = `${sym}|${exp}|${k}`;
+      const chip = (on, f, v, l) => `<button onclick="ghp('${f}','${v}')" style="background:${on ? "#facc15" : "#0f172a"};color:${on ? "#111" : "#cbd5e1"};border:1px solid ${on ? "#facc15" : "#334155"};border-radius:5px;font:700 11px 'Roboto Mono',monospace;padding:4px 8px;min-height:28px">${l}</button>`;
+      const head = `<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:5px"><b style="color:#facc15;font-size:11.5px;margin-right:auto">📈 OI RAMP · ${esc(sym)} ${k}</b>`
+        + chip(nW === 5, "oiw", 5, "1W") + chip(nW === 10, "oiw", 10, "2W")
+        + (one ? chip(scope === "EXP", "ois", "EXP", `${exp.slice(5)} EXP`) + chip(scope === "ALL", "ois", "ALL", "ALL EXP") : "")
+        + `<button onclick="ghp('oi','${key}')" aria-label="Close the OI ramp" style="background:#0f172a;color:#94a3b8;border:1px solid #334155;border-radius:5px;font:700 12px 'Roboto Mono',monospace;min-width:30px;min-height:28px">✕</button></div>`;
+      const c = ghpOiFetch(sym, k);
+      if (!c.data) return wrap(head + `<div style="color:#94a3b8">${c.err ? "OI ramp: " + esc(c.err) : "Loading the OI history…"}</div>`);
+      const d = c.data, today = d.date, all = d.oi_daily || [];
+      const val = o => !o ? null : scope === "EXP" ? (o.by_exp || {})[exp] ?? null : Object.values(o.by_exp || {}).reduce((a, v) => a + (v || 0), 0);
+      const past = all.filter(o => o.date < today && val(o) != null).slice(-nW), tOff = all.find(o => o.date === today && val(o) != null);
+      const days = tOff ? [...past, tOff] : past;
+      if (!days.length) return wrap(head + `<div style="color:#94a3b8">No daily OI on record for ${esc(sym)} ${k}${scope === "EXP" ? ` on the ${exp.slice(5)} expiry` : ""} yet. The bot logs it each morning for the 0DTE 40 tickers' strikes near price.</div>`);
+      const est = scope === "ALL" && d.oi_est_today != null && tOff ? d.oi_est_today : null;
+      const exps = scope === "EXP" ? [exp] : [...new Set(days.flatMap(o => Object.keys(o.by_exp || {})))].sort();
+      const top = Math.max(1, est || 0, ...days.map(val)), n = days.length;
+      const W = 340, H = 128, T = 16, B = 18, L = 2, slot = (W - L) / Math.max(n, 5), bw = Math.min(26, slot - 6);
+      let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`;
+      const yv = v => (H - B) - v / top * (H - B - T);
+      days.forEach((o, i) => {
+        const x = L + i * slot + (slot - bw) / 2, isT = o.date === today;
+        let yy = H - B;
+        exps.forEach((e, j) => { const v = (o.by_exp || {})[e] || 0; if (!v) return; const hh = v / top * (H - B - T); yy -= hh;
+          g += `<rect x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" fill="${scope === "EXP" ? "#21918c" : GHO_COL[j % GHO_COL.length]}"${one && scope === "ALL" && e === exp ? ` stroke="#facc15" stroke-width="1"` : ""}/>`; });
+        if (isT && est != null && est > val(o)) g += `<rect x="${x.toFixed(1)}" y="${yv(est).toFixed(1)}" width="${bw.toFixed(1)}" height="${(yv(val(o)) - yv(est)).toFixed(1)}" fill="none" stroke="#facc15" stroke-dasharray="3 2"/>`;
+        g += `<text x="${(x + bw / 2).toFixed(1)}" y="${(yv(Math.max(val(o), isT && est ? est : 0)) - 3).toFixed(1)}" font-size="9" fill="${isT ? "#facc15" : "#e2e8f0"}" text-anchor="middle">${ghoK(val(o))}</text>`
+          + `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 5}" font-size="8.5" fill="${isT ? "#facc15" : "#94a3b8"}" text-anchor="middle">${isT ? "TODAY" : o.date.slice(5).replace("-", "/")}</text>`;
+      });
+      // the ramp line through the bar tops
+      g += `<polyline points="${days.map((o, i) => `${(L + i * slot + slot / 2).toFixed(1)},${yv(val(o)).toFixed(1)}`).join(" ")}" fill="none" stroke="#facc15" stroke-width="1.2" opacity=".6"/></svg>`;
+      const a = val(days[0]), b = val(days[n - 1]), ch = a ? Math.round(100 * (b / a - 1)) : null;
+      let jump = null; days.forEach((o, i) => { if (!i) return; const p = val(days[i - 1]), v = val(o); if (p >= 100) { const q = Math.round(100 * (v / p - 1)); if (!jump || Math.abs(q) > Math.abs(jump.q)) jump = { q, d: o.date }; } });
+      const pc = v => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}%`;
+      const read = n < 2 ? `Only ${n === 1 ? "one session" : "no sessions"} on record so far.`
+        : `${ghoK(a)} → ${ghoK(b)} over ${n} sessions${ch != null ? ` (<b style="color:${ch > 0 ? "#4ade80" : ch < 0 ? "#f87171" : "#e2e8f0"}">${pc(ch)}</b>)` : ""}${jump && jump.q ? ` · biggest day ${jump.d.slice(5).replace("-", "/")} ${pc(jump.q)}` : ""}.`
+          + (past.length < nW ? ` Only ${past.length} earlier session${past.length === 1 ? "" : "s"} on record${scope === "EXP" ? " for this expiry" : ""}.` : "");
+      const leg = scope === "ALL" && exps.length > 1 ? `<div style="display:flex;gap:8px;flex-wrap:wrap;color:#94a3b8;font-size:9.5px;margin-top:2px">${exps.slice(0, 5).map((e, j) => `<span><i style="display:inline-block;width:8px;height:6px;background:${GHO_COL[j % GHO_COL.length]};margin-right:3px"></i>${e.slice(5)}${e === exp ? " ◂" : ""}</span>`).join("")}</div>` : "";
+      return wrap(head + g + leg + `<div style="color:#cbd5e1;margin-top:4px;line-height:1.35">${read} Official OI, calls + puts${est != null ? "; dashed = today's estimate from volume" : ""}.</div>`);
+    }
     function ghpZ40(z, chart) {
       const syms = z40Tickers().filter(s => z.blocks[s]), sym = ghpPick(syms, chart);
       const tb = z.blocks[sym], exps = z40Exps(tb), b = sym ? z40Blk(sym) : null;
@@ -7571,8 +7637,9 @@
       const mv = r => typeof r.mv === "number" && r.mv ? (r.mv > 0 ? "▲" : "▼") + Math.abs(r.mv) : r.mv === "NEW" ? "NEW" : "held";
       return { read: rows[0] ? `${sym} №1 ${rows[0].k} ${mv(rows[0])} · king ${b.king} · spot ${b.spot}` : sym,
         html: ghpBar(items) + `<div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>${ready ? `SCORE · ${z40Tf} ${z40Mode} · OI Δ` : "SCORE · SIZE · OI Δ"}</span><span>R:R</span><span>10m</span><span>RAMP</span><span>OI</span></div>`
-          + (shown.map(r => ghostRow(r, Math.abs(r.d) > far, "", true)).join("") || `<div class="ghp-e">No strikes in this filter.</div>`)
-          + `<div class="ghp-f">${sym} ${b.gamma}γ · spot ${b.spot} · king ${b.king} · ${ready ? "" : "by size · "}${String(z.updated_at || "").slice(0, 5)}</div>` };
+          + (shown.map(r => { const ok = `${sym}|${b.exp}|${r.k}`;
+              return ghostRow(r, Math.abs(r.d) > far, `onclick="ghp('oi','${ok}')" style="cursor:pointer"`, true) + (GHP.oi === ok ? ghpOiPanel(sym, b.exp, r.k) : ""); }).join("") || `<div class="ghp-e">No strikes in this filter.</div>`)
+          + `<div class="ghp-f">${sym} ${b.gamma}γ · spot ${b.spot} · king ${b.king} · ${ready ? "" : "by size · "}${String(z.updated_at || "").slice(0, 5)} · tap a row for its OI ramp</div>` };
     }
     // SWING rows come from the bot's GHOST files on the gist (the GHOST tab fetches only its own ticker, so the pane fetches its own)
     async function ghpFetchSw(sym) {
@@ -7608,13 +7675,14 @@
       const rows = ghostFilterRows(t.rows || [], sym, spot).slice(0, 25);
       const hdr = `<div class="g-hdr"><span>#</span><span>MOVE</span><span>STRIKE</span><span>${t.ready ? `GHOST SCORE · ${ghostTf} ${ghostMode === "VEX" ? "VEX" : "GEX"} GROWTH · OI` : "SIZE (BASELINE BUILDING)"}</span><span>R:R</span><span>LW</span><span>PK</span><span>WKS</span></div>`;
       return { read: rows[0] ? `${sym} №1 ${rows[0].k} · ${ghostTf} · king ${g.king}` : `${sym} · ${ghostTf}`,
-        html: ghpBar(items) + hdr + (rows.map(r => ghostRow(r, Math.abs(r.d) > mB)).join("") || `<div class="ghp-e">No nodes in this filter.</div>`)
+        html: ghpBar(items) + hdr + (rows.map(r => { const ok = `${sym}|ALL|${r.k}`;
+          return ghostRow(r, Math.abs(r.d) > mB, `onclick="ghp('oi','${ok}')" style="cursor:pointer"`) + (GHP.oi === ok ? ghpOiPanel(sym, "ALL", r.k) : ""); }).join("") || `<div class="ghp-e">No nodes in this filter.</div>`)
           + `<div class="ghp-f">${sym} ${g.gamma}γ · spot ${spot} · king ${g.king} · ${ghostData?.updated_at || ""}</div>` };
     }
     // the TERMINAL asks on every chart redraw (many a second in replay); the rows are rebuilt only when something changed
     function ghpBuild(chart) {
       chart = String(chart || "").toUpperCase();
-      const z0 = liveData?.zero40, key = [chart, GHP.v, GHP.sym, GHP.list, GHP.menu, z40Tf, z40Mode, z40MvMode, z40Exp, z40Fil, ghostTf, ghostMode, ghostFilter, GHP.swErr].join("|");
+      const z0 = liveData?.zero40, key = [chart, GHP.v, GHP.sym, GHP.list, GHP.menu, z40Tf, z40Mode, z40MvMode, z40Exp, z40Fil, ghostTf, ghostMode, ghostFilter, GHP.swErr, GHP.oi, GHP.oiw, GHP.ois, GHP.oiv].join("|");
       const m = GHP.memo;
       if (m && m.key === key && m.z === z0 && m.gd === ghostData && m.gb === Object.keys(ghostBlocks).length && Date.now() - m.at < 30000) return m.o;
       const o = ghpBuild0(chart);
