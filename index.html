@@ -1919,7 +1919,7 @@
     };
     const RP = { on: false, date: null, idx: null, ts: 0, cur: 0, playing: false, speed: 10, peek: false,
                  cache: new Map(), busy: false, days: null, pick: null, err: "", live: null, msg: "" };
-    const APP_VERSION = "v7.35";
+    const APP_VERSION = "v7.36";
     // v5.28: every fetch gets a time limit, so one hung request can't freeze the updates behind it (the header said
     // PUSH over frozen numbers for up to 2 min). Calls to your live server send the key in a header, not the URL,
     // so it stays out of access logs (the push stream still needs ?key=, EventSource can't send headers).
@@ -7513,7 +7513,7 @@
       if (k === "oi") { GHP.oi = GHP.oi === v ? "" : v; return; }   // v7.33 📈 OI RAMP under a tapped row
       if (k === "oiw") { GHP.oiw = +v === 5 ? 5 : 10; ghpSave(); return; }
       if (k === "ois") { GHP.ois = v === "EXP" ? "EXP" : "ALL"; ghpSave(); return; }
-      if (k === "oim") { GHP.oim = ["OI", "CP", "G"].includes(v) ? v : "OI"; ghpSave(); return; }   // v7.35 OI / CALLS·PUTS / ±GAMMA
+      if (k === "oim") { GHP.oim = ["OI", "CP", "G"].includes(v) ? v : "OI"; ghpSave(); return; }   // v7.36 OI / CALLS·PUTS / ±GAMMA
       if (k === "v") GHP.v = v;
       if (k === "sym") GHP.sym = v;
       if (k === "go") { GHP.v = "Z40"; GHP.sym = v; }
@@ -7585,7 +7585,7 @@
         .finally(() => { c.busy = false; c.at = Date.now(); GHP.oiv++; ghpRedraw(); });
       return c;
     }
-    // ---- v7.35 (Jardey 1-2: "another variation of the oi ramp, I'm interested in tracking positive and negative gamma as
+    // ---- v7.36 (Jardey 1-2: "another variation of the oi ramp, I'm interested in tracking positive and negative gamma as
     // well as calls and puts"). The bot's oi_daily sums calls and puts, so the split comes from its 🔮 crystal-ball reads
     // (/api/crystal?sym=&date=&t=, saved every 5 min since 12-21: per expiry and strike, call / put OI and IV near price).
     // One early read a session (09:45; OI is fixed for the day). CALLS · PUTS = call OI vs put OI. +γ · −γ = the gamma
